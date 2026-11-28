@@ -35,13 +35,11 @@
   align-items: center;
   gap: 10px;
   flex-shrink: 0;
-  min-height: 48px;
-  padding: 6px 10px;
-  background: #fff;
-  border: 1px solid var(--tk-line);
+  min-height: 40px;
+  padding: 0;
 }
 .hub-nav__hosts-rule { width: 1px; align-self: stretch; background: var(--tk-line); }
-.hub-nav__host-logo { display: block; width: auto; object-fit: contain; background: #fff; }
+.hub-nav__host-logo { display: block; width: auto; object-fit: contain; }
 .hub-nav__host-logo--depa,
 .hub-nav__host-logo--sct,
 .hub-nav__host-logo--usdot { height: 34px; }
@@ -54,7 +52,7 @@
 .hub-nav__live:hover { color: #fff; background: var(--tk-red); border-color: var(--tk-red); }
 
 @media (max-width: 720px) {
-  .hub-nav__hosts { padding: 4px 8px; gap: 8px; min-height: 40px; }
+  .hub-nav__hosts { gap: 8px; min-height: 32px; }
   .hub-nav__host-logo--depa,
   .hub-nav__host-logo--sct,
   .hub-nav__host-logo--usdot { height: 26px; }
@@ -64,7 +62,7 @@
 @media (max-width: 480px) {
   .hub-nav__brand-row { grid-template-columns: 1fr; row-gap: 10px; }
   .hub-nav__live { justify-self: start; min-height: 44px; }
-  .hub-nav__hosts { padding: 3px 6px; gap: 6px; min-height: 32px; }
+  .hub-nav__hosts { gap: 6px; min-height: 24px; }
   .hub-nav__host-logo--depa,
   .hub-nav__host-logo--sct,
   .hub-nav__host-logo--usdot { height: 20px; }

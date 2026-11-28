@@ -220,9 +220,10 @@ export default function App() {
     return <GovernorDashboard />;
   }
 
-  // /driver/[plate] tablet view (single-bus driver perspective)
-  if (pathname.startsWith("/driver/")) {
-    const plate = decodeURIComponent(pathname.slice("/driver/".length));
+  // /driver and /driver/[plate] tablet view (single-bus driver perspective)
+  if (pathname === "/driver" || pathname.startsWith("/driver/")) {
+    const raw = pathname.startsWith("/driver/") ? pathname.slice("/driver/".length) : "";
+    const plate = raw ? decodeURIComponent(raw) : "10-1204";
     return <DriverTablet plate={plate} />;
   }
 

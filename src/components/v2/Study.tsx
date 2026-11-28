@@ -477,7 +477,7 @@ export function Study() {
             <div className="study__kpi">
               <span className="study__kpi-label">Counters moved (APC)</span>
               <strong className="study__kpi-value">{noData ? "no data" : aggregate.countersMovedEver}</strong>
-              <span className="study__kpi-detail">{noData ? "no day in this range carries a sample" : "bus-days with a counter reading &gt;0"}</span>
+              <span className="study__kpi-detail">{noData ? "no day in this range carries a sample" : "bus-days with a counter reading >0"}</span>
             </div>
             <div className="study__kpi">
               <span className="study__kpi-label">Counted boarders</span>
@@ -728,7 +728,7 @@ function RightNowPanel({ feed, buses, now }: { feed: ReturnType<typeof getLiveFe
         <div className={`study__now-tile study__now-tile--${moving.length > 0 ? "live" : "quiet"}`}>
           <span className="study__now-label">Moving now</span>
           <strong className="study__now-value">{moving.length}</strong>
-          <span className="study__now-sub">{moving.length > 0 ? "speed &gt; 4 km/h right now" : "every reporting bus is dwelling"}</span>
+          <span className="study__now-sub">{moving.length > 0 ? "speed > 4 km/h right now" : "every reporting bus is dwelling"}</span>
         </div>
         <div className="study__now-tile">
           <span className="study__now-label">Dwelling</span>

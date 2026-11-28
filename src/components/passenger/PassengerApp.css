@@ -726,6 +726,10 @@ body.passenger-site-mode #root {
     background: #0a0e14;
   }
 
+  .pa-app-column .pa-header {
+    display: none;
+  }
+
   /* Sticky Top Portal Bar */
   .pa-portal-header {
     display: flex;

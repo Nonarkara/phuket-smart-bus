@@ -91,6 +91,9 @@
   position: absolute; left: 0.6em; bottom: 0.6em; z-index: 500; display: flex; flex-wrap: wrap; gap: 0.4em 1em;
   padding: 0.4em 0.7em; background: var(--ax-paper); border: 1px solid var(--ax-line-2); font-size: var(--t-label); color: var(--ax-ink-2);
 }
+@media (max-width: 720px) {
+  .fc-legend { bottom: 2.2em; right: 0.6em; }
+}
 .fc-legend span { display: inline-flex; align-items: center; gap: 0.4em; }
 
 /* bus markers — sized in em, centred on the point */
