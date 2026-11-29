@@ -49,11 +49,11 @@
     "react-dom": "^19.0.0",
     "react-leaflet": "^5.0.0",
     "socket.io-client": "^4.8.4",
-    "zod": "^4.3.6"
+    "zod": "^4.6.7"
   },
   "overrides": {
-    "body-parser": "1.20.8",
-    "qs": "6.16.0",
+    "body-parser": "1.20.9",
+    "qs": "6.17.1",
     "socket.io-parser": "4.2.7"
   },
   "devDependencies": {
@@ -82,7 +82,7 @@
     "topojson-client": "^3.1.0",
     "tsx": "^4.23.15",
     "typescript": "^5.8.2",
-    "vite": "^6.2.1",
+    "vite": "^6.4.6",
     "vitest": "^5.0.5",
     "world-atlas": "^2.0.2"
   }
