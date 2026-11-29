@@ -86,6 +86,8 @@ verify_bytes() {
   return 1
 }
 
+CANONICAL="${CANONICAL:-https://depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev}"
+verify_bytes "$CANONICAL" "$CANONICAL" || exit "$EXIT_BYTES"
 verify_bytes "$CUSTOM" "$CUSTOM" || exit "$EXIT_BYTES"
 
 echo "→ deep links return the app, not a 404"
@@ -170,7 +172,11 @@ elif [ -n "$HEAD_SHORT" ]; then
 fi
 
 echo
-echo "✓ toolkit deploy verified"
+echo "ok: toolkit asset and header checks passed"
+
+# The two products return the same HTML shell. Only the hydrated browser can
+# prove the dedicated homepage actually picked the toolkit rather than Rider.
+node scripts/design/check-toolkit-front-door.mjs "$CUSTOM" || exit "$EXIT_GATE"
 
 # ── the design gate ────────────────────────────────────────────────────────
 # The bytes can be perfect and the page can still be wrong: a type token

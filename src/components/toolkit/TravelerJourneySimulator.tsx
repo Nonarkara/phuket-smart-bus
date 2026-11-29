@@ -8,6 +8,8 @@
  */
 
 import { useState } from "react";
+import { FARE_THB } from "../../engine/demandSupplyEngine";
+import { getPublishedCorridorLeg } from "../../engine/riderDeparture";
 
 interface Persona {
   id: string;
@@ -15,7 +17,13 @@ interface Persona {
   badge: string;
   origin: string;
   flightTime: string;
+  readyMin: number;
+  deadlineMin?: number;
+  board: string;
+  alight: string;
   destination: string;
+  taxi: { fare: number; ride: number };
+  vanRide: number;
   paxCount: number;
   luggage: string;
   budgetThb: number;
@@ -25,11 +33,16 @@ interface Persona {
 const PERSONAS: Persona[] = [
   {
     id: "elena",
-    name: "Elena · Solo Backpacker",
-    badge: "Solo",
+    name: "Elena",
+    badge: "Backpacker",
     origin: "Berlin (via Singapore)",
     flightTime: "21:30 (Late Night)",
+    readyMin: 22 * 60 + 10,
+    board: "Phuket Airport",
+    alight: "PEA Patong",
     destination: "Patong Beach (Hostel)",
+    taxi: { fare: 750, ride: 45 },
+    vanRide: 75,
     paxCount: 1,
     luggage: "15 kg backpack",
     budgetThb: 500,
@@ -37,11 +50,16 @@ const PERSONAS: Persona[] = [
   },
   {
     id: "somchai",
-    name: "Somchai & Family",
+    name: "Somchai",
     badge: "Family",
     origin: "Bangkok (Suvarnabhumi)",
     flightTime: "11:15 (Mid-day)",
+    readyMin: 11 * 60 + 40,
+    board: "Phuket Airport",
+    alight: "Kata Palm",
     destination: "Kata Beach (Resort)",
+    taxi: { fare: 850, ride: 60 },
+    vanRide: 90,
     paxCount: 4,
     luggage: "3 large suitcases + stroller",
     budgetThb: 1500,
@@ -49,11 +67,16 @@ const PERSONAS: Persona[] = [
   },
   {
     id: "chen",
-    name: "Chen & Partner",
+    name: "Chen",
     badge: "Couple",
     origin: "Chengdu (Direct Charter)",
     flightTime: "14:20 (Peak Afternoon)",
+    readyMin: 15 * 60,
+    board: "Phuket Airport",
+    alight: "Phuket Old Town",
     destination: "Phuket Old Town",
+    taxi: { fare: 550, ride: 35 },
+    vanRide: 90,
     paxCount: 2,
     luggage: "2 carry-on bags",
     budgetThb: 800,
@@ -61,11 +84,17 @@ const PERSONAS: Persona[] = [
   },
   {
     id: "liam",
-    name: "Liam · Remote Worker",
-    badge: "Nomad",
+    name: "Liam",
+    badge: "Remote worker",
     origin: "Living in Rawai",
     flightTime: "08:30 (Morning Departure)",
+    readyMin: 5 * 60 + 30,
+    deadlineMin: 7 * 60,
+    board: "Rawai Beach",
+    alight: "Phuket Airport",
     destination: "Phuket Airport (HKT)",
+    taxi: { fare: 850, ride: 60 },
+    vanRide: 90,
     paxCount: 1,
     luggage: "1 cabin roller + laptop bag",
     budgetThb: 400,
@@ -74,6 +103,41 @@ const PERSONAS: Persona[] = [
 ];
 
 type TransportMode = "bus" | "grab" | "minivan";
+const VAN_FARE = 200;
+const MODE_LABELS: { id: TransportMode; label: string }[] = [
+  { id: "bus", label: "Smart Bus" },
+  { id: "grab", label: "Taxi / Grab" },
+  { id: "minivan", label: "Shared van" },
+];
+const baht = (amount: number) => `฿${amount.toLocaleString("en-US")}`;
+function clock(minute: number) {
+  const hh = String(Math.floor(minute / 60) % 24).padStart(2, "0");
+  const mm = String(minute % 60).padStart(2, "0");
+  return `${hh}:${mm}${minute >= 1440 ? " next day" : ""}`;
+}
+
+function getOutcome(p: Persona, mode: TransportMode) {
+  const bus = mode === "bus" ? getPublishedCorridorLeg(p.board, p.alight, p.deadlineMin === undefined ? "fwd" : "rev", p.readyMin) : null;
+  if (mode === "bus" && !bus) return null;
+  const waitMin = bus ? bus.departureMin - p.readyMin : mode === "grab" ? 4 : 30;
+  const travelMin = bus ? bus.arrivalMin - bus.departureMin : mode === "grab" ? p.taxi.ride : p.vanRide;
+  const fareTotal = mode === "bus" ? p.paxCount * FARE_THB : mode === "grab" ? p.taxi.fare : p.paxCount * VAN_FARE;
+  const totalTime = waitMin + travelMin;
+  return {
+    fareTotal,
+    farePerPerson: fareTotal / p.paxCount,
+    waitMin,
+    travelMin,
+    totalTime,
+    isWithinBudget: fareTotal <= p.budgetThb,
+    co2Kg: mode === "bus" ? 1.2 * p.paxCount : mode === "grab" ? 6.8 : 3.5,
+    summary: bus
+      ? `Board at ${p.board} at ${clock(bus.departureMin)}. The timetable puts you at ${p.alight} at ${clock(bus.arrivalMin)}. Allow extra time to reach your door.`
+      : mode === "grab"
+        ? `A private ride at a sample fare of ${baht(fareTotal)} for the party. Dispatch time and traffic are assumptions, not a quote.`
+        : "This example allows 30 minutes to fill seats and extra time for shared drop-offs. Confirm a van serves this trip before relying on it.",
+  };
+}
 
 export function TravelerJourneySimulator() {
   const [selectedPersonaId, setSelectedPersonaId] = useState<string>("elena");
@@ -81,100 +145,33 @@ export function TravelerJourneySimulator() {
 
   const persona = PERSONAS.find((p) => p.id === selectedPersonaId) ?? PERSONAS[0];
 
-  // Dynamic simulation outcomes based on persona + mode
-  function getOutcome(p: Persona, mode: TransportMode) {
-    switch (mode) {
-      case "bus": {
-        const fareTotal = p.paxCount * 100;
-        const waitMin = p.flightTime.includes("21:30") ? 42 : 18;
-        const travelMin = p.destination.includes("Patong") ? 100 : p.destination.includes("Kata") ? 115 : 60;
-        const totalTime = waitMin + travelMin;
-        const isWithinBudget = fareTotal <= p.budgetThb;
-        const stressLevel = p.paxCount >= 4 ? "Moderate (kids + luggage on bus)" : "Low (relaxing coastal views)";
-        const co2Kg = 1.2 * p.paxCount;
-        return {
-          fareTotal,
-          farePerPerson: 100,
-          waitMin,
-          travelMin,
-          totalTime,
-          isWithinBudget,
-          stressLevel,
-          co2Kg,
-          summary: `Air-conditioned ride along the coast. Elena pays only ฿100 (saving ฿650 vs taxi), but waits ${waitMin}m at the curb.`
-        };
-      }
-      case "grab": {
-        const fareTotal = p.destination.includes("Patong") ? 750 : p.destination.includes("Kata") ? 850 : 550;
-        const waitMin = 4;
-        const travelMin = p.destination.includes("Patong") ? 45 : p.destination.includes("Kata") ? 60 : 35;
-        const totalTime = waitMin + travelMin;
-        const isWithinBudget = fareTotal <= p.budgetThb;
-        const stressLevel = "Low (private door-to-door car)";
-        const co2Kg = 6.8;
-        return {
-          fareTotal,
-          farePerPerson: Math.round(fareTotal / p.paxCount),
-          waitMin,
-          travelMin,
-          totalTime,
-          isWithinBudget,
-          stressLevel,
-          co2Kg,
-          summary: `Instant departure in 4m. Fast and private, but costs ฿${fareTotal} (exceeds Elena's ฿500 total budget).`
-        };
-      }
-      case "minivan": {
-        const fareTotal = p.paxCount * 200;
-        const waitMin = 30; // waiting for van to fill up
-        const travelMin = p.destination.includes("Patong") ? 75 : 90; // multiple hotel dropoffs
-        const totalTime = waitMin + travelMin;
-        const isWithinBudget = fareTotal <= p.budgetThb;
-        const stressLevel = "High (cramped seats, sales pitch stop, erratic driver)";
-        const co2Kg = 3.5;
-        return {
-          fareTotal,
-          farePerPerson: 200,
-          waitMin,
-          travelMin,
-          totalTime,
-          isWithinBudget,
-          stressLevel,
-          co2Kg,
-          summary: "Van waits 30m until all 12 seats fill up, then detours through multiple hotels and an unrequested gem shop."
-        };
-      }
-    }
-  }
-
   const outcome = getOutcome(persona, selectedMode);
+  const arrivesBy = persona.deadlineMin === undefined || !outcome ? null : persona.readyMin + outcome.totalTime <= persona.deadlineMin;
 
   return (
     <section className="tjs-container" aria-labelledby="tjs-title">
       <header className="tjs-head">
-        <span className="tk-kicker">Interactive Experiment · Empathy Engine</span>
-        <h2 id="tjs-title">Choose Your Traveler: Playable Journey Simulator</h2>
+        <span className="tk-kicker">Interactive experiment · Phuket</span>
+        <h2 id="tjs-title">Same island, different trip</h2>
         <p className="tjs-subtitle">
-          Why do 95% of airport tourists currently take cars instead of public transit? Select a real traveler profile,
-          pick their transport choice, and inspect how cost, waiting friction, and comfort dictate their decisions.
+          Pick a fictional traveller and compare the wait, the fare and whether the trip works.
         </p>
       </header>
 
       {/* Persona Selector */}
-      <div className="tjs-personas" role="tablist" aria-label="Select traveler persona">
+      <div className="tjs-personas" role="group" aria-label="Select traveller">
         {PERSONAS.map((p) => (
           <button
             key={p.id}
             type="button"
-            role="tab"
-            aria-selected={selectedPersonaId === p.id}
+            aria-pressed={selectedPersonaId === p.id}
             className={`tjs-persona-card ${selectedPersonaId === p.id ? "is-selected" : ""}`}
             onClick={() => setSelectedPersonaId(p.id)}
           >
             <span className="tjs-persona-badge">{p.badge}</span>
             <div className="tjs-persona-meta">
               <strong>{p.name}</strong>
-              <small>{p.destination} · {p.flightTime}</small>
+              <small>{p.destination}</small>
             </div>
           </button>
         ))}
@@ -184,15 +181,15 @@ export function TravelerJourneySimulator() {
       <div className="tjs-brief">
         <div className="tjs-brief__item">
           <span className="tjs-brief__label">Origin & Flight</span>
-          <strong>{persona.origin} ({persona.flightTime})</strong>
+          <strong>{persona.origin} · flight {persona.flightTime} · ready {clock(persona.readyMin)}</strong>
         </div>
         <div className="tjs-brief__item">
           <span className="tjs-brief__label">Party Size & Bags</span>
           <strong>{persona.paxCount} pax · {persona.luggage}</strong>
         </div>
         <div className="tjs-brief__item">
-          <span className="tjs-brief__label">Target Budget</span>
-          <strong>฿{persona.budgetThb.toLocaleString()}</strong>
+          <span className="tjs-brief__label">Party budget</span>
+          <strong>{baht(persona.budgetThb)}{persona.deadlineMin !== undefined ? ` · airport target ${clock(persona.deadlineMin)}` : ""}</strong>
         </div>
         <div className="tjs-brief__item">
           <span className="tjs-brief__label">Primary Goal</span>
@@ -202,42 +199,32 @@ export function TravelerJourneySimulator() {
 
       {/* Mode Selector */}
       <div className="tjs-modes">
-        <span className="tjs-modes__prompt">Select Transport Mode:</span>
-        <div className="tjs-modes__group">
-          <button
-            type="button"
-            className={`tjs-mode-btn ${selectedMode === "bus" ? "is-active" : ""}`}
-            onClick={() => setSelectedMode("bus")}
-          >
-            Phuket Smart Bus (฿100)
-          </button>
-          <button
-            type="button"
-            className={`tjs-mode-btn ${selectedMode === "grab" ? "is-active" : ""}`}
-            onClick={() => setSelectedMode("grab")}
-          >
-            Grab / Private Taxi (~฿{selectedPersonaId === "chen" ? "550" : selectedPersonaId === "somchai" ? "850" : "750"})
-          </button>
-          <button
-            type="button"
-            className={`tjs-mode-btn ${selectedMode === "minivan" ? "is-active" : ""}`}
-            onClick={() => setSelectedMode("minivan")}
-          >
-            Shared Minivan (฿200/pax)
-          </button>
+        <div className="tjs-modes__group" role="group" aria-label="Select transport mode">
+          {MODE_LABELS.map(({ id, label }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={selectedMode === id}
+              className={`tjs-mode-btn ${selectedMode === id ? "is-active" : ""}`}
+              onClick={() => setSelectedMode(id)}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Outcome Dashboard */}
-      <div className="tjs-results">
+      <div className="tjs-results" role="region" aria-label="Trip outcome">
+        {outcome ? <>
         <div className="tjs-results__scorecard">
           <div className="tjs-metric">
             <span className="tjs-metric__label">Total Cost</span>
             <strong className={`tjs-metric__value ${outcome.isWithinBudget ? "is-good" : "is-warn"}`}>
-              ฿{outcome.fareTotal.toLocaleString()}
+              {baht(outcome.fareTotal)}
             </strong>
             <small className="tjs-metric__sub">
-              {outcome.farePerPerson ? `฿${outcome.farePerPerson} / person` : ""}
+              {baht(outcome.farePerPerson)} / person
               {outcome.isWithinBudget ? " · within budget" : " · OVER budget"}
             </small>
           </div>
@@ -248,7 +235,7 @@ export function TravelerJourneySimulator() {
               {outcome.waitMin} min
             </strong>
             <small className="tjs-metric__sub">
-              {selectedMode === "bus" ? "headway gap" : selectedMode === "grab" ? "driver dispatch" : "filling seats"}
+              {selectedMode === "bus" ? "published timetable" : selectedMode === "grab" ? "sample dispatch" : "sample seat-fill wait"}
             </small>
           </div>
 
@@ -268,7 +255,7 @@ export function TravelerJourneySimulator() {
               {outcome.co2Kg.toFixed(1)} kg CO₂
             </strong>
             <small className="tjs-metric__sub">
-              {selectedMode === "bus" ? "0.15 kg/pax-km" : "shared vehicle baseline"}
+              Illustrative · party total
             </small>
           </div>
         </div>
@@ -276,13 +263,16 @@ export function TravelerJourneySimulator() {
         {/* Narrative Journey Breakdown */}
         <div className="tjs-storyboard">
           <div className="tjs-storyboard__title">Journey Simulation Breakdown</div>
+          {arrivesBy !== null && <p className="tjs-deadline" role="status">
+            {arrivesBy ? "Meets" : "Misses"} the {clock(persona.deadlineMin!)} airport target: arrives at {clock(persona.readyMin + outcome.totalTime)}.
+          </p>}
           <p className="tjs-storyboard__summary">{outcome.summary}</p>
           <div className="tjs-storyboard__steps">
             <div className="tjs-step">
               <span className="tjs-step__time">00:00</span>
               <div className="tjs-step__desc">
-                <strong>Exit Terminal 2 Arrivals</strong>
-                <span>Passes the taxi kiosk gauntlet. Sees Smart Bus stop sign at curb.</span>
+                <strong>{persona.deadlineMin === undefined ? "Ready outside Phuket Airport" : "Ready to leave Rawai"}</strong>
+                <span>{clock(persona.readyMin)} in this scenario, before waiting for transport.</span>
               </div>
             </div>
             <div className="tjs-step">
@@ -291,10 +281,10 @@ export function TravelerJourneySimulator() {
                 <strong>Boarding & Departure</strong>
                 <span>
                   {selectedMode === "bus"
-                    ? "Boards 25-seat air-conditioned bus. Loads luggage into front rack. Pays ฿100."
+                    ? `Board at the published stop and pay ${baht(FARE_THB)} per person.`
                     : selectedMode === "grab"
                       ? "Driver arrives at pick-up zone in white sedan. Trunk fits all bags."
-                      : "Squeezes into minivan. Wait for 5 other passengers to arrive."}
+                      : "Board after the assumed shared-van wait."}
                 </span>
               </div>
             </div>
@@ -304,15 +294,17 @@ export function TravelerJourneySimulator() {
                 <strong>Arrival at {persona.destination}</strong>
                 <span>
                   {selectedMode === "bus"
-                    ? "Driver pulls over safely at requested hotel/beach stop. Passenger walks 2 min to lobby."
+                    ? `Alight at ${persona.alight}; onward walking time is not included.`
                     : selectedMode === "grab"
                       ? "Direct drop-off at resort front steps."
-                      : "Finally reaches hotel after stopping at 4 other hotels in Kamala."}
+                      : "Shared stops add time; the order depends on the other riders."}
                 </span>
               </div>
             </div>
           </div>
         </div>
+        </> : <p className="tjs-deadline" role="status">No direct Smart Bus trip to {persona.destination} on the published Airport–Rawai corridor. Try another mode here, or <a href="https://bus.nonarkara.org/">check the rider app</a> for actual service.</p>}
+        <p className="tjs-assumptions">Bus times use the published corridor timetable. Other waits, prices and emissions are scenario assumptions, not live measurements or booking quotes.</p>
       </div>
     </section>
   );

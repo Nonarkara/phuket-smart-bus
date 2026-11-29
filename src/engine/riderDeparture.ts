@@ -78,6 +78,30 @@ function clockMinutes(value: string | null | undefined): number | null {
   return hours * 60 + minutes;
 }
 
+/** The next direct, published airport-corridor run serving both stops. */
+export function getPublishedCorridorLeg(
+  from: string,
+  to: string,
+  direction: "fwd" | "rev",
+  readyMin: number
+): { departureMin: number; arrivalMin: number } | null {
+  const table: TimetableShape = direction === "fwd" ? airportToRawai : rawaiToAirport;
+  const origin = table.stops.findIndex((stop) => sameStop(stop.name, from));
+  const destination = table.stops.findIndex((stop) => sameStop(stop.name, to));
+  if (origin < 0 || destination <= origin) return null;
+
+  let next: { departureMin: number; arrivalMin: number } | null = null;
+  for (const trip of table.departures) {
+    const depart = clockMinutes(trip.times[origin]);
+    const arrive = clockMinutes(trip.times[destination]);
+    if (depart === null || arrive === null) continue;
+    const departureMin = depart + 1440 * Math.ceil((readyMin - depart) / 1440);
+    const arrivalMin = departureMin + (arrive - depart + 1440) % 1440;
+    if (!next || departureMin < next.departureMin) next = { departureMin, arrivalMin };
+  }
+  return next;
+}
+
 /**
  * The next published bus AT a stop, in the direction the rider is going.
  *

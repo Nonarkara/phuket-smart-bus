@@ -72,6 +72,13 @@ describe("App", () => {
     window.fetch = mockFetch as typeof window.fetch;
   });
 
+  it("keeps navigation available if a driver plate link has invalid escaping", () => {
+    window.history.replaceState({}, "", "/driver/%");
+    render(<App />);
+    expect(screen.getByText("This driver link is invalid.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open fleet monitoring" })).toHaveAttribute("href", "/fleet");
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });

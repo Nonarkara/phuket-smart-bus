@@ -448,7 +448,7 @@ export default function DashboardV2() {
   return (
     <div className={`v2 v2--${viewMode}${isCompact && (viewMode === "operations" || viewMode === "live") ? " v2--compact-ops" : ""}`} style={{ zoom: opsScale }}>
       {/* Actionable Intelligence Banner — numbers from the engine, not vibes */}
-      {source === "sim" && serviceGap > 25 && (
+      {source === "sim" && serviceGap > 25 && viewMode !== "operations" && viewMode !== "live" && (
         <div className="v2-alert-banner">
           <span className="v2-alert-banner__icon">⚠</span>
           <div className="v2-alert-banner__content">
@@ -656,16 +656,7 @@ export default function DashboardV2() {
       ) : (
         // OPERATIONS view — one decision rail, one geographic truth
         <main className="v2-body v2-body--operations">
-          {/* Top strip — the 24-hour rail is genuinely a horizontal timeline
-              and stays full-width. Below it, the body is two columns: the map
-              is the hero on the left (≥60% of the first screen), and the side
-              rail carries the story + equation + conditions + fleet on the
-              right. Anything that used to live INSIDE .v2-map (hero, fleet,
-              conditions) now lives in the side rail — so the canvas is full
-              bleed and the bus markers are never letterboxed. */}
-          <FlightTimeline flights={dailyFlights} simMinutes={state.simMinutes} />
-
-          <section className="v2-map">
+          <section className="v2-map" aria-label="Fleet map">
             <div className="v2-map__stage">
               <V2LiveMap
                 ref={mapRef}
@@ -741,6 +732,11 @@ export default function DashboardV2() {
                   <span>+ <b ref={walkedRef}>{initFrame.tot.paxAbandoned.toLocaleString()}</b> took a Grab</span>
                   <span>+ <b ref={demandQueueRef}>{initFrame.tot.waiting.toLocaleString()}</b> waiting</span>
                 </p>
+                {serviceGap > 25 && (
+                  <p className="v2-headline__queue">
+                    Model: test {standbyBusesNeeded} standby {standbyBusesNeeded === 1 ? "bus" : "buses"} at 25 seats each. Verify the queue before dispatch.
+                  </p>
+                )}
               </div>
             )}
 
@@ -757,6 +753,10 @@ export default function DashboardV2() {
                 flights={dailyFlights}
                 supplyBasis={source === "live" && service.service ? "recorded departures + still due" : undefined}
               />
+              <details className="v2-flight-disclosure">
+                <summary>Flight timeline · modelled schedule</summary>
+                <FlightTimeline flights={dailyFlights} simMinutes={state.simMinutes} />
+              </details>
               {source === "live" && (
                 <LiveServiceBlock service={service.service ?? null} status={service.status} error={service.error} />
               )}

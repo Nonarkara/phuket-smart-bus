@@ -6631,33 +6631,40 @@ a { color: var(--amber-text); }
   overflow: hidden;
 }
 
-/* Operations body — map is the hero.
-   Row 1 is the 24-hour flight rail full-width (genuinely horizontal).
-   Row 2 is two columns: the map takes ≥60% width on the left and runs the
-   full body height; the side rail carries the story + equation + conditions
-   + fleet table on the right. The previous 5-row-stacked (then
-   2-col-on-2-col) layout letterboxed the canvas into a thin strip below the
-   dashboards. The map is the wall's first read — it owns the column. */
+/* The map owns the task-height column. Airport timing is evidence in the
+   decision rail, not a full-width row above the operating canvas. */
 .v2 .v2-body--operations {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  /* The rail is sized by what it holds: the fleet table's tracks and the
-     operating equation's terms both want ~380px of content. */
-  grid-template-columns: minmax(0, 1fr) clamp(460px, 34vw, 520px);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(380px, 26.4vw, 520px);
   gap: 1px;
   height: 100%;
   min-height: 0;
   overflow: hidden;
   background: var(--ax-line);
 }
-.v2 .v2-body--operations > .v2-flights {
-  grid-row: 1;
-  grid-column: 1 / -1;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border: 0;
+.v2-flight-disclosure { flex: 0 0 auto; border-block: 1px solid var(--ax-line); min-width: 0; }
+.v2-flight-disclosure > summary {
+  padding: 6px 14px;
+  color: var(--ax-ink);
+  font-size: var(--t-label);
+  cursor: pointer;
 }
+.v2-flight-disclosure > summary:focus-visible { outline: 2px solid var(--ax-warn); outline-offset: -2px; }
+.v2--operations .v2-flight-disclosure .v2-flights { min-width: 0; padding: 8px 14px; }
+.v2--operations .v2-flight-disclosure .v2-flights__legend { flex-wrap: wrap; white-space: normal; }
+.v2-flights__jump {
+  align-self: flex-start;
+  background: var(--ax-paper);
+  color: var(--ax-ink);
+  border: 1px solid var(--ax-line-2);
+  padding: 4px 8px;
+  font: 600 var(--t-label)/1.3 var(--font-body);
+  cursor: pointer;
+}
+.v2-flights__jump:focus-visible, .v2-flights__rail:focus-visible { outline: 2px solid var(--ax-warn); outline-offset: -2px; }
+.v2-side-rail__first:has(.v2-flight-disclosure[open]) { height: auto; }
+.v2-headline__queue { margin: 0; color: var(--ax-warn); font-size: var(--t-label); }
 .v2 .v2-body--operations .v2-flights__hours { height: 88px; }
 /* Hide the in-rail callout on the wall — the map already shows what's
    landing next, and the rail itself gets the room to keep its slim height
@@ -6697,7 +6704,7 @@ a { color: var(--amber-text); }
    `display: contents` on the old `v2-decision-rail` lets its children
    participate in the body's grid as direct siblings. */
 .v2 .v2-body--operations > .v2-map {
-  grid-row: 2;
+  grid-row: 1;
   grid-column: 1;
   min-width: 0;
   min-height: 0;
@@ -6710,7 +6717,7 @@ a { color: var(--amber-text); }
   background: #0a0e14;
 }
 .v2 .v2-body--operations > .v2-side-rail {
-  grid-row: 2;
+  grid-row: 1;
   grid-column: 2;
   min-width: 0;
   min-height: 0;
@@ -10554,7 +10561,9 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.v2-brief__map-frame { height: 60svh; }
+/* The two edge hairlines remove width; give the canvas those pixels back
+   so the inset map still occupies about three fifths of the visible screen. */
+.v2-brief__map-frame { height: calc(60svh + 4px); }
 .v2-brief__map-frame > .v2-map__frame,
 .v2-brief__map-frame .v2-map__canvas { height: 100%; min-height: 0; }
 .v2-brief__map-key {
@@ -12222,18 +12231,6 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
    replaced with a map-first 2-row, 2-col layout below. The only thing left
    to do here is to scope the wall-size rules to the same skeleton — the
    column count + row count stay; the column widths shift to 1fr + 380. */
-.v2--operations .v2-body--operations {
-  /* The rail's width is set by what the rail has to HOLD, not by what the
-     grid would like. The fleet table's five tracks need ~380px of content
-     and the operating equation's three terms need ~380px; at 380px the
-     rail starved both — the fleet table scrolled sideways to reach its ETA
-     column and the equation's terms wrapped to three lines each. The
-     2026-10-18 note beside this rule already said the rail wants >=500px.
-     The map keeps 60%+ at every width. */
-  grid-template-columns: minmax(0, 1fr) clamp(460px, 34vw, 520px);
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.v2--operations .v2-body--operations > .v2-flights { overflow: hidden; gap: 6px; padding: 12px 18px 8px; }
 .v2--operations .v2-flights__head,
 .v2--operations .v2-flights__rail,
 .v2--operations .v2-flights__callout { flex-shrink: 0; }

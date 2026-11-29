@@ -68,8 +68,8 @@ describe("PassengerApp", () => {
     expect(screen.getByText("Next scheduled bus leaves in")).toBeInTheDocument();
     expect(screen.getByText("30:00")).toBeInTheDocument();
     expect(screen.getByText(/70 min to Patong on the published timetable/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Buy single ride/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Buy 3-day pass/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Try single ride/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Try 3-day pass/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Will the terminal get busy?" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /official AOT live flight status/i })).toHaveAttribute(
       "href",
@@ -82,25 +82,25 @@ describe("PassengerApp", () => {
     const user = userEvent.setup();
     render(<PassengerApp />);
 
-    await user.click(screen.getByRole("button", { name: /Buy single ride/i }));
+    await user.click(screen.getByRole("button", { name: /Try single ride/i }));
     await user.click(screen.getByRole("button", { name: "Patong Beach" }));
-    await user.click(screen.getByRole("button", { name: /Reserve ride/i }));
+    await user.click(screen.getByRole("button", { name: /Preview ticket/i }));
 
-    expect(screen.getByRole("heading", { name: /Show this to the driver/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /not valid for boarding/i })).toBeInTheDocument();
     expect(screen.getByText("Patong Beach")).toBeInTheDocument();
-    expect(screen.getByText("Driver confirms the safe pull-over")).toBeInTheDocument();
+    expect(screen.getByText(/no request sent/i)).toBeInTheDocument();
   });
 
   it("keeps the 3-day checkout explicitly in test mode", async () => {
     const user = userEvent.setup();
     render(<PassengerApp />);
 
-    await user.click(screen.getByRole("button", { name: /Buy 3-day pass/i }));
-    expect(screen.getByRole("group", { name: "Card details (Stripe)" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Try 3-day pass/i }));
+    expect(screen.getByRole("group", { name: "Example test card" })).toBeInTheDocument();
     expect(screen.getByText("test mode")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
 
-    await user.type(screen.getByLabelText("Cardholder name"), "Test Rider");
-    await user.click(screen.getByRole("button", { name: /Pay ฿250/i }));
+    await user.click(screen.getByRole("button", { name: /Generate demo pass/i }));
 
     expect(screen.getByText("72 hours from first scan")).toBeInTheDocument();
   });

@@ -13,7 +13,7 @@ import type { SlimDay } from "@shared/insights";
 import { getLiveBusesRaw, getLiveFeedState, getLiveLedgerSnapshot, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
 import { appPath } from "../../lib/paths";
 import { LINES, ago, bkkClock, isOut, readRow } from "../v2/fleetRows";
-import { arrivalsAt, buildPace, feedFreshness, nearestStop, placeBuses, towardLabel, type Arrival, type Dir, type Pace, type StopRef } from "./arrivals";
+import { arrivalsAt, boardingDirections, buildPace, feedFreshness, nearestStop, placeBuses, towardLabel, type Arrival, type Pace, type StopRef } from "./arrivals";
 import { RiderDecisionCard } from "./RiderDecisionCard";
 
 const RiderMap = lazy(() => import("./RiderMap").then((m) => ({ default: m.RiderMap })));
@@ -158,12 +158,9 @@ export function LiveArrivals({
   }, [buses]);
 
   const board = useMemo(() => arrivalsAt(placed, ref, pace, now), [placed, ref, pace, now]);
-  const bestEtaMin = useMemo(() => {
-    const fwdEta = board.fwd[0]?.etaMin ?? null;
-    const revEta = board.rev[0]?.etaMin ?? null;
-    if (fwdEta !== null && revEta !== null) return Math.min(fwdEta, revEta);
-    return fwdEta !== null ? fwdEta : revEta;
-  }, [board]);
+  const dirs = boardingDirections(line, ref.index);
+  const estimates = dirs.flatMap((direction) => board[direction].flatMap((bus) => bus.etaMin === null ? [] : [bus.etaMin]));
+  const bestEtaMin = estimates.length ? Math.min(...estimates) : null;
   // The age of the freshest fix we hold — the age of the DATA.
   //
   // The relay can answer perfectly while every bus on it has gone quiet: at
@@ -183,7 +180,6 @@ export function LiveArrivals({
   const onLine = useMemo(() => new Set(placed.filter((p) => p.line.routeId === ref.routeId).map((p) => p.bus.plate)), [placed, ref.routeId]);
   const reporting = buses.filter((b) => isOut(readRow(b, now))).length;
   const live = feed.status === "live" || feed.status === "quiet";
-  const dirs: Dir[] = ["fwd", "rev"];
 
   function choose(next: StopRef) { setRef(next); saveStop(next); }
   function locate() {
@@ -241,8 +237,8 @@ export function LiveArrivals({
               <h3>{towardLabel(line, d)}</h3>
               {rows.length === 0 ? (
                 <p className="pa-live__none">
-                  No bus on its way here right now.
-                  {published ? ` Timetable: next departure ${clockLabel(published.arrivalMin)}.` : ""}
+                  No live estimate.
+                  {published ? ` Timetable: ${clockLabel(published.arrivalMin)} at this stop.` : ""}
                 </p>
               ) : (
                 <ol>

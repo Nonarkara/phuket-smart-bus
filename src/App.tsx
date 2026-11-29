@@ -223,7 +223,13 @@ export default function App() {
   // /driver and /driver/[plate] tablet view (single-bus driver perspective)
   if (pathname === "/driver" || pathname.startsWith("/driver/")) {
     const raw = pathname.startsWith("/driver/") ? pathname.slice("/driver/".length) : "";
-    const plate = raw ? decodeURIComponent(raw) : "10-1204";
+    let plate = "10-1204";
+    if (raw) {
+      try { plate = decodeURIComponent(raw); }
+      catch {
+        return <main className="route-loading">This driver link is invalid. <a href={appPath("/fleet")}>Open fleet monitoring</a></main>;
+      }
+    }
     return <DriverTablet plate={plate} />;
   }
 
@@ -269,22 +275,18 @@ export default function App() {
   // desktop portal with the live corridor beside it. The old isMobile gate
   // predated that desktop portal and silently routed laptop visitors into the
   // legacy /tourist shell instead.
-  const isRiderDomain =
-    typeof window !== "undefined" &&
-    (window.location.hostname === "bus.nonarkara.org" ||
-      window.location.hostname.startsWith("bus."));
-  if (isRiderDomain && (pathname === "/" || pathname === "")) {
+  const host = typeof window === "undefined" ? "" : window.location.hostname;
+  const isFrontDoor = pathname === "/" || pathname === "";
+  if (isFrontDoor && host.startsWith("bus.")) {
     return <Suspense fallback={<RouteLoading />}><PassengerApp /></Suspense>;
   }
 
-  // The toolkit research hub lives at the explicit /toolkit path only.
-  // "/" is the bus front door: the passenger app on a phone, and on desktop
-  // the dual-audience shell that offers rider and operator entry points. The
-  // operator wall itself is one hop away at /ops. The toolkit site publishes
-  // from its own `depa-usdot.nonarkara.org` branch, which carries its own
-  // index.html — so serving the hub here at "/" only hid the bus system
-  // behind the front door of the domain it belongs to.
-  if (pathname.startsWith("/toolkit")) {
+  // The same bundle serves two front doors. The preview branch no longer
+  // needs its own fork of App; the browser's hostname selects the product.
+  const isToolkitDomain = host === "depa-usdot.nonarkara.org"
+    || host === "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev"
+    || host === "depa-usdot.localhost";
+  if ((isFrontDoor && isToolkitDomain) || pathname === "/toolkit" || pathname.startsWith("/toolkit/")) {
     return <Suspense fallback={<RouteLoading />}><ToolkitHub /></Suspense>;
   }
 

@@ -21,7 +21,7 @@
  * sim's number exactly.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { OpsFlight } from "../../engine/opsFlightSchedule";
 import { captureRateFor } from "../../engine/travelBehavior";
 import { FARE_THB } from "../../engine/demandSupplyEngine";
@@ -107,12 +107,12 @@ export function FlightTimeline({ flights, simMinutes }: FlightTimelineProps) {
   const maxPax = Math.max(...cols.map((c) => c.arrPax + c.depPax), 1)
 
   const scrollRef = useRef<HTMLDivElement | null>(null)
-  // Auto-scroll the rail so the current-hour column stays centered
-  useEffect(() => {
-    if (!scrollRef.current) return
-    const offset = currentHour * (HOUR_WIDTH_PX + HOUR_GAP_PX) - scrollRef.current.clientWidth / 2 + HOUR_WIDTH_PX / 2
-    scrollRef.current.scrollTo({ left: Math.max(0, offset), behavior: "smooth" })
-  }, [currentHour])
+  function showCurrentHour() {
+    const rail = scrollRef.current;
+    if (!rail) return;
+    rail.scrollLeft = Math.max(0, currentHour * (HOUR_WIDTH_PX + HOUR_GAP_PX) - rail.clientWidth / 2 + HOUR_WIDTH_PX / 2);
+    rail.focus({ preventScroll: true });
+  }
 
   return (
     <section className="v2-flights" aria-label="Today's flights timeline">
@@ -144,7 +144,8 @@ export function FlightTimeline({ flights, simMinutes }: FlightTimelineProps) {
         </div>
       </header>
 
-      <div className="v2-flights__rail" ref={scrollRef}>
+      <button className="v2-flights__jump" type="button" onClick={showCurrentHour}>Show current hour</button>
+      <div className="v2-flights__rail" ref={scrollRef} tabIndex={0} role="region" aria-label="Flight chart by hour">
         <div
           className="v2-flights__hours"
           style={{ width: cols.length * (HOUR_WIDTH_PX + HOUR_GAP_PX) }}

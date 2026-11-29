@@ -1,9 +1,8 @@
 name: Deploy depa USDOT toolkit
 
 on:
-  # The repository's Cloudflare API token needs rotating before this can be
-  # safely restored to push-triggered deployment. The live branch is currently
-  # deployed through the authenticated Wrangler session used for this project.
+  # Publishing the research branch is an explicit release; the operator
+  # and research front doors can be tested before serving the same build.
   workflow_dispatch:
 
 permissions:
@@ -20,9 +19,11 @@ env:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: depa-usdot.nonarkara.org
 
       - uses: actions/setup-node@v4
         with:
@@ -60,3 +61,8 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.86.0"
           command: pages deploy dist/client --project-name=${{ env.PAGES_PROJECT }} --branch=${{ env.TOOLKIT_BRANCH }}
+
+      - name: Check toolkit front door
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/design/check-toolkit-front-door.mjs https://depa-usdot.nonarkara.org

@@ -1,5 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { getNextPublishedArrival, getNextPublishedDeparture, getNextRiderDeparture } from "./riderDeparture";
+import { getNextPublishedArrival, getNextPublishedDeparture, getNextRiderDeparture, getPublishedCorridorLeg } from "./riderDeparture";
+
+describe("published direct corridor leg", () => {
+  it("keeps departure and arrival on the same run across midnight", () => {
+    expect(getPublishedCorridorLeg("Phuket Airport", "Patong PEA", "fwd", 23 * 60 + 10)).toEqual({
+      departureMin: 23 * 60 + 30,
+      arrivalMin: 1440 + 50
+    });
+  });
+
+  it("does not offer the first Kata-origin run to somebody waiting in Rawai", () => {
+    const trip = getPublishedCorridorLeg("Rawai Beach", "Phuket Airport", "rev", 5 * 60 + 30);
+    expect(trip?.departureMin).toBeGreaterThan(5 * 60 + 30);
+    expect(trip?.arrivalMin).toBeGreaterThan(7 * 60);
+  });
+
+  it("leaves unsupported destinations and the wrong direction unserved", () => {
+    expect(getPublishedCorridorLeg("Phuket Airport", "Phuket Old Town", "fwd", 900)).toBeNull();
+    expect(getPublishedCorridorLeg("Rawai Beach", "Phuket Airport", "fwd", 900)).toBeNull();
+  });
+});
 
 describe("rider departure SSOT", () => {
   it("uses the next published airport departure", () => {

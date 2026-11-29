@@ -27,7 +27,7 @@ describe("RiderDecisionCard never states a wait it does not have", () => {
   it("anywhere else with no live bus there is no wait — it used to say 35 minutes", () => {
     const { container } = render(<RiderDecisionCard currentStopRef={rawai} stopName="Rawai Beach" liveEtaMin={null} timetableNextStr="16:00" />);
     expect(screen.getByText("No bus yet")).toBeInTheDocument();
-    expect(screen.getByText(/No bus is on its way to Rawai Beach right now/)).toBeInTheDocument();
+    expect(screen.getByText(/No reliable wait estimate at Rawai Beach/)).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/35/);
     // the airport timetable is not Rawai's timetable
     expect(container.textContent).not.toMatch(/16:00/);

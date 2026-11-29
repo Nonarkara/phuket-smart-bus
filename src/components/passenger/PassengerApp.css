@@ -235,7 +235,10 @@ body.passenger-site-mode #root {
 .pa-map__bus.is-late { opacity: 0.55; }
 .pa-map__stop span { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ef442f; border: 3px solid #fff; }
 .pa-map__tip { font-weight: 700; }
-@media (min-width: 560px) { .pa-live__pick { grid-template-columns: 1fr auto; align-items: end; } }
+@media (min-width: 360px) {
+  .pa-live__pick { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+  .pa-live__select { min-width: 0; }
+}
 
 /* FLIGHT WATCH ------------------------------------------------ */
 .pa-flights {
@@ -696,8 +699,18 @@ body.passenger-site-mode #root {
   .pa-home { gap: 20px; }
   .pa-countdown { padding: 22px 0 18px; }
   .pa-cards { gap: 10px; }
-  .pa-card { padding: 18px 20px; }
-  .pa-card__copy { margin: 2px 0 8px; }
+  .pa-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "kicker price" "cta price" "copy copy";
+    gap: 4px 12px;
+    padding: 12px 14px;
+    align-items: baseline;
+  }
+  .pa-card__kicker { grid-area: kicker; }
+  .pa-card__price { grid-area: price; margin: 0; }
+  .pa-card__copy { grid-area: copy; margin: 0; }
+  .pa-card__cta { grid-area: cta; }
   .pa-promise h2 { margin-top: 14px; }
 }
 

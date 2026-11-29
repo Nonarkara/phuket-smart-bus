@@ -76,6 +76,65 @@ test("ops console separates the replay from the live fleet", async ({ page }) =>
   await expect(page.getByRole("button", { name: /^LIVE/ })).toBeVisible();
 });
 
+test("desktop ops gives the map the first screen without losing the flight chart", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "/ops?source=sim");
+  const map = page.getByRole("region", { name: "Fleet map", exact: true }).locator(".leaflet-container");
+  await expect(map).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  const box = (await map.boundingBox())!;
+  expect(box.y).toBeLessThanOrEqual(140);
+  expect(box.width * Math.min(box.height, 900 - box.y) / (1440 * 900)).toBeGreaterThanOrEqual(0.55);
+  const disclosure = page.getByText("Flight timeline · modelled schedule", { exact: true });
+  await disclosure.press("Enter");
+  const chart = page.getByRole("region", { name: "Flight chart by hour" });
+  await expect(chart).toBeVisible();
+  await page.getByRole("button", { name: "Show current hour" }).click();
+  await expect(chart).toBeFocused();
+  expect(await chart.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await disclosure.press("Enter");
+  await expect(chart).not.toBeVisible();
+});
+
+test("the USDOT hostname opens the toolkit and the journey distinguishes service from assumptions", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const url = new URL(baseURL!);
+  url.hostname = "depa-usdot.localhost";
+  await open(page, url.href);
+  await expect(page.locator(".hub-nav")).toBeVisible();
+  await page.getByRole("tab", { name: "Phuket" }).click();
+  const result = page.getByRole("region", { name: "Trip outcome" });
+  const firstPrice = result.getByText("฿100", { exact: true });
+  await expect(firstPrice).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  const priceBox = (await firstPrice.boundingBox())!;
+  expect(priceBox.y + priceBox.height).toBeLessThanOrEqual(844);
+  await page.getByRole("button", { name: /Somchai/ }).click();
+  await expect(result.getByText("฿400", { exact: true })).toBeVisible();
+  await expect(result).toContainText("Kata Palm");
+  await page.getByRole("button", { name: /Chen/ }).click();
+  await expect(result).toContainText("No direct Smart Bus trip to Phuket Old Town");
+  await page.getByRole("button", { name: "Taxi / Grab" }).click();
+  await expect(result.getByText("฿550", { exact: true })).toBeVisible();
+  await expect(result).toContainText("฿275 / person");
+  await page.getByRole("button", { name: /Liam/ }).click();
+  await page.getByRole("button", { name: "Smart Bus", exact: true }).click();
+  await expect(result).toContainText("Misses the 07:00 airport target");
+});
+
+test("airport board shows boarding directions and the first ticket action", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/");
+  await expect(page.getByRole("heading", { name: "Toward Rawai" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Toward Airport" })).toHaveCount(0);
+  await page.evaluate(async () => { await document.fonts.ready; });
+  const action = page.getByText(/Try single ride/);
+  const actionBox = (await action.boundingBox())!;
+  expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(844);
+  await action.click();
+  await expect(page.getByRole("button", { name: /Patong/ }).first()).toBeVisible();
+});
+
 for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, height: 768 }]) {
   test(`compact ops keeps the working map and modelled dispatch together at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });

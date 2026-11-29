@@ -21,6 +21,8 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Typecheck
         run: npm run typecheck
       - name: Test
@@ -67,7 +69,7 @@ jobs:
         run: bash scripts/design/prove-ship.sh
       - name: The spatial instrument bites, and stays quiet
         run: bash scripts/design/prove-space.sh
-      - name: Compact ops keeps the map usable on the first screen
-        run: npm run test:e2e:mocked -- --grep 'compact ops|compact live ops'
+      - name: Browser task regressions
+        run: npm run test:e2e:mocked
       - name: The CSP sweep bites, and stays quiet
         run: node scripts/design/prove-csp.mjs

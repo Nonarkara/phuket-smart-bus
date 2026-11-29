@@ -27,7 +27,9 @@ export default {
     const incomingUrl = new URL(request.url);
     const isApi = incomingUrl.pathname === "/api" || incomingUrl.pathname.startsWith("/api/");
     const origin = isApi ? API_ORIGIN : TOOLKIT_ORIGIN;
-    const originUrl = new URL(`${incomingUrl.pathname}${incomingUrl.search}`, origin);
+    const originUrl = new URL(origin);
+    originUrl.pathname = incomingUrl.pathname;
+    originUrl.search = incomingUrl.search;
     const originResponse = await fetch(new Request(originUrl, request));
     const headers = new Headers(originResponse.headers);
 

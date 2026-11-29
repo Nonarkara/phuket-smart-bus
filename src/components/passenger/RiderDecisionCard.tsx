@@ -74,7 +74,7 @@ export function RiderDecisionCard({
       <div className={`pa-decision__verdict ${kind}`}>
         <div className="pa-decision__verdict-title">
           {wait === null ? (
-            <strong>No bus is on its way to {stopName} right now</strong>
+            <strong>No reliable wait estimate at {stopName}</strong>
           ) : isQuickWait ? (
             <strong>Take the bus · save ฿{savingsThb}</strong>
           ) : isModerateWait ? (

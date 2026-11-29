@@ -24,6 +24,14 @@ export type Dir = "fwd" | "rev";
 export type Stop = Line["stops"][number];
 export type StopRef = { routeId: string; index: number };
 
+/** The inbound bus at a terminal is finishing its run, not a boarding ETA. */
+export function boardingDirections(line: Pick<Line, "loop" | "stops">, index: number): Dir[] {
+  if (line.loop) return ["fwd", "rev"];
+  if (index === 0) return ["fwd"];
+  if (index === line.stops.length - 1) return ["rev"];
+  return ["fwd", "rev"];
+}
+
 /** A bus this close to the stop is "at the stop now". */
 export const AT_STOP_M = 150;
 /** Along-line movement between two polls that counts as a direction. */

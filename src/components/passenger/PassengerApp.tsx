@@ -284,12 +284,6 @@ export function PassengerApp() {
     };
   }, []);
 
-  // Form state for the mocked Stripe checkout
-  const [card, setCard] = useState<string>(STRIPE_TEST_CARD);
-  const [expiry, setExpiry] = useState<string>("12 / 28");
-  const [cvc, setCvc] = useState<string>("123");
-  const [name, setName] = useState<string>("");
-
   function startSingle() {
     setPassType("single");
     setStep("destination");
@@ -349,15 +343,6 @@ export function PassengerApp() {
 
       {step === "payment" && (
         <PaymentStep
-          countdown={countdown}
-          card={card}
-          setCard={setCard}
-          expiry={expiry}
-          setExpiry={setExpiry}
-          cvc={cvc}
-          setCvc={setCvc}
-          name={name}
-          setName={setName}
           onBack={() => setStep("home")}
           onPay={confirmThreeDay}
         />
@@ -536,11 +521,10 @@ function HomeStep({
             <span className="pa-card__kicker">Single ride</span>
             <strong className="pa-card__price">฿100</strong>
             <p className="pa-card__copy">
-              Name your hotel or area. The driver gets the request and confirms
-              a safe pull-over on the airport corridor.
+              Preview a destination request on the airport corridor. Nothing is sent to the driver.
             </p>
             <span className="pa-card__cta">
-              Buy single ride <span aria-hidden="true">→</span>
+              Try single ride <span aria-hidden="true">→</span>
             </span>
           </button>
 
@@ -552,7 +536,7 @@ function HomeStep({
               is shown as the production payment path.
             </p>
             <span className="pa-card__cta">
-              Buy 3-day pass <span aria-hidden="true">→</span>
+              Try 3-day pass <span aria-hidden="true">→</span>
             </span>
           </button>
         </section>
@@ -581,7 +565,7 @@ function HomeStep({
         <ul>
           <li>The countdown comes from the published airport timetable, not a decorative timer.</li>
           <li>The same fleet rotates in both directions — airport to the island and back.</li>
-          <li>Your destination becomes a driver request; the driver still chooses a safe, legal pull-over.</li>
+          <li>The demo previews a destination request. Confirm the real drop-off with the operator.</li>
           <li>฿100 is the modelled single fare. This prototype does not charge a card.</li>
         </ul>
       </section>
@@ -613,8 +597,7 @@ function DestinationStep({
       </button>
       <h1 className="pa-form__title">Where are you going?</h1>
       <p className="pa-form__sub">
-        Type the hotel, beach, or area. The request appears on the driver
-        tablet; the driver confirms the nearest safe pull-over on the corridor.
+        Type a hotel, beach or area to preview the destination request. This demo does not contact a driver.
       </p>
 
       <label className="pa-form__field">
@@ -648,10 +631,10 @@ function DestinationStep({
         onClick={onContinue}
         disabled={!destination.trim()}
       >
-        Reserve ride · pay driver ฿{SINGLE_FARE_THB}
+        Preview ticket · ฿{SINGLE_FARE_THB} example fare
       </button>
       <p className="pa-form__note">
-        Prototype only. No payment is taken. Your bus is currently due in{" "}
+        No booking or payment. Next scheduled airport departure in{" "}
         {String(countdown.mm).padStart(2, "0")}:{String(countdown.ss).padStart(2, "0")}.
       </p>
     </main>
@@ -663,102 +646,53 @@ function DestinationStep({
  * ----------------------------------------------------------------------- */
 
 function PaymentStep({
-  countdown,
-  card,
-  setCard,
-  expiry,
-  setExpiry,
-  cvc,
-  setCvc,
-  name,
-  setName,
   onBack,
   onPay
 }: {
-  countdown: ReturnType<typeof useNextBusCountdown>;
-  card: string;
-  setCard: (v: string) => void;
-  expiry: string;
-  setExpiry: (v: string) => void;
-  cvc: string;
-  setCvc: (v: string) => void;
-  name: string;
-  setName: (v: string) => void;
   onBack: () => void;
   onPay: () => void;
 }) {
-  const canPay = name.trim().length > 1 && card.replace(/\s/g, "").length >= 13 && cvc.length >= 3;
   return (
     <main className="pa-form">
       <button type="button" className="pa-back" onClick={onBack}>
         ← 3-day pass
       </button>
-      <h1 className="pa-form__title">Pay ฿{THREE_DAY_FARE_THB} for unlimited rides</h1>
+      <h1 className="pa-form__title">Preview a ฿{THREE_DAY_FARE_THB} three-day pass</h1>
       <p className="pa-form__sub">
-        72 hours of unlimited PKSB bus use. Production would use
-        Stripe-hosted Checkout. This prototype does not transmit card data.
+        The proposal is 72 hours of unlimited bus use. A real checkout would be hosted by Stripe. This preview accepts no card data.
       </p>
 
-      <div className="pa-stripe" role="group" aria-label="Card details (Stripe)">
+      <div className="pa-stripe" role="group" aria-label="Example test card">
         <div className="pa-stripe__brand">
-          <span aria-hidden="true">stripe</span>
+          <span>Checkout preview</span>
           <small>test mode</small>
         </div>
-        <label className="pa-form__field">
-          <span>Card number</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={card}
-            onChange={(e) => setCard(e.target.value)}
-            className="pa-form__input pa-form__input--mono"
-            autoComplete="cc-number"
-          />
-        </label>
-        <div className="pa-form__row">
-          <label className="pa-form__field">
-            <span>Expiry</span>
-            <input
-              type="text"
-              value={expiry}
-              onChange={(e) => setExpiry(e.target.value)}
-              className="pa-form__input pa-form__input--mono"
-              autoComplete="cc-exp"
-              placeholder="MM / YY"
-            />
-          </label>
-          <label className="pa-form__field">
-            <span>CVC</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={cvc}
-              onChange={(e) => setCvc(e.target.value)}
-              className="pa-form__input pa-form__input--mono"
-              autoComplete="cc-csc"
-            />
-          </label>
+        <div className="pa-form__field">
+          <span>Sample card number</span>
+          <span className="pa-form__input pa-form__input--mono">{STRIPE_TEST_CARD}</span>
         </div>
-        <label className="pa-form__field">
-          <span>Cardholder name</span>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="pa-form__input"
-            placeholder="Name on card"
-            autoComplete="cc-name"
-          />
-        </label>
+        <div className="pa-form__row">
+          <div className="pa-form__field">
+            <span>Expiry</span>
+            <span className="pa-form__input pa-form__input--mono">12 / 28</span>
+          </div>
+          <div className="pa-form__field">
+            <span>CVC</span>
+            <span className="pa-form__input pa-form__input--mono">123</span>
+          </div>
+        </div>
+        <div className="pa-form__field">
+          <span>Sample cardholder</span>
+          <span className="pa-form__input">Test Rider</span>
+        </div>
       </div>
 
       <button
         type="button"
         className="pa-pay"
         onClick={onPay}
-        disabled={!canPay}
       >
-        Pay ฿{THREE_DAY_FARE_THB} · valid for 72 hours
+        Generate demo pass
       </button>
       <p className="pa-form__note">
         Demonstration data only (Stripe's 4242 test number). Nothing is sent.
@@ -788,13 +722,12 @@ function TicketStep({
   return (
     <main className="pa-ticket">
       <div className="pa-ticket__head">
-        <span className="pa-ticket__success">Boarding token ready</span>
+        <span className="pa-ticket__success">Demo token ready</span>
         <h1 className="pa-ticket__title">
-          Show this to the driver at the airport curb.
+          This ticket preview is not valid for boarding.
         </h1>
         <p className="pa-ticket__sub">
-          The driver scans the code from your screen — or reads the
-          token. The bus leaves in{" "}
+          Nothing has been booked or paid. The next published airport departure is in{" "}
           <strong>
             {String(countdown.mm).padStart(2, "0")}:{String(countdown.ss).padStart(2, "0")}
           </strong>{" "}
@@ -825,19 +758,19 @@ function TicketStep({
           )}
           {passType === "3day" && (
             <div>
-              <dt>Valid for</dt>
+              <dt>Proposed validity</dt>
               <dd>72 hours from first scan</dd>
             </div>
           )}
         </dl>
         <footer>
-          <span>Requested drop-off on the airport corridor</span>
-          <span>Driver confirms the safe pull-over</span>
+          <span>Demo only · no request sent</span>
+          <span>Confirm boarding and drop-off with the operator</span>
         </footer>
       </div>
 
       <button type="button" className="pa-pay pa-pay--ghost" onClick={onReset}>
-        Buy another ticket
+        Back to next buses
       </button>
     </main>
   );
