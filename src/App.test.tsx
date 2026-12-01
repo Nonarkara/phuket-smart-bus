@@ -177,6 +177,28 @@ describe("App", () => {
     }
   });
 
+  it.each([
+    ["/compare", /Compare bus and Grab/i],
+    ["/stops", /Next buses/i],
+    ["/ride", /Where are you going\?/i],
+    ["/pass", /three-day pass/i],
+  ])("opens the rider front door, not the legacy shell, for the old link %s on the rider domain", async (path, text) => {
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...originalLocation, hostname: "bus.nonarkara.org", pathname: path }
+    });
+    try {
+      render(<App />);
+      expect((await screen.findAllByText(text, undefined, { timeout: 15_000 })).length).toBeGreaterThan(0);
+      // The legacy shell's bottom nav must not be here.
+      expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
+      if (path === "/compare") expect(screen.getByText("Compare bus and Grab").closest("details")).toHaveAttribute("open");
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
+    }
+  });
+
   it("switches between Map and More tabs", async () => {
     render(<App />);
 

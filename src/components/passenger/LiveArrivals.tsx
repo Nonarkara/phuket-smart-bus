@@ -120,9 +120,12 @@ const minutes = (a: Arrival) =>
 const kmText = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 
 export function LiveArrivals({
-  children
+  children,
+  compareOpen = false
 }: {
   children?: React.ReactNode;
+  /** Arriving by the old /compare link opens the bus-and-Grab comparison. */
+  compareOpen?: boolean;
 }) {
   const { buses, feed } = useLiveBuses();
   const { pace, trips, since } = usePace();
@@ -283,6 +286,7 @@ export function LiveArrivals({
         directionLabel={selected ? towardLabel(line, selected) : null}
         liveEtaMin={bestEtaMin}
         scheduled={scheduled && { min: scheduled.waitMin, time: clockLabel(scheduled.arrivalMin) }}
+        compareOpen={compareOpen}
       >
         {children}
       </RiderDecisionCard>

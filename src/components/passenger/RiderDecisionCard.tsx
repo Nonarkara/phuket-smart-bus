@@ -17,6 +17,7 @@ interface RiderDecisionCardProps {
   directionLabel: string | null;
   liveEtaMin: number | null;
   scheduled: { min: number; time: string } | null;
+  compareOpen?: boolean;
   children?: React.ReactNode;
 }
 
@@ -25,6 +26,7 @@ export function RiderDecisionCard({
   directionLabel,
   liveEtaMin,
   scheduled,
+  compareOpen = false,
   children
 }: RiderDecisionCardProps) {
   // Both estimates are already scoped to the selected stop and direction.
@@ -84,7 +86,7 @@ export function RiderDecisionCard({
       {/* Ticket Action Cards (Directly attached to the decision) */}
       {children}
 
-      <details className="pa-decision__detail">
+      <details className="pa-decision__detail" open={compareOpen || undefined}>
         <summary>Compare bus and Grab</summary>
         <div className="pa-decision__grid">
           <div className="pa-decision__option pa-decision__option--bus">

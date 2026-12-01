@@ -280,8 +280,15 @@ export default function App() {
   // legacy /tourist shell instead.
   const host = typeof window === "undefined" ? "" : window.location.hostname;
   const isFrontDoor = pathname === "/" || pathname === "";
-  if (isFrontDoor && host.startsWith("bus.")) {
-    return <Suspense fallback={<RouteLoading />}><PassengerApp /></Suspense>;
+  // The six old rider links (/stops /info /more /pass /ride /compare) open the
+  // front door at the part each one names. On this host they used to open the
+  // legacy shell: a 440px column on a black desktop page, five of the six on
+  // the same stops screen, showing simulated buses as "Healthy live service"
+  // with seat counts no tracker sends.
+  const riderEntry = (["stops", "info", "more", "pass", "ride", "compare"] as const)
+    .find((name) => pathname === `/${name}` || pathname.startsWith(`/${name}/`));
+  if ((isFrontDoor || riderEntry) && host.startsWith("bus.")) {
+    return <Suspense fallback={<RouteLoading />}><PassengerApp entry={riderEntry} /></Suspense>;
   }
 
   // The same bundle serves two front doors. The preview branch no longer

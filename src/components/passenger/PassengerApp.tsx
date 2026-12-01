@@ -247,13 +247,16 @@ function MockQR({ payload }: { payload: string }) {
 
 type Step = "home" | "destination" | "payment" | "ticket";
 
-export function PassengerApp() {
+/** The old rider link the visitor arrived by, if any: it picks where the page opens. */
+type RiderEntry = "stops" | "info" | "more" | "pass" | "ride" | "compare";
+
+export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
   const simMinutes = useBangkokMinute();
   const countdown = useNextBusCountdown(simMinutes);
   const operator = useOperatorMetrics();
   const liveGps = isLiveGpsActive();
-  const [step, setStep] = useState<Step>("home");
-  const [passType, setPassType] = useState<"single" | "3day" | null>(null);
+  const [step, setStep] = useState<Step>(entry === "ride" ? "destination" : entry === "pass" ? "payment" : "home");
+  const [passType, setPassType] = useState<"single" | "3day" | null>(entry === "ride" ? "single" : entry === "pass" ? "3day" : null);
   const [destination, setDestination] = useState<string>("");
   const [ticketId, setTicketId] = useState<string>("");
   const [phonePreview, setPhonePreview] = useState(false);
@@ -330,6 +333,7 @@ export function PassengerApp() {
           simMinutes={simMinutes}
           onPickSingle={startSingle}
           onPickThreeDay={startThreeDay}
+          compareOpen={entry === "compare"}
         />
       )}
 
@@ -487,18 +491,20 @@ function HomeStep({
   countdown,
   simMinutes,
   onPickSingle,
-  onPickThreeDay
+  onPickThreeDay,
+  compareOpen
 }: {
   countdown: ReturnType<typeof useNextBusCountdown>;
   simMinutes: number;
   onPickSingle: () => void;
   onPickThreeDay: () => void;
+  compareOpen: boolean;
 }) {
   const roomy = useMedia("(min-width: 960px) and (min-height: 1000px)");
   return (
     <main className="pa-home">
       <h1 className="sr-only">Phuket Smart Bus — where the buses are and when the next one reaches your stop</h1>
-      <LiveArrivals>
+      <LiveArrivals compareOpen={compareOpen}>
         {/* Two actions, each as big as its words. They were two cards with a
             48px price and a paragraph each, standing between the arrival board
             and everything below it; what each demo does is said on its own step.
