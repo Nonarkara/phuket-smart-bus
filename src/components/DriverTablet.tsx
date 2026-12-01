@@ -21,28 +21,29 @@ export function DriverTablet({ plate }: { plate: string }) {
     return () => clearInterval(id);
   }, []);
 
+  const simulated = getVehiclesNow().filter(
+    (v) => !v.vehicleId.startsWith("ferry-") && !v.vehicleId.startsWith("orange-") && v.polylineMeters != null
+  );
+  plate = plate || simulated[0]?.licensePlate || "";
   const detail: DriverTabletData = getVehicleDetail(plate);
   const weather = getEnvironmentSnapshot();
   const sim = simNow();
   void tick; // re-render trigger
 
   if (!detail) {
-    const allBuses = getVehiclesNow().filter(
-      (v) => !v.vehicleId.startsWith("ferry-") && !v.vehicleId.startsWith("orange-") && v.polylineMeters != null
-    );
-    const activePlates = allBuses.slice(0, 6).map((v) => v.licensePlate);
+    const activePlates = simulated.slice(0, 6).map((v) => v.licensePlate);
     return (
       <div className="driver-tablet driver-tablet--missing">
         <div className="driver-tablet__missing-card">
-          <div className="driver-tablet__missing-eyebrow">PKSB DRIVER</div>
-          <h1 className="driver-tablet__missing-title">Bus {plate} not in service</h1>
+          <div className="driver-tablet__missing-eyebrow">PKSB DRIVER · SIMULATION</div>
+          <h1 className="driver-tablet__missing-title">{plate ? `Bus ${plate} is not running in the simulation` : "No simulated bus is running now"}</h1>
           <p className="driver-tablet__missing-body">
-            This vehicle is at the depot or between trips. The tablet will
-            pick it back up automatically when its next trip starts.
+            This tablet shows one simulated bus on the published timetable. It
+            says nothing about where a real bus is; the real fleet is on the fleet console.
           </p>
           {activePlates.length > 0 && (
             <div className="driver-tablet__missing-plates">
-              <div className="driver-tablet__missing-plates-label">Active right now:</div>
+              <div className="driver-tablet__missing-plates-label">Simulated buses running now:</div>
               <ul>
                 {activePlates.map((p) => (
                   <li key={p}>
@@ -52,7 +53,7 @@ export function DriverTablet({ plate }: { plate: string }) {
               </ul>
             </div>
           )}
-          <div className="driver-tablet__missing-clock">{simClock()} BKK</div>
+          <div className="driver-tablet__missing-clock">model clock {simClock()}</div>
           <a href={appPath("/ops")} className="driver-tablet__missing-back">← Operator Console</a>
         </div>
       </div>

@@ -74,13 +74,13 @@ export function GovernorDashboard() {
           <div className="governor__eyebrow">PHUKET GOVERNOR'S OFFICE · SMART MOBILITY</div>
           <h1 className="governor__title">Phuket Smart Bus — Impact Dashboard</h1>
           <div className="governor__subtitle">
-            Ridership · Road Safety · Environment · Economy · {headline.clockLabel} BKK
+            Ridership · Road Safety · Environment · Economy · model clock {headline.clockLabel}
           </div>
         </div>
         <div className="governor__header-right">
           <div className="governor__live-badge">
             <span className="governor__live-dot" />
-            LIVE SIMULATION
+            SIMULATION · MODELLED
           </div>
           <div className="governor__fleet-badge">
             {busCount} buses · {movingCount} moving
@@ -91,19 +91,19 @@ export function GovernorDashboard() {
       {/* ── Top KPI row ── */}
       <div className="governor__kpis">
         <div className="governor__kpi governor__kpi--green">
-          <div className="governor__kpi-label">RIDERS TODAY</div>
+          <div className="governor__kpi-label">RIDERS TODAY · MODELLED</div>
           <div className="governor__kpi-value">
             <BigNum value={headline.today.paxDelivered} />
           </div>
-          <div className="governor__kpi-sub">Live · Phuket Smart Bus</div>
+          <div className="governor__kpi-sub">Demand model · no passenger counter reports</div>
         </div>
 
         <div className="governor__kpi governor__kpi--teal">
-          <div className="governor__kpi-label">REVENUE TODAY</div>
+          <div className="governor__kpi-label">FARES TODAY · MODELLED</div>
           <div className="governor__kpi-value">
             ฿<BigNum value={headline.today.revenueThb} />
           </div>
-          <div className="governor__kpi-sub">฿{Math.round(headline.today.revenueThb / 1000)}k collected</div>
+          <div className="governor__kpi-sub">modelled riders × ฿100</div>
         </div>
 
         <div className="governor__kpi governor__kpi--amber">

@@ -223,7 +223,10 @@ export default function App() {
   // /driver and /driver/[plate] tablet view (single-bus driver perspective)
   if (pathname === "/driver" || pathname.startsWith("/driver/")) {
     const raw = pathname.startsWith("/driver/") ? pathname.slice("/driver/".length) : "";
-    let plate = "10-1204";
+    // No plate in the URL: the tablet opens on a bus the simulation is running.
+    // It used to default to 10-1204, a real tracker plate the simulator has
+    // never run, and announced that real bus "not in service".
+    let plate = "";
     if (raw) {
       try { plate = decodeURIComponent(raw); }
       catch {

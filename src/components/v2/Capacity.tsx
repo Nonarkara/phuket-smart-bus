@@ -244,7 +244,7 @@ export function Capacity() {
         return (
           <>
             <strong>{moving} of {reporting} observed buses are moving.</strong>{" "}
-            The planning model flags <strong>{String(topAction.hour).padStart(2, "0")}:00</strong>: test{" "}
+            The planning model's largest gap today is at <strong>{String(topAction.hour).padStart(2, "0")}:00</strong>: test{" "}
             <strong>+{topAction.busesToAdd} bus{topAction.busesToAdd === 1 ? "" : "es"}</strong> against real boardings before dispatch.
           </>
         );
@@ -342,12 +342,14 @@ export function Capacity() {
           </span>
         </div>
         <div className={`capacity__hero ${currentBusesToAdd > 0 ? "capacity__hero--accent" : ""}`}>
+          {/* The story above names the day's largest gap; this is the current
+              hour's. Without the hour on it the two read as one figure with two values. */}
           <span className="capacity__hero-label">Planning recommendation</span>
           <strong className="capacity__hero-value">
-            <Counter value={currentBusesToAdd} suffix="" />
+            {currentBusesToAdd > 0 ? "+" : ""}<Counter value={currentBusesToAdd} suffix="" />
           </strong>
           <span className="capacity__hero-sub">
-            {currentBusesToAdd > 0 ? "validate with observed boardings before dispatch" : "modelled queue within scheduled supply"}
+            {currentBusesToAdd > 0 ? `buses to add at ${String(currentHour).padStart(2, "0")}:00 · validate with observed boardings` : `at ${String(currentHour).padStart(2, "0")}:00 · modelled queue within scheduled supply`}
           </span>
         </div>
       </section>

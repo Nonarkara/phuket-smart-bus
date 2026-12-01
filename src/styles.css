@@ -4398,8 +4398,10 @@ a { color: var(--amber-text); }
 }
 
 .driver-tablet--missing {
-  align-items: center;
-  justify-content: center;
+  /* Top-left, where reading starts: centred, a 480px card floated in 84% void. */
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 24px;
 }
 
 .driver-tablet__missing-card {
@@ -5510,8 +5512,8 @@ a { color: var(--amber-text); }
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #34c759;
-  animation: live-breathe 2s ease-in-out infinite;
+  /* A simulation is not live: no green, no pulse. */
+  background: rgba(255,255,255,0.45);
 }
 
 .governor__fleet-badge {
@@ -5558,9 +5560,8 @@ a { color: var(--amber-text); }
   color: rgba(255,255,255,0.5);
 }
 
-.governor__kpi--green .governor__kpi-value  { color: #34c759; }
-.governor__kpi--teal .governor__kpi-value   { color: #0f766e; }
-.governor__kpi--amber .governor__kpi-value  { color: #ffd60a; }
+/* One accent. Five figures in five hues said nothing about the figures; only
+   the injury figure is a loss, and it keeps the loss red. */
 .governor__kpi--red .governor__kpi-value    { color: #ff453a; }
 
 /* Main 3-col grid */
