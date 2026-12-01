@@ -268,9 +268,42 @@ test("compact live ops does not turn an unavailable feed into observed zeroes", 
 });
 
 test("capacity monitor keeps modelled demand separate from live telemetry", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/live-buses*", (route) => route.fulfill({ status: 503, body: "unavailable" }));
+  await page.clock.install({ time: new Date("2026-12-01T08:30:00Z") });
   await open(page, "/capacity?source=live");
 
   await expect(page.getByText("Modelled airport queue")).toBeVisible();
-  await expect(page.getByText("Planning recommendation", { exact: true })).toBeVisible();
-  await expect(page.getByText(/test \+\d+ buses? against real boardings before dispatch/i)).toBeVisible();
+  await expect(page.getByText("Unknown · no fresh fixes", { exact: true })).toBeVisible();
+  const fleet = (await page.getByRole("link", { name: /^fleet$/i }).boundingBox({ timeout: 5000 }))!;
+  expect(fleet.x + fleet.width).toBeLessThanOrEqual(390);
+  await page.getByLabel("Inspect hour").selectOption("13");
+  await expect(page.getByRole("button", { name: /^replay$/i })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("heading", { name: "Capacity at 13:00" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "Toward airport" })).toBeVisible();
+  await page.clock.fastForward(90_000);
+  await expect(page.getByRole("heading", { name: "Capacity at 13:00" })).toBeVisible();
+  await page.getByRole("button", { name: /^live fleet$/i }).click();
+  await expect(page.getByRole("heading", { name: "Capacity at 15:00" })).toBeVisible();
+});
+
+test("capacity counts only fresh fixes and rolls over at Bangkok midnight", async ({ page }) => {
+  // Leave two minutes for a cold browser to hydrate before midnight;
+  // pausing the browser clock before navigation can stall app startup.
+  const now = new Date("2026-12-01T16:58:00Z");
+  await page.clock.install({ time: now });
+  await page.route("**/api/live-buses*", (route) => route.fulfill({ json: {
+    status: "live", source: "pksb-tracker", fetchedAt: now.toISOString(),
+    vehicles: [
+      { id: "1", vehicleId: "1", plate: "10-1230", lat: 7.98, lng: 98.3, heading: 10, speedKph: 0, routeId: "rawai-airport", destination: "", paxOnBoard: 0, updatedAt: now.toISOString() },
+      { id: "2", vehicleId: "2", plate: "10-1231", lat: 7.99, lng: 98.3, heading: 12, speedKph: 50, routeId: null, destination: "", paxOnBoard: null, updatedAt: new Date(+now - 181_000).toISOString() },
+    ],
+  } }));
+  await open(page, "/capacity");
+  await expect(page.getByText("0 moving · 1 reporting", { exact: true })).toBeVisible();
+  await expect(page.getByRole("row", { name: /10-1231/ })).toContainText("stale");
+  await page.clock.fastForward(181_000);
+  await expect(page.getByText("Unknown · no fresh fixes", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Capacity at 00:00" })).toBeVisible();
+  await expect(page.locator(".capacity__meta")).toContainText(/wed/i);
 });

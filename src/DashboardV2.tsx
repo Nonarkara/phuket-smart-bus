@@ -572,7 +572,7 @@ export default function DashboardV2() {
           <a
             className="v2-source__btn v2-source__btn--fleet"
             href={appPath("/capacity")}
-            title="One-screen capacity command — live operation + live gap + live recommendation"
+            title="Capacity by direction — tracker evidence and a published-timetable scenario"
           >
             CAPACITY
           </a>

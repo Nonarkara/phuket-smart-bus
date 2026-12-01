@@ -1439,14 +1439,14 @@ export function isSimulating(): boolean {
  *  PURE function of the minute (the per-frame animation loop passes the one
  *  minute it already read, so buses and money stay frame-locked; calling
  *  getSimulatedMinutes() again here would advance the clock and desync them). */
-export function getVehiclesNow(now = new Date(), overrideMin?: number): VehiclePosition[] {
+export function getVehiclesNow(now = new Date(), overrideMin?: number, { scheduledOnly = false } = {}): VehiclePosition[] {
   const nowMin = overrideMin ?? getSimulatedMinutes();
   const smart = routeIds.flatMap((id) => buildVehiclesForRoute(id, nowMin, now));
   const orange = buildOrangeLineVehicles(nowMin, now);
   const base = [...smart, ...orange];
 
   // When we simulate, the bus will use the simulation algorithm we have designed.
-  if (isSimulating()) {
+  if (scheduledOnly || isSimulating()) {
     return base;
   }
 

@@ -20,7 +20,7 @@
 #                         the gutter, which the old guess called a band and
 #                         failed on → must FAIL (the declaration only holds
 #                         while the cluster is IN its band)
-#   the insights bridge→ the switcher IS a band on its own row → must PASS
+#   the insights bridge→ the replay band starts on its gutter → must PASS
 #                         when it sits on the gutter, FAIL when it does not
 #   the overhung cluster→ a cluster still in the header's row that hangs past
 #                         the right edge of the screen → must FAIL (a cluster
@@ -96,7 +96,7 @@ run shared-row-band fail
 echo "── a control cluster that has left its band ─────────────────────────"
 run cluster-moved fail toolkit
 
-echo "── the insights bridge: a band on its own row ───────────────────────"
+echo "── the insights bridge: header cluster and replay band ────────────────"
 run insights pass insights
 run insights-off fail insights
 

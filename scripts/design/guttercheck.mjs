@@ -31,8 +31,7 @@ const TOL = Number(opt("tolerance", 1.5));
 // checker at it, which is how the proof script drives the instrument.
 // `--surface` picks ONE surface: a fixture page models one surface's bands,
 // and the two surfaces declare different ROLES for the same switcher (the
-// toolkit's is a cluster in the header's row, the insights bridge's is a band
-// on its own row).
+// proof fixtures keep exercising both roles, independently of production).
 const ROUTE = opt("route", null);
 const SURFACE = opt("surface", null);
 // The surface table can be supplied from a file, so the proof can drive a
@@ -79,11 +78,12 @@ const BUILTIN_SURFACES = [
   },
   {
     id: "insights",
-    route: "/v2?view=insights",
+    route: "/v2?view=insights&source=sim",
     label: "the insights bridge",
     probes: [
       [".v2-header__brand", "header"],
-      [".v2-source", "source switcher"],
+      [".v2-source", "source switcher", "cluster"],
+      [".v2-header > .v2-timebar", "replay controls"],
     ],
   },
 ];

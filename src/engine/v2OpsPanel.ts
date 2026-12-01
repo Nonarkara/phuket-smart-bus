@@ -69,6 +69,16 @@ export type HourlyBalance = {
 
 const SHORTFALL_THRESHOLD = 25; // pax gap that triggers "shortfall"
 
+/** Seats are not interchangeable across directions. Count departures, not vehicles. */
+export function directionalCapacity(inGap: number, outGap: number) {
+  const island = Math.max(0, inGap);
+  const airport = Math.max(0, outGap);
+  return {
+    island: { short: island, departures: Math.ceil(island / BUS_CAPACITY) },
+    airport: { short: airport, departures: Math.ceil(airport / BUS_CAPACITY) },
+  };
+}
+
 /** Direction-aware verdict: a shortage in EITHER direction needs a bus
  *  (that's where ฿100/boarding is being missed); only when neither is
  *  short can the hour read as light/balanced. */
@@ -110,6 +120,7 @@ export function getHourlyBalance(): HourlyBalance[] {
     const outGap = c.outDemandPax - c.outSeats;
     const totalDemand = c.demandPax + c.outDemandPax;
     const totalSeats = c.seats + c.outSeats;
+    const required = directionalCapacity(inGap, outGap);
     return {
       hour: c.hour,
       arrivalPax: arrivalByHour[c.hour],
@@ -124,8 +135,7 @@ export function getHourlyBalance(): HourlyBalance[] {
       gapPax: totalDemand - totalSeats,
       inGapPax: inGap,
       outGapPax: outGap,
-      busesToAdd: Math.ceil(Math.max(0, inGap) / BUS_CAPACITY)
-        + Math.ceil(Math.max(0, outGap) / BUS_CAPACITY),
+      busesToAdd: required.island.departures + required.airport.departures,
       emptySeatsPax: Math.max(0, -inGap) + Math.max(0, -outGap),
       missedThb: c.missedThb,
       earnedThb: c.revenueThb,
@@ -224,12 +234,14 @@ function getVehiclesCached(): VehiclePosition[] {
   return [...lastVehicles.values()];
 }
 
-export function getOperatorFleet(): OperatorFleetRow[] {
-  const nowMin = getSimulatedMinutes();
+export function getOperatorFleet(replayMinute?: number): OperatorFleetRow[] {
+  const nowMin = replayMinute ?? getSimulatedMinutes();
   const waiting = atMinute(nowMin).waiting;
   // Orange Line 8411 is the government competitor: it shares the airport
   // route id on the map but is not a PKSB bus, so it never enters this table.
-  const vehicles = getVehiclesCached().filter((v) => isBusRoute(v.routeId) && !v.vehicleId.startsWith("orange-"));
+  const snapshot = replayMinute === undefined ? getVehiclesCached()
+    : getVehiclesNow(undefined, replayMinute, { scheduledOnly: true });
+  const vehicles = snapshot.filter((v) => isBusRoute(v.routeId) && !v.vehicleId.startsWith("orange-"));
 
   return vehicles
     .map((v): OperatorFleetRow => {

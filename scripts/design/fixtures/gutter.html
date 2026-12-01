@@ -59,16 +59,16 @@
      A cluster is exempt from the gutter, never from the viewport. */
   html.variant-overhung .v2-source { position: absolute; left: 1400px; top: 12px; }
 
-  /* VARIANT insights: the insights bridge's switcher is a BAND on its own
-     row, so it must start on the page's gutter. */
-  html.variant-insights .v2-source { position: absolute; left: 104px; top: 70px; }
-  html.variant-insights-off .v2-source { position: absolute; left: 24px; top: 70px; }
+  /* Replay controls are a band. The switcher stays grouped in the header. */
+  .v2-timebar { position: absolute; top: 70px; left: 104px; }
+  html.variant-insights-off .v2-timebar { left: 24px; }
 </style>
 </head>
 <body>
   <div class="v2-header">
     <div class="v2-header__brand">BRAND</div>
     <div class="v2-source">SOURCE</div>
+    <div class="v2-timebar">REPLAY CONTROLS</div>
   </div>
   <div class="tk-subnav__brand">SUB-NAV</div>
   <div class="tk-briefing">
