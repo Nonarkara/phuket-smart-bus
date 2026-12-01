@@ -13856,7 +13856,7 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
     align-items: center;
     row-gap: 4px;
     column-gap: 12px;
-    padding-block: 4px;
+    padding-block: 2px;
   }
   .v2 .v2-header > .v2-header__brand { grid-column: 1 !important; grid-row: 1 !important; min-height: 0; }
   .v2 .v2-header > .v2-mode-toggle { grid-column: 2 !important; grid-row: 1 !important; justify-self: start; align-self: center; width: auto; }
@@ -13898,4 +13898,13 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
    chrome is 128px, 14% — still over, and recorded open in the audit. */
 @media (min-width: 1360px) and (min-height: 820px) {
   .v2--operations .v2-header { grid-template-rows: 40px 36px; }
+}
+
+/* 320px: three tabs and the clock do not fit one 294px line — the clock printed
+   over TOOLKIT and the source strip ran 53px past the edge (review, 2026-12-01).
+   The tabs tighten, the clock loses its frame, and the source strip wraps. */
+@media (max-width: 359px) {
+  .v2 .v2-mode-btn { padding-inline: 6px; letter-spacing: 0; }
+  .v2 .v2-header > .v2-header__clock { padding: 0; border: 0; background: none; }
+  .v2 .v2-header > .v2-source { flex-wrap: wrap; }
 }
