@@ -799,8 +799,9 @@ export default function DashboardV2() {
             <span className="v2-accum__label">Fares · riders × ฿100{liveSummary.observedSinceMin !== null ? ` · since ${hhmm(liveSummary.observedSinceMin)}` : ""}</span>
           </div>
           <div className="v2-accum__item v2-accum__item--green">
-            <span className="v2-accum__val">{liveSummary.co2SavedKg.toLocaleString()} kg</span>
-            <span className="v2-accum__label">CO₂ Saved · airport line</span>
+            {/* CO₂ is riders × km × a factor. With no rider measured it is unknown, not zero. */}
+            <span className="v2-accum__val">{liveSummary.riders > 0 ? `${liveSummary.co2SavedKg.toLocaleString()} kg` : "—"}</span>
+            <span className="v2-accum__label">{liveSummary.riders > 0 ? "CO₂ Saved · airport line" : "CO₂ · needs riders"}</span>
           </div>
         </div>
         ) : (
