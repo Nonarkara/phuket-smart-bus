@@ -13,7 +13,7 @@ import type { SlimDay } from "@shared/insights";
 import { getLiveBusesRaw, getLiveFeedState, getLiveLedgerSnapshot, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
 import { appPath } from "../../lib/paths";
 import { LINES, ago, bkkClock, isOut, readRow } from "../v2/fleetRows";
-import { arrivalsAt, boardingDirections, buildPace, feedFreshness, nearestStop, placeBuses, towardLabel, type Arrival, type Pace, type StopRef } from "./arrivals";
+import { arrivalsAt, boardingDirections, buildPace, feedFreshness, nearestStop, placeBuses, towardLabel, type Arrival, type Dir, type Pace, type StopRef } from "./arrivals";
 import { RiderDecisionCard } from "./RiderDecisionCard";
 
 const RiderMap = lazy(() => import("./RiderMap").then((m) => ({ default: m.RiderMap })));
@@ -120,10 +120,8 @@ const minutes = (a: Arrival) =>
 const kmText = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 
 export function LiveArrivals({
-  timetableNext,
   children
 }: {
-  timetableNext: string | null;
   children?: React.ReactNode;
 }) {
   const { buses, feed } = useLiveBuses();
@@ -139,6 +137,7 @@ export function LiveArrivals({
     [now]
   );
   const [ref, setRef] = useState<StopRef>(readStop);
+  const [direction, setDirection] = useState<Dir | null>(null);
   const [locating, setLocating] = useState<string | null>(null);
 
   const line = LINES.find((l) => l.routeId === ref.routeId)!;
@@ -159,7 +158,14 @@ export function LiveArrivals({
 
   const board = useMemo(() => arrivalsAt(placed, ref, pace, now), [placed, ref, pace, now]);
   const dirs = boardingDirections(line, ref.index);
-  const estimates = dirs.flatMap((direction) => board[direction].flatMap((bus) => bus.etaMin === null ? [] : [bus.etaMin]));
+  const selected = dirs.length === 1 ? dirs[0]! : direction;
+  const publishedAt = (d: Dir) => getNextPublishedArrival(ref.routeId as OperationalRouteId, stop.name, d, nowMinutes);
+  // The published airport corridor has separate timetables for the two
+  // directions. Other stop schedules do not always identify a direction.
+  const scheduled = selected && ref.routeId === "rawai-airport" ? publishedAt(selected) : null;
+  const estimates = selected
+    ? board[selected].flatMap((bus) => bus.etaMin === null || bus.state === "late" ? [] : [bus.etaMin])
+    : [];
   const bestEtaMin = estimates.length ? Math.min(...estimates) : null;
   // The age of the freshest fix we hold — the age of the DATA.
   //
@@ -181,7 +187,7 @@ export function LiveArrivals({
   const reporting = buses.filter((b) => isOut(readRow(b, now))).length;
   const live = feed.status === "live" || feed.status === "quiet";
 
-  function choose(next: StopRef) { setRef(next); saveStop(next); }
+  function choose(next: StopRef) { setRef(next); setDirection(null); saveStop(next); }
   function locate() {
     if (!navigator.geolocation) { setLocating("This phone did not share a location."); return; }
     setLocating("Finding you…");
@@ -231,7 +237,7 @@ export function LiveArrivals({
           // What the timetable says about THIS stop, in THIS direction. It is
           // the fallback for a rider with no bus on the way — and the arrival
           // at their stop, not the departure from the other end of the line.
-          const published = getNextPublishedArrival(ref.routeId as OperationalRouteId | null, stop.name, d, nowMinutes);
+          const published = publishedAt(d);
           return (
             <div className="pa-live__dir" key={d}>
               <h3>{towardLabel(line, d)}</h3>
@@ -263,11 +269,20 @@ export function LiveArrivals({
       {/* The recommendation and ticket choice are the rider's next action. The
           map remains live evidence, but no longer separates the arrival board
           from the decision that board exists to support. */}
+      {dirs.length > 1 && (
+        <label className="pa-live__select">
+          <span>Which way are you going?</span>
+          <select value={direction ?? ""} onChange={(e) => setDirection(e.target.value === "fwd" || e.target.value === "rev" ? e.target.value : null)}>
+            <option value="">Choose a direction</option>
+            {dirs.map((d) => <option key={d} value={d}>{towardLabel(line, d)}</option>)}
+          </select>
+        </label>
+      )}
       <RiderDecisionCard
-        currentStopRef={ref}
         stopName={stop.name}
+        directionLabel={selected ? towardLabel(line, selected) : null}
         liveEtaMin={bestEtaMin}
-        timetableNextStr={timetableNext}
+        scheduled={scheduled && { min: scheduled.waitMin, time: clockLabel(scheduled.arrivalMin) }}
       >
         {children}
       </RiderDecisionCard>
@@ -280,11 +295,11 @@ export function LiveArrivals({
           must not stand between the answer and the next action. */}
       <details className="pa-fold">
         <summary>Where these minutes come from</summary>
-      <p className="pa-live__truth">
-        Positions come from the buses' own GPS trackers. Minutes are distance along the route at the median pace of
-        {trips > 0 ? ` ${trips.toLocaleString("en-US")} trips recorded${since ? ` since ${since}` : ""}` : " recorded trips (loading)"}; traffic can change them.
-        Town buses don't report a line, so they show on the map but not on this board.
-      </p>
+        <p className="pa-live__truth">
+          Positions come from the buses' own GPS trackers. Minutes are distance along the route at the median pace of
+          {trips > 0 ? ` ${trips.toLocaleString("en-US")} trips recorded${since ? ` since ${since}` : ""}` : " recorded trips"}; traffic can change them.
+          Town buses don't report a line, so they show on the map but not on this board.
+        </p>
       </details>
 
     </section>

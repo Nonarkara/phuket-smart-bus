@@ -1335,24 +1335,33 @@ html.high-contrast-mode .toolkit-site .abc-controls {
    citation — set as text with hairlines, no boxes. The reader is the paper
    itself and takes the larger share of the screen, the way the map does on
    the operations wall, and it stays in view below the sticky nav while the
-   record scrolls beside it. On a narrow screen the paper comes straight
-   after the download. Every word on the record comes from the manifest the
+   record scrolls beside it. On a narrow screen the record comes first and
+   page images are optional. Every word on the record comes from the manifest the
    paper's build writes, so the tab cannot say what the PDF does not.
    Paragraph margins are scoped through .paper because `.toolkit-site p`
    zeroes every paragraph margin and outranks a single class. */
 .paper {
   display: grid;
-  grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
-  grid-template-areas: "head reader" "details reader";
-  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 65ch);
+  grid-template-areas: "head" "details" "reader";
   column-gap: clamp(28px, 3.5vw, 56px);
   align-items: start;
   padding: clamp(24px, 3vw, 40px) clamp(20px, 5vw, 80px) clamp(48px, 6vw, 90px);
   border-bottom: 1px solid var(--tk-ink);
 }
+.paper--spread {
+  grid-template-columns: minmax(0, 0.38fr) minmax(0, 0.62fr);
+  grid-template-areas: "head reader" "details reader";
+  grid-template-rows: auto 1fr;
+}
+@media (min-width: 1101px) {
+  /* Without a PDF viewer this is a reading page, not half of a spread. */
+  .paper:not(.paper--spread) { justify-content: center; }
+}
 .paper__head { grid-area: head; min-width: 0; }
 .paper__details { grid-area: details; min-width: 0; }
-.paper__reader { grid-area: reader; min-width: 0; align-self: start; position: sticky; top: calc(var(--hub-nav-h, 130px) + 16px); }
+.paper__reader { grid-area: reader; min-width: 0; align-self: start; }
+.paper--spread .paper__reader { position: sticky; top: calc(var(--hub-nav-h, 130px) + 16px); }
 .toolkit-site .paper__title {
   margin: 12px 0 14px;
   font: 500 var(--t-title)/1.16 var(--font-display);
@@ -1379,6 +1388,9 @@ html.high-contrast-mode .toolkit-site .abc-controls {
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
 }
 .paper__cite:hover { color: var(--tk-red); }
+@media (max-width: 1100px) {
+  .paper__jump-preview { display: none; }
+}
 .paper__status { flex-basis: 100%; font: 400 var(--t-label)/1.35 var(--font-body); color: var(--tk-muted); }
 .paper__status:empty { display: none; }
 .toolkit-site .paper__label {
@@ -1405,8 +1417,14 @@ html.high-contrast-mode .toolkit-site .abc-controls {
 .paper__pages { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .paper__pages a { display: block; }
 .paper__pages img { display: block; width: 100%; height: auto; border: 1px solid var(--tk-line); background: var(--tk-white); }
-@media (max-width: 1100px) {
-  .paper { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "reader" "details"; grid-template-rows: auto; }
-  .paper__reader { position: static; margin-top: 20px; }
-  .paper__frame { height: 86vh; }
+.paper__preview {
+  margin-top: 16px;
+  border-block: 1px solid var(--tk-line);
+}
+.paper__preview summary {
+  min-height: 44px;
+  align-content: center;
+  scroll-margin-top: calc(var(--hub-nav-h, 130px) + 12px);
+  font: 700 var(--t-label)/1.25 var(--font-body);
+  cursor: pointer;
 }

@@ -10,15 +10,14 @@
  *
  * The reader: a browser that can show a PDF inline (navigator.pdfViewerEnabled
  * — desktop Chrome, Edge, Firefox, Safari) gets the PDF itself in a frame;
- * one that cannot (most phones) gets the pages as images, each a link to its
- * full-size page. Either way the download is one tap away.
+ * one that cannot can open linked page images on demand. Either way the
+ * download is one tap away.
  *
- * Order: the record's head (title, authors, the download) first; then the
- * paper; then the abstract, the data and the citation. On a wide screen the
- * paper sits beside the record and stays in view; on a narrow one it comes
- * straight after the download, not three screens down.
+ * Order: title and actions, abstract and data, then the reader. On a wide
+ * screen the PDF stands beside the record. On a narrow screen it never
+ * stands between the reader and the evidence.
  */
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 
 export const PAPER_DIR = `${import.meta.env.BASE_URL}papers/data-before-rail/`;
 
@@ -85,15 +84,20 @@ const DATA_LABEL: Record<string, string> = {
   "town-bus-days.csv": "Town buses, bus by day",
 };
 
-function canShowPdf(): boolean {
-  if (typeof navigator === "undefined") return false;
-  return (navigator as Navigator & { pdfViewerEnabled?: boolean }).pdfViewerEnabled === true;
+const WIDE_READER = "(min-width: 1101px)";
+function subscribeToReaderWidth(notify: () => void) {
+  const media = window.matchMedia(WIDE_READER);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
 }
+const canShowPdf = () => navigator.pdfViewerEnabled === true && window.matchMedia(WIDE_READER).matches;
 
 export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
-  const [inline] = useState(canShowPdf);
+  const inline = useSyncExternalStore(subscribeToReaderWidth, canShowPdf, () => false);
+  const [showPages, setShowPages] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "select">("idle");
   const citationRef = useRef<HTMLParagraphElement>(null);
+  const previewRef = useRef<HTMLElement>(null);
   const pdfUrl = `${PAPER_DIR}${m.pdf.file}`;
 
   const cite = async () => {
@@ -117,7 +121,7 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
   };
 
   return (
-    <section className="paper" id="paper" aria-labelledby="paper-title">
+    <section className={`paper${inline ? " paper--spread" : ""}`} id="paper" aria-labelledby="paper-title">
       <div className="paper__head">
         <p className="tk-kicker">
           {m.status} · {m.version} · {longDate(m.issued)}
@@ -133,41 +137,23 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
             </span>
           ))}
         </p>
-        <ol className="paper__affiliations">
-          {m.affiliations.map((af) => (
-            <li key={af.n}>
-              <sup>{af.n}</sup>
-              {af.en}
-              {af.th && <> · <span lang="th">{af.th}</span></>}
-            </li>
-          ))}
-        </ol>
         <div className="paper__actions">
           <a className="paper__download" href={pdfUrl} download={m.pdf.file}>
             Download the PDF
             <small>{m.pdf.pages} pages · {kB(m.pdf.bytes)}</small>
           </a>
           <button type="button" className="paper__cite" onClick={cite}>Copy the citation</button>
+          {!inline && m.pages.length > 0 && (
+            <button type="button" className="paper__cite paper__jump-preview" onClick={() => {
+              setShowPages(true);
+              previewRef.current?.focus({ preventScroll: true });
+              previewRef.current?.scrollIntoView({ block: "start" });
+            }}>Open page images</button>
+          )}
           <span className="paper__status" role="status">
             {copyState === "copied" ? "Citation copied." : copyState === "select" ? "Citation selected below — copy it from there." : ""}
           </span>
         </div>
-      </div>
-
-      <div className="paper__reader">
-        {inline ? (
-          <iframe className="paper__frame" src={`${pdfUrl}#navpanes=0&view=FitH`} title={`${m.title} (PDF)`} />
-        ) : (
-          <ol className="paper__pages" aria-label={`${m.title}, ${m.pdf.pages} pages`}>
-            {m.pages.map((src, i) => (
-              <li key={src}>
-                <a href={`${PAPER_DIR}${src}`} aria-label={`Page ${i + 1} of ${m.pdf.pages}, full size`}>
-                  <img src={`${PAPER_DIR}${src}`} alt={`Page ${i + 1} of ${m.pdf.pages}`} width={1240} height={1754} loading="lazy" decoding="async" />
-                </a>
-              </li>
-            ))}
-          </ol>
-        )}
       </div>
 
       <div className="paper__details">
@@ -206,6 +192,36 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
 
         <h3 className="paper__label">Cite as</h3>
         <p className="paper__note paper__citation" ref={citationRef}>{m.citation}</p>
+        <h3 className="paper__label">Author affiliations</h3>
+        <ol className="paper__affiliations">
+          {m.affiliations.map((af) => (
+            <li key={af.n}>
+              <sup>{af.n}</sup>{" "}
+              {af.en}
+              {af.th && <> · <span lang="th">{af.th}</span></>}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="paper__reader">
+        {inline ? (
+          <iframe className="paper__frame" src={`${pdfUrl}#navpanes=0&view=FitH`} title={`${m.title} (PDF)`} />
+        ) : (
+          <details className="paper__preview" open={showPages} onToggle={(e) => setShowPages(e.currentTarget.open)}>
+            <summary ref={previewRef}>Preview the paper</summary>
+            {showPages && (
+              <ol className="paper__pages" aria-label={`${m.title}, ${m.pdf.pages} pages`}>
+                {m.pages.map((src, i) => (
+                  <li key={src}>
+                    <a href={`${PAPER_DIR}${src}`} aria-label={`Page ${i + 1} of ${m.pdf.pages}, full size`}>
+                      <img src={`${PAPER_DIR}${src}`} alt={`Page ${i + 1} of ${m.pdf.pages}`} width={1240} height={1754} loading="lazy" decoding="async" />
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </details>
+        )}
       </div>
     </section>
   );

@@ -24,7 +24,7 @@ function directionLabel(row: HourlyBalance) {
   if (row.inGapPax > 0 && row.outGapPax > 0) return "both directions";
   if (row.inGapPax > 0) return "airport → island";
   if (row.outGapPax > 0) return "island → airport";
-  return "timetable covers demand";
+  return "no seat shortfall this hour";
 }
 
 /** The numbers the equation and the hour list both read from. */
@@ -66,7 +66,7 @@ export function OperatingEquation({ rows, simMinutes, flights, supplyBasis }: Pr
   const scheduledBuses = Math.round(seats / 25);
 
   return (
-    <section className="v2-equation-block" aria-label={`${demand} riders minus ${seats} seats equals ${now.busesToAdd} buses to add`}>
+    <section className="v2-equation-block" aria-label={`Model: ${demand} riders, ${seats} seats. Shortfall by direction: ${now.busesToAdd} departures to add`}>
       <header className="v2-decision-rail__head">
         <span>Operating equation · {hourLabel(hour)}</span>
       </header>
@@ -146,9 +146,9 @@ export function HourAnalysis({ rows, simMinutes }: Props) {
       <footer className="v2-decision-rail__source">
         <strong>Investor read</strong>
         <p>
-          Add buses only where the gap is. Each boarded rider is one fewer single-occupancy trip;
-          CO₂ here is modelled avoided emissions — a carbon-credit claim still needs a registry pathway.
-          Bus times are the published PKSB timetable. Flight demand is a labelled research model.
+          Test extra departures only where seats are short in that direction. A boarding is not proof
+          that a taxi trip was avoided. The CO₂ scenario assumes a shift from private rides;
+          flight demand is modelled.
         </p>
         <p className="v2-decision-rail__now">
           Right now the gap is {now.busesToAdd} {now.busesToAdd === 1 ? "bus" : "buses"} · {directionLabel(now)}.

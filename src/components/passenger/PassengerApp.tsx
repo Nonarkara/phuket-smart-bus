@@ -498,7 +498,7 @@ function HomeStep({
   return (
     <main className="pa-home">
       <h1 className="sr-only">Phuket Smart Bus — where the buses are and when the next one reaches your stop</h1>
-      <LiveArrivals timetableNext={formatClock(countdown.depMin)}>
+      <LiveArrivals>
         {/* Two actions, each as big as its words. They were two cards with a
             48px price and a paragraph each, standing between the arrival board
             and everything below it; what each demo does is said on its own step.

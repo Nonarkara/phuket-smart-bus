@@ -76,6 +76,51 @@ test("ops console separates the replay from the live fleet", async ({ page }) =>
   await expect(page.getByRole("button", { name: /^LIVE/ })).toBeVisible();
 });
 
+test("Insights navigation, data source and tracker remain separate on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/v2?view=insights&source=live");
+  const tabs = page.getByRole("tablist", { name: "Dashboard views" });
+  const source = page.getByRole("group", { name: "Data source" });
+  const tracker = page.locator(".v2-livebar");
+  await expect(tracker).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  const [tabBox, sourceBox, trackerBox] = await Promise.all([tabs.boundingBox(), source.boundingBox(), tracker.boundingBox()]);
+  expect(tabBox!.y + tabBox!.height).toBeLessThanOrEqual(sourceBox!.y + 1);
+  expect(sourceBox!.y + sourceBox!.height).toBeLessThanOrEqual(trackerBox!.y + 1);
+  const capacity = source.getByRole("link", { name: "Capacity" });
+  const capacityBox = (await capacity.boundingBox())!;
+  expect(capacityBox.x + capacityBox.width).toBeLessThanOrEqual(390);
+  await tracker.getByRole("button", { name: "Devices" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Close modal" }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await source.getByRole("button", { name: "Replay" }).click();
+  await expect(page.getByRole("slider", { name: "Simulation time" })).toBeVisible();
+});
+
+test("the phone preprint leads with the abstract and leaves page images available on request", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => Object.defineProperty(navigator, "pdfViewerEnabled", { value: false }));
+  const url = new URL("/#paper", baseURL!);
+  url.hostname = "depa-usdot.localhost";
+  await open(page, url.href);
+  const paper = page.locator(".paper");
+  const abstract = paper.locator(".paper__abstract").locator("p").first();
+  await expect(abstract).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  expect((await abstract.boundingBox())!.y).toBeLessThan(844);
+  await expect(paper.getByRole("link", { name: /Download the PDF/ })).toHaveAttribute("href", /\.pdf$/);
+  await expect(paper.getByRole("link", { name: "Trips", exact: true })).toHaveAttribute("href", /trips\.csv$/);
+  await expect(paper.locator(".paper__pages img")).toHaveCount(0);
+  await paper.getByText("Preview the paper", { exact: true }).click();
+  await expect(paper.getByRole("link", { name: /^Page 1 of/ })).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const title = (await paper.locator("h2").boundingBox())!;
+  expect(Math.abs(title.x + title.width / 2 - 720)).toBeLessThan(3);
+  await paper.getByRole("button", { name: "Open page images" }).press("Enter");
+  await expect(paper.getByText("Preview the paper", { exact: true })).toBeFocused();
+});
+
 test("desktop ops gives the map the first screen without losing the flight chart", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/ops?source=sim");
@@ -92,6 +137,7 @@ test("desktop ops gives the map the first screen without losing the flight chart
   await page.getByRole("button", { name: "Show current hour" }).click();
   await expect(chart).toBeFocused();
   expect(await chart.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  expect(await chart.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(4);
   await disclosure.press("Enter");
   await expect(chart).not.toBeVisible();
 });
@@ -133,6 +179,34 @@ test("airport board shows boarding directions and the first ticket action", asyn
   expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(844);
   await action.click();
   await expect(page.getByRole("button", { name: /Patong/ }).first()).toBeVisible();
+});
+
+test("rider compares the selected direction at a two-way stop, not the shorter wait", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2026-12-01T08:30:00Z")); // 15:30 Bangkok
+  await open(page, "/");
+  await page.getByLabel("Your stop").selectOption({ label: "Surin Beach" });
+  const direction = page.getByLabel("Which way are you going?");
+  const verdict = page.locator(".pa-decision__verdict");
+  await expect(verdict).toContainText("Choose a direction");
+  await direction.selectOption("fwd");
+  await expect(verdict).toContainText("Toward Rawai · about 5 min");
+  await direction.selectOption("rev");
+  await expect(verdict).toContainText("Toward Airport · about 47 min");
+  await expect(verdict).not.toContainText("Take the bus");
+  await page.getByLabel("Your stop").selectOption({ label: "Phuket Airport" });
+  await expect(direction).toHaveCount(0);
+  await expect(verdict).toContainText("Toward Rawai");
+});
+
+test("an unavailable service record is not zero trips in desktop Ops", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/api/{live-buses,research/service}*", (route) => route.abort());
+  await open(page, "/ops?source=live");
+  const trips = page.locator(".v2-accum__item").filter({ hasText: "Trips · no record" });
+  await expect(trips.locator(".v2-accum__val")).toHaveText("—");
+  const distance = page.locator(".v2-accum__item").filter({ hasText: "Km · no record" });
+  await expect(distance.locator(".v2-accum__val")).toHaveText("—");
 });
 
 for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, height: 768 }]) {

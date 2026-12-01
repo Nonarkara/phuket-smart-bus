@@ -77,7 +77,7 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
   const visibleRows = useMemo(() => {
     if (mode === "all") return rows;
     return [...rows]
-      .sort((left, right) => right.missedThb - left.missedThb || right.gapPax - left.gapPax)
+      .sort((left, right) => right.missedThb - left.missedThb || right.busesToAdd - left.busesToAdd)
       .slice(0, 5);
   }, [mode, rows]);
 
@@ -92,7 +92,7 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
             <h4 className="v2-priority-title">Five Hours To Fix First · Top Bottlenecks</h4>
           </div>
           <div className="v2-priority-summary-badge">
-            <span>Potential Revenue Recovery:</span>
+            <span>Modelled fares not captured:</span>
             <strong>{fmtThb(totalPriorityMissed)}</strong>
           </div>
         </header>
@@ -102,8 +102,9 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
             const isCurrent = row.hour === currentHour;
             const totalDemand = row.busEligiblePax + row.outEligiblePax;
             const totalSeats = row.busSeats + row.outSeats;
-            const coveragePct = totalDemand > 0 ? Math.min(100, Math.round((totalSeats / totalDemand) * 100)) : 100;
-            const busesNeeded = Math.max(1, Math.ceil(row.gapPax / 25));
+            const deficit = Math.max(0, row.inGapPax) + Math.max(0, row.outGapPax);
+            const coveragePct = totalDemand > 0 ? Math.round(100 * (totalDemand - deficit) / totalDemand) : null;
+            const busesNeeded = row.busesToAdd;
 
             return (
               <div
@@ -118,6 +119,7 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
                     onHourSelect?.(row.hour);
                     scrubToHour(row.hour);
                   }
@@ -130,26 +132,28 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
                     {isCurrent && <span className="v2-current-tag">NOW</span>}
                   </div>
                   <div className="v2-priority-deficit">
-                    <span className="v2-priority-gap text-neg">−{row.gapPax} pax deficit</span>
-                    <strong className="v2-priority-cash">{fmtThb(row.missedThb)} lost</strong>
+                    <span className="v2-priority-gap text-neg">{deficit} riders short</span>
+                    <strong className="v2-priority-cash">{fmtThb(row.missedThb)} missed · model</strong>
                   </div>
                 </div>
 
                 <div className="v2-priority-bar-wrap">
                   <div className="v2-priority-bar-label">
                     <span>Demand: {totalDemand} pax ({row.busEligiblePax} in · {row.outEligiblePax} out)</span>
-                    <span>Seats: {totalSeats} ({coveragePct}% covered)</span>
+                    <span>Seats: {totalSeats}{coveragePct === null ? "" : ` · ${coveragePct}% matched by direction`}</span>
                   </div>
                   <div className="v2-priority-track">
                     <div className="v2-priority-track__demand" style={{ width: "100%" }}>
-                      <div className="v2-priority-track__seats" style={{ width: `${coveragePct}%` }} />
+                    <div className="v2-priority-track__seats" style={{ width: `${coveragePct ?? 0}%` }} />
                     </div>
                   </div>
                 </div>
 
                 <div className="v2-priority-card__footer">
                   <span className="v2-priority-fix">
-                    <strong>Action:</strong> Stage <strong>+{busesNeeded} buses</strong> ({busesNeeded * 25} seats) to absorb arrival wave
+                    {busesNeeded > 0
+                      ? <>Test <strong>{busesNeeded} extra {busesNeeded === 1 ? "departure" : "departures"}</strong> in the short {row.inGapPax > 0 && row.outGapPax > 0 ? "directions" : row.inGapPax > 0 ? "direction toward the island" : "direction toward the airport"}</>
+                      : "No same-hour seat shortage"}
                   </span>
                   <span className="v2-priority-inspect">Inspect hour ↳</span>
                 </div>
@@ -159,8 +163,8 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
         </div>
 
         <footer className="v2-hourly__footer">
-          <span className="v2-hourly__footer-earned"><strong>{fmtThb(totals.earned)}</strong> earned today</span>
-          <span className="v2-hourly__footer-missed"><strong>{fmtThb(totals.missed)}</strong> missed day-wide</span>
+          <span className="v2-hourly__footer-earned"><strong>{fmtThb(totals.earned)}</strong> modelled fares</span>
+          <span className="v2-hourly__footer-missed"><strong>{fmtThb(totals.missed)}</strong> missed in the model</span>
           <span>
             <strong>{totals.shortHours}</strong> hrs need buses · <strong>{totals.lightHours}</strong> hrs light ({totals.emptySeats.toLocaleString()} empty seats)
           </span>

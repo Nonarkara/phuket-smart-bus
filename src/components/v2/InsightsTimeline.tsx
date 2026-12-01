@@ -61,7 +61,7 @@ export function InsightsTimeline({ points, simMinutes }: InsightsTimelineProps) 
 
   const peak = view.peakWaiting;
   const last = view.last;
-  const captureRate = last.demandCum > 0 ? Math.round((last.boardedCum / last.demandCum) * 100) : 100;
+  const share = (riders: number) => last.demandCum > 0 ? ` (${Math.round(100 * riders / last.demandCum)}%)` : "";
   const lostThb = last.abandonedCum * 100;
   const wonThb = last.boardedCum * 100;
 
@@ -71,8 +71,8 @@ export function InsightsTimeline({ points, simMinutes }: InsightsTimelineProps) 
     <div className="v2-insights">
       <header className="v2-insights__head">
         <div>
-          <span className="v2-insights__eyebrow">Queue Dynamics &amp; Revenue Conversion</span>
-          <h3 className="v2-insights__title">Physical Curb Demand vs. Day Cumulative Outcome</h3>
+          <span className="v2-insights__eyebrow">Airport arrivals · demand model</span>
+          <h3 className="v2-insights__title">Who boards, who stops waiting?</h3>
         </div>
         <div className="v2-insights__legend">
           <span className="v2-legend-tag v2-legend-tag--waiting">
@@ -82,7 +82,7 @@ export function InsightsTimeline({ points, simMinutes }: InsightsTimelineProps) 
             <i style={{ background: "var(--gain, #16a574)" }} /> Boarded (Captured)
           </span>
           <span className="v2-legend-tag v2-legend-tag--abandoned">
-            <i style={{ background: "var(--amber, #f5a623)" }} /> Walked Away (Grab)
+            <i style={{ background: "var(--amber, #f5a623)" }} /> Stopped waiting
           </span>
         </div>
       </header>
@@ -92,7 +92,7 @@ export function InsightsTimeline({ points, simMinutes }: InsightsTimelineProps) 
         <div className="v2-insights-tier__label">
           <span>Tier 1 · Instantaneous Surge</span>
           <strong>Airport Curb Queue (Pax Waiting)</strong>
-          <small>Spikes above 75 seats indicate departure deficits</small>
+          <small>75 seats is a three-bus reference, not this hour's supply.</small>
         </div>
 
         <svg
@@ -114,7 +114,7 @@ export function InsightsTimeline({ points, simMinutes }: InsightsTimelineProps) 
             />
           ))}
 
-          {/* 75-seat scheduled hourly capacity benchmark */}
+          {/* Reference line, not a claim about this hour's actual supply */}
           {75 <= view.maxWaiting && (
             <g>
               <line
@@ -134,7 +134,7 @@ export function InsightsTimeline({ points, simMinutes }: InsightsTimelineProps) 
                 textAnchor="end"
                 fontFamily="var(--font-body)"
               >
-                75 seats / hr standard capacity
+                75 seats · 3 buses
               </text>
             </g>
           )}
@@ -144,8 +144,9 @@ export function InsightsTimeline({ points, simMinutes }: InsightsTimelineProps) 
           <path d={waitingPath} fill="none" stroke="var(--ax-ink, #f3f6f8)" strokeWidth="2" />
 
           {/* Peak Marker */}
-          {peak && (
+          {peak && peak.waiting > 0 && (
             <g>
+              <title>{`Modelled peak: ${peak.waiting} riders at ${fmtTime(peak.min)}`}</title>
               <line
                 x1={x(peak.min)}
                 x2={x(peak.min)}
@@ -155,17 +156,6 @@ export function InsightsTimeline({ points, simMinutes }: InsightsTimelineProps) 
                 strokeDasharray="2 2"
               />
               <circle cx={x(peak.min)} cy={yQueue(peak.waiting)} r="4" fill="var(--ax-warn, #e0a243)" />
-              <text
-                x={x(peak.min) + (peak.min > 720 ? -8 : 8)}
-                y={Math.max(PAD_TOP + 10, yQueue(peak.waiting) - 6)}
-                fontSize="10"
-                fontWeight="700"
-                fill="var(--ax-ink, #f3f6f8)"
-                textAnchor={peak.min > 720 ? "end" : "start"}
-                fontFamily="var(--font-body)"
-              >
-                Peak: {peak.waiting} pax waiting @ {String(Math.floor(peak.min / 60)).padStart(2, "0")}:{String(peak.min % 60).padStart(2, "0")}
-              </text>
             </g>
           )}
 
@@ -197,7 +187,7 @@ export function InsightsTimeline({ points, simMinutes }: InsightsTimelineProps) 
         <div className="v2-insights-tier__label">
           <span>Tier 2 · Cumulative Ledger</span>
           <strong>Boarded vs. Walked Away (0 → {view.maxCum.toLocaleString()} Pax)</strong>
-          <small>Green area is captured revenue; Amber area is revenue leaked to Grab/taxis</small>
+          <small>Modelled boardings and riders who stopped waiting. Their next mode is unknown.</small>
         </div>
 
         <svg
@@ -267,18 +257,18 @@ export function InsightsTimeline({ points, simMinutes }: InsightsTimelineProps) 
         </div>
         <div className="v2-insights__kpi v2-insights__kpi--won">
           <span className="v2-insights__kpi-val">{last.boardedCum.toLocaleString()}</span>
-          <span className="v2-insights__kpi-label">Captured ({captureRate}%)</span>
-          <small className="v2-insights__kpi-sub">฿{wonThb.toLocaleString()} revenue earned</small>
+          <span className="v2-insights__kpi-label">Boarded{share(last.boardedCum)}</span>
+          <small className="v2-insights__kpi-sub">฿{wonThb.toLocaleString()} modelled fares</small>
         </div>
         <div className="v2-insights__kpi v2-insights__kpi--alert">
           <span className="v2-insights__kpi-val">{last.abandonedCum.toLocaleString()}</span>
-          <span className="v2-insights__kpi-label">Walked Away ({100 - captureRate}%)</span>
-          <small className="v2-insights__kpi-sub">฿{lostThb.toLocaleString()} leaked to Grab</small>
+          <span className="v2-insights__kpi-label">Stopped waiting{share(last.abandonedCum)}</span>
+          <small className="v2-insights__kpi-sub">฿{lostThb.toLocaleString()} modelled fares missed</small>
         </div>
         <div className="v2-insights__kpi">
-          <span className="v2-insights__kpi-val">{view.maxWaiting} pax</span>
+          <span className="v2-insights__kpi-val">{peak?.waiting ?? "—"}</span>
           <span className="v2-insights__kpi-label">Peak Curb Queue</span>
-          <small className="v2-insights__kpi-sub">Spike at {peak ? fmtTime(peak.min) : "19:45"}</small>
+          <small className="v2-insights__kpi-sub">{peak && peak.waiting > 0 ? `Peak at ${fmtTime(peak.min)} · modelled riders` : "No queue in this model"}</small>
         </div>
       </div>
     </div>

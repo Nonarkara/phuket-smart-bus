@@ -298,6 +298,11 @@ export default function DashboardV2() {
     ? service.day.lines.find((l) => l.routeId === "rawai-airport")?.trips.length ?? 0
     : 0;
   const recordKm = service.day?.fleet?.km ?? null;
+  // The current browser window may have an observed zero. A browser that
+  // has not observed any service yet has no number, not a zero-trip day.
+  const observedSince = liveSummary.observedSinceMin;
+  const observedTrips = recordTrips ?? (observedSince !== null ? liveSummary.tripsCompleted : null);
+  const observedKm = recordKm ?? (observedSince !== null ? liveSummary.kmDriven : null);
 
   const chooseSource = (next: OpsSource) => {
     setSourcePref(next);
@@ -386,7 +391,7 @@ export default function DashboardV2() {
       if (kmRef.current) kmRef.current.textContent = totals.kmDriven.toLocaleString();
       if (co2Ref.current) co2Ref.current.textContent = totals.co2SavedKg.toLocaleString();
       if (demandQueueRef.current) demandQueueRef.current.textContent = totals.waiting.toLocaleString();
-      // wanted = collected + took a Grab + waiting, all from one atMinute().
+      // wanted = boarded + not served + waiting, all from one atMinute().
       if (collectedRef.current) collectedRef.current.textContent = totals.paxBoarded.toLocaleString();
       if (couldHaveRef.current) couldHaveRef.current.textContent = totals.paxWantBus.toLocaleString();
     };
@@ -452,8 +457,8 @@ export default function DashboardV2() {
         <div className="v2-alert-banner">
           <span className="v2-alert-banner__icon">⚠</span>
           <div className="v2-alert-banner__content">
-            <strong>{serviceGap.toLocaleString()} riders waiting at the airport curb now.</strong>
-            <span>Each bus seats 25. {standbyBusesNeeded} standby buses would clear the queue.</span>
+            <strong>Model: {serviceGap.toLocaleString()} riders waiting at the airport curb.</strong>
+            <span>At 25 seats each, test {standbyBusesNeeded} extra departures to clear that queue.</span>
           </div>
         </div>
       )}
@@ -527,7 +532,7 @@ export default function DashboardV2() {
             className={`v2-source__btn v2-source__btn--live ${source === "live" ? "is-active" : ""} ${liveAvailable ? "is-available" : ""}`}
             aria-pressed={source === "live"}
             onClick={() => chooseSource("live")}
-            title="Real buses from the Phuket Smart Bus tracker, real Bangkok clock, today's fares"
+            title="Phuket Smart Bus tracker positions and today's recorded service. Demand and fares are estimates."
           >
             <span className="v2-telemetry-dot" aria-hidden="true" />
             LIVE{liveSummary.busesReporting > 0 ? ` · ${liveSummary.busesReporting}` : ""}
@@ -539,7 +544,7 @@ export default function DashboardV2() {
             onClick={() => chooseSource("sim")}
             title="Replay any day from the timetable + flight demand model"
           >
-            SIMULATION
+            {viewMode === "insights" ? "Replay" : "SIMULATION"}
           </button>
           {/* Deep link to the dedicated Fleet Detail screen — every data point
               per real bus (raw GPS, pax counter, odometer, day ledger). Always
@@ -622,6 +627,7 @@ export default function DashboardV2() {
             rows={hourlyBalance}
             points={queueTimeline}
             currentWaiting={state.paxAtAirport}
+            expandNotes={!isCompact}
           />
           <section className="v2-insights-main">
             <InsightsTimeline points={queueTimeline} simMinutes={state.simMinutes} />
@@ -646,8 +652,8 @@ export default function DashboardV2() {
           live={source === "live" ? {
             gps: liveAvailable ? "current" : liveSummary.busesReporting > 0 ? "last-seen" : "unavailable",
             busesMoving: liveSummary.busesMoving,
-            trips: recordTrips ?? (liveSummary.observedSinceMin !== null ? liveSummary.tripsCompleted : null),
-            km: recordKm ?? (liveSummary.observedSinceMin !== null ? liveSummary.kmDriven : null),
+            trips: observedTrips,
+            km: observedKm,
             riders: liveSummary.riders,
             ridersCounted: liveSummary.ridersCounted,
             fareThb: liveSummary.fareThb,
@@ -696,13 +702,13 @@ export default function DashboardV2() {
                   </span>
                 </div>
                 <div className="v2-side-rail__story-card">
-                  <span className="v2-side-rail__story-label">{recordTrips === null ? "Trips completed" : "Trips recorded today"}</span>
+                  <span className="v2-side-rail__story-label">{recordTrips === null ? "Trips observed" : "Trips recorded today"}</span>
                   <strong className="v2-side-rail__story-value">
-                    {(recordTrips ?? liveSummary.tripsCompleted).toLocaleString()}
+                    {observedTrips?.toLocaleString() ?? "—"}
                   </strong>
                   <span className="v2-side-rail__story-detail">
                     {recordTrips === null
-                      ? `${liveSummary.observedSinceMin !== null ? `observed since ${hhmm(liveSummary.observedSinceMin)}` : "none observed yet"} · ${liveSummary.kmDriven.toLocaleString()} km`
+                      ? observedSince === null ? "No service record available yet" : `GPS since ${hhmm(observedSince)} · ${liveSummary.kmDriven.toLocaleString()} km`
                       : `${recordAirportTrips} airport line · ${recordTrips - recordAirportTrips} other lines`}
                   </span>
                 </div>
@@ -725,11 +731,11 @@ export default function DashboardV2() {
               <div className="v2-side-rail__story v2-side-rail__story--hero v2-headline" key="story-sim">
                 <span className="v2-headline__label">Missed today · modelled</span>
                 <strong className="v2-headline__value" ref={missedRef}>฿{initFrame.tot.lostRevenueThb.toLocaleString()}</strong>
-                <span className="v2-headline__why">fares from riders who took a Grab · ฿100 each</span>
+                <span className="v2-headline__why">fares missed in the model · ฿100 each</span>
                 <p className="v2-headline__sum">
                   <span><b ref={couldHaveRef}>{initFrame.tot.paxWantBus.toLocaleString()}</b> wanted</span>
-                  <span>= <b ref={collectedRef}>{initFrame.tot.paxBoarded.toLocaleString()}</b> collected</span>
-                  <span>+ <b ref={walkedRef}>{initFrame.tot.paxAbandoned.toLocaleString()}</b> took a Grab</span>
+                  <span>= <b ref={collectedRef}>{initFrame.tot.paxBoarded.toLocaleString()}</b> boarded</span>
+                  <span>+ <b ref={walkedRef}>{initFrame.tot.paxAbandoned.toLocaleString()}</b> not served</span>
                   <span>+ <b ref={demandQueueRef}>{initFrame.tot.waiting.toLocaleString()}</b> waiting</span>
                 </p>
                 {serviceGap > 25 && (
@@ -783,12 +789,12 @@ export default function DashboardV2() {
             <span className="v2-accum__label">Buses Reporting</span>
           </div>
           <div className="v2-accum__item">
-            <span className="v2-accum__val">{recordTrips ?? liveSummary.tripsCompleted.toLocaleString()}</span>
-            <span className="v2-accum__label">{recordTrips === null ? "Trips Today · GPS" : "Trips Today · record"}</span>
+            <span className="v2-accum__val">{observedTrips?.toLocaleString() ?? "—"}</span>
+            <span className="v2-accum__label">{recordTrips !== null ? "Trips · today’s record" : observedSince !== null ? `Trips · GPS since ${hhmm(observedSince)}` : "Trips · no record"}</span>
           </div>
           <div className="v2-accum__item">
-            <span className="v2-accum__val">{(recordKm ?? liveSummary.kmDriven).toLocaleString()}</span>
-            <span className="v2-accum__label">Km Today · {recordKm === null ? "GPS" : "record"}</span>
+            <span className="v2-accum__val">{observedKm?.toLocaleString() ?? "—"}</span>
+            <span className="v2-accum__label">{recordKm !== null ? "Km · today’s record" : observedSince !== null ? `Km · GPS since ${hhmm(observedSince)}` : "Km · no record"}</span>
           </div>
           <div className="v2-accum__item v2-accum__item--accent">
             <span className="v2-accum__val">{liveSummary.riders > 0 ? liveSummary.riders.toLocaleString() : "—"}</span>
@@ -801,7 +807,7 @@ export default function DashboardV2() {
           <div className="v2-accum__item v2-accum__item--green">
             {/* CO₂ is riders × km × a factor. With no rider measured it is unknown, not zero. */}
             <span className="v2-accum__val">{liveSummary.riders > 0 ? `${liveSummary.co2SavedKg.toLocaleString()} kg` : "—"}</span>
-            <span className="v2-accum__label">{liveSummary.riders > 0 ? "CO₂ Saved · airport line" : "CO₂ · needs riders"}</span>
+            <span className="v2-accum__label">{liveSummary.riders > 0 ? "CO₂ · estimated vs taxi" : "CO₂ · needs riders"}</span>
           </div>
         </div>
         ) : (
