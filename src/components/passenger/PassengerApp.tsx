@@ -92,22 +92,24 @@ function useOperatorMetrics(): HeadlineMetrics {
   return getHeadlineMetrics();
 }
 
-function useDesktopPortal(): boolean {
-  const [desktop, setDesktop] = useState(() =>
-    typeof window !== "undefined" && window.matchMedia?.("(min-width: 960px)").matches
+function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(() =>
+    typeof window !== "undefined" && !!window.matchMedia?.(query).matches
   );
 
   useEffect(() => {
-    const media = window.matchMedia?.("(min-width: 960px)");
+    const media = window.matchMedia?.(query);
     if (!media) return;
-    const update = () => setDesktop(media.matches);
+    const update = () => setMatches(media.matches);
     update();
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
-  }, []);
+  }, [query]);
 
-  return desktop;
+  return matches;
 }
+
+const useDesktopPortal = () => useMedia("(min-width: 960px)");
 
 /** ฿4,300 → "฿4,300"  ·  1,247 → "1,247"  ·  28.4 → "28.4"  (no thousands sep) */
 function fmt(n: number): string {
@@ -294,12 +296,12 @@ export function PassengerApp() {
   }
   function confirmSingle() {
     if (!destination.trim()) return;
-    const id = `PSKB-S${Date.now().toString(36).toUpperCase().slice(-6)}`;
+    const id = `PKSB-S${Date.now().toString(36).toUpperCase().slice(-6)}`;
     setTicketId(id);
     setStep("ticket");
   }
   function confirmThreeDay() {
-    const id = `PSKB-3D${Date.now().toString(36).toUpperCase().slice(-6)}`;
+    const id = `PKSB-3D${Date.now().toString(36).toUpperCase().slice(-6)}`;
     setTicketId(id);
     setStep("ticket");
   }
@@ -314,7 +316,7 @@ export function PassengerApp() {
     <div className="pa-app" data-step={step}>
       <header className="pa-header">
         <div className="pa-header__brand">
-          <span className="pa-header__logo" aria-hidden="true">PSKB</span>
+          <span className="pa-header__logo" aria-hidden="true">PKSB</span>
           <span className="pa-header__name">Phuket Smart Bus</span>
         </div>
         <a className="pa-header__link" href="https://depa-usdot.nonarkara.org/">
@@ -377,7 +379,7 @@ export function PassengerApp() {
       <div className="pa-preview-shell">
         <div className="pa-preview-topbar">
           <div className="pa-preview-topbar__brand">
-            <span className="pa-header__logo" aria-hidden="true">PSKB</span>
+            <span className="pa-header__logo" aria-hidden="true">PKSB</span>
             <strong>Phuket Smart Bus · Smartphone App Preview</strong>
           </div>
           <button
@@ -404,23 +406,14 @@ export function PassengerApp() {
       {/* Desktop Portal Header */}
       <header className="pa-portal-header">
         <div className="pa-portal-header__brand">
-          <span className="pa-header__logo" aria-hidden="true">PSKB</span>
-          <div className="pa-portal-header__titles">
-            <span className="pa-portal-header__name">Phuket Smart Bus</span>
-            <span className="pa-portal-header__sub">Island Transit · Airport (HKT) to Rawai via Patong Beach</span>
-          </div>
+          <span className="pa-header__logo" aria-hidden="true">PKSB</span>
+          <span className="pa-portal-header__name">Phuket Smart Bus</span>
         </div>
 
         <div className="pa-portal-header__status">
           <span className="pa-status-chip">
             <span className="pa-status-chip__dot is-live" />
             <span>{liveGps ? "Fleet view" : "Model replay"} · {operator.clockLabel} ICT</span>
-          </span>
-          <span className="pa-status-chip">
-            <span>
-              {operator.fleet.movingBuses}/{operator.fleet.totalBuses}{" "}
-              {liveGps ? "tracker buses active" : "timetable buses modelled"}
-            </span>
           </span>
           {env && (
             <span className={`pa-status-chip pa-status-chip--marine is-${env.maritimeFlag || "green"}`}>
@@ -456,18 +449,6 @@ export function PassengerApp() {
 
         {/* Right: Live Interactive Transit Map Stage */}
         <aside className="pa-stage" aria-label="Phuket Island Live Transit Stage">
-          <div className="pa-stage__banner">
-            <div className="pa-stage__banner-info">
-              <strong>Phuket Coastal Corridor — {liveGps ? "Live GPS" : "Timetable simulation"}</strong>
-              <span>{liveGps ? "Fleet view" : "Model replay"} · {operator.clockLabel} ICT · published duties on 3,944-point road geometry</span>
-            </div>
-            <div className="pa-stage__banner-badges">
-              <span className="pa-badge">Flat ฿100</span>
-              <span className="pa-badge">Air-Conditioned</span>
-              <span className="pa-badge">Luggage Space</span>
-            </div>
-          </div>
-
           <div className="pa-stage__map-wrapper">
             <Suspense fallback={<div className="pa-stage__map-loading">Loading the corridor…</div>}>
               <PassengerRouteMap autonomous variant="passenger" />
@@ -477,7 +458,11 @@ export function PassengerApp() {
           <div className="pa-stage__footer">
             <div className="pa-stage__stats">
               <span>
-                <strong>{operator.fleet.movingBuses}</strong>{" "}
+                {liveGps ? "Live GPS" : "Timetable simulation"} · published duties on 3,944-point road geometry
+              </span>
+              <span className="pa-sep">·</span>
+              <span>
+                <strong>{operator.fleet.movingBuses}/{operator.fleet.totalBuses}</strong>{" "}
                 {liveGps ? "tracker buses moving" : "timetable buses modelled"}
               </span>
               <span className="pa-sep">·</span>
@@ -487,9 +472,6 @@ export function PassengerApp() {
               <span className="pa-sep">·</span>
               <span><strong>{Math.round(operator.today.co2SavedKg).toLocaleString()} kg</strong> modelled CO₂ saving</span>
             </div>
-            <a href="/ops" className="pa-stage__ops-link">
-              Open operations console ↗
-            </a>
           </div>
         </aside>
       </div>
@@ -512,62 +494,58 @@ function HomeStep({
   onPickSingle: () => void;
   onPickThreeDay: () => void;
 }) {
+  const roomy = useMedia("(min-width: 960px) and (min-height: 1000px)");
   return (
     <main className="pa-home">
       <h1 className="sr-only">Phuket Smart Bus — where the buses are and when the next one reaches your stop</h1>
       <LiveArrivals timetableNext={formatClock(countdown.depMin)}>
+        {/* Two actions, each as big as its words. They were two cards with a
+            48px price and a paragraph each, standing between the arrival board
+            and everything below it; what each demo does is said on its own step.
+            The fares sit in the line under them so both actions fit one row on
+            a 390px phone and in the desktop rail. */}
         <section className="pa-cards" aria-label="Ticket options">
-          <button className="pa-card" type="button" onClick={onPickSingle}>
-            <span className="pa-card__kicker">Single ride</span>
-            <strong className="pa-card__price">฿100</strong>
-            <p className="pa-card__copy">
-              Preview a destination request on the airport corridor. Nothing is sent to the driver.
-            </p>
-            <span className="pa-card__cta">
-              Try single ride <span aria-hidden="true">→</span>
-            </span>
-          </button>
-
-          <button className="pa-card pa-card--featured" type="button" onClick={onPickThreeDay}>
-            <span className="pa-card__kicker">3-day pass</span>
-            <strong className="pa-card__price">฿250</strong>
-            <p className="pa-card__copy">
-              A mock 72-hour pass and reusable boarding token. Stripe Checkout
-              is shown as the production payment path.
-            </p>
-            <span className="pa-card__cta">
-              Try 3-day pass <span aria-hidden="true">→</span>
-            </span>
-          </button>
+          <div className="pa-cards__row">
+            <button className="pa-card" type="button" onClick={onPickSingle}>
+              <span className="pa-card__cta">Try single ride <span aria-hidden="true">→</span></span>
+            </button>
+            <button className="pa-card pa-card--featured" type="button" onClick={onPickThreeDay}>
+              <span className="pa-card__cta">Try 3-day pass <span aria-hidden="true">→</span></span>
+            </button>
+          </div>
+          <p className="pa-cards__note"><strong>฿100</strong> single ride · <strong>฿250</strong> three-day pass — modelled fares. This prototype does not charge a card.</p>
         </section>
       </LiveArrivals>
 
       {/* Airport Terminal & Flight Context (Intentionally grouped, not orphaned) */}
+      {/* The airport countdown stays in view as one line; the flight board and
+          the notes are supporting reading behind it. A tall desktop panel has
+          the room, so the board opens there instead of leaving the room empty. */}
       <section className="pa-airport-context" aria-label="Airport connections">
-        <section className="pa-countdown">
-          <span className="pa-countdown__label">Next scheduled bus leaves in</span>
-          <strong className="pa-countdown__time">
-            {String(countdown.mm).padStart(2, "0")}:{String(countdown.ss).padStart(2, "0")}
-          </strong>
-          <span className="pa-countdown__sub">
-            From HKT Terminal 2 at <strong>{formatClock(countdown.depMin)}</strong>
-            {countdown.patongMin != null
-              ? ` · ${countdown.patongMin} min to Patong on the published timetable`
-              : " · published PKSB airport timetable"}
-          </span>
-        </section>
+        <details className="pa-fold" open={roomy || undefined}>
+          <summary>
+            <span className="pa-countdown">
+              <span className="pa-countdown__label">Next scheduled bus leaves in</span>{" "}
+              <strong className="pa-countdown__time">
+                {String(countdown.mm).padStart(2, "0")}:{String(countdown.ss).padStart(2, "0")}
+              </strong>
+              <span className="pa-countdown__sub">
+                {" "}· HKT Terminal 2 at {formatClock(countdown.depMin)}
+                {countdown.patongMin != null ? ` · ${countdown.patongMin} min to Patong` : ""}
+              </span>
+            </span>
+          </summary>
+          <FlightWatch simMinutes={simMinutes} />
+        </details>
 
-        <FlightWatch simMinutes={simMinutes} />
-      </section>
-
-      <section className="pa-promise">
-        <h2>What the bus is</h2>
-        <ul>
-          <li>The countdown comes from the published airport timetable, not a decorative timer.</li>
-          <li>The same fleet rotates in both directions — airport to the island and back.</li>
-          <li>The demo previews a destination request. Confirm the real drop-off with the operator.</li>
-          <li>฿100 is the modelled single fare. This prototype does not charge a card.</li>
-        </ul>
+        <details className="pa-fold pa-promise">
+          <summary>About this prototype</summary>
+          <ul>
+            <li>The countdown comes from the published airport timetable, not a decorative timer.</li>
+            <li>The same fleet rotates in both directions — airport to the island and back.</li>
+            <li>The demo previews a destination request. Confirm the real drop-off with the operator.</li>
+          </ul>
+        </details>
       </section>
     </main>
   );
@@ -606,7 +584,7 @@ function DestinationStep({
           type="text"
           value={destination}
           onChange={(e) => setDestination(e.target.value)}
-          placeholder="e.g. Patong Beach, Banyan Tree Phuket, Central Phuket"
+          placeholder="e.g. Patong Beach"
           autoFocus
           className="pa-form__input"
         />

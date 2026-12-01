@@ -64,7 +64,9 @@ export function RiderDecisionCard({
 
   return (
     <section className="pa-decision" aria-labelledby="pa-decision-title">
-      <header className="pa-decision__head">
+      {/* The verdict below states the answer; this heading names the region
+          for assistive tech without spending two lines restating it. */}
+      <header className="pa-decision__head sr-only">
         <span className="pa-decision__kicker">Traveler Decision · at {stopName}</span>
         <h2 id="pa-decision-title">Should you wait for the bus?</h2>
       </header>
@@ -87,7 +89,7 @@ export function RiderDecisionCard({
           {wait === null
             ? `Grab is about ฿${taxiFare}; the bus is ฿${busFare} when one comes. The board above updates every few seconds.`
             : isQuickWait
-              ? `The bus is about ${wait.min} min away — ${basis}. It saves ฿${savingsThb} over a Grab.`
+              ? `The bus is about ${wait.min} min away — ${basis}.`
               : isModerateWait
                 ? `About ${wait.min} min — ${basis} — and ฿${savingsThb} saved. If you have time before check-in, the bus is an easy, air-conditioned ride.`
                 : `The next bus is about ${wait.min} min away — ${basis}. With a flight to catch, take a Grab (about ฿${taxiFare}); otherwise the bus saves ฿${savingsThb}.`}

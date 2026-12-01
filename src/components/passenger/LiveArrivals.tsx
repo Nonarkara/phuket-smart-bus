@@ -236,9 +236,11 @@ export function LiveArrivals({
             <div className="pa-live__dir" key={d}>
               <h3>{towardLabel(line, d)}</h3>
               {rows.length === 0 ? (
+                // The timetable time is the answer when no bus is on the way,
+                // so it is the figure; "no live bus" is the qualifier beside it.
                 <p className="pa-live__none">
-                  No live estimate.
-                  {published ? ` Timetable: ${clockLabel(published.arrivalMin)} at this stop.` : ""}
+                  {published && <strong className="pa-live__eta">{clockLabel(published.arrivalMin)}</strong>}
+                  <span>{published ? "Timetable at this stop · no live bus on the way" : "No live bus on the way, and no published time for this stop."}</span>
                 </p>
               ) : (
                 <ol>
@@ -274,11 +276,16 @@ export function LiveArrivals({
         <RiderMap buses={buses} onLine={onLine} line={line} stop={stop} now={now} />
       </Suspense>
 
+      {/* Supporting reading, one tap away: it explains the minutes above and
+          must not stand between the answer and the next action. */}
+      <details className="pa-fold">
+        <summary>Where these minutes come from</summary>
       <p className="pa-live__truth">
         Positions come from the buses' own GPS trackers. Minutes are distance along the route at the median pace of
         {trips > 0 ? ` ${trips.toLocaleString("en-US")} trips recorded${since ? ` since ${since}` : ""}` : " recorded trips (loading)"}; traffic can change them.
         Town buses don't report a line, so they show on the map but not on this board.
       </p>
+      </details>
 
     </section>
   );

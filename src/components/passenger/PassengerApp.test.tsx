@@ -67,7 +67,7 @@ describe("PassengerApp", () => {
     expect(screen.getByText("Connecting to live trackers…")).toBeInTheDocument();
     expect(screen.getByText("Next scheduled bus leaves in")).toBeInTheDocument();
     expect(screen.getByText("30:00")).toBeInTheDocument();
-    expect(screen.getByText(/70 min to Patong on the published timetable/i)).toBeInTheDocument();
+    expect(screen.getByText(/70 min to Patong/i)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Try single ride/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Try 3-day pass/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Will the terminal get busy?" })).toBeInTheDocument();
