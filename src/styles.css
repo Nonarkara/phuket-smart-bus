@@ -13867,7 +13867,9 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   .v2 .v2-source__btn { min-height: 36px; padding-block: 0; }
   /* The tracker is one line here. Its long basis sentence was already cut by an
      ellipsis at these widths; the body of each view states the same basis in full. */
-  .v2 .v2-header > .v2-livebar { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; overflow: hidden; }
+  /* Not on the toolkit view, which hides the tracker: an unscoped `display: flex`
+     here brought it back (caught on the live site after the first deploy). */
+  .v2:not(.v2--toolkit) .v2-header > .v2-livebar { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; overflow: hidden; }
   .v2 .v2-livebar .v2-livebar__basis { display: none; }
   .v2 .v2-livebar .v2-livebar__foot { display: flex; margin-left: auto; }
   .v2 .v2-livebar .v2-livebar__headline,
