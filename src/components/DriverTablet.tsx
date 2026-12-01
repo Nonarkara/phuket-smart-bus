@@ -138,10 +138,12 @@ export function DriverTablet({ plate }: { plate: string }) {
       <div className="driver-tablet__stops">
         <div className="driver-tablet__stops-header">
           <span>UPCOMING STOPS</span>
-          <span>{stops.filter((s) => !s.passed).length} ahead</span>
+          <span>{stops.filter((s) => !s.passed).length} ahead · {stops.filter((s) => s.passed).length} passed</span>
         </div>
         <ol className="driver-tablet__stops-list">
-          {stops.map((s, i) => (
+          {/* Upcoming stops only, with their place on the line kept as the number.
+              The list used to carry every passed stop under "UPCOMING", ticked. */}
+          {stops.map((s, i) => s.passed ? null : (
             <li
               key={s.stopId}
               className={`driver-tablet__stop ${s.passed ? "driver-tablet__stop--passed" : ""} ${i === nextStopIdx ? "driver-tablet__stop--next" : ""}`}
@@ -152,7 +154,7 @@ export function DriverTablet({ plate }: { plate: string }) {
                 <div className="driver-tablet__stop-name-th">{s.name.th}</div>
               </div>
               <div className="driver-tablet__stop-eta">
-                {s.passed ? <span className="driver-tablet__stop-passed-mark">✓</span> : s.etaMinutes != null ? `${s.etaMinutes}m` : "—"}
+                {s.etaMinutes != null ? `${s.etaMinutes}m` : "—"}
               </div>
             </li>
           ))}
