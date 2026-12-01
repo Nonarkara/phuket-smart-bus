@@ -13319,6 +13319,12 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
 }
 .capacity__decision { border-top: 1px solid var(--ax-line-2); padding-top: 12px; }
 .capacity__decision-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+/* On a phone the heading and the hour picker do not fit one 358px line, and a
+   wrapping row left the picker alone on a second line by accident. Stacked, the
+   second line is the layout's decision. */
+@media (max-width: 480px) {
+  .capacity__decision-head { flex-direction: column; align-items: flex-start; flex-wrap: nowrap; }
+}
 .capacity__decision-head h2 { margin: 0; font: 500 var(--t-lead)/1.2 var(--font-display); }
 .capacity__inspect { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-label); }
 .capacity__inspect select, .capacity__hour-link {
@@ -13892,15 +13898,11 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   .v2 .v2-livebar .v2-livebar__meta + .v2-livebar__meta:not(.v2-livebar__meta--warn) { display: none; }
 }
 
-/* ── THE WALL'S BARS FIT THEIR CONTROLS ─────────────────────────────────────
-   At 1440×900 the header was 97px and the accumulator 54px: 151px, 17% of the
-   wall, against a 12% law. The controls in the header rows are 31–33px tall in
-   54px and 42px rows. Rows as tall as what they hold: 77px. The accumulator
-   stays at 51px (a figure over its label, seven across); with it the wall's
-   chrome is 128px, 14% — still over, and recorded open in the audit. */
-@media (min-width: 1360px) and (min-height: 820px) {
-  .v2--operations .v2-header { grid-template-rows: 40px 36px; }
-}
+/* The wall width (≥1360) keeps its 54px + 42px header rows for now. Trimming
+   them to 40px + 36px handed the rail 20px, which grew the live fleet list from
+   under 200px to 212px — a 212px window on 1,200px of rows, which the design
+   gate then (rightly) failed. That list is the defect; it is recorded open in
+   docs/design/msh-audit-2026-12-01.md, and the header trim waits for its repair. */
 
 /* 320px: three tabs and the clock do not fit one 294px line — the clock printed
    over TOOLKIT and the source strip ran 53px past the edge (review, 2026-12-01).
