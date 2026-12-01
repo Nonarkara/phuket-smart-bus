@@ -13838,3 +13838,64 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
    grid — which treated the symptom. The chips are gone: the strip is one
    line of text now, so it wraps as prose and needs no grid. */
 
+
+/* ── THE CONSOLE HEADER'S BUDGET BELOW THE WALL WIDTH ────────────────────────
+   Measured 2026-12-01 on the live site: the header was 186px on /ops and 258px
+   on the insights view at 390 (22% and 30% of the screen), and 172–194px at
+   1024 (22–25%). The law is 15% on a phone and 12% on a desktop. Every earlier
+   rule stacked five full-width rows and stretched three tab labels across the
+   whole row (a 325px box around "OPS").
+   One rule for all three views, last in the file so source order cannot undo it:
+     900–1359  row 1: brand · tabs · clock      row 2: source · tracker
+     < 900     row 1: tabs · clock   row 2: source   row 3: tracker, one line
+   Tabs and source buttons are dense text controls: 36px, as wide as their words. */
+@media (max-width: 1359px), (max-height: 819px) {
+  .v2 .v2-header {
+    grid-template-columns: auto auto minmax(0, 1fr) auto !important;
+    grid-template-rows: auto !important;
+    align-items: center;
+    row-gap: 4px;
+    column-gap: 12px;
+    padding-block: 4px;
+  }
+  .v2 .v2-header > .v2-header__brand { grid-column: 1 !important; grid-row: 1 !important; min-height: 0; }
+  .v2 .v2-header > .v2-mode-toggle { grid-column: 2 !important; grid-row: 1 !important; justify-self: start; align-self: center; width: auto; }
+  .v2 .v2-header > .v2-header__clock { grid-column: 4 !important; grid-row: 1 !important; justify-self: end; }
+  .v2 .v2-header > .v2-source { grid-column: 1 / span 2 !important; grid-row: 2 !important; justify-self: start; margin-left: 0; width: auto; max-width: 100%; }
+  .v2 .v2-header > .v2-timebar { grid-column: 3 / -1 !important; grid-row: 2 !important; min-width: 0; padding-block: 0; }
+  .v2 .v2-mode-btn { flex: 0 0 auto; min-height: 36px; padding-block: 0; }
+  .v2 .v2-source__btn { min-height: 36px; padding-block: 0; }
+  /* The tracker is one line here. Its long basis sentence was already cut by an
+     ellipsis at these widths; the body of each view states the same basis in full. */
+  .v2 .v2-header > .v2-livebar { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; overflow: hidden; }
+  .v2 .v2-livebar .v2-livebar__basis { display: none; }
+  .v2 .v2-livebar .v2-livebar__foot { display: flex; margin-left: auto; }
+  .v2 .v2-livebar .v2-livebar__headline,
+  .v2 .v2-livebar .v2-livebar__meta { white-space: nowrap; }
+  .v2 .v2-livebar .v2-livebar__foot .v2-timebar__speed { min-height: 36px; }
+}
+@media (max-width: 899px) {
+  .v2 .v2-header { grid-template-columns: minmax(0, 1fr) auto !important; }
+  /* The tab row names the console on a phone ("Dashboard views" to assistive
+     tech), so the eyebrow above it is a second identity line and goes. */
+  .v2 .v2-header > .v2-header__brand { display: none; }
+  .v2 .v2-header { column-gap: 6px; }
+  .v2 .v2-mode-btn { padding-inline: 10px; }
+  .v2 .v2-header > .v2-mode-toggle { grid-column: 1 !important; grid-row: 1 !important; }
+  .v2 .v2-header > .v2-header__clock { grid-column: 2 !important; grid-row: 1 !important; }
+  .v2 .v2-header > .v2-source { grid-column: 1 / -1 !important; grid-row: 2 !important; }
+  .v2 .v2-header > .v2-timebar { grid-column: 1 / -1 !important; grid-row: 3 !important; }
+  .v2 .v2-source__btn { padding-inline: 7px; letter-spacing: 0; }
+  /* "observed since" follows "feed Ns old" and is the first to go on a 366px line. */
+  .v2 .v2-livebar .v2-livebar__meta + .v2-livebar__meta:not(.v2-livebar__meta--warn) { display: none; }
+}
+
+/* ── THE WALL'S BARS FIT THEIR CONTROLS ─────────────────────────────────────
+   At 1440×900 the header was 97px and the accumulator 54px: 151px, 17% of the
+   wall, against a 12% law. The controls in the header rows are 31–33px tall in
+   54px and 42px rows. Rows as tall as what they hold: 77px. The accumulator
+   stays at 51px (a figure over its label, seven across); with it the wall's
+   chrome is 128px, 14% — still over, and recorded open in the audit. */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .v2--operations .v2-header { grid-template-rows: 40px 36px; }
+}
