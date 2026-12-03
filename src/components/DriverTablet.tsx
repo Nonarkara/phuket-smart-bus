@@ -136,29 +136,37 @@ export function DriverTablet({ plate }: { plate: string }) {
       </div>
 
       <div className="driver-tablet__stops">
-        <div className="driver-tablet__stops-header">
-          <span>UPCOMING STOPS</span>
-          <span>{stops.filter((s) => !s.passed).length} ahead · {stops.filter((s) => s.passed).length} passed</span>
-        </div>
-        <ol className="driver-tablet__stops-list">
-          {/* Upcoming stops only, with their place on the line kept as the number.
-              The list used to carry every passed stop under "UPCOMING", ticked. */}
-          {stops.map((s, i) => s.passed ? null : (
-            <li
-              key={s.stopId}
-              className={`driver-tablet__stop ${s.passed ? "driver-tablet__stop--passed" : ""} ${i === nextStopIdx ? "driver-tablet__stop--next" : ""}`}
-            >
-              <div className="driver-tablet__stop-marker">{i + 1}</div>
-              <div className="driver-tablet__stop-name">
-                <div className="driver-tablet__stop-name-en">{s.name.en}</div>
-                <div className="driver-tablet__stop-name-th">{s.name.th}</div>
+        {(() => {
+          const upcoming = stops.map((s, i) => ({ s, i })).filter(({ s }) => !s.passed);
+          const passed = stops.map((s, i) => ({ s, i })).filter(({ s }) => s.passed);
+          const showingRecent = upcoming.length === 0 && passed.length > 0;
+          const visible = showingRecent ? passed.slice(-5) : upcoming;
+          return (
+            <>
+              <div className="driver-tablet__stops-header">
+                <span>{showingRecent ? "TRIP LOG · LAST STOPS REACHED" : "UPCOMING STOPS"}</span>
+                <span>{upcoming.length} ahead · {passed.length} passed</span>
               </div>
-              <div className="driver-tablet__stop-eta">
-                {s.etaMinutes != null ? `${s.etaMinutes}m` : "—"}
-              </div>
-            </li>
-          ))}
-        </ol>
+              <ol className="driver-tablet__stops-list">
+                {visible.map(({ s, i }) => (
+                  <li
+                    key={s.stopId}
+                    className={`driver-tablet__stop ${s.passed ? "driver-tablet__stop--passed" : ""} ${i === nextStopIdx ? "driver-tablet__stop--next" : ""}`}
+                  >
+                    <div className="driver-tablet__stop-marker">{i + 1}</div>
+                    <div className="driver-tablet__stop-name">
+                      <div className="driver-tablet__stop-name-en">{s.name.en}</div>
+                      <div className="driver-tablet__stop-name-th" lang="th">{s.name.th}</div>
+                    </div>
+                    <div className="driver-tablet__stop-eta">
+                      {showingRecent ? "reached" : s.etaMinutes != null ? `${s.etaMinutes}m` : "—"}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </>
+          );
+        })()}
       </div>
 
       <footer className="driver-tablet__foot">

@@ -73,6 +73,7 @@
 .fc-mapstage__head div { display: flex; align-items: baseline; gap: 0.8em; min-width: 0; }
 .fc-mapstage__head strong { font-size: var(--t-body); color: var(--ax-ink); }
 .fc-mapstage__head span { font-size: var(--t-label); color: var(--ax-ink-3); }
+.fc-mapstage__head > span { white-space: nowrap; flex-shrink: 0; }
 .fc-mapwrap { position: relative; flex: 1; min-height: 0; background: var(--ax-paper); }
 .fc-map { position: absolute; inset: 0; background: var(--ax-paper); }
 /* Filter the whole tile pane, not each tile: per-tile filters leave a seam grid. */
