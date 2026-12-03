@@ -4801,13 +4801,25 @@ a { color: var(--amber-text); }
 
 @media (max-width: 960px) {
   .roi-kpi-strip {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .roi-kpi-strip > .roi-kpi-card:nth-child(odd) {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .roi-kpi-strip > .roi-kpi-card:nth-child(n+3) {
+    border-top: 1px solid var(--hairline);
   }
 }
 
 @media (max-width: 580px) {
   .roi-kpi-strip {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roi-kpi-strip > .roi-kpi-card + .roi-kpi-card {
+    border-left: 0;
+    border-top: 1px solid var(--hairline);
+    padding-left: 0;
   }
 }
 
