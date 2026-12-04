@@ -53,6 +53,9 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # Same pin as the wrangler devDependency. The action runs
+          # `npx --no-install` first; npm 10 cancels that fetch when the
+          # package is not already installed ("no YES option").
           wranglerVersion: "4.86.0"
           command: pages deploy dist/client --project-name=phuket-smart-bus --branch=main
 
