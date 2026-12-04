@@ -4815,14 +4815,18 @@ a { color: var(--amber-text); }
 }
 
 @media (max-width: 580px) {
+  /* Three labels do not fit a 390px row. Wrapping left "Software Pitch
+     Pro-Forma" alone on the last line (164px in a 326px strip). The strip
+     stays one row and scrolls sideways — one axis, the same decision the
+     desktop tab row already makes. */
   .roi-nav-tabs {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    gap: 2px 12px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 12px;
     margin-top: 14px;
   }
   .roi-nav-tab {
-    padding: 8px 4px;
+    padding: 8px 12px;
     min-height: 44px;
   }
   .roi-kpi-strip {
@@ -12818,10 +12822,19 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   /* The ops header grid overlaps three children on a phone: stack them compactly. */
   .v2 .study__header { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 8px !important; }
   .v2 .study__header > * { flex: 1 1 100%; }
-  .study__controls { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
-  .study__chips { width: auto; flex: 0 0 auto; }
-  .study__date { flex: 1 1 130px; min-width: 0; }
-  .study__refresh { width: auto; flex: 0 0 auto; }
+  /* The range is one control. The date and the button that reloads it
+     share the next row. A wrapping flex put Refresh alone on the last
+     line (88px in a 366px row) — a break the row did not decide. */
+  .study__controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+  }
+  .study__chips { grid-column: 1 / -1; width: auto; justify-self: start; }
+  .study__date { width: 100%; min-width: 0; }
+  .study__refresh { width: auto; justify-self: end; }
   .study__now { padding: 10px 12px; margin: 10px 0; }
   .study__now-head { padding-bottom: 8px; }
   .study__now-tile { padding: 8px 10px; }
