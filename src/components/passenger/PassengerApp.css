@@ -1151,3 +1151,16 @@ body.passenger-site-mode #root {
 /* The passenger map's key is as wide as its four entries, docked bottom-left;
    the shared rule stretches it across the whole stage. */
 .pa-stage .v2-map__legend { right: auto; width: max-content; max-width: calc(100% - 20px); }
+
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-app *,
+  .pa-app *::before,
+  .pa-app *::after,
+  .pa-shell *,
+  .pa-shell *::before,
+  .pa-shell *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

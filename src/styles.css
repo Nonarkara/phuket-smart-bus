@@ -13952,3 +13952,61 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   .v2 .v2-header > .v2-header__clock { padding: 0; border: 0; background: none; }
   .v2 .v2-header > .v2-source { flex-wrap: wrap; }
 }
+
+
+/* ── Geometry Contract (SLOP-FIELD-GUIDE v2026.12-non.3 §11) ─────────────────
+   Global guards: Thai/CJK typography (TH-02/03, ZH-03), iOS mobile focus-zoom
+   prevention (FM-01), 44px touch targets (AX-02/O16), and A4 print hygiene (PR). */
+:lang(th) {
+  line-height: 1.55;
+  letter-spacing: 0;
+  font-style: normal;
+}
+:lang(zh),
+:lang(zh-Hans) {
+  line-height: 1.7;
+  letter-spacing: 0;
+  font-style: normal;
+  line-break: strict;
+}
+@media (max-width: 720px) {
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: max(var(--t-body, 16px), 16px);
+  }
+  .lang-toggle__button {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  [data-chrome],
+  .v2-timebar,
+  .v2-accum,
+  .v2-source,
+  .v2-mode-toggle,
+  .hub-nav {
+    display: none !important;
+  }
+  figure,
+  table tr {
+    break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+  p {
+    orphans: 2;
+    widows: 2;
+  }
+}
