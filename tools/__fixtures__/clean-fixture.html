@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Clean Control</title>
+  <style>
+    body { margin: 0; font-family: "Source Sans 3", Georgia, serif; background: #fafaf7; color: #131312; }
+    header { padding: 12px 16px; border-bottom: 1px solid rgba(0,0,0,0.12); display: flex; align-items: center; gap: 12px; }
+    header img { display: block; }
+    main { max-width: 68ch; margin: 0 auto; padding: 20px 16px; }
+    h1 { font-size: 32px; line-height: 1.15; margin: 0 0 12px; }
+    p { font-size: 17px; line-height: 1.5; margin: 0 0 12px; }
+    .thai { font-family: "IBM Plex Sans Thai", "Prompt", "Kanit", "Thonburi", sans-serif; line-height: 1.55; letter-spacing: 0; font-style: normal; }
+    .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    button { min-width: 44px; min-height: 44px; padding: 8px 14px; font-size: 16px; background: #131312; color: #fafaf7; border: 0; }
+    input { font-size: 16px; min-height: 44px; padding: 8px 10px; border: 1px solid #131312; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <img alt="brand logo" width="60" height="20" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='20'%3E%3Crect width='60' height='20' fill='%23131312'/%3E%3C/svg%3E">
+    <span>Clean Transit Control</span>
+  </header>
+  <main>
+    <section>
+      <h1>Phuket Airport to Rawai</h1>
+      <p>The bus runs twenty departures a day along the west coast corridor for ฿100 flat fare.</p>
+      <p class="thai" lang="th">รถโดยสารวิ่งให้บริการตามเส้นทางสนามบินภูเก็ตถึงหาดราไวย์</p>
+      <div class="controls">
+        <input type="text" aria-label="Destination stop" value="Patong Beach">
+        <button type="button">Check next bus</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

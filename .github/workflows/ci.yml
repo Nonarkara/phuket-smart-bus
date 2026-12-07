@@ -69,6 +69,8 @@ jobs:
         run: bash scripts/design/prove-ship.sh
       - name: The spatial instrument bites, and stays quiet
         run: bash scripts/design/prove-space.sh
+      - name: The slop-check instrument bites, and stays quiet
+        run: bash scripts/design/prove-slop.sh
       - name: Browser task regressions
         run: npm run test:e2e:mocked
       - name: The CSP sweep bites, and stays quiet

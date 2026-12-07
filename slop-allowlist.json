@@ -1,0 +1,42 @@
+[
+  {
+    "pattern": "ST-10",
+    "selector": ".v2--operations,.driver-tablet,.governor,.study,.fc,.fd",
+    "reason": "Control-room and night-cab dark surfaces used in operations rooms and driver cabs",
+    "styleAnchor": "STYLE.md#colour",
+    "owner": "Non",
+    "expires": "2027-06-01"
+  },
+  {
+    "pattern": "NG-04",
+    "selector": ".v2--operations,.roi-page,.governor,.toolkit-site,.driver-tablet,.fc,.fd",
+    "reason": "Braun/aviation signage systems use tracked uppercase micro-labels in Source Sans 3 (never display face)",
+    "styleAnchor": "STYLE.md#type",
+    "owner": "Non",
+    "expires": "2027-06-01"
+  },
+  {
+    "pattern": "NG-02",
+    "selector": ".v2-equation,.pa-verdict,.fc-posture,.fc-record,.study__now-tile",
+    "reason": "Left rule is the product's state marker; always paired with explicit status words",
+    "styleAnchor": "STYLE.md#colour",
+    "owner": "Non",
+    "expires": "2027-06-01"
+  },
+  {
+    "pattern": "NG-05",
+    "selector": "body,html",
+    "reason": "Product typography is Josefin Sans (display), Source Serif 4 weight 500 (/toolkit only), Source Sans 3 (body), IBM Plex Sans Thai (Thai)",
+    "styleAnchor": "STYLE.md#type",
+    "owner": "Non",
+    "expires": "2027-06-01"
+  },
+  {
+    "pattern": "MP-01",
+    "selector": ".pa-app",
+    "reason": "Rider phone front door is task-first (next bus + wait decision before map); desktop stage holds the >=60% live corridor map",
+    "styleAnchor": "docs/design/msh-audit-2026-12-01.md#owner-decisions",
+    "owner": "Non",
+    "expires": "2027-06-01"
+  }
+]
