@@ -960,17 +960,17 @@ html.toolkit-site-mode #root {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   list-style: none;
-  margin: 42px 0 0;
+  margin: 28px 0 0;
   padding: 0;
   border: 1px solid rgba(255,255,255,0.28);
 }
 .lp-signal__chain li {
-  min-height: 150px;
-  padding: 20px;
+  min-height: 0;
+  padding: 14px 16px;
   border-right: 1px solid rgba(255,255,255,0.28);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   position: relative;
 }
 .lp-signal__chain li:last-child { border-right: none; }
@@ -983,7 +983,8 @@ html.toolkit-site-mode #root {
   font-size: var(--t-lead);
   position: absolute;
   right: -8px;
-  top: 62px;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 1;
 }
 

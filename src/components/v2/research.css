@@ -85,9 +85,14 @@
 .rs-more > :not(summary) { margin: 0 1em 1em; }
 .rs-method { padding-left: 1.2em; font-size: 0.8em; color: var(--ax-ink-2); display: grid; gap: 0.5em; max-width: 62em; }
 
+@media (max-width: 560px) {
+  .rs-lines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .rs-lines button { padding: 0.45em 0.5em; font-size: 0.8em; line-height: 1.2; text-align: center; }
+}
+
 @media (min-width: 720px) {
-  .rs-page { padding: 1.5em 2em 4em; }
+  .rs-page { padding: 1em 2em 3em; }
   .rs-head { flex-direction: row; justify-content: space-between; align-items: flex-start; }
   .rs-nav { flex-shrink: 0; }
-  .rs-controls { flex-direction: row; align-items: center; gap: 1.5em; }
+  .rs-controls { flex-direction: row; align-items: center; gap: 1.5em; margin: 0.8em 0; }
 }

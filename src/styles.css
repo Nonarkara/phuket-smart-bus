@@ -13531,15 +13531,15 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
 }
 .v2-landmark-badge--airport {
-  border-color: rgba(245, 158, 11, 0.7);
-  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.78);
+  background: rgba(10, 14, 20, 0.92);
   color: #fbbf24;
   font-size: var(--t-micro);
 }
 .v2-landmark-badge--terminus {
-  border-color: rgba(22, 184, 176, 0.7);
-  background: rgba(22, 184, 176, 0.14);
-  color: #2dd4bf;
+  border-color: rgba(45, 212, 191, 0.78);
+  background: rgba(10, 14, 20, 0.92);
+  color: #5eead4;
   font-size: var(--t-micro);
 }
 .v2-landmark-badge--town {
