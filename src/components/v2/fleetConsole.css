@@ -57,6 +57,11 @@
 /* Small-text controls: 3.45em × 0.8em = 44 px tap height at the 16 px floor. */
 .fc-nav a { display: flex; align-items: center; min-height: 3.45em; padding: 0 1em; font-size: var(--t-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ax-ink-2); text-decoration: none; background: var(--ax-paper); white-space: nowrap; }
 .fc-nav a:hover { color: var(--ax-ink); background: var(--ax-panel); }
+@media (min-width: 960px) {
+  .fc-nav { display: flex; flex-wrap: wrap; gap: 0 1.2em; background: transparent; border: 0; }
+  .fc-nav a { min-height: 2.4em; padding: 0; background: transparent; }
+  .fc-nav a:hover { background: transparent; text-decoration: underline; }
+}
 
 /* briefing: one operational statement, then the evidence contract */
 .fc-briefing { display: grid; gap: 1.5em; padding: 2.2em 0 1.6em; border-bottom: 1px solid var(--ax-line); }

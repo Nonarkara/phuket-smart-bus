@@ -144,7 +144,7 @@ function FleetMap({ rows, focus, onFocus }: { rows: Row[]; focus: string | null;
     let touched = false;
     m.on("dragstart", () => { touched = true; });
     el.current.addEventListener("wheel", () => { touched = true; }, { passive: true });
-    const frame = () => { m.invalidateSize(); if (!touched) m.fitBounds(CORRIDOR_BOUNDS, { padding: [16, 12] }); };
+    const frame = () => { m.invalidateSize(); if (!touched) m.fitBounds(CORRIDOR_BOUNDS, { paddingTopLeft: [16, 44], paddingBottomRight: [16, 28] }); };
     frame();
     const ro = new ResizeObserver(frame);
     ro.observe(el.current);
@@ -286,7 +286,6 @@ export function FleetConsole() {
         <aside className="fc-board" aria-label="Lines">
             <section className={`fc-posture${attention.length > 0 ? " has-exception" : ""}`}>
               <span className="fc-posture__label">Operational read</span>
-              <strong>{posture}</strong>
               <dl>
                 <div><dt>Moving</dt><dd>{count("driving")}</dd></div>
                 <div><dt>Standing</dt><dd>{count("standing")}</dd></div>

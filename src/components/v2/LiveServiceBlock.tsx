@@ -73,11 +73,14 @@ export function LiveServiceBlock({ service, status, error }: Props) {
         ))}
       </div>
 
-      <p className="v2-service__foot">
-        A count of what the record holds, not a verdict on what ran. A departure is recorded as the bus
-        leaves the terminal and a trip only when it arrives, so the two differ all day. A bus whose
-        tracker goes quiet leaves no record at all, so both undercount the service.
-      </p>
+      <details className="v2-service__note">
+        <summary>Record note: departed vs arrived</summary>
+        <p className="v2-service__foot">
+          A count of what the record holds, not a verdict on what ran. A departure is recorded as the bus
+          leaves the terminal and a trip only when it arrives, so the two differ all day. A bus whose
+          tracker goes quiet leaves no record at all, so both undercount the service.
+        </p>
+      </details>
     </section>
   );
 }

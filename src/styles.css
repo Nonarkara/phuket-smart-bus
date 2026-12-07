@@ -7042,6 +7042,10 @@ a { color: var(--amber-text); }
 .v2-equation__term--supply { border-left: 4px solid #168aad; }
 .v2-equation__term--gap { border-left: 4px solid var(--ax-accent); }
 .v2-equation__term--gap.is-short { border-left-color: var(--ax-neg); background: rgba(190, 48, 35, .055); }
+.v2--operations .v2-equation__term--gap strong { font-size: var(--t-display); }
+.v2-service__note { margin-top: 6px; font-size: var(--t-micro); color: var(--ax-ink-3); }
+.v2-service__note summary { cursor: pointer; font-weight: 600; }
+.v2-fleet__more { padding: 8px 10px; border-top: 1px solid var(--ax-line); display: flex; justify-content: flex-start; }
 .v2-equation__step { grid-column: 1; font: 800 var(--t-micro)/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--ax-ink-3); }
 .v2-equation__term strong { grid-column: 2; grid-row: 1 / span 2; font-size: var(--t-display); line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
 .v2-equation__term p { margin: 2px 0 0; font-size: var(--t-micro); line-height: 1.35; font-weight: 700; }

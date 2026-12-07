@@ -37,6 +37,7 @@ const PROBLEM_DESC: Record<NonNullable<BusProblem>, string> = {
 export function OperatorFleetPanel({ rows, waitingAtCurb, nextDepartureMin = null }: OperatorFleetPanelProps) {
   const [filter, setFilter] = useState<Filter>("all");
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
 
   const filtered = useMemo(() => {
     switch (filter) {
@@ -110,7 +111,7 @@ export function OperatorFleetPanel({ rows, waitingAtCurb, nextDepartureMin = nul
           <span>Status</span>
           <span>ETA</span>
         </div>
-        {filtered.map((row) => (
+        {(showAll ? filtered : filtered.slice(0, 8)).map((row) => (
           <FleetRow
             key={row.vehicleId}
             row={row}
@@ -118,6 +119,13 @@ export function OperatorFleetPanel({ rows, waitingAtCurb, nextDepartureMin = nul
             onSelect={() => setSelectedVehicleId(row.vehicleId)}
           />
         ))}
+        {!showAll && filtered.length > 8 && (
+          <div className="v2-fleet__more">
+            <button type="button" className="v2-fleet__chip" onClick={() => setShowAll(true)}>
+              Show all {filtered.length} buses
+            </button>
+          </div>
+        )}
         {filtered.length === 0 && (
           <div className="v2-fleet__empty">No buses match the current filter.</div>
         )}
