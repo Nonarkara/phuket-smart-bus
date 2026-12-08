@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
       - run: npm ci
 
@@ -53,7 +53,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.86.0"
+          wranglerVersion: "4.171.1"
           command: pages deploy dist/client --project-name=phuket-smart-bus --branch=main
 
       # Pages rejects a ratelimits binding. This worker is the binding,
@@ -64,7 +64,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.86.0"
+          wranglerVersion: "4.171.1"
           command: deploy -c wrangler.research.toml
 
       # The design gate. The bytes can be perfect and the page can still be
