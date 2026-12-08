@@ -25,6 +25,7 @@ import {
 import { getVehiclesNow } from "./engine/fleetSimulator";
 import { getDayInfo } from "./engine/simulation";
 import { getHeadlineMetrics } from "./engine/headlineMetrics";
+import { modelledWaveLabel } from "./engine/maritimeData";
 import { ui, pick } from "./lib/i18n";
 import { LanguageToggle } from "./components/LanguageToggle";
 import { LiveMap } from "./components/LiveMap";
@@ -73,7 +74,7 @@ function RouteLoading() {
 const DEMO_MODE: boolean = (typeof window !== "undefined") && (() => {
   const params = new URLSearchParams(window.location.search);
   if (params.get("demo") === "tuesday") {
-    setClockOverride(buildTuesdayDemoClock());
+    setClockOverride(buildTuesdayDemoClock(), { live: false });
     return true;
   }
   return false;
@@ -772,14 +773,9 @@ function TouristApp({ onToggle }: { onToggle: () => void }) {
                 <div className="map-weather">
                   <span>{environment.tempC}°C · AQI {environment.aqi}</span>
                   {environment.rainProb > 20 ? <span> · Rain {environment.rainProb}%</span> : null}
-                  {environment.waveHeightM ? (
-                    <span
-                      className={`map-sea-pill is-${environment.maritimeFlag ?? "green"}`}
-                      title={environment.smallBoatsAllowed ? "Small boats cleared" : "Marine Dept: Small boats barred from shore"}
-                    >
-                      · Sea {environment.waveHeightM}m {environment.maritimeFlag === "red" ? "⚠️ No Boats" : ""}
-                    </span>
-                  ) : null}
+                  <span className={`map-sea-pill is-${environment.maritimeFlag ?? "unknown"}`}>
+                    · {modelledWaveLabel(environment.waveHeightM, lang)}
+                  </span>
                 </div>
               ) : null}
               {/* Next bus badge — the single most useful piece of info */}

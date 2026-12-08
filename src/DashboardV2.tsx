@@ -36,9 +36,9 @@ import {
 import { measuredSupplyByDow } from "./engine/measuredSupply";
 import type { SlimDay } from "@shared/insights";
 import { bangkokDow, getLiveFeedState, getLiveMapVehicles, startLiveFeed, subscribeLiveFeed } from "./engine/liveOps";
-import { setLiveAirportSupply } from "./engine/fleetSimulator";
+import { getLiveAirportSupply } from "./engine/fleetSimulator";
 import { getLiveServiceState, startLiveService, subscribeLiveService } from "./engine/liveService";
-import { getBangkokNowFractionalMinutes } from "./engine/time";
+import { bangkokServiceDate, getBangkokNowFractionalMinutes } from "./engine/time";
 import {
   buildFlightHourBuckets,
   getOpsFlightSchedule,
@@ -96,20 +96,9 @@ function getInitialViewMode(): ViewMode {
 /** 1440×900 is the design reference; wall screens scale up, never down.
  * Width-only scaling clipped the body on common 16:9 displays because the
  * header/footer consumed more than their share of the zoomed height. */
-function computeOpsScale(): number {
-  if (typeof window === "undefined") return 1;
-  const widthScale = window.innerWidth / 1440;
-  const heightScale = window.innerHeight / 900;
-  return Math.min(2.5, Math.max(1, Math.min(widthScale, heightScale)));
-}
-
-/** Phones and tablets (< 1200px) get the briefing; laptops, desktops and walls
- * get the full console with the island map running top to bottom. Between
- * 960 and 1200 px the map/rail split leaves the rail too narrow for the
- * headline and the fleet table, so those screens read the briefing too. */
-function shouldUseCompactOps(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.innerWidth < 1200;
+function getOpsViewport(): { width: number; height: number } {
+  if (typeof window === "undefined") return { width: 1440, height: 900 };
+  return { width: window.innerWidth, height: window.innerHeight };
 }
 
 function formatClockLabel(min: number): string {
@@ -249,13 +238,12 @@ export default function DashboardV2() {
   // which is why /ops rendered microscopic on large displays. A JS-computed
   // factor on a normal element is honored everywhere. All fonts inside the
   // Axiom block are fixed px, so zoom is the single scale mechanism.
-  const [opsScale, setOpsScale] = useState(() => computeOpsScale());
-  const [isCompact, setIsCompact] = useState(() => shouldUseCompactOps());
+  const [{ width, height }, setOpsViewport] = useState(getOpsViewport);
+  const opsScale = Math.min(2.5, Math.max(1, Math.min(width / 1440, height / 900)));
+  // Below the wall layout's working area, give the map a full-width briefing.
+  const isCompact = width < 1440 || height < 880;
   useEffect(() => {
-    const onResize = () => {
-      setOpsScale(computeOpsScale());
-      setIsCompact(shouldUseCompactOps());
-    };
+    const onResize = () => setOpsViewport(getOpsViewport());
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
@@ -297,12 +285,27 @@ export default function DashboardV2() {
   const recordAirportTrips = service.day
     ? service.day.lines.find((l) => l.routeId === "rawai-airport")?.trips.length ?? 0
     : 0;
-  const recordKm = service.day?.fleet?.km ?? null;
+  const recordKm = service.day?.fleet?.date === service.day?.date ? service.day?.fleet?.km ?? null : null;
+  const recordDate = service.day?.date;
+  const currentServiceDate = bangkokServiceDate(Date.now());
+  const recordStatus = recordDate === currentServiceDate ? service.status : "offline";
+  const recordLabel = recordStatus === "live" ? "today’s tracker record" : `last tracker record · ${recordDate}`;
+  const serviceBasis = recordDate
+    ? recordLabel
+    : service.status === "idle" ? "reading tracker record" : "tracker record unavailable";
+  const supplyBasis = source === "live"
+    ? getLiveAirportSupply()
+      ? recordStatus === "live" ? "recorded departures + still due" : `last recorded departures · ${recordDate}`
+      : "published timetable · live record unavailable"
+    : undefined;
   // The current browser window may have an observed zero. A browser that
   // has not observed any service yet has no number, not a zero-trip day.
   const observedSince = liveSummary.observedSinceMin;
   const observedTrips = recordTrips ?? (observedSince !== null ? liveSummary.tripsCompleted : null);
   const observedKm = recordKm ?? (observedSince !== null ? liveSummary.kmDriven : null);
+  const observedBasis = observedSince !== null ? `GPS since ${hhmm(observedSince)}` : "no record";
+  const tripBasis = recordTrips !== null ? recordLabel : observedBasis;
+  const kmBasis = recordKm !== null ? recordLabel : observedBasis;
 
   const chooseSource = (next: OpsSource) => {
     setSourcePref(next);
@@ -323,9 +326,6 @@ export default function DashboardV2() {
     setState(computeSimState());
     return () => {
       setClockOverride(null);
-      // The recorded service goes with the live clock: a replay must run on
-      // the recorded weekday, never on today's service.
-      setLiveAirportSupply(null);
       resetClockAnchor();
       setState(computeSimState());
       setClockState(getClockState());
@@ -451,7 +451,7 @@ export default function DashboardV2() {
   }, []);
 
   return (
-    <div className={`v2 v2--${viewMode}${isCompact && (viewMode === "operations" || viewMode === "live") ? " v2--compact-ops" : ""}`} style={{ zoom: opsScale }}>
+    <div className={`v2 v2--${viewMode}${isCompact && (viewMode === "operations" || viewMode === "live") ? " v2--compact-ops" : ""}`} style={{ zoom: opsScale }} data-source={source}>
       {/* Actionable Intelligence Banner — numbers from the engine, not vibes */}
       {source === "sim" && serviceGap > 25 && viewMode !== "operations" && viewMode !== "live" && (
         <div className="v2-alert-banner">
@@ -532,7 +532,7 @@ export default function DashboardV2() {
             className={`v2-source__btn v2-source__btn--live ${source === "live" ? "is-active" : ""} ${liveAvailable ? "is-available" : ""}`}
             aria-pressed={source === "live"}
             onClick={() => chooseSource("live")}
-            title="Phuket Smart Bus tracker positions and today's recorded service. Demand and fares are estimates."
+            title="Phuket Smart Bus tracker positions and service records when available. Demand and fares are estimates."
           >
             <span className="v2-telemetry-dot" aria-hidden="true" />
             LIVE{liveSummary.busesReporting > 0 ? ` · ${liveSummary.busesReporting}` : ""}
@@ -586,10 +586,12 @@ export default function DashboardV2() {
             busesReporting={liveSummary.busesReporting}
             observedSinceMin={liveSummary.observedSinceMin}
             countersOnline={liveSummary.paxOnBoardNow !== null}
+            serviceBasis={serviceBasis}
             onOpenDevices={() => setIsTelemetryModalOpen(true)}
           />
         ) : (
           <SimulationControls
+            compact={isCompact && (viewMode === "operations" || viewMode === "live")}
             clockState={clockState}
             onClockStateChange={setClockState}
             simDay={simDay}
@@ -627,11 +629,11 @@ export default function DashboardV2() {
             rows={hourlyBalance}
             points={queueTimeline}
             currentWaiting={state.paxAtAirport}
-            expandNotes={!isCompact}
+            expandNotes={width >= 1200}
           />
           <section className="v2-insights-main">
             <InsightsTimeline points={queueTimeline} simMinutes={state.simMinutes} />
-            <HourlyBalanceChart rows={hourlyBalance} simMinutes={state.simMinutes} mode="priority" supplyBasis={source === "live" && service.service ? "recorded departures + still due" : undefined} />
+            <HourlyBalanceChart rows={hourlyBalance} simMinutes={state.simMinutes} mode="priority" supplyBasis={supplyBasis} />
           </section>
         </main>
       ) : isCompact ? (
@@ -653,7 +655,10 @@ export default function DashboardV2() {
             gps: liveAvailable ? "current" : liveSummary.busesReporting > 0 ? "last-seen" : "unavailable",
             busesMoving: liveSummary.busesMoving,
             trips: observedTrips,
+            tripBasis,
             km: observedKm,
+            kmBasis,
+            supplyBasis,
             riders: liveSummary.riders,
             ridersCounted: liveSummary.ridersCounted,
             fareThb: liveSummary.fareThb,
@@ -702,7 +707,7 @@ export default function DashboardV2() {
                   </span>
                 </div>
                 <div className="v2-side-rail__story-card">
-                  <span className="v2-side-rail__story-label">{recordTrips === null ? "Trips observed" : "Trips recorded today"}</span>
+                  <span className="v2-side-rail__story-label">{recordTrips === null ? "Trips observed" : `Trips · ${recordLabel}`}</span>
                   <strong className="v2-side-rail__story-value">
                     {observedTrips?.toLocaleString() ?? "—"}
                   </strong>
@@ -757,14 +762,14 @@ export default function DashboardV2() {
                 rows={hourlyBalance}
                 simMinutes={state.simMinutes}
                 flights={dailyFlights}
-                supplyBasis={source === "live" && service.service ? "recorded departures + still due" : undefined}
+                supplyBasis={supplyBasis}
               />
               <details className="v2-flight-disclosure">
                 <summary>Flight timeline · modelled schedule</summary>
                 <FlightTimeline flights={dailyFlights} simMinutes={state.simMinutes} />
               </details>
               {source === "live" && (
-                <LiveServiceBlock service={service.service ?? null} status={service.status} error={service.error} />
+                <LiveServiceBlock service={service.service ?? null} status={recordDate ? recordStatus : service.status} error={service.error} />
               )}
               {source === "live"
                 ? <LiveFleetPanel summary={liveSummary} status={live.status} detail={live.detail} />
@@ -790,11 +795,11 @@ export default function DashboardV2() {
           </div>
           <div className="v2-accum__item">
             <span className="v2-accum__val">{observedTrips?.toLocaleString() ?? "—"}</span>
-            <span className="v2-accum__label">{recordTrips !== null ? "Trips · today’s record" : observedSince !== null ? `Trips · GPS since ${hhmm(observedSince)}` : "Trips · no record"}</span>
+            <span className="v2-accum__label">Trips · {tripBasis}</span>
           </div>
           <div className="v2-accum__item">
             <span className="v2-accum__val">{observedKm?.toLocaleString() ?? "—"}</span>
-            <span className="v2-accum__label">{recordKm !== null ? "Km · today’s record" : observedSince !== null ? `Km · GPS since ${hhmm(observedSince)}` : "Km · no record"}</span>
+            <span className="v2-accum__label">Km · {kmBasis}</span>
           </div>
           <div className="v2-accum__item v2-accum__item--accent">
             <span className="v2-accum__val">{liveSummary.riders > 0 ? liveSummary.riders.toLocaleString() : "—"}</span>

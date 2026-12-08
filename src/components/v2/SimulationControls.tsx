@@ -29,6 +29,7 @@ const DAY_OPTIONS = [
 ];
 
 interface SimulationControlsProps {
+  compact?: boolean;
   clockState: { mode: "playing" | "paused"; speed: number };
   onClockStateChange: (state: { mode: "playing" | "paused"; speed: number }) => void;
   simDay: number;
@@ -41,7 +42,7 @@ interface SimulationControlsProps {
   onToggleSupply?: () => void;
 }
 
-export function SimulationControls({ clockState, onClockStateChange, simDay, onDayChange, onStartDaySweep, onOpenDayReport, supplyLabel, supplyTitle, onToggleSupply }: SimulationControlsProps) {
+export function SimulationControls({ compact = false, clockState, onClockStateChange, simDay, onDayChange, onStartDaySweep, onOpenDayReport, supplyLabel, supplyTitle, onToggleSupply }: SimulationControlsProps) {
   const [sliderValue, setSliderValue] = useState(getSimulatedMinutes());
 
   // Animate slider thumb while playing (polled locally at 100ms)
@@ -52,8 +53,8 @@ export function SimulationControls({ clockState, onClockStateChange, simDay, onD
     return () => clearInterval(id);
   }, []);
 
-  return (
-    <div className="v2-timebar">
+  const calendar = (
+    <>
       <div className="v2-timebar__days">
         {DAY_OPTIONS.map((d) => (
           <button
@@ -73,6 +74,48 @@ export function SimulationControls({ clockState, onClockStateChange, simDay, onD
           {supplyLabel}
         </button>
       )}
+    </>
+  );
+  const tools = (
+    <div className="v2-timebar__speeds">
+      <button
+        type="button"
+        className="v2-timebar__day-sweep"
+        onClick={onStartDaySweep}
+        title="Replay the whole day (05:30 → 24:00) in ~60 seconds"
+      >
+        ▶ DAY · 60s
+      </button>
+      {onOpenDayReport && (
+        <button
+          type="button"
+          className="v2-timebar__report"
+          onClick={onOpenDayReport}
+          title="End-of-day debrief: where to add buses, where to run lighter, what ±N buses would have earned"
+        >
+          DAY REPORT
+        </button>
+      )}
+      {SPEED_OPTIONS.map((s) => (
+        <button
+          key={s}
+          type="button"
+          className={`v2-timebar__speed ${clockState.speed === s ? 'is-active' : ''}`}
+          onClick={() => {
+            setSpeed(s);
+            onClockStateChange(getClockState());
+          }}
+          aria-pressed={clockState.speed === s}
+        >
+          {s}×
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="v2-timebar">
+      {!compact && calendar}
       <button
         type="button"
         className="v2-timebar__play"
@@ -102,40 +145,22 @@ export function SimulationControls({ clockState, onClockStateChange, simDay, onD
         }}
       />
       <span className="v2-timebar__label">{formatSimTime(sliderValue)}</span>
-      <div className="v2-timebar__speeds">
-        <button
-          type="button"
-          className="v2-timebar__day-sweep"
-          onClick={onStartDaySweep}
-          title="Replay the whole day (05:30 → 24:00) in ~60 seconds"
+      {compact ? (
+        <details
+          className="v2-timebar__more"
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || !event.currentTarget.open) return;
+            event.currentTarget.open = false;
+            event.currentTarget.querySelector("summary")?.focus();
+          }}
         >
-          ▶ DAY · 60s
-        </button>
-        {onOpenDayReport && (
-          <button
-            type="button"
-            className="v2-timebar__report"
-            onClick={onOpenDayReport}
-            title="End-of-day debrief: where to add buses, where to run lighter, what ±N buses would have earned"
-          >
-            DAY REPORT
-          </button>
-        )}
-        {SPEED_OPTIONS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={`v2-timebar__speed ${clockState.speed === s ? 'is-active' : ''}`}
-            onClick={() => {
-              setSpeed(s);
-              onClockStateChange(getClockState());
-            }}
-            aria-pressed={clockState.speed === s}
-          >
-            {s}×
-          </button>
-        ))}
-      </div>
+          <summary>Replay tools</summary>
+          <div className="v2-timebar__more-panel">
+            {calendar}
+            {tools}
+          </div>
+        </details>
+      ) : tools}
     </div>
   );
 }

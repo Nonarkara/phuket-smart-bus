@@ -33,9 +33,12 @@
   },
   {
     "pattern": "MP-01",
-    "selector": ".pa-app",
-    "reason": "Rider phone front door is task-first (next bus + wait decision before map); desktop stage holds the >=60% live corridor map",
-    "styleAnchor": "docs/design/msh-audit-2026-12-01.md#owner-decisions",
+    "selector": ".pa-app[data-step='home']",
+    "hostname": "bus.nonarkara.org",
+    "path": "/",
+    "maxWidth": 959,
+    "reason": "Passenger home prioritizes the stop, direction and next bus. A first-screen View map link must reach the rendered corridor.",
+    "styleAnchor": "STYLE.md#passenger-phone-home",
     "owner": "Non",
     "expires": "2027-06-01"
   }

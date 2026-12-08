@@ -6,7 +6,7 @@ import { getEnvironmentSnapshot, getWeatherIntelligence } from "../../engine/env
  * - Weather & Rain intensity
  * - Air quality (AirDash)
  * - Flood risk (FloodDash)
- * - Sea State & Marine Department Flag (whether boats can leave shore)
+ * - Modelled waves and wind
  * - Road friction & Bus traffic slowdown
  */
 export function PhuketConditionsStrip() {
@@ -23,13 +23,13 @@ export function PhuketConditionsStrip() {
   const floodLabel =
     floodTone === "watch" ? "Flood watch" : floodTone === "elevated" ? "Elevated runoff" : "Flood risk low";
 
-  const maritimeTone = env.maritimeFlag || "green";
+  const maritimeTone = env.maritimeFlag ?? "unknown";
   const seaLabel =
     maritimeTone === "red"
-      ? "RED FLAG · BOATS BARRED"
+      ? "High sea risk"
       : maritimeTone === "yellow"
-        ? "YELLOW FLAG · CAUTION"
-        : "GREEN FLAG · ALL CLEAR";
+        ? "Elevated sea risk"
+        : maritimeTone === "green" ? "Low sea risk" : "Sea risk unavailable";
 
   return (
     <div className="v2-conditions" role="region" aria-label="Phuket conditions">
@@ -52,8 +52,7 @@ export function PhuketConditionsStrip() {
           {seaLabel}
         </strong>
         <span className="v2-conditions__detail">
-          Waves {env.waveHeightM ?? "—"} m · Wind {env.windKph} km/h ·{" "}
-          {env.smallBoatsAllowed ? "Below model’s closure threshold" : "Model flags small-boat risk"}
+          Waves {env.waveHeightM ?? "—"} m · Wind {env.windKph} km/h
         </span>
       </div>
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CircleMarker, MapContainer, Polyline, TileLayer, Tooltip, useMap } from "react-leaflet";
 import type { LatLngTuple, OperationalRouteId } from "@shared/types";
+import { FERRY_ROUTE_IDS } from "../../engine/config";
 import { getDirectionPolyline, getStopsForRoute } from "../../engine/routes";
 
 type RouteSpec = {
@@ -8,17 +9,12 @@ type RouteSpec = {
   firstStop: LatLngTuple;
   label: string;
   color: string;
-  marine?: boolean;
 };
 
 const ROUTES: RouteSpec[] = [
   { id: "rawai-airport", firstStop: [8.11317, 98.30662], label: "Airport ↔ Rawai", color: "#ef442f" },
   { id: "patong-old-bus-station", firstStop: [7.8841, 98.39575], label: "Old Town ↔ Patong", color: "#12304b" },
-  { id: "dragon-line", firstStop: [7.88577, 98.39478], label: "Old Town loop", color: "#d0a500" },
-  { id: "rassada-phi-phi", firstStop: [7.8557, 98.4013], label: "Rassada ↔ Phi Phi", color: "#497e9b", marine: true },
-  { id: "rassada-ao-nang", firstStop: [7.8557, 98.4013], label: "Rassada ↔ Ao Nang", color: "#497e9b", marine: true },
-  { id: "bang-rong-koh-yao", firstStop: [8.0133, 98.4186], label: "Bang Rong ↔ Koh Yao", color: "#497e9b", marine: true },
-  { id: "chalong-racha", firstStop: [7.8281, 98.3613], label: "Chalong ↔ Racha", color: "#497e9b", marine: true }
+  { id: "dragon-line", firstStop: [7.88577, 98.39478], label: "Old Town loop", color: "#d0a500" }
 ];
 
 const KEY_STOPS = [
@@ -29,20 +25,24 @@ const KEY_STOPS = [
   { name: "Rawai", coordinates: [7.7798, 98.3254] as LatLngTuple, kind: "beach" }
 ];
 
+const ferryPiers = [...new Map(FERRY_ROUTE_IDS.flatMap(getStopsForRoute)
+  .filter((stop) => stop.name.en !== "Racha Yai Island")
+  .map((stop) => [stop.name.en, stop] as const)).values()];
+
 function ActualRoutes() {
   return (
     <>
       {ROUTES.map((route) => {
         const points = getDirectionPolyline(route.id, route.firstStop);
+        if (points.length < 2) return null;
         return (
           <Polyline
             key={route.id}
             positions={points}
             pathOptions={{
               color: route.color,
-              weight: route.marine ? 2.5 : route.id === "rawai-airport" ? 5 : 3,
-              opacity: route.marine ? 0.68 : 0.92,
-              dashArray: route.marine ? "3 9" : undefined,
+              weight: route.id === "rawai-airport" ? 5 : 3,
+              opacity: 0.92,
               lineCap: "round",
               lineJoin: "round"
             }}
@@ -105,6 +105,16 @@ function StopDots() {
           <Tooltip>{stop.name.en}</Tooltip>
         </CircleMarker>
       ))}
+      {ferryPiers.map((stop) => (
+        <CircleMarker
+          key={stop.id}
+          center={stop.coordinates}
+          radius={4}
+          pathOptions={{ color: "#fff", fillColor: "#497e9b", fillOpacity: 1, weight: 1 }}
+        >
+          <Tooltip>{stop.name.en} · Sailing track unavailable</Tooltip>
+        </CircleMarker>
+      ))}
       {KEY_STOPS.map((stop) => {
         const side = sides[stop.name] ?? "right";
         return (
@@ -152,7 +162,7 @@ export function PhuketSystemMap() {
         <h3 id="pc-system-map-title">Not an island icon. The actual roads the buses use.</h3>
         <p>
           The red line is the 3,944-point airport corridor used by the simulator. Thin lines are local services.
-          Dotted lines are boats, because a ferry should not drive across the Andaman Sea.
+          Dots mark ferry piers. Sailing tracks are unavailable.
         </p>
         <ol className="pc-system-map__logic" aria-label="How to read the map">
           <li><span>01</span><div><strong>Flights make demand</strong><small>Arrivals become a passenger queue after customs.</small></div></li>
@@ -187,7 +197,7 @@ export function PhuketSystemMap() {
         <div className="pc-system-map__legend" aria-label="Map legend">
           <span><i className="is-airport" /> airport corridor</span>
           <span><i className="is-local" /> local bus</span>
-          <span><i className="is-water" /> boat connection</span>
+          <span><i className="is-water" /> ferry pier</span>
         </div>
       </div>
     </figure>

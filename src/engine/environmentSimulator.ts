@@ -2,7 +2,7 @@ import type { Advisory, AdvisorySeverity, DataSourceStatus, EnvironmentSnapshot,
 import { text } from "./i18n";
 import { getBangkokNowMinutes } from "./time";
 import trafficFixture from "../data/fixtures/traffic_advisories.json";
-import { evaluateMaritimeSafety, getMaritimeOverview, type MaritimeFlag } from "./maritimeData";
+import { evaluateMaritimeSafety } from "./maritimeData";
 
 // --- Deterministic seeded random ---
 function seededRandom(seed: number) {
@@ -126,7 +126,6 @@ export function getEnvironmentSnapshot(now = new Date()): EnvironmentSnapshot {
     conditionLabel,
     waveHeightM: baseWaveM,
     maritimeFlag: maritime.flag,
-    smallBoatsAllowed: maritime.smallBoatsAllowed,
     roadFrictionFactor,
     roadConditionLabel,
     updatedAt: now.toISOString()
@@ -163,15 +162,9 @@ export function getWeatherIntelligence(now = new Date()): WeatherIntelligence {
   if (env.windKph >= 25) driverAlerts.push("High wind advisory — caution on exposed coastal bridges");
   if (env.rainProb >= 70) driverAlerts.push("Rain likely — headlights required");
 
-  // Maritime shore clearance advisories
-  const maritimeAdvisories: string[] = [];
-  if (env.maritimeFlag === "red") {
-    maritimeAdvisories.push("Marine Dept Order: RED FLAG · Small boats strictly prohibited from leaving shore (Waves >2.0m)");
-  } else if (env.maritimeFlag === "yellow") {
-    maritimeAdvisories.push("Marine Advisory: YELLOW FLAG · Caution on Andaman crossings, life jackets mandatory");
-  } else {
-    maritimeAdvisories.push("Marine Status: GREEN FLAG · Normal sea state, all vessels cleared to depart");
-  }
+  const maritimeAdvisories = env.maritimeFlag === "red"
+    ? ["Seasonal model indicates rough seas. Confirm sailing status with the operator."]
+    : [];
 
   return {
     current: {
@@ -189,7 +182,6 @@ export function getWeatherIntelligence(now = new Date()): WeatherIntelligence {
     monsoonNote: params.monsoon ? "Southwest monsoon active — expect afternoon squalls & sea swell" : "Dry season — calm waters & clear conditions",
     driverAlerts,
     maritimeAdvisories,
-    smallBoatsAllowed: env.smallBoatsAllowed,
     roadFrictionFactor: env.roadFrictionFactor,
   };
 }
@@ -231,13 +223,13 @@ export function getWeatherAdvisories(now = new Date()): { advisories: Advisory[]
 
   if (env.maritimeFlag === "red") {
     advisories.push({
-      id: "maritime-red-flag-prohibition",
+      id: "modelled-rough-seas",
       routeId: "all",
-      source: "operations",
+      source: "weather",
       severity: "warning",
-      title: text("Marine Dept: Small Boats Barred From Leaving Shore", "คำสั่งกรมเจ้าท่า: ห้ามเรือเล็กออกจากฝั่ง"),
-      message: text(`Andaman wave heights ${env.waveHeightM}m. Small boats and speedboats strictly prohibited from leaving Phuket shores.`, `คลื่นลมอันดามันสูง ${env.waveHeightM} ม. สปีดโบ๊ตและเรือเล็กห้ามออกจากฝั่งโดยเด็ดขาด`),
-      recommendation: text("Rassada, Chalong, and Bang Rong island crossings restricted. Seek shelter.", "ท่าเรือรัษฎา ฉลอง บางโรง ระงับการเดินเรือเล็ก ติดตามประกาศกรมเจ้าท่า"),
+      title: text("Rough seas in the seasonal model", "แบบจำลองตามฤดูกาลประเมินว่าทะเลมีคลื่นลมแรง"),
+      message: text(`Estimated wave height ${env.waveHeightM} m.`, `ความสูงคลื่นโดยประมาณ ${env.waveHeightM} ม.`),
+      recommendation: text("Check sailing status with the operator.", "ตรวจสอบเที่ยวเรือกับผู้ให้บริการ"),
       updatedAt: now.toISOString(),
       active: true,
       tags: ["maritime", "safety", "sea-state"]
@@ -248,7 +240,7 @@ export function getWeatherAdvisories(now = new Date()): { advisories: Advisory[]
     advisories,
     status: {
       source: "weather",
-      state: "live",
+      state: "fallback",
       updatedAt: now.toISOString(),
       detail: text("Simulated weather based on seasonal model", "สภาพอากาศจำลองจากโมเดลฤดูกาล"),
       freshnessSeconds: 0,

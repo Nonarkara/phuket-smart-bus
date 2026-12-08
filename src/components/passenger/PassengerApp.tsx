@@ -27,6 +27,7 @@ import { LiveArrivals } from "./LiveArrivals";
 import { getOpsFlightSchedule } from "../../engine/opsFlightSchedule";
 import { getHeadlineMetrics, type HeadlineMetrics } from "../../engine/headlineMetrics";
 import { ADSB_POLL_MS, fetchAdsbAroundHkt } from "../../engine/adsbFlights";
+import { modelledWaveLabel } from "../../engine/maritimeData";
 import { getEnvironmentSnapshot } from "../../engine/environmentSimulator";
 import { isLiveGpsActive } from "../../engine/liveGpsReceiver";
 
@@ -420,8 +421,8 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
             <span>{liveGps ? "Fleet view" : "Model replay"} · {operator.clockLabel} ICT</span>
           </span>
           {env && (
-            <span className={`pa-status-chip pa-status-chip--marine is-${env.maritimeFlag || "green"}`}>
-              <span>Sea {env.waveHeightM || 0.8}m · {env.smallBoatsAllowed ? "Small boats cleared" : <>Boats barred <span lang="th">(ห้ามเรือเล็ก)</span></>}</span>
+            <span className={`pa-status-chip pa-status-chip--marine is-${env.maritimeFlag ?? "unknown"}`}>
+              {modelledWaveLabel(env.waveHeightM)}
             </span>
           )}
         </div>

@@ -3,6 +3,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PassengerApp } from "./PassengerApp";
+import * as environment from "../../engine/environmentSimulator";
 
 vi.mock("../../engine/fleetSimulator", () => ({
   getAirportDepartures: () => [780],
@@ -44,6 +45,7 @@ vi.mock("../../engine/liveOps", () => ({
   subscribeLiveFeed: () => () => {},
 }));
 vi.mock("./RiderMap", () => ({ RiderMap: () => null }));
+vi.mock("../v2/V2LiveMap", () => ({ V2LiveMap: () => null }));
 globalThis.fetch = vi.fn(() => new Promise(() => {})) as unknown as typeof fetch;
 
 vi.mock("../../engine/adsbFlights", () => ({
@@ -53,6 +55,29 @@ vi.mock("../../engine/adsbFlights", () => ({
 }));
 
 describe("PassengerApp", () => {
+  it.each([
+    [0, "Modelled waves 0 m"],
+    [undefined, "Modelled waves —"],
+    [2.7, "Modelled waves 2.7 m"],
+  ] as const)("shows the source of a %s m estimate in the desktop portal", async (height, label) => {
+    const snapshot = environment.getEnvironmentSnapshot();
+    const source = vi.spyOn(environment, "getEnvironmentSnapshot")
+      .mockReturnValue({ ...snapshot, waveHeightM: height });
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query === "(min-width: 960px)",
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    try {
+      render(<PassengerApp />);
+      expect(await screen.findByText(label)).toBeInTheDocument();
+      expect(screen.queryByText(/boats (cleared|barred)/i)).toBeNull();
+    } finally {
+      source.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("shows the timetable-based passenger decision before the ticket choices", () => {
     render(<PassengerApp />);
 

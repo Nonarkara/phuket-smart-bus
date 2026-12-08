@@ -151,7 +151,7 @@ export default function ToolkitHub() {
       {/* Top navigation — brand + tab bar */}
       <header className="hub-nav" role="banner" ref={navRef}>
         <div className="hub-nav__brand-row">
-          <a className="hub-nav__brand" href="#overview" aria-label="Home" onClick={(e) => { e.preventDefault(); selectTab("overview"); }}>
+          <a className="hub-nav__brand" href="#overview" aria-label="Overview — How to Build a Public Transit System, the case of Phuket Smart Bus" onClick={(e) => { e.preventDefault(); selectTab("overview"); }}>
             <span className="hub-nav__hosts" aria-label="Hosted by depa, Smart City Thailand Office and the U.S. Department of Transportation">
               <img
                 className="hub-nav__host-logo hub-nav__host-logo--depa"
@@ -180,14 +180,6 @@ export default function ToolkitHub() {
             <div className="hub-nav__title-group">
               <strong>How to Build a Public Transit System</strong>
               <small>The Case of Phuket Smart Bus</small>
-              <span className="hub-nav__partners" aria-label="With Volpe Center, USC and Chulalongkorn University">
-                {PARTNERS.map((p, i) => (
-                  <span key={p}>
-                    {i > 0 && <b aria-hidden="true">·</b>}
-                    {p}
-                  </span>
-                ))}
-              </span>
             </div>
           </a>
           <a className="hub-nav__live" href={BUS_URL}>Live system ↗</a>
@@ -231,7 +223,8 @@ export default function ToolkitHub() {
       <footer className="hub-footer">
         <div className="hub-footer__inner">
           <p>
-            <strong>The City Systems Toolkit</strong> · depa × USDOT learning journey · built in Phuket
+            <strong>The City Systems Toolkit</strong> · hosted by depa, Smart City Thailand Office and the U.S. Department of Transportation<br />
+            With {PARTNERS.join(", ")}
           </p>
           <p>
             Research asks why. Building finds out.{" "}

@@ -320,7 +320,6 @@ export interface EnvironmentSnapshot {
   updatedAt: string;
   waveHeightM?: number;
   maritimeFlag?: "green" | "yellow" | "red";
-  smallBoatsAllowed?: boolean;
   roadFrictionFactor?: number;
   roadConditionLabel?: string;
 }
@@ -378,7 +377,6 @@ export interface WeatherIntelligence {
   monsoonNote: string;
   driverAlerts: string[];
   maritimeAdvisories?: string[];
-  smallBoatsAllowed?: boolean;
   roadFrictionFactor?: number;
 }
 

@@ -138,6 +138,14 @@ body.passenger-site-mode #root {
 /* LIVE BOARD — real buses, real minutes ----------------------- */
 .pa-live { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
 .pa-live__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
+.pa-live__map-link { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; color: var(--pa-ink); font-size: var(--t-label); font-weight: 700; }
+.pa-live__feed { flex-basis: 100%; }
+#rider-map { scroll-margin-top: 12px; }
+.pa-live__map-link:focus-visible, #rider-map:focus-visible { outline: 2px solid var(--pa-ink); outline-offset: 2px; }
+@media (min-width: 960px) {
+  .pa-portal-layout .pa-live__map-link { display: none; }
+  .pa-portal-layout .pa-live__feed { flex-basis: auto; }
+}
 .pa-live__head h2 { font-weight: 500; margin: 0; font-family: var(--font-display); font-size: var(--t-hero); line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
 .pa-live__feed { font-size: var(--t-label); color: var(--pa-muted); }
 .pa-live__feed.is-live::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--pa-green); vertical-align: 1px; }
@@ -908,6 +916,8 @@ body.passenger-site-mode #root {
 }
 
 @media (min-width: 960px) and (max-width: 1199px) {
+  .pa-app-column { width: 304px; }
+  .pa-app-column .pa-app { --pa-pad: 12px; }
   .pa-portal-header { padding-inline: 14px; gap: 10px; }
   .pa-portal-link { display: none; }
   .pa-portal-header__status { margin-left: auto; }

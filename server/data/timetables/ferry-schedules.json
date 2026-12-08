@@ -3,8 +3,8 @@
     {
       "id": "rassada-phi-phi",
       "label": "Rassada Pier → Phi Phi (Tonsai)",
-      "pier": { "name": "Rassada Pier", "lat": 7.8574, "lng": 98.3947 },
-      "destination": { "name": "Phi Phi Tonsai Pier", "lat": 7.7394, "lng": 98.7682 },
+      "pier": { "name": "Rassada Pier", "lat": 7.87287, "lng": 98.41478 },
+      "destination": { "name": "Phi Phi Tonsai Pier", "lat": 7.73737, "lng": 98.77045 },
       "services": {
         "standardFerry": {
           "operator": "Andaman Wave Master / Phi Phi Cruiser",
@@ -23,8 +23,8 @@
     {
       "id": "phi-phi-rassada",
       "label": "Phi Phi (Tonsai) → Rassada Pier",
-      "pier": { "name": "Phi Phi Tonsai Pier", "lat": 7.7394, "lng": 98.7682 },
-      "destination": { "name": "Rassada Pier", "lat": 7.8574, "lng": 98.3947 },
+      "pier": { "name": "Phi Phi Tonsai Pier", "lat": 7.73737, "lng": 98.77045 },
+      "destination": { "name": "Rassada Pier", "lat": 7.87287, "lng": 98.41478 },
       "services": {
         "standardFerry": {
           "operator": "Andaman Wave Master / Phi Phi Cruiser",
@@ -41,8 +41,8 @@
     {
       "id": "rassada-ao-nang",
       "label": "Rassada Pier → Ao Nang / Railay",
-      "pier": { "name": "Rassada Pier", "lat": 7.8574, "lng": 98.3947 },
-      "destination": { "name": "Ao Nang Pier", "lat": 8.0367, "lng": 98.8208 },
+      "pier": { "name": "Rassada Pier", "lat": 7.87287, "lng": 98.41478 },
+      "destination": { "name": "Noppharat Thara Pier (Ao Nang)", "lat": 8.04758, "lng": 98.79849 },
       "services": {
         "ferry": {
           "operator": "Andaman Wave Master",
@@ -55,8 +55,8 @@
     {
       "id": "ao-nang-rassada",
       "label": "Ao Nang → Rassada Pier",
-      "pier": { "name": "Ao Nang Pier", "lat": 8.0367, "lng": 98.8208 },
-      "destination": { "name": "Rassada Pier", "lat": 7.8574, "lng": 98.3947 },
+      "pier": { "name": "Noppharat Thara Pier (Ao Nang)", "lat": 8.04758, "lng": 98.79849 },
+      "destination": { "name": "Rassada Pier", "lat": 7.87287, "lng": 98.41478 },
       "services": {
         "ferry": {
           "durationMinutes": 135,
@@ -67,7 +67,7 @@
     {
       "id": "rassada-koh-lanta",
       "label": "Rassada Pier → Koh Lanta (Saladan)",
-      "pier": { "name": "Rassada Pier", "lat": 7.8574, "lng": 98.3947 },
+      "pier": { "name": "Rassada Pier", "lat": 7.87287, "lng": 98.41478 },
       "destination": { "name": "Saladan Pier, Koh Lanta", "lat": 7.6483, "lng": 99.0405 },
       "services": {
         "speedboat": {
@@ -81,8 +81,8 @@
     {
       "id": "bang-rong-koh-yao",
       "label": "Bang Rong Pier → Koh Yao",
-      "pier": { "name": "Bang Rong Pier", "lat": 8.0407, "lng": 98.4250 },
-      "destination": { "name": "Koh Yao Noi", "lat": 8.1069, "lng": 98.5836 },
+      "pier": { "name": "Bang Rong Pier", "lat": 8.04927, "lng": 98.41591 },
+      "destination": { "name": "Manoh Pier (Koh Yao Noi)", "lat": 8.09351, "lng": 98.58715 },
       "services": {
         "longtail": {
           "durationMinutes": 30,
@@ -94,7 +94,7 @@
     {
       "id": "chalong-racha",
       "label": "Chalong Pier → Racha Islands",
-      "pier": { "name": "Chalong Pier", "lat": 7.8177, "lng": 98.3591 },
+      "pier": { "name": "Chalong Pier", "lat": 7.81939, "lng": 98.35099 },
       "destination": { "name": "Racha Yai", "lat": 7.6120, "lng": 98.3650 },
       "services": {
         "speedboat": {

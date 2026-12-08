@@ -294,7 +294,8 @@ function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[]): O
     for (let i = returnTrips.length - 1; i >= 0 && remaining > 0; i--) {
       const trip = returnTrips[i];
       if (trip.airportArriveMin > cohort.deadline) continue;                       // arrives too late
-      if (trip.airportArriveMin < cohort.deadline - MAX_EARLY_ARRIVAL_MIN) break;  // absurdly early
+      // Earlier departures can arrive later, so keep checking after an early arrival.
+      if (trip.airportArriveMin < cohort.deadline - MAX_EARLY_ARRIVAL_MIN) continue;
       const take = Math.min(BUS_CAPACITY - trip.boarded, remaining);
       if (take <= 0) continue;
       trip.boarded += take;

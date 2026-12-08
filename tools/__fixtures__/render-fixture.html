@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body { margin: 0; }
+    .inactive { display: none; }
+    [data-map] { height: 80vh; background: #dcdcd0; }
+    .cover { display: none; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: #fff; }
+    .obscured .cover, .transparent .cover { display: block; }
+    .transparent .cover { background: rgb(255 255 255 / 20%); }
+    .pa-live__map-link { display: inline-flex; align-items: center; min-height: 44px; }
+    [data-step] #rider-map { margin-top: 90vh; }
+    .hub-nav { height: 196px; }
+    @media (min-width: 960px) { .hub-nav { height: 96px; } }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <template id="map">
+    <main class="route-content">
+      <h1>Corridor</h1>
+      <div class="inactive" data-map></div>
+      <div class="active" data-map></div>
+      <div class="cover"></div>
+    </main>
+  </template>
+  <template id="rider">
+    <div class="pa-app" data-step="home">
+      <main class="pa-home">
+        <h1>Next buses</h1>
+        <div class="pa-live__board">Select your stop and direction</div>
+        <a class="pa-live__map-link" href="#rider-map">View map</a>
+        <div id="rider-map" data-map></div>
+      </main>
+    </div>
+  </template>
+  <template id="toolkit">
+    <div class="toolkit-hub">
+      <header class="hub-nav"><a href="/toolkit">Live system</a></header>
+      <main class="hub-panel"><h1>Overview</h1></main>
+    </div>
+  </template>
+  <script>
+    const variant = new URLSearchParams(location.search).get("case");
+    const template = document.getElementById(["obscured", "transparent"].includes(variant) ? "map" : variant);
+    if (template) document.getElementById("root").append(template.content.cloneNode(true));
+    document.body.className = variant || "";
+  </script>
+</body>
+</html>

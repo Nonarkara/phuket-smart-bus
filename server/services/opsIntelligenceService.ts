@@ -57,10 +57,10 @@ const ROUTE_MARKER_COORDINATES: Record<OperationalRouteId, [number, number]> = {
   "rawai-airport": [8.1132, 98.3169],
   "patong-old-bus-station": [7.8961, 98.2969],
   "dragon-line": [7.8842, 98.3923],
-  "rassada-phi-phi": [7.8574, 98.3866],
-  "rassada-ao-nang": [7.8574, 98.3866],
-  "bang-rong-koh-yao": [8.0317, 98.4192],
-  "chalong-racha": [7.8216, 98.3613]
+  "rassada-phi-phi": [7.87287, 98.41478],
+  "rassada-ao-nang": [7.87287, 98.41478],
+  "bang-rong-koh-yao": [8.04927, 98.41591],
+  "chalong-racha": [7.81939, 98.35099]
 };
 
 function toMetricProvenance(status: Pick<DataSourceStatus, "state">): MetricProvenance {

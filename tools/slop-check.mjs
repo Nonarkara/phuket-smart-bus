@@ -21,10 +21,24 @@ const MAP = flag("--map");
 const WIDE = flag("--wide");
 const SHOTS = flag("--shots");
 const STRESS = flag("--stress");
+const target = URL_ ? new URL(URL_) : null;
+const route = target?.pathname;
+const riderHome = route === "/" && target.hostname.startsWith("bus.");
+const toolkit = route === "/toolkit" || route?.startsWith("/toolkit/")
+  || (route === "/" && ["depa-usdot.nonarkara.org", "depa-usdot.localhost", "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev"].includes(target.hostname));
+const toolkitTab = /^#(overview|phuket|evidence|build|fieldnotes|paper)$/.test(target?.hash ?? "")
+  ? target.hash.slice(1) : null;
+const ops = route === "/ops" || route === "/v2";
+const mode = target?.searchParams.get("source");
+const opsSource = mode === "live" || mode === "sim" ? `[data-source="${mode}"]` : "";
+const expected = argVal("--expect", riderHome ? ".pa-home .pa-live__board" :
+  toolkit ? `.toolkit-hub ${toolkitTab ? `#panel-${toolkitTab}` : ".hub-panel"} > *` :
+    ops ? `.v2${opsSource} > main` : null);
+const MAP_SELECTOR = "#map,[data-map],.leaflet-container,.maplibregl-map";
 
 if (!URL_) {
   console.error(
-    "usage: node tools/slop-check.mjs <url> [--map] [--wide] [--shots] [--stress] [--allowlist file] [--inventory-out file] [--preservation-diff before.json] [--out dir]"
+    "usage: node tools/slop-check.mjs <url> [--map] [--expect selector] [--wide] [--shots] [--stress] [--allowlist file] [--inventory-out file] [--preservation-diff before.json] [--out dir]"
   );
   process.exit(64);
 }
@@ -71,12 +85,17 @@ if (allowlistPath && fs.existsSync(allowlistPath)) {
   }
 }
 
-function isAllowlisted(pattern, selector, severity) {
+function isAllowlisted(pattern, selector, severity, viewport, evidence) {
   // Never suppress S0 blockers (§13.3)
   if (severity === "S0") return false;
   return allowlist.some((entry) => {
     if (entry.pattern !== pattern) return false;
     if (severity === "S1" && !entry.owner) return false;
+    if (pattern === "MP-01") {
+      return entry.path === evidence.pathname && entry.hostname === evidence.hostname
+        && Number.isFinite(entry.maxWidth) && viewport <= entry.maxWidth
+        && entry.selector === evidence.taskMode && evidence.mapLinkReachable;
+    }
     if (!entry.selector || entry.selector === "*") return true;
     const parts = entry.selector.split(",").map((s) => s.trim()).filter(Boolean);
     return parts.some((p) => selector.includes(p.replace(/^\./, "")) || selector === p);
@@ -103,7 +122,7 @@ for (const exp of expiredWaivers) {
 }
 
 const add = (pattern, severity, viewport, selector, evidence, fix) => {
-  if (isAllowlisted(pattern, selector, severity)) {
+  if (isAllowlisted(pattern, selector, severity, viewport, evidence)) {
     advisory.push({ pattern, viewport, evidence: { ...evidence, allowlisted: true, selector }, lane: "R" });
     return;
   }
@@ -224,6 +243,7 @@ const PAGE_FN = function (opts) {
     if (b.width <= 0 || b.height <= 0 || b.bottom < 0 || b.top > vh) continue;
     const cx = b.left + b.width / 2,
       cy = b.top + b.height / 2;
+    if (cx < 0 || cy < 0 || cx >= vw || cy >= vh) continue;
     if (!hitTop(el, cx, cy)) {
       F.push({
         pattern: "SP-13",
@@ -288,30 +308,124 @@ const PAGE_FN = function (opts) {
     });
   }
 
-  // MP-01 visible map share
-  if (opts.map) {
-    const mapEl = document.querySelector("#map,[data-map],.leaflet-container,.maplibregl-map,main canvas");
-    if (mapEl) {
-      let mp = 0,
-        tot = 0;
-      for (let iy = 0; iy < 32; iy++) {
-        for (let ix = 0; ix < 32; ix++) {
-          const x = ((ix + 0.5) * vw) / 32;
-          const y = ((iy + 0.5) * vh) / 32;
-          tot++;
-          const st = document.elementsFromPoint(x, y);
-          const dec = st.find(opaque);
-          if (dec && mapEl.contains(dec)) mp++;
-        }
-      }
-      const pct = Math.round((mp / tot) * 100);
-      if (pct < 60) {
-        F.push({ pattern: "MP-01", severity: "S1", selector: sel(mapEl), evidence: { firstScreenPct: pct, rule: ">=60" }, fix: "RB-04 dock panels; slim bars; remove load modal" });
+  // Treat a blank app root or the wrong mounted route as blocking evidence.
+  const rendered = (el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+    && el.getBoundingClientRect().width > 1 && el.getBoundingClientRect().height > 1;
+  const surfaces = [...document.querySelectorAll(opts.expected || "#root, body")];
+  const ready = surfaces.some((el) => {
+    // Prefer the application root over incidental text outside it.
+    if (!opts.expected && el === document.body && document.querySelector("#root")) return false;
+    return rendered(el) && (el.innerText.trim() ||
+      [...el.querySelectorAll("img,canvas,svg,video")].some(rendered));
+  });
+  const pendingMode = opts.ops && opts.mode === "live" &&
+    !document.querySelector(".v2-livebar:not(.v2-livebar--connecting)");
+  if (!ready || pendingMode) {
+    F.push({ pattern: "RENDER-01", severity: "S0", selector: opts.expected || "#root, body",
+      evidence: { href: location.href, candidates: surfaces.length, pendingMode },
+      fix: "Verify the expected surface mounts before checking the layout" });
+  } else if (opts.expected) {
+    A.push({ pattern: "RENDER-01", evidence: { selector: opts.expected, status: "pass" } });
+  }
+
+  if (opts.toolkit) {
+    const masthead = document.querySelector(".toolkit-hub .hub-nav");
+    if (masthead && rendered(masthead)) {
+      const height = Math.round(masthead.getBoundingClientRect().height);
+      const budget = vw <= 560 ? 100 : vw < 960 ? 104 : 95;
+      const evidence = { height, budget };
+      if (height > budget) {
+        F.push({ pattern: "CH-TOOLKIT", severity: "S1", selector: ".hub-nav", evidence,
+          fix: "Keep the host marks and live link in one row, with section navigation immediately below" });
       } else {
-        A.push({ pattern: "MP-01", evidence: { firstScreenPct: pct, status: "pass" } });
+        A.push({ pattern: "CH-TOOLKIT", evidence: { ...evidence, status: "pass" } });
       }
+    }
+  }
+
+  if (opts.map) {
+    const maps = [...document.querySelectorAll(opts.mapSelector)].filter(rendered);
+    if (!maps.length || (opts.ops && !maps.some((map) => map.querySelector(".leaflet-overlay-pane path")))) {
+      F.push({ pattern: "MP-01", severity: "S0", selector: opts.mapSelector,
+        evidence: { visibleMapCount: maps.length, requireRouteGeometry: opts.ops }, fix: "Mount the expected map and its route geometry" });
     } else {
-      F.push({ pattern: "MP-01", severity: "S1", selector: "main", evidence: { mapEl: null }, fix: "map element not found; verify selector" });
+      const bounds = maps.map((el) => el.getBoundingClientRect());
+      const paint = new Map();
+      const hasPaint = (el) => {
+        if (!paint.has(el)) {
+          const style = getComputedStyle(el);
+          const rgb = style.backgroundColor.match(/^rgba?\(([^)]+)\)$/);
+          const alpha = rgb ? Number(rgb[1].split(",")[3] ?? 1) : Number(style.backgroundColor !== "transparent");
+          let opacity = 1;
+          for (let ancestor = el; ancestor; ancestor = ancestor.parentElement) {
+            opacity *= Number(getComputedStyle(ancestor).opacity);
+          }
+          paint.set(el, opacity >= 0.8 && (
+            (alpha * opacity >= 0.8 || style.backgroundImage !== "none")
+            || el.matches("canvas, video, iframe") || (el instanceof HTMLImageElement && el.naturalWidth > 0)
+          ));
+        }
+        return paint.get(el);
+      };
+      // Hit-testing normally omits pointer-transparent elements, even when
+      // they paint over a map. Include them for this synchronous paint sample.
+      const pointerTransparent = [...document.querySelectorAll("body *")]
+        .filter((el) => el.style && getComputedStyle(el).pointerEvents === "none")
+        .map((el) => [el, el.style.getPropertyValue("pointer-events"), el.style.getPropertyPriority("pointer-events")]);
+      for (const [el] of pointerTransparent) el.style.setProperty("pointer-events", "auto", "important");
+      const steps = 64;
+      const samples = steps ** 2;
+      let exposed = 0;
+      let covered = 0;
+      let coveredExternally = 0;
+      let inViewport = 0;
+      try {
+        for (let iy = 0; iy < steps; iy++) {
+          for (let ix = 0; ix < steps; ix++) {
+            const x = ((ix + 0.5) * vw) / steps;
+            const y = ((iy + 0.5) * vh) / steps;
+            if (!bounds.some((b) => x >= b.left && x < b.right && y >= b.top && y < b.bottom)) continue;
+            inViewport++;
+            const stack = document.elementsFromPoint(x, y);
+            for (const el of stack) {
+              const map = maps.find((m) => m === el || m.contains(el));
+              const controls = el.closest(".leaflet-control, .maplibregl-ctrl, [data-map-overlay]");
+              if (map && !controls) {
+                exposed++;
+                break;
+              }
+              if (hasPaint(el)) {
+                covered++;
+                if (!map && !el.closest("[data-map-overlay]")) coveredExternally++;
+                break;
+              }
+            }
+          }
+        }
+      } finally {
+        for (const [el, value, priority] of pointerTransparent) el.style.setProperty("pointer-events", value, priority);
+      }
+
+      const pct = Math.round((exposed / samples) * 100);
+      const taskMode = ".pa-app[data-step='home']";
+      const mapLink = document.querySelector(`${taskMode} .pa-live__map-link[href="#rider-map"]`);
+      const link = mapLink?.getBoundingClientRect();
+      const mapLinkReachable = Boolean(coveredExternally === 0 && link && rendered(mapLink)
+        && link.left >= 0 && link.right <= vw && link.top >= 0 && link.bottom <= vh
+        && hitTop(mapLink, link.left + link.width / 2, link.top + link.height / 2)
+        && maps.some((map) => map.closest("#rider-map")));
+      const evidence = {
+        firstScreenPct: pct, inViewportPct: Math.round((inViewport / samples) * 100),
+        coveredPct: Math.round((covered / samples) * 100), rule: ">=60",
+        maps: maps.map(sel), taskMode: mapLink ? taskMode : null, mapLinkReachable,
+        pathname: location.pathname, hostname: location.hostname,
+      };
+      if (exposed / samples < 0.6) {
+        F.push({ pattern: "MP-01", severity: "S1", selector: maps.map(sel).join(", "),
+          evidence, fix: "RB-04 dock panels; slim bars; remove load modal" });
+      } else {
+        A.push({ pattern: "MP-01", evidence: { ...evidence, status: "pass" } });
+      }
     }
   }
 
@@ -432,7 +546,8 @@ const PAGE_FN = function (opts) {
   }
 
   // SP-03 dup 3-gram
-  const secs = [...document.querySelectorAll("section,main>div")].map((s) => (s.innerText || "").replace(/\s+/g, " ").trim().toLowerCase());
+  const sections = [...document.querySelectorAll("section,main>div")];
+  const secs = sections.map((s) => (s.innerText || "").replace(/\s+/g, " ").trim().toLowerCase());
   const grams = (t) => {
     const g = new Set();
     for (let i = 0; i < t.length - 2; i++) g.add(t.slice(i, i + 3));
@@ -445,7 +560,7 @@ const PAGE_FN = function (opts) {
   };
   for (let i = 0; i < secs.length; i++) {
     for (let j = i + 1; j < secs.length; j++) {
-      if (!secs[i] || !secs[j]) continue;
+      if (!secs[i] || !secs[j] || sections[i].contains(sections[j]) || sections[j].contains(sections[i])) continue;
       const a = grams(secs[i]),
         b = grams(secs[j]);
       let inter = 0;
@@ -575,7 +690,29 @@ for (const [width, height] of VPS) {
       add("SP-17", same ? "S1" : "S2", width, u, { status: r.status(), sameSite: same, tile }, same ? "fix asset path" : "third-party/tile: degrade silently (MP-06)");
     }
   });
-  await page.goto(URL_, { waitUntil: "networkidle", timeout: 30000 }).catch(() => {});
+  try {
+    const response = await page.goto(URL_, { waitUntil: "domcontentloaded", timeout: 30000 });
+    if (!response?.ok()) {
+      add("RENDER-01", "S0", width, "document", { status: response?.status() }, "Verify the route loads successfully");
+    }
+  } catch (error) {
+    add("RENDER-01", "S0", width, "document", { error: String(error) }, "Verify the route loads successfully");
+    await page.close();
+    continue;
+  }
+  // Lazy route and map chunks can mount after DOMContentLoaded. Evidence below
+  // still fails when readiness never arrives.
+  if (expected) await page.locator(expected).filter({ visible: true }).first().waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+  if (ops && mode === "live") {
+    await page.locator(".v2-livebar:not(.v2-livebar--connecting)")
+      .waitFor({ state: "visible", timeout: 8000 }).catch(() => {});
+  }
+  if (MAP && ops) {
+    await page.locator(`.v2${opsSource} .leaflet-overlay-pane path`).filter({ visible: true })
+      .first().waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+  }
+  if (MAP) await page.locator(MAP_SELECTOR).filter({ visible: true }).first().waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((resolve) => setTimeout(resolve, 1500))]));
   if (STRESS) {
     await page.evaluate(() => {
       const S = " Donaudampfschifffahrtsgesellschaftskapitän สถานีตรวจวัดระดับน้ำลุ่มน้ำเจ้าพระยาตอนล่างบริเวณปากคลองประปา 智慧城市数据平台综合监测预警系统";
@@ -584,7 +721,7 @@ for (const [width, height] of VPS) {
       });
     });
   }
-  const r = await page.evaluate(PAGE_FN, { map: MAP, stress: STRESS });
+  const r = await page.evaluate(PAGE_FN, { map: MAP, stress: STRESS, expected, mapSelector: MAP_SELECTOR, toolkit, ops, mode });
   if (width === 1440) {
     latestInventory = r.inventory;
     await checkThaiRenderedFonts(page, width);

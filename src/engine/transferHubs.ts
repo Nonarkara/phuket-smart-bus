@@ -24,7 +24,7 @@ const HUBS: HubConfig[] = [
   {
     id: "rassada",
     name: text("Rassada Feeder Hub", "จุดเชื่อมต่อรัษฎา"),
-    coordinates: [7.8557, 98.4013],
+    coordinates: [7.87287, 98.41478],
     feederRouteIds: ["dragon-line", "patong-old-bus-station"],
     ferryRouteIds: ["rassada-phi-phi", "rassada-ao-nang"],
     walkMinutes: 12,
@@ -34,7 +34,7 @@ const HUBS: HubConfig[] = [
   {
     id: "chalong",
     name: text("Chalong Feeder Hub", "จุดเชื่อมต่อฉลอง"),
-    coordinates: [7.8281, 98.3613],
+    coordinates: [7.81939, 98.35099],
     feederRouteIds: ["rawai-airport"],
     ferryRouteIds: ["chalong-racha"],
     walkMinutes: 15,
@@ -44,7 +44,7 @@ const HUBS: HubConfig[] = [
   {
     id: "bang-rong",
     name: text("Bang Rong Feeder Hub", "จุดเชื่อมต่อบางโรง"),
-    coordinates: [8.0133, 98.4186],
+    coordinates: [8.04927, 98.41591],
     feederRouteIds: ["rawai-airport"],
     ferryRouteIds: ["bang-rong-koh-yao"],
     walkMinutes: 18,

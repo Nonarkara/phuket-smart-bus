@@ -28,10 +28,6 @@ import ferryStopsData from "../data/upstream/ferry_stops.json";
 import rawaiAirportLine from "../data/upstream/rawai_airport_line.json";
 import patongLine from "../data/upstream/patong_old_bus_station_line.json";
 import dragonLine from "../data/upstream/dragon_line.json";
-import rassadaPhiPhiLine from "../data/upstream/rassada_phi_phi_line.json";
-import rassadaAoNangLine from "../data/upstream/rassada_ao_nang_line.json";
-import bangRongKohYaoLine from "../data/upstream/bang_rong_koh_yao_line.json";
-import chalongRachaLine from "../data/upstream/chalong_racha_line.json";
 
 type StopCollection = FeatureCollection<Point, GeoJsonProperties>;
 type LineCollection = FeatureCollection<LineString | MultiLineString, GeoJsonProperties>;
@@ -43,14 +39,11 @@ const stopsCollection: StopCollection = {
   features: [...busStops.features, ...ferryStops.features]
 };
 
-const lineCollections: Record<OperationalRouteId, LineCollection> = {
+// Ferry pier and timetable records do not identify sailing tracks.
+const lineCollections: Partial<Record<OperationalRouteId, LineCollection>> = {
   "rawai-airport": rawaiAirportLine as unknown as LineCollection,
   "patong-old-bus-station": patongLine as unknown as LineCollection,
-  "dragon-line": dragonLine as unknown as LineCollection,
-  "rassada-phi-phi": rassadaPhiPhiLine as unknown as LineCollection,
-  "rassada-ao-nang": rassadaAoNangLine as unknown as LineCollection,
-  "bang-rong-koh-yao": bangRongKohYaoLine as unknown as LineCollection,
-  "chalong-racha": chalongRachaLine as unknown as LineCollection
+  "dragon-line": dragonLine as unknown as LineCollection
 };
 
 function buildStops(routeId: OperationalRouteId) {
@@ -115,8 +108,10 @@ const stopsByRoute = Object.fromEntries(
 
 const routeBase = Object.fromEntries(
   Object.entries(ROUTE_DEFINITIONS).map(([routeId, config]) => {
-    const segments = flattenLineSegments(lineCollections[routeId as OperationalRouteId]);
-    const flat = flattenBoundsSegments(segments);
+    const line = lineCollections[routeId as OperationalRouteId];
+    const stops = stopsByRoute[routeId as OperationalRouteId];
+    const segments = line ? flattenLineSegments(line) : [];
+    const boundsPoints = segments.length ? flattenBoundsSegments(segments) : stops.map((stop) => stop.coordinates);
     const defaultStop =
       stopsByRoute[routeId as OperationalRouteId].find(
         (stop) => stop.name.en === config.defaultStopName
@@ -134,7 +129,7 @@ const routeBase = Object.fromEntries(
         tier: config.tier,
         color: config.color,
         accentColor: config.accentColor,
-        bounds: getBounds(flat),
+        bounds: getBounds(boundsPoints),
         pathSegments: segments,
         stopCount: stopsByRoute[routeId as OperationalRouteId].length,
         defaultStopId: defaultStop.id
@@ -248,6 +243,7 @@ function stitchSegments(segments: LatLngTuple[][]): LatLngTuple[] {
  */
 function extractPolylineFeatures(routeId: OperationalRouteId): LatLngTuple[][] {
   const collection = lineCollections[routeId];
+  if (!collection) return [];
   const result: LatLngTuple[][] = [];
 
   for (const feature of collection.features) {
@@ -337,7 +333,9 @@ export function getRoutes(
                 `${activeVehicles[routeId]} buses reporting live`,
                 `มีรถออนไลน์ ${activeVehicles[routeId]} คัน`
               )
-          : text("Falling back to schedule confidence", "กำลังใช้ความเชื่อมั่นจากตารางเวลาแทน"),
+          : routeBase[routeId].tier === "ferry" && routeBase[routeId].pathSegments.length === 0
+            ? text("Sailing track unavailable", "ไม่มีข้อมูลเส้นทางเดินเรือ")
+            : text("Falling back to schedule confidence", "กำลังใช้ความเชื่อมั่นจากตารางเวลาแทน"),
       sourceStatus
     }));
 }

@@ -209,6 +209,7 @@ export function LiveArrivals({
     <section className="pa-live" aria-labelledby="pa-live-title">
       <header className="pa-live__head">
         <h2 id="pa-live-title">Next buses</h2>
+        <a className="pa-live__map-link" href="#rider-map">View map ↓</a>
         <span className={`pa-live__feed${live ? " is-live" : ""}`} role="status">
           {live
             ? feedFreshness(reporting, newestFixMs, now)
@@ -233,6 +234,16 @@ export function LiveArrivals({
         <button type="button" className="pa-live__locate" onClick={locate}>Use my location</button>
       </div>
       {locating && <p className="pa-live__note">{locating}</p>}
+
+      {dirs.length > 1 && (
+        <label className="pa-live__select">
+          <span>Which way are you going?</span>
+          <select value={direction ?? ""} onChange={(e) => setDirection(e.target.value === "fwd" || e.target.value === "rev" ? e.target.value : null)}>
+            <option value="">Choose a direction</option>
+            {dirs.map((d) => <option key={d} value={d}>{towardLabel(line, d)}</option>)}
+          </select>
+        </label>
+      )}
 
       <div className="pa-live__board">
         {dirs.map((d) => {
@@ -272,15 +283,6 @@ export function LiveArrivals({
       {/* The recommendation and ticket choice are the rider's next action. The
           map remains live evidence, but no longer separates the arrival board
           from the decision that board exists to support. */}
-      {dirs.length > 1 && (
-        <label className="pa-live__select">
-          <span>Which way are you going?</span>
-          <select value={direction ?? ""} onChange={(e) => setDirection(e.target.value === "fwd" || e.target.value === "rev" ? e.target.value : null)}>
-            <option value="">Choose a direction</option>
-            {dirs.map((d) => <option key={d} value={d}>{towardLabel(line, d)}</option>)}
-          </select>
-        </label>
-      )}
       <RiderDecisionCard
         stopName={stop.name}
         directionLabel={selected ? towardLabel(line, selected) : null}
@@ -291,9 +293,11 @@ export function LiveArrivals({
         {children}
       </RiderDecisionCard>
 
-      <Suspense fallback={<div className="pa-map pa-map--loading">Loading the map…</div>}>
-        <RiderMap buses={buses} onLine={onLine} line={line} stop={stop} now={now} />
-      </Suspense>
+      <div id="rider-map" tabIndex={-1}>
+        <Suspense fallback={<div className="pa-map pa-map--loading">Loading the map…</div>}>
+          <RiderMap buses={buses} onLine={onLine} line={line} stop={stop} now={now} />
+        </Suspense>
+      </div>
 
       {/* Supporting reading, one tap away: it explains the minutes above and
           must not stand between the answer and the next action. */}

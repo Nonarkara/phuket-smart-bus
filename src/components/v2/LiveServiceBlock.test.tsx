@@ -61,6 +61,13 @@ describe("LiveServiceBlock", () => {
     expect(screen.getByText(/not a verdict on what ran/i)).toBeInTheDocument();
   });
 
+  it("shows the last known figures with their tracker source and service date", () => {
+    render(<LiveServiceBlock service={service} status="offline" error="503" />);
+    expect(screen.getByText("Last tracker record · airport line")).toBeInTheDocument();
+    expect(screen.getByText(/2026-10-28 · 4 departed/)).toBeInTheDocument();
+    expect(screen.queryByText(/still due/)).toBeNull();
+  });
+
   it("says so when the record has not answered, instead of showing zeroes", () => {
     const { container } = render(<LiveServiceBlock service={null} status="offline" error="403" />);
     expect(screen.getByText(/did not answer/i)).toBeInTheDocument();

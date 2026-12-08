@@ -13,6 +13,7 @@ describe("LiveFeedBar", () => {
         busesReporting={8}
         observedSinceMin={480}
         countersOnline={false}
+        serviceBasis="today’s tracker record"
         onOpenDevices={() => {}}
       />
     );
@@ -22,7 +23,7 @@ describe("LiveFeedBar", () => {
     // day's service — measured, not observed by this tab; demand and riders
     // are still the model, and the bar says so.
     expect(screen.getByText(/Fleet & positions: GPS/i)).toBeInTheDocument();
-    expect(screen.getByText(/Service: the day’s record/i)).toBeInTheDocument();
+    expect(screen.getByText(/Service: today’s tracker record/i)).toBeInTheDocument();
     expect(screen.getByText(/Demand, queues & dispatch: model/i)).toBeInTheDocument();
     expect(screen.getByText(/Riders: modelled — no counter reports/i)).toBeInTheDocument();
   });
@@ -36,9 +37,11 @@ describe("LiveFeedBar", () => {
         busesReporting={8}
         observedSinceMin={480}
         countersOnline={true}
+        serviceBasis="tracker record unavailable"
         onOpenDevices={() => {}}
       />
     );
     expect(screen.getByText(/Riders: counted where available, else modelled/i)).toBeInTheDocument();
+    expect(screen.getByText(/Service: tracker record unavailable/i)).toBeInTheDocument();
   });
 });

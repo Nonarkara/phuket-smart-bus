@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
+import { createPortal } from "react-dom";
 import { ISLAND_BOUNDS, CORRIDOR_BOUNDS, CORRIDOR_LANDMARKS } from "./fleetRows";
 import L from "leaflet";
 import { MapContainer, TileLayer, Polyline, useMap, CircleMarker, Tooltip } from "react-leaflet";
-import type { LatLngTuple } from "@shared/types";
+import type { LatLngTuple, OperationalRouteId } from "@shared/types";
 import { getDirectionPolyline } from "../../engine/routes";
 import type { SimState } from "../../engine/simulation";
 import { getMapVehicles } from "../../engine/mapVehicleSnapshot";
@@ -16,7 +17,7 @@ import {
 import { getOpsFlightSchedule } from "../../engine/opsFlightSchedule";
 import { getSimulatedMinutes } from "../../engine/fleetSimulator";
 import { getEnvironmentSnapshot } from "../../engine/environmentSimulator";
-import { getMaritimeOverview } from "../../engine/maritimeData";
+import { getMaritimeOverview, PHUKET_PIERS } from "../../engine/maritimeData";
 import { isLiveGpsActive, getLiveTelemetryVehicles } from "../../engine/liveGpsReceiver";
 
 /** Imperative handle: the parent's per-frame rAF loop calls syncNow() with the
@@ -54,6 +55,7 @@ type V2LiveMapProps = {
   onFocusVehicle?: (id: string | null, pinned: boolean) => void;
   focusedVehicleId?: string | null;
   onOpenTelemetryModal?: () => void;
+  controlsDock?: HTMLElement | null;
   /** Embedded maps own their animation loop. The operations console leaves
    * this false because its single heartbeat drives map, money and clock. */
   autonomous?: boolean;
@@ -457,53 +459,24 @@ function CorridorLandmarksLayer({ frame }: { frame: MapFrame }) {
 // ---------------------------------------------------------------------------
 // On the dark tile the road geometry is context, not data (design.md §VII:
 // "active data in amber, context geometry in hairline"). The Airport Line is
-// the hero corridor and gets a heavier ink line; local lines and ferry lanes
-// are lighter/dashed. Vehicles carry the accent, the roads don't compete.
-const ROUTE_POLYLINES: { routeId: string; firstStop: LatLngTuple; color: string; weight: number; marine?: boolean }[] = [
+// the hero corridor and gets a heavier ink line. Vehicles carry the accent.
+const ROUTE_POLYLINES: { routeId: OperationalRouteId; firstStop: LatLngTuple; color: string; weight: number }[] = [
   { routeId: "rawai-airport", firstStop: [8.108, 98.317], color: "#e6edf3", weight: 4.5 },
   { routeId: "patong-old-bus-station", firstStop: [7.884101493, 98.39575082], color: "#9aa8b6", weight: 2.5 },
   { routeId: "dragon-line", firstStop: [7.885774, 98.39478], color: "#9aa8b6", weight: 2.5 },
-  { routeId: "rassada-phi-phi", firstStop: [7.8557, 98.4013], color: "#5f7d95", weight: 1.5, marine: true },
-  { routeId: "rassada-ao-nang", firstStop: [7.8557, 98.4013], color: "#5f7d95", weight: 1.5, marine: true },
-  { routeId: "bang-rong-koh-yao", firstStop: [8.0133, 98.4186], color: "#5f7d95", weight: 1.5, marine: true },
-  { routeId: "chalong-racha", firstStop: [7.8281, 98.3613], color: "#5f7d95", weight: 1.5, marine: true },
 ];
 
-function RoutePolylines({ maritimeFlag, passenger = false }: { maritimeFlag?: string; passenger?: boolean }) {
-  const polylines: { poly: LatLngTuple[]; color: string; weight: number; marine?: boolean; routeId: string }[] = [];
-  for (const cfg of ROUTE_POLYLINES) {
-    if (passenger && cfg.marine) continue;
-    try {
-      const poly = getDirectionPolyline(cfg.routeId as never, cfg.firstStop);
-      if (poly.length >= 2) {
-        const isRestrictedMarine = cfg.marine && maritimeFlag === "red";
-        const color = isRestrictedMarine ? "#ff7875" : cfg.color;
-        polylines.push({
-          poly,
-          color,
-          weight: cfg.weight,
-          marine: cfg.marine,
-          routeId: cfg.routeId,
-        });
-      }
-    } catch { /* */ }
-  }
-
+function RoutePolylines() {
   return (
     <>
-      {polylines.map(({ poly, color, weight, marine, routeId }) => {
-        const isRedFlag = marine && maritimeFlag === "red";
+      {ROUTE_POLYLINES.map(({ routeId, firstStop, color, weight }) => {
+        const points = getDirectionPolyline(routeId, firstStop);
+        if (points.length < 2) return null;
         return (
           <Polyline
             key={routeId}
-            positions={poly}
-            pathOptions={{
-              color,
-              weight,
-              opacity: marine ? 0.75 : 0.9,
-              dashArray: isRedFlag ? "4 6" : marine ? "3 8" : undefined,
-              lineCap: "round",
-            }}
+            positions={points}
+            pathOptions={{ color, weight, opacity: 0.9, lineCap: "round" }}
           />
         );
       })}
@@ -515,15 +488,16 @@ function RoutePolylines({ maritimeFlag, passenger = false }: { maritimeFlag?: st
 function PiersLayer({ enabled }: { enabled: boolean }) {
   if (!enabled) return null;
   const env = getEnvironmentSnapshot();
-  const marine = getMaritimeOverview(env.waveHeightM, env.windKph);
+  const marine = env.waveHeightM == null ? null : getMaritimeOverview(env.waveHeightM, env.windKph);
 
   return (
     <>
-      {marine.piers.map((pier) => {
-        const flagColor = pier.flag === "red" ? "#ff4d4f" : pier.flag === "yellow" ? "#faad14" : "#52c41a";
+      {PHUKET_PIERS.map((pier) => {
+        const estimate = marine?.piers.find((row) => row.pierId === pier.id);
+        const flagColor = !estimate ? "#89939e" : estimate.flag === "red" ? "#ff4d4f" : estimate.flag === "yellow" ? "#faad14" : "#52c41a";
         return (
           <CircleMarker
-            key={pier.pierId}
+            key={pier.id}
             center={pier.coordinates}
             radius={7}
             pathOptions={{
@@ -536,11 +510,12 @@ function PiersLayer({ enabled }: { enabled: boolean }) {
             <Tooltip direction="top" offset={[0, -6]}>
               <div className="v2-pier-tip">
                 <strong>{pier.nameEn} ({pier.nameTh})</strong>
-                <span className={`v2-pier-flag-badge is-${pier.flag}`}>
-                  MODEL · {pier.flag.toUpperCase()} FLAG · {pier.smallBoatsAllowed ? "BELOW CLOSURE THRESHOLD" : "SMALL-BOAT RISK"}
+                <span className={`v2-pier-flag-badge is-${estimate?.flag ?? "unknown"}`}>
+                  {estimate?.statusLabelEn ?? "Sea estimate unavailable"}
                 </span>
-                <span className="v2-pier-stat">Waves: {pier.waveHeightM}m · Wind: {pier.windSpeedKph} km/h</span>
+                {estimate && <span className="v2-pier-stat">Waves {estimate.waveHeightM} m · Wind {estimate.windSpeedKph} km/h</span>}
                 <span className="v2-pier-dests">Destinations: {pier.destinations.join(", ")}</span>
+                <span className="v2-pier-stat">Sailing tracks unavailable</span>
               </div>
             </Tooltip>
           </CircleMarker>
@@ -683,7 +658,7 @@ function LayerToggles({
         className={`v2-map__layer-btn v2-map__layer-btn--frame ${frame === "island" ? "is-active" : ""}`}
         aria-pressed={frame === "island"}
         onClick={() => onFrame("island")}
-        title="Frame the whole island + ferry lanes"
+        title="Frame Phuket and nearby piers"
       >
         Island
       </button>
@@ -707,7 +682,7 @@ function LayerToggles({
 // V2LiveMap
 // ---------------------------------------------------------------------------
 export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(function V2LiveMap(
-  { layers: layersProp, onLayersChange, onFocusVehicle, focusedVehicleId = null, onOpenTelemetryModal, autonomous = false, variant = "operations" },
+  { layers: layersProp, onLayersChange, onFocusVehicle, focusedVehicleId = null, onOpenTelemetryModal, autonomous = false, variant = "operations", controlsDock },
   ref
 ) {
   const [layers, setLayers] = useState<Record<MapLayerId, boolean>>(() => ({
@@ -746,8 +721,8 @@ export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(func
 
   const env = getEnvironmentSnapshot();
 
-  return (
-    <div className={`v2-map__frame ${autonomous ? "v2-map__frame--autonomous" : ""} ${variant === "passenger" ? "v2-map__frame--passenger" : ""}`}>
+  const controls = (
+    <>
       <div className="v2-map__top-controls">
         <LayerToggles layers={layers} onChange={setAndNotify} frame={frame} onFrame={setFrame} variant={variant} />
         {onOpenTelemetryModal && (
@@ -784,11 +759,16 @@ export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(func
         <span><i className="is-bus-boarding" /> boarding now</span>
         <span><i className="is-road" /> bus route</span>
         {variant === "operations" && <>
-          <span><i className="is-ferry" /> ferry lane</span>
           <span><i className="is-pier" /> pier/harbor</span>
           <span><i className="is-live-plane" /> live aircraft</span>
         </>}
       </div>
+    </>
+  );
+
+  return (
+    <div className={`v2-map__frame ${autonomous ? "v2-map__frame--autonomous" : ""} ${variant === "passenger" ? "v2-map__frame--passenger" : ""}`}>
+      {controlsDock ? createPortal(controls, controlsDock) : controls}
       <MapContainer
         center={FRAMES.island.center}
         zoom={FRAMES.island.zoom}
@@ -815,7 +795,7 @@ export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(func
         />
         <RainOverlay enabled={layers.rain} />
         <IncidentOverlay enabled={layers.incidents} />
-        <RoutePolylines maritimeFlag={env.maritimeFlag} passenger={variant === "passenger"} />
+        <RoutePolylines />
         <PiersLayer enabled={layers.piers} />
         <CorridorLandmarksLayer frame={frame} />
         <VehicleLayer ref={ref} enabled={layers.buses} autonomous={autonomous} passenger={variant === "passenger"} focusedId={focusedVehicleId} onFocus={onFocusVehicle} />

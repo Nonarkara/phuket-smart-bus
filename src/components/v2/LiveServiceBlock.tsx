@@ -40,6 +40,7 @@ export function LiveServiceBlock({ service, status, error }: Props) {
     );
   }
 
+  const heading = status === "offline" ? "Last tracker record · airport line" : "Service today · airport line";
   const rows = [
     { label: "Airport → Rawai", dir: service.southbound },
     { label: "Rawai → Airport", dir: service.northbound },
@@ -50,11 +51,12 @@ export function LiveServiceBlock({ service, status, error }: Props) {
   const planned = service.southbound.published.length + service.northbound.published.length;
 
   return (
-    <section className="v2-service" aria-label="Service today, airport line">
+    <section className="v2-service" aria-label={heading}>
       <header className="v2-service__head">
-        <span>Service today · airport line</span>
+        <span>{heading}</span>
         <span className="v2-service__head-meta">
-          {departed} departed · {arrived} arrived · {stillDue} still due · plan {planned} a day
+          {status === "offline" && `${service.date} · `}
+          {departed} departed · {arrived} arrived · {status === "live" && `${stillDue} still due · `}plan {planned} a day
         </span>
       </header>
 

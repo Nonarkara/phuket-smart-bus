@@ -6,10 +6,16 @@
  * arrival is 1470 and not −1380), what the supply in force is made of, and
  * the difference between "recorded" and "planned".
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { getDayModelFor } from "./demandSupplyEngine";
+import * as flights from "./opsFlightSchedule";
 import type { ServiceDay, ServiceDeparture, ServiceTrip } from "@shared/research";
 import {
+  __resetLiveService,
   airportService,
+  getLiveServiceState,
+  SERVICE_POLL_MS,
+  startLiveService,
   directionService,
   liveSupplyFrom,
   parseFleetTotals,
@@ -17,7 +23,11 @@ import {
   toServiceFrame,
   type LiveServiceDay,
 } from "./liveService";
-import { getPublishedAirportTrips, setLiveAirportSupply } from "./fleetSimulator";
+import {
+  getAirportDepartures, getAirportboundTrips, getLiveAirportSupply,
+  getPublishedAirportTrips, getSupplyVersion, setClockOverride,
+  setLiveAirportSupply, setMeasuredAirportSupply,
+} from "./fleetSimulator";
 
 const trip = (plate: string, dir: "fwd" | "rev" | "lap", departMin: number, arriveMin: number, minutes: number): ServiceTrip => ({
   plate,
@@ -296,9 +306,9 @@ describe("parseServiceDay — the endpoint's answer", () => {
 });
 
 describe("the live supply slot in the engine", () => {
-  it("does not override the replay while the real clock is not in force", async () => {
-    const { setClockOverride } = await import("./fleetSimulator");
-    setClockOverride(null);
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-28T05:00:00Z"));
     setLiveAirportSupply({
       date: "2026-10-28",
       dow: 3,
@@ -306,36 +316,156 @@ describe("the live supply slot in the engine", () => {
       northbound: [{ originDepMin: 406, airportArriveMin: 534 }],
       medianTripMin: 131,
     });
-    const { getAirportDepartures } = await import("./fleetSimulator");
-    // The replay supply (per weekday) stands in; the live slot is ignored.
-    expect(getAirportDepartures(3)).not.toEqual([573, 603]);
   });
 
-  it("takes over the moment the real clock is in force", async () => {
-    const { setClockOverride, getAirportDepartures, getAirportboundTrips } = await import("./fleetSimulator");
+  afterEach(() => {
+    setClockOverride(null);
+    setLiveAirportSupply(null);
+    setMeasuredAirportSupply({});
+    vi.useRealTimers();
+  });
+
+  it("does not override the replay while the real clock is not in force", () => {
+    setMeasuredAirportSupply({
+      3: { date: "2026-10-21", southbound: [540], northbound: [], medianTripMin: 120 },
+    });
+    setClockOverride(null);
+    expect(getAirportDepartures(3)).toEqual([540]);
+    const replay = getDayModelFor(3);
+    setClockOverride(() => 600);
+    expect(getDayModelFor(3)).not.toBe(replay);
+    setClockOverride(null);
+    expect(getAirportDepartures(3)).toEqual([540]);
+    expect(getDayModelFor(3).trips.map((run) => run.depMin)).toEqual(replay.trips.map((run) => run.depMin));
+  });
+
+  it("takes over the moment the real clock is in force", () => {
     setClockOverride(() => 600);
     expect(getAirportDepartures(3)).toEqual([573, 603]);
     expect(getAirportboundTrips(3)).toEqual([{ originDepMin: 406, airportArriveMin: 534 }]);
-    setClockOverride(null);
-    setLiveAirportSupply(null);
   });
 
-  it("does not judge the service by its weekday — LIVE is one day", async () => {
-    // At 01:00 the service being run is the one that began the previous
-    // morning at 03:00, so its weekday is not the weekday the demand model
-    // runs. The mode decides which supply is in force, not the label.
-    const { setClockOverride, getAirportDepartures } = await import("./fleetSimulator");
-    setLiveAirportSupply({
-      date: "2026-10-27",
-      dow: 2,
-      southbound: [573, 603],
-      northbound: [],
-      medianTripMin: 131,
-    });
-    setClockOverride(() => 60); // 01:00
-    expect(getAirportDepartures(3)).toEqual([573, 603]);
-    setClockOverride(null);
+  it("does not judge the service by its weekday — LIVE is one day", () => {
+    vi.setSystemTime(new Date("2026-10-28T18:00:00Z"));
+    setClockOverride(() => 60);
+    expect(getAirportDepartures(4)).toEqual([573, 603]);
+  });
+});
+
+describe("polling recorded service", () => {
+  const airport = (arriveMin = 534, minutes = 128): ServiceDay["lines"][number] => ({
+    routeId: "rawai-airport",
+    name: "Airport ↔ Rawai",
+    from: "Airport",
+    to: "Rawai",
+    loop: false,
+    lengthM: 54_252,
+    buses: 1,
+    trips: [trip("10-1201", "rev", 406, arriveMin, minutes)],
+    departures: [],
+  });
+  const onRecord = (value: LiveServiceDay) => new Response(JSON.stringify(value));
+  let stop: (() => void) | undefined;
+  const fetchRecord = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-10-28T05:00:00Z"));
+    fetchRecord.mockReset();
+    vi.stubGlobal("fetch", fetchRecord);
+    setClockOverride(() => 720);
+  });
+
+  afterEach(() => {
+    stop?.();
+    stop = undefined;
+    __resetLiveService();
     setLiveAirportSupply(null);
+    setClockOverride(null);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("installs a corrected arrival and a median-only revision, then ignores an identical poll", async () => {
+    const initial = day([airport()]);
+    const corrected = day([airport(548)]);
+    const medianOnly = day([airport(548, 142)]);
+    fetchRecord.mockResolvedValueOnce(onRecord(initial))
+      .mockResolvedValueOnce(onRecord(corrected))
+      .mockResolvedValueOnce(onRecord(medianOnly))
+      .mockResolvedValueOnce(onRecord(medianOnly));
+    stop = startLiveService();
+    await vi.advanceTimersByTimeAsync(0);
+    const version = getSupplyVersion();
+    expect(getDayModelFor(3).outbound.returnTrips.find((run) => run.originDepMin === 406)?.airportArriveMin).toBe(534);
+
+    await vi.advanceTimersByTimeAsync(SERVICE_POLL_MS);
+    expect(getSupplyVersion()).toBe(version + 1);
+    expect(getDayModelFor(3).outbound.returnTrips.find((run) => run.originDepMin === 406)?.airportArriveMin).toBe(548);
+
+    await vi.advanceTimersByTimeAsync(SERVICE_POLL_MS);
+    expect(getSupplyVersion()).toBe(version + 2);
+    expect(getLiveAirportSupply()?.medianTripMin).toBe(142);
+    await vi.advanceTimersByTimeAsync(SERVICE_POLL_MS);
+    expect(getSupplyVersion()).toBe(version + 2);
+  });
+
+  it.each([
+    { departures: [406, 440], arrivals: [580, 565], preferred: 440 },
+    { departures: [395, 405], arrivals: [560, 530], preferred: 395 },
+  ])("assigns the latest feasible departure when airport arrivals cross", async ({ departures, arrivals, preferred }) => {
+    const schedule = vi.spyOn(flights, "getOpsFlightScheduleFor").mockReturnValue([
+      { flightNo: "TG1", airline: "Thai", city: "Bangkok", airportCode: "BKK", pax: 200,
+        schedMin: 780, timeLabel: "13:00", type: "dep", terminal: "D", mode: "flight",
+        aircraftCode: "A333", aircraftName: "Airbus A330", seats: 250, loadPct: 80 },
+    ]);
+    const [first, second] = departures;
+    const [firstArrival, secondArrival] = arrivals;
+    try {
+      fetchRecord.mockResolvedValueOnce(onRecord(day([{
+        ...airport(),
+        trips: [trip("1", "rev", first!, firstArrival!, firstArrival! - first!),
+          trip("2", "rev", second!, secondArrival!, secondArrival! - second!)],
+      }])));
+      stop = startLiveService();
+      await vi.advanceTimersByTimeAsync(0);
+      const boarded = getDayModelFor(3).outbound.returnTrips.filter((run) => run.boarded > 0);
+      expect(boarded.map((run) => run.originDepMin)).toEqual([preferred]);
+    } finally {
+      schedule.mockRestore();
+    }
+  });
+
+  it("keeps the same day's last tracker supply during an outage", async () => {
+    fetchRecord.mockResolvedValueOnce(onRecord(day([airport()])))
+      .mockRejectedValueOnce(new Error("outage"));
+    stop = startLiveService();
+    await vi.advanceTimersByTimeAsync(0);
+    const version = getSupplyVersion();
+    await vi.advanceTimersByTimeAsync(SERVICE_POLL_MS);
+    expect(getSupplyVersion()).toBe(version);
+    expect(getLiveAirportSupply()?.date).toBe("2026-10-28");
+    expect(getLiveServiceState()).toMatchObject({ status: "offline", service: { date: "2026-10-28" } });
+  });
+
+  it.each(["outage", "missing airport", "wrong date"])("expires yesterday across 03:00 with %s and recovers", async (failure) => {
+    vi.setSystemTime(new Date("2026-10-28T19:59:00Z"));
+    fetchRecord.mockResolvedValueOnce(onRecord(day([airport()])));
+    if (failure === "outage") fetchRecord.mockRejectedValueOnce(new Error("outage"));
+    else fetchRecord.mockResolvedValueOnce(onRecord(failure === "wrong date"
+      ? day([airport()]) : day([], { date: "2026-10-29" })));
+    fetchRecord.mockResolvedValueOnce(onRecord(day([airport()], { date: "2026-10-29" })));
+    stop = startLiveService();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getLiveAirportSupply()?.date).toBe("2026-10-28");
+    await vi.advanceTimersByTimeAsync(60_001);
+    expect(getLiveAirportSupply()).toBeNull(); // even before the next poll finishes
+    await vi.advanceTimersByTimeAsync(SERVICE_POLL_MS - 60_001);
+    expect(getLiveServiceState()).toMatchObject({ status: "offline", service: { date: "2026-10-28" } });
+    expect(getAirportboundTrips()).not.toContainEqual({ originDepMin: 406, airportArriveMin: 534 });
+    await vi.advanceTimersByTimeAsync(SERVICE_POLL_MS);
+    expect(getLiveAirportSupply()?.date).toBe("2026-10-29");
+    expect(getLiveServiceState()).toMatchObject({ status: "live", service: { date: "2026-10-29" } });
   });
 });
 

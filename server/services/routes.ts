@@ -37,13 +37,13 @@ const stopsCollection: StopCollection = {
 };
 
 const lineCollections = Object.fromEntries(
-  Object.entries(ROUTE_DEFINITIONS).map(([routeId, config]) => [
+  Object.entries(ROUTE_DEFINITIONS).filter(([, config]) => config.tier !== "ferry").map(([routeId, config]) => [
     routeId,
     readJsonFile<LineCollection>(
       fromRoot("server", "data", "upstream", config.lineFile)
     )
   ])
-) as Record<OperationalRouteId, LineCollection>;
+) as Partial<Record<OperationalRouteId, LineCollection>>;
 
 function buildStops(routeId: OperationalRouteId) {
   const config = ROUTE_DEFINITIONS[routeId];
@@ -107,8 +107,10 @@ const stopsByRoute = Object.fromEntries(
 
 const routeBase = Object.fromEntries(
   Object.entries(ROUTE_DEFINITIONS).map(([routeId, config]) => {
-    const segments = flattenLineSegments(lineCollections[routeId as OperationalRouteId]);
-    const flat = flattenBoundsSegments(segments);
+    const line = lineCollections[routeId as OperationalRouteId];
+    const stops = stopsByRoute[routeId as OperationalRouteId];
+    const segments = line ? flattenLineSegments(line) : [];
+    const boundsPoints = segments.length ? flattenBoundsSegments(segments) : stops.map((stop) => stop.coordinates);
     const defaultStop =
       stopsByRoute[routeId as OperationalRouteId].find(
         (stop) => stop.name.en === config.defaultStopName
@@ -126,7 +128,7 @@ const routeBase = Object.fromEntries(
         tier: config.tier,
         color: config.color,
         accentColor: config.accentColor,
-        bounds: getBounds(flat),
+        bounds: getBounds(boundsPoints),
         pathSegments: segments,
         stopCount: stopsByRoute[routeId as OperationalRouteId].length,
         defaultStopId: defaultStop.id
@@ -178,7 +180,9 @@ export function getRoutes(
                 `${activeVehicles[routeId]} buses reporting live`,
                 `มีรถออนไลน์ ${activeVehicles[routeId]} คัน`
               )
-          : text("Falling back to schedule confidence", "กำลังใช้ความเชื่อมั่นจากตารางเวลาแทน"),
+          : routeBase[routeId].tier === "ferry" && routeBase[routeId].pathSegments.length === 0
+            ? text("Sailing track unavailable", "ไม่มีข้อมูลเส้นทางเดินเรือ")
+            : text("Falling back to schedule confidence", "กำลังใช้ความเชื่อมั่นจากตารางเวลาแทน"),
       sourceStatus
     }));
 }

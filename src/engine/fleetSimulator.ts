@@ -6,7 +6,7 @@ import type {
 } from "@shared/types";
 import { haversineDistanceMeters } from "./geo";
 import { routeDestinationLabel } from "./i18n";
-import { parseScheduleEntries } from "./time";
+import { bangkokServiceDate, parseScheduleEntries } from "./time";
 import { getStopsForRoute, getDirectionPolyline } from "./routes";
 import { buildPolylineCumMeters as sharedBuildCum, posOnPolyline as sharedPosOn } from "./polyline";
 import { FERRY_ROUTE_IDS, OPERATIONAL_ROUTE_IDS, ORANGE_LINE_CONFIG, ROUTE_DEFINITIONS } from "./config";
@@ -498,13 +498,11 @@ export function setMeasuredAirportSupply(byDow: Partial<Record<number, MeasuredA
 }
 /** Bumps whenever the supply changes — caches keyed by day check it. */
 export function getSupplyVersion(): number {
+  if (clockOverride.live) getLiveAirportSupply();
   return supplyVersion;
 }
 export function getMeasuredAirportSupply(dow = getSimulationDay()): MeasuredAirportSupply | null {
-  const live = liveSupplyFor(dow);
-  if (live) {
-    return { date: live.date, southbound: live.southbound, northbound: live.northbound, medianTripMin: live.medianTripMin };
-  }
+  if (clockOverride.live) return getLiveAirportSupply();
   return measuredByDow[dow] ?? null;
 }
 
@@ -536,23 +534,14 @@ let liveAirportSupply: LiveAirportSupply | null = null;
 
 /** Install (or remove with `null`) today's recorded service. */
 export function setLiveAirportSupply(supply: LiveAirportSupply | null): void {
+  if (liveAirportSupply === supply) return;
   liveAirportSupply = supply;
   supplyVersion += 1;
 }
 export function getLiveAirportSupply(): LiveAirportSupply | null {
-  return liveAirportSupply;
-}
-
-/**
- * The live supply, but only while the real clock is in force (LIVE mode).
- *
- * There is no day-of-week test here, on purpose. LIVE is one day — today —
- * and the record names that day by date, not by weekday: at 01:00 the service
- * being run is the one that began yesterday at 03:00, and its weekday is not
- * the weekday the demand model is running. The mode decides, not the label.
- */
-function liveSupplyFor(dow: number): LiveAirportSupply | null {
-  if (!clockOverride.fn) return null; // a replay is running: the recorded weekday stands in
+  if (liveAirportSupply && liveAirportSupply.date !== bangkokServiceDate(Date.now())) {
+    setLiveAirportSupply(null);
+  }
   return liveAirportSupply;
 }
 
@@ -830,9 +819,10 @@ function buildDirectionProfiles(routeId: OperationalRouteId) {
         );
       } else {
         // Polyline missing or doesn't match stops — build straight-line polyline from stops
-        const pts: LatLngTuple[] = stops.map((s) => s.coordinates);
-        polylineCumMeters = buildPolylineCumMeters(pts);
-        polylineTotalMeters = polylineCumMeters[polylineCumMeters.length - 1];
+        // Keep the ferry schedule profile without constructing a sailing track from piers.
+        const pts: LatLngTuple[] = ferryRouteSet.has(routeId) ? [] : stops.map((s) => s.coordinates);
+        polylineCumMeters = pts.length ? buildPolylineCumMeters(pts) : [];
+        polylineTotalMeters = polylineCumMeters.at(-1) ?? 0;
         stopPolylineMeters = polylineCumMeters.slice(); // 1:1 mapping
         // Replace polyline with the stop-derived one
         return {
@@ -1134,7 +1124,9 @@ function buildVehiclesForRoute(routeId: OperationalRouteId, nowMin: number, now:
   const pool = fleetByRoute[routeId];
   if (!pool || pool.length === 0) return [];
 
-  const occs = runningProfiles(routeId).flatMap((p) => buildTripOccurrences(p, nowMin));
+  const occs = runningProfiles(routeId)
+    .filter((profile) => profile.polyline.length >= 2)
+    .flatMap((profile) => buildTripOccurrences(profile, nowMin));
   if (occs.length === 0) return [];
 
   // Priority: active > prestart > layover, then by closeness to now
@@ -1335,12 +1327,14 @@ const simClock: SimClockState = {
 
 // Optional override for scripted demos / tests. When set, getSimulatedMinutes
 // returns clockOverride.fn() instead of the state-derived value.
-const clockOverride: { fn: (() => number) | null } = { fn: null };
+const clockOverride: { fn: (() => number) | null; live: boolean } = { fn: null, live: false };
 
 /** Install (or remove with `null`) a function that returns simulated minutes.
  *  Used by `?demo=tuesday` mode and unit tests. */
-export function setClockOverride(fn: (() => number) | null): void {
+export function setClockOverride(fn: (() => number) | null, { live = fn !== null } = {}): void {
+  if (clockOverride.live !== live) supplyVersion += 1;
   clockOverride.fn = fn;
+  clockOverride.live = live;
 }
 
 export function getSimulatedMinutes(): number {

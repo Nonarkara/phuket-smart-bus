@@ -227,7 +227,7 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
                   <div
                     className="v2-hourly__fill v2-hourly__fill--seats"
                     style={{ width: w(totalSeats) }}
-                    title={`${totalSeats} ${supplyBasis ? "seats today" : "scheduled seats"} (${row.busSeats} out of airport · ${row.outSeats} toward airport)`}
+                    title={`${totalSeats} ${supplyBasis ? "seats" : "scheduled seats"} (${row.busSeats} out of airport · ${row.outSeats} toward airport)${supplyBasis ? ` · ${supplyBasis}` : ""}`}
                   />
                   <span className="v2-hourly__fill-label">{totalSeats}</span>
                 </div>

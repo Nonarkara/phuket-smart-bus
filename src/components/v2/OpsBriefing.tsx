@@ -1,4 +1,4 @@
-import { useMemo, type RefObject } from "react";
+import { useMemo, useState, type RefObject } from "react";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
 import { scrubToHour } from "./DemandPanel";
 import { V2LiveMap, type V2MapHandle } from "./V2LiveMap";
@@ -18,8 +18,18 @@ interface OpsBriefingProps {
   standbyBuses: number;
   nextDeparture: number | null;
   hourlyBalance: HourlyBalance[];
-  /** Set in LIVE: real tracker buses and today's observed/estimated totals. */
-  live?: { gps: "current" | "last-seen" | "unavailable"; busesMoving: number; trips: number | null; km: number | null; riders: number; ridersCounted: number; fareThb: number } | null;
+  live?: {
+    gps: "current" | "last-seen" | "unavailable";
+    busesMoving: number;
+    trips: number | null;
+    tripBasis: string;
+    km: number | null;
+    kmBasis: string;
+    supplyBasis?: string;
+    riders: number;
+    ridersCounted: number;
+    fareThb: number;
+  } | null;
 }
 
 function hourLabel(hour: number): string {
@@ -49,6 +59,7 @@ export function OpsBriefing({
   hourlyBalance,
   live = null,
 }: OpsBriefingProps) {
+  const [controlsDock, setControlsDock] = useState<HTMLElement | null>(null);
   const priorityHours = useMemo(
     () => [...hourlyBalance]
       .sort((left, right) => right.missedThb - left.missedThb || right.busesToAdd - left.busesToAdd)
@@ -61,14 +72,14 @@ export function OpsBriefing({
   const headline = hasQueue
     ? `Test ${standbyBuses} standby ${standbyBuses === 1 ? "bus" : "buses"}`
     : hourIsShort
-      ? "Protect the next airport departure"
-      : "No modelled airport curb shortfall";
+      ? "Protect the next departure"
+      : "No modelled curb shortfall";
 
   return (
     <main className="v2-brief" aria-label="Mobile operations briefing">
       <section className="v2-brief__map" aria-labelledby="brief-map-title">
         <div className="v2-brief__map-frame">
-          <V2LiveMap ref={mapRef} />
+          <V2LiveMap ref={mapRef} controlsDock={controlsDock} />
         </div>
         <header className="v2-brief__map-key">
           <h2 id="brief-map-title">{!live ? "Fleet map · simulation" : live.gps === "current" ? "Fleet map · live GPS" : live.gps === "last-seen" ? "Fleet map · last GPS fixes" : "Fleet map · GPS unavailable"}</h2>
@@ -91,6 +102,8 @@ export function OpsBriefing({
         )}
       </section>
 
+      <section className="v2-map__tools-dock" aria-label="Map controls and key" ref={setControlsDock} />
+
       <section className="v2-brief__evidence" aria-labelledby="brief-evidence-title">
         <header className="v2-brief__section-head">
           <div>
@@ -101,15 +114,15 @@ export function OpsBriefing({
         <ol className="v2-brief__chain">
           <li><span>Modelled flight arrivals this hour</span><strong>{currentDemandPax.toLocaleString()}</strong></li>
           <li><span>Likely riders from the airport</span><strong>{currentBusDemand.toLocaleString()}</strong></li>
-          <li><span>Seats leaving the airport this hour</span><strong>{currentSupplySeats.toLocaleString()}</strong></li>
+          <li><span>Seats leaving the airport this hour{live?.supplyBasis ? ` · ${live.supplyBasis}` : ""}</span><strong>{currentSupplySeats.toLocaleString()}</strong></li>
           <li><span>Modelled queue now</span><strong>{waiting.toLocaleString()}</strong></li>
         </ol>
       </section>
 
       {live ? (
         <section className="v2-brief__totals" aria-label="Today's live totals">
-          <div><span>Trips · GPS</span><strong>{live.trips?.toLocaleString() ?? "—"}</strong></div>
-          <div><span>Km · GPS</span><strong>{live.km?.toLocaleString() ?? "—"}</strong></div>
+          <div><span>Trips · {live.tripBasis}</span><strong>{live.trips?.toLocaleString() ?? "—"}</strong></div>
+          <div><span>Km · {live.kmBasis}</span><strong>{live.km?.toLocaleString() ?? "—"}</strong></div>
           <div><span>{live.riders === 0 ? "Riders · not measured" : live.riders === live.ridersCounted ? "Riders · counted" : "Riders · partly modelled"}</span><strong>{live.riders > 0 ? live.riders.toLocaleString() : "—"}</strong></div>
           <div><span>Fares · derived</span><strong>{live.riders > 0 ? `฿${live.fareThb.toLocaleString()}` : "—"}</strong></div>
         </section>

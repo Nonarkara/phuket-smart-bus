@@ -129,7 +129,7 @@ test("desktop ops gives the map the first screen without losing the flight chart
   await page.evaluate(async () => { await document.fonts.ready; });
   const box = (await map.boundingBox())!;
   expect(box.y).toBeLessThanOrEqual(140);
-  expect(box.width * Math.min(box.height, 900 - box.y) / (1440 * 900)).toBeGreaterThanOrEqual(0.55);
+  expect(box.width * Math.min(box.height, 900 - box.y) / (1440 * 900)).toBeGreaterThanOrEqual(0.62);
   const disclosure = page.getByText("Flight timeline · modelled schedule", { exact: true });
   await disclosure.press("Enter");
   const chart = page.getByRole("region", { name: "Flight chart by hour" });
@@ -203,10 +203,35 @@ test("an unavailable service record is not zero trips in desktop Ops", async ({ 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/{live-buses,research/service}*", (route) => route.abort());
   await open(page, "/ops?source=live");
+  await expect(page.locator(".v2-livebar__basis")).toContainText("Service: tracker record unavailable");
   const trips = page.locator(".v2-accum__item").filter({ hasText: "Trips · no record" });
   await expect(trips.locator(".v2-accum__val")).toHaveText("—");
   const distance = page.locator(".v2-accum__item").filter({ hasText: "Km · no record" });
   await expect(distance.locator(".v2-accum__val")).toHaveText("—");
+});
+
+test("a new-day archive outage keeps the last tracker date and uses the timetable", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.install({ time: new Date("2026-12-07T19:59:00Z") }); // 02:59 Bangkok
+  await page.route("**/api/live-buses*", (route) => route.fulfill({ status: 503, body: "unavailable" }));
+  await page.route("**/api/research/service*", (route) => {
+    const date = new URL(route.request().url()).searchParams.get("date");
+    return date === "2026-12-07"
+      ? route.fulfill({ json: { date, lines: [{ routeId: "rawai-airport", trips: [{
+        plate: "test", dir: "rev", departMin: 406, arriveMin: 534, minutes: 128
+      }] }] } })
+      : route.fulfill({ status: 503, body: "unavailable" });
+  });
+  await open(page, "/ops?source=live");
+  const evidence = page.locator(".v2-livebar__basis");
+  await expect(evidence).toContainText("Service: today’s tracker record");
+  await page.clock.fastForward(121_000);
+  await expect(evidence).toContainText("Service: last tracker record · 2026-12-07");
+  await expect(page.locator(".v2-service__head")).toContainText("2026-12-07");
+  await expect(page.locator(".v2-accum__label").filter({ hasText: "Trips ·" })).toContainText("last tracker record · 2026-12-07");
+  await expect(page.locator(".v2-equation__term--supply")).toContainText("published timetable · live record unavailable");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator(".v2-brief__totals")).toContainText("Trips · last tracker record · 2026-12-07");
 });
 
 for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, height: 768 }]) {
@@ -226,13 +251,23 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, hei
     const decisionBox = (await decision.boundingBox())!;
     expect(mapBox.y, "weather, decision and evidence cannot push down the map").toBeLessThanOrEqual(225);
     const visibleMapArea = mapBox.width * Math.min(mapBox.height, height - mapBox.y);
-    expect(visibleMapArea / (width * height)).toBeGreaterThanOrEqual(0.56);
+    expect(visibleMapArea / (width * height)).toBeGreaterThanOrEqual(0.61);
+    const mapControls = briefing.getByRole("region", { name: "Map controls and key" });
+    expect((await mapControls.boundingBox())!.y).toBeGreaterThanOrEqual(mapBox.y + mapBox.height);
+    await expect(mapControls.getByRole("button", { name: "Flights", exact: true })).toBeVisible();
     expect(decisionBox.y - (mapBox.y + mapBox.height)).toBeLessThanOrEqual(80);
     expect(decisionBox.y + decisionBox.height).toBeLessThanOrEqual(height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     if (width === 390) {
       const slider = page.getByRole("slider", { name: "Simulation time" });
       expect((await slider.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const replayTools = page.getByText("Replay tools", { exact: true });
+      await replayTools.press("Enter");
+      const dayReport = page.getByRole("button", { name: "DAY REPORT", exact: true });
+      await expect(dayReport).toBeVisible();
+      await dayReport.press("Escape");
+      await expect(replayTools).toBeFocused();
+      await expect(page.getByRole("button", { name: "DAY REPORT", exact: true })).not.toBeVisible();
     }
 
     // An overlapping badge used to intercept this pointer action on phones.

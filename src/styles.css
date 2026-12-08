@@ -6675,7 +6675,7 @@ a { color: var(--amber-text); }
 .v2 .v2-body--operations {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr) clamp(380px, 26.4vw, 520px);
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 23.5%, 480px);
   gap: 1px;
   height: 100%;
   min-height: 0;
@@ -8417,7 +8417,6 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
 }
 .v2-map__legend span { display: inline-flex; align-items: center; gap: 5px; }
 .v2-map__legend i { width: 16px; height: 0; border-top: 3px solid #16b8b0; }
-.v2-map__legend i.is-ferry { border-top: 2px dashed #168aad; }
 .v2-map__legend i.is-live-plane,
 .v2-map__legend i.is-model-plane { width: 7px; height: 7px; border: 0; border-radius: 50%; background: #f59e0b; }
 .v2-map__legend i.is-model-plane { background: #94a3b8; }
@@ -8494,7 +8493,6 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
 .v2-map__legend i.is-bus-full { background: #e6edf3; }
 .v2-map__legend i.is-bus-boarding { border-color: var(--amber); background: var(--amber); }
 .v2-map__legend i.is-road { border-top-color: #c8d1db; }
-.v2-map__legend i.is-ferry { border-top: 2px dashed #5f7d95; }
 
 /* Layer toolbar: frame chips + a hairline rule before the layer chips. */
 .v2-map__layer-btn--frame { color: rgba(255,255,255,0.86); }
@@ -10616,7 +10614,7 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
 }
 /* The two edge hairlines remove width; give the canvas those pixels back
    so the inset map still occupies about three fifths of the visible screen. */
-.v2-brief__map-frame { height: calc(60svh + 4px); }
+.v2-brief__map-frame { height: calc(62svh + 4px); }
 .v2-brief__map-frame > .v2-map__frame,
 .v2-brief__map-frame .v2-map__canvas { height: 100%; min-height: 0; }
 .v2-brief__map-key {
@@ -13692,7 +13690,7 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
    1.45 line-height inherited by the 20 px figure and 8 px of padding, not
    from anything anyone decided. */
 .v2--operations .v2-accum { padding: 0; }
-.v2--operations .v2-accum__item { padding: 5px 16px; gap: 1px; }
+.v2--operations .v2-accum__item { padding: 3px 12px; gap: 1px; }
 .v2--operations .v2-accum__val { font-size: var(--t-title); line-height: 1.15; }
 .v2--operations .v2-accum__label { font-size: var(--t-micro); line-height: 1.3; letter-spacing: 0; text-transform: none; font-weight: 600; white-space: nowrap; }
 
@@ -13954,11 +13952,11 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   .v2 .v2-livebar .v2-livebar__meta + .v2-livebar__meta:not(.v2-livebar__meta--warn) { display: none; }
 }
 
-/* The wall width (≥1360) keeps its 54px + 42px header rows for now. Trimming
-   them to 40px + 36px handed the rail 20px, which grew the live fleet list from
-   under 200px to 212px — a 212px window on 1,200px of rows, which the design
-   gate then (rightly) failed. That list is the defect; it is recorded open in
-   docs/design/msh-audit-2026-12-01.md, and the header trim waits for its repair. */
+/* The wall keeps the two control bands and frees canvas height by sizing
+   their tracks to the controls. Its fleet list remains bounded by the rail. */
+@media (min-width: 1360px) and (min-height: 820px) {
+  .v2.v2--operations:not(.v2--compact-ops) .v2-header { grid-template-rows: 46px 38px; }
+}
 
 /* 320px: three tabs and the clock do not fit one 294px line — the clock printed
    over TOOLKIT and the source strip ran 53px past the edge (review, 2026-12-01).
@@ -14025,4 +14023,70 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
     orphans: 2;
     widows: 2;
   }
+}
+
+
+/* Keep the compact canvas and dispatch adjacent. Map controls and their key
+   sit at the dispatch edge on a tablet and follow dispatch on a phone. */
+.v2--compact-ops .v2-footer { display: none; }
+.v2 .v2-map__tools-dock { min-width: 0; grid-column: 1 / -1; }
+.v2 .v2-map__tools-dock .v2-map__top-controls,
+.v2 .v2-map__tools-dock .v2-map__legend {
+  position: static;
+  z-index: auto;
+  pointer-events: auto;
+  width: auto;
+  padding: 6px 12px;
+}
+.v2 .v2-map__tools-dock .v2-map__layers { flex-wrap: wrap; overflow: visible; }
+.v2 .v2-map__tools-dock .v2-map__layer-btn { min-height: 44px; }
+.v2 .v2-map__tools-dock .v2-map__flight-badge { margin-inline-start: 0; }
+.v2 .v2-map__tools-dock .v2-map__legend { background: transparent; }
+@media (min-width: 921px) {
+  .v2 .v2-map__tools-dock { grid-column: 2; grid-row: 2; }
+  .v2-brief__evidence { grid-column: 1 / -1; }
+}
+.v2 .v2-timebar__more { flex: 0 0 auto; min-width: 0; }
+.v2 .v2-timebar__more > summary {
+  min-height: 44px;
+  align-content: center;
+  padding-inline: 8px;
+  font-size: var(--t-label);
+  cursor: pointer;
+}
+.v2 .v2-timebar__more-panel {
+  position: absolute;
+  z-index: 1100;
+  inset-inline: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  background: var(--ax-panel);
+  border: 1px solid var(--ax-line-2);
+}
+.v2 .v2-timebar__more-panel :is(.v2-timebar__days, .v2-timebar__speeds) {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 0 1 auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.v2 .v2-timebar__more-panel button.v2-timebar__speed { display: inline-flex; align-items: center; min-height: 36px; }
+.v2 .v2-timebar__more > summary:focus-visible { outline: 2px solid var(--ax-warn); outline-offset: -2px; }
+@media (max-width: 359px) {
+  .v2--compact-ops .v2-header { row-gap: 2px; }
+  .v2--compact-ops .v2-mode-toggle { padding-block: 0; }
+  .v2--compact-ops .v2-header > .v2-source { flex-wrap: nowrap; }
+  .v2--compact-ops .v2-source .v2-source__btn { gap: 3px; padding-inline: 2px; }
+  .v2 .v2-brief__map-key { padding: 4px 12px; gap: 2px 8px; }
+  .v2 .v2-brief__map-key :is(h2, strong) { font-size: var(--t-micro); line-height: 1.5; }
+  .v2 .v2-brief__decision { padding-block: 8px; }
+  .v2 .v2-brief__decision .v2-brief__eyebrow { line-height: 1.15; }
+  .v2 .v2-brief__decision h2 { margin-top: 2px; }
+}
+@media (min-width: 1200px) {
+  .v2 .v2-body--operations .v2-map__legend { right: auto; width: max-content; max-width: calc(100% - 20px); }
 }

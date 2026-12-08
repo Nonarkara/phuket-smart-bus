@@ -365,17 +365,19 @@ function publish(next: Partial<LiveServiceState>) {
 }
 
 /** Install the recorded service as the supply in force, if it changed. */
-function installSupply(day: LiveServiceDay, nowMin: number) {
-  const supply = liveSupplyFrom(day, nowMin);
-  if (!supply) return;
+function installSupply(supply: LiveAirportSupply) {
   const current = getLiveAirportSupply();
   const same =
     current &&
     current.date === supply.date &&
+    current.medianTripMin === supply.medianTripMin &&
     current.southbound.length === supply.southbound.length &&
     current.northbound.length === supply.northbound.length &&
     current.southbound.every((v, i) => v === supply.southbound[i]) &&
-    current.northbound.every((v, i) => v.originDepMin === supply.northbound[i]?.originDepMin);
+    current.northbound.every((trip, i) => {
+      const next = supply.northbound[i];
+      return trip.originDepMin === next?.originDepMin && trip.airportArriveMin === next.airportArriveMin;
+    });
   if (same) return;
   setLiveAirportSupply(supply);
 }
@@ -385,6 +387,7 @@ async function pollOnce() {
   // The SERVICE date, not the calendar date: a service day runs 03:00 → 03:00,
   // so at 01:00 the day being served is the one that began yesterday morning.
   const date = bangkokServiceDate(nowMs);
+  getLiveAirportSupply(); // expire the old day even when the request fails
   try {
     const res = await fetch(appPath(`/api/research/service?date=${date}`), {
       signal: AbortSignal.timeout(15_000),
@@ -399,9 +402,24 @@ async function pollOnce() {
       publish({ status: "offline", error: "the record's answer could not be read" });
       return;
     }
-    const nowMin = getBangkokNowMinutes(new Date(nowMs));
-    installSupply(day, nowMin);
-    publish({ status: "live", day, service: airportService(day, nowMin), fetchedAtMs: nowMs, error: null });
+    const receivedAt = Date.now();
+    if (bangkokServiceDate(receivedAt) !== date) {
+      getLiveAirportSupply();
+      publish({ status: "offline", error: "waiting for the new service day's record" });
+      return;
+    }
+    if (day.date !== date) {
+      publish({ status: "offline", error: "the record answered for a different service date" });
+      return;
+    }
+    const nowMin = getBangkokNowMinutes(new Date(receivedAt));
+    const supply = liveSupplyFrom(day, nowMin);
+    if (!supply) {
+      publish({ status: "offline", error: "the record omitted the airport line" });
+      return;
+    }
+    installSupply(supply);
+    publish({ status: "live", day, service: airportService(day, nowMin), fetchedAtMs: receivedAt, error: null });
   } catch (error) {
     publish({ status: "offline", error: (error as Error).message });
   }

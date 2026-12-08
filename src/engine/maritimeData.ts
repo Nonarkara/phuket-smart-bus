@@ -1,13 +1,5 @@
-/**
- * Phuket Maritime Intelligence & Pier Shore-Departure Clearance
- *
- * Models sea conditions, wave heights, and official Marine Department
- * (สำนักงานเจ้าท่าภูมิภาคสาขาภูเก็ต) safety warnings governing whether
- * ships, ferries, catamarans, and speedboats can legally and safely
- * leave the shores of Phuket.
- */
-
-import type { LatLngTuple } from "@shared/types";
+/** Seasonal wave and wind estimates at Phuket piers. */
+import type { Lang, LatLngTuple } from "@shared/types";
 import { text } from "./i18n";
 
 export type MaritimeFlag = "green" | "yellow" | "red";
@@ -21,8 +13,6 @@ export interface PierMaritimeStatus {
   flag: MaritimeFlag;
   waveHeightM: number;
   windSpeedKph: number;
-  smallBoatsAllowed: boolean;
-  ferriesAllowed: boolean;
   statusLabelEn: string;
   statusLabelTh: string;
   advisoryEn: string;
@@ -34,9 +24,7 @@ export interface MaritimeOverview {
   flag: MaritimeFlag;
   waveHeightM: number;
   windSpeedKph: number;
-  smallBoatsAllowed: boolean;
-  ferriesAllowed: boolean;
-  officialOrder: {
+  modelSummary: {
     en: string;
     th: string;
   };
@@ -57,7 +45,7 @@ export const PHUKET_PIERS: {
     id: "rassada",
     nameEn: "Rassada Pier",
     nameTh: "ท่าเรือรัษฎา",
-    coordinates: [7.8574, 98.3947],
+    coordinates: [7.87287, 98.41478],
     destinations: ["Koh Phi Phi", "Ao Nang", "Railay Beach", "Koh Lanta"],
     exposure: "open_sea", // Crosses open Andaman Sea to Phi Phi
   },
@@ -65,7 +53,7 @@ export const PHUKET_PIERS: {
     id: "chalong",
     nameEn: "Chalong Pier",
     nameTh: "ท่าเรือฉลอง",
-    coordinates: [7.8281, 98.3613],
+    coordinates: [7.81939, 98.35099],
     destinations: ["Coral Island (Koh Hey)", "Koh Racha Yai", "Racha Noi"],
     exposure: "open_sea", // Direct south Andaman swell
   },
@@ -73,7 +61,7 @@ export const PHUKET_PIERS: {
     id: "bang-rong",
     nameEn: "Bang Rong Pier",
     nameTh: "ท่าเรือบางโรง",
-    coordinates: [8.0133, 98.4186],
+    coordinates: [8.04927, 98.41591],
     destinations: ["Koh Yao Noi", "Koh Yao Yai", "Phang Nga"],
     exposure: "sheltered_bay", // Sheltered inside Phang Nga Bay
   },
@@ -87,65 +75,62 @@ export const PHUKET_PIERS: {
   },
 ];
 
-/**
- * Calculates official Marine Department safety flag and departure clearance
- * from wind speed (km/h) and wave height (meters).
- */
+const waveLabel = text(
+  "Modelled waves", "ความสูงคลื่นจำลอง", "模拟浪高", "모델 파고",
+  "Modellierte Wellenhöhe", "Houle modélisée", "Oleaje modelado"
+);
+
+export function modelledWaveLabel(height: number | undefined, lang: Lang = "en"): string {
+  const value = height != null && Number.isFinite(height) && height >= 0
+    ? new Intl.NumberFormat(lang, { style: "unit", unit: "meter", unitDisplay: "short" }).format(height)
+    : "—";
+  return `${waveLabel[lang]} ${value}`;
+}
+
+/** Classify seasonal model conditions for display on the map. */
 export function evaluateMaritimeSafety(
   waveHeightM: number,
   windSpeedKph: number,
   isMonsoonSquall = false
 ): {
   flag: MaritimeFlag;
-  smallBoatsAllowed: boolean;
-  ferriesAllowed: boolean;
   statusLabelEn: string;
   statusLabelTh: string;
-  officialOrder: { en: string; th: string };
+  modelSummary: { en: string; th: string };
 } {
-  // Red Flag: Waves > 2.0m OR Wind > 40 km/h OR active monsoon storm squall
-  // Under Marine Dept regulation: Small boats (<12m) strictly prohibited from leaving shore
   if (waveHeightM >= 2.0 || windSpeedKph >= 42 || isMonsoonSquall) {
     return {
       flag: "red",
-      smallBoatsAllowed: false,
-      ferriesAllowed: waveHeightM < 3.2, // Very heavy seas (>3.2m) ground even large ferries
-      statusLabelEn: "RED FLAG · SMALL BOATS PROHIBITED FROM LEAVING SHORE",
-      statusLabelTh: "ธงแดง · ห้ามเรือเล็กออกจากฝั่งเด็ดขาด",
-      officialOrder: {
-        en: "Official Phuket Marine Department Warning: Severe sea swell and wind gusts. All small boats, speedboats, and tourist catamarans are strictly prohibited from leaving shore. Ferries operating under extreme caution.",
-        th: "ประกาศเตือนสำนักงานเจ้าท่าภูมิภาคสาขาภูเก็ต: ทะเลมีคลื่นลมแรง คลื่นสูงเกิน 2 เมตร ห้ามเรือเล็กและเรือสปีดโบ๊ทออกจากฝั่งโดยเด็ดขาด เรือโดยสารขนาดใหญ่ให้เดินเรือด้วยความระมัดระวัง",
+      statusLabelEn: "High modelled sea risk",
+      statusLabelTh: "แบบจำลองประเมินความเสี่ยงทางทะเลสูง",
+      modelSummary: {
+        en: "The seasonal model indicates rough conditions. Check sailings with the operator.",
+        th: "แบบจำลองประเมินว่าทะเลมีคลื่นลมแรง โปรดตรวจสอบเที่ยวเรือกับผู้ให้บริการ",
       },
     };
   }
 
   // Yellow Flag: Waves 1.4m–2.0m OR Wind 28–42 km/h
-  // Caution advised: Small boats advised to stay in sheltered waters
   if (waveHeightM >= 1.4 || windSpeedKph >= 28) {
     return {
       flag: "yellow",
-      smallBoatsAllowed: true, // conditionally allowed with caution
-      ferriesAllowed: true,
-      statusLabelEn: "YELLOW FLAG · MARITIME CAUTION (WAVES ≥1.4M OR WIND ≥28 KM/H)",
-      statusLabelTh: "ธงเหลือง · ระวังการเดินเรือ (คลื่น ≥1.4 ม. หรือลม ≥28 กม./ชม.)",
-      officialOrder: {
-        en: "Phuket Marine Advisory: Moderate sea swell. Small craft must exercise extreme caution. Passengers required to wear life jackets at all times.",
-        th: "คำแนะนำการเดินเรือภูเก็ต: ทะเลมีคลื่นปานกลาง เรือเล็กให้ใช้ความระมัดระวังเป็นพิเศษ ผู้โดยสารต้องสวมเสื้อชูชีพตลอดเวลา",
+      statusLabelEn: "Elevated modelled sea risk",
+      statusLabelTh: "แบบจำลองประเมินความเสี่ยงทางทะเลสูงขึ้น",
+      modelSummary: {
+        en: "The seasonal model indicates elevated waves or wind.",
+        th: "แบบจำลองประเมินว่าคลื่นสูงขึ้นหรือลมแรงขึ้น",
       },
     };
   }
 
   // Green Flag: Waves < 1.4m AND Wind < 28 km/h
-  // All vessels cleared to leave shore
   return {
     flag: "green",
-    smallBoatsAllowed: true,
-    ferriesAllowed: true,
-    statusLabelEn: "GREEN FLAG · NORMAL SEA STATE (ALL VESSELS CLEARED)",
-    statusLabelTh: "ธงเขียว · สภาพทะเลปกติ (เรือทุกประเภทออกได้)",
-    officialOrder: {
-      en: "Normal sea state. All tourist ferries, speedboats, and passenger vessels permitted to leave shore according to schedule.",
-      th: "สภาพทะเลปกติ คลื่นลมสงบ เรือโดยสารและสปีดโบ๊ททุกประเภทออกจากฝั่งได้ตามตารางเวลาปกติ",
+    statusLabelEn: "Low modelled sea risk",
+    statusLabelTh: "แบบจำลองประเมินความเสี่ยงทางทะเลต่ำ",
+    modelSummary: {
+      en: "The seasonal model indicates lower waves and wind.",
+      th: "แบบจำลองประเมินว่าคลื่นและลมอยู่ในระดับต่ำ",
     },
   };
 }
@@ -154,8 +139,8 @@ export function evaluateMaritimeSafety(
  * Get comprehensive maritime overview across all 4 Phuket tourist piers.
  */
 export function getMaritimeOverview(
-  baseWaveM = 1.1,
-  baseWindKph = 18,
+  baseWaveM: number,
+  baseWindKph: number,
   isMonsoon = false,
   now = new Date()
 ): MaritimeOverview {
@@ -182,12 +167,10 @@ export function getMaritimeOverview(
       flag: pierSafety.flag,
       waveHeightM: pierWave,
       windSpeedKph: Math.round(baseWindKph),
-      smallBoatsAllowed: pierSafety.smallBoatsAllowed,
-      ferriesAllowed: pierSafety.ferriesAllowed,
       statusLabelEn: pierSafety.statusLabelEn,
       statusLabelTh: pierSafety.statusLabelTh,
-      advisoryEn: pierSafety.officialOrder.en,
-      advisoryTh: pierSafety.officialOrder.th,
+      advisoryEn: pierSafety.modelSummary.en,
+      advisoryTh: pierSafety.modelSummary.th,
       updatedAt: now.toISOString(),
     };
   });
@@ -199,9 +182,7 @@ export function getMaritimeOverview(
     flag: overall.flag,
     waveHeightM: baseWaveM,
     windSpeedKph: baseWindKph,
-    smallBoatsAllowed: overall.smallBoatsAllowed,
-    ferriesAllowed: overall.ferriesAllowed,
-    officialOrder: overall.officialOrder,
+    modelSummary: overall.modelSummary,
     piers,
     openSeaExposure: exposure,
     updatedAt: now.toISOString(),

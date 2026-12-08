@@ -46,6 +46,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import L from "leaflet";
 import { MapContainer, TileLayer, WMSTileLayer, useMap, CircleMarker, Polyline, Tooltip } from "react-leaflet";
+import { modelledWaveLabel } from "../engine/maritimeData";
 import { getEnvironmentSnapshot } from "../engine/environmentSimulator";
 import { fetchPhuketPm25, giSatelliteTileUrl, giIncidentTileUrl, ANDAMAN_SST_WMS, ANDAMAN_SST_LAYER } from "../engine/gistda";
 
@@ -267,7 +268,7 @@ function AmbientLedger() {
   }, []);
 
   const bkkTime = now.toLocaleTimeString("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
-  const flag = env.maritimeFlag ?? "green";
+  const flag = env.maritimeFlag ?? "unknown";
 
   return (
     <div className="satbg__ledger" aria-label="Phuket right now">
@@ -275,7 +276,7 @@ function AmbientLedger() {
       <span className="satbg__ledger-item">{env.tempC.toFixed(0)}°C · {env.conditionLabel}<small> seasonal model</small></span>
       <span className="satbg__ledger-item">PM2.5 {pm25.value.toFixed(0)} µg/m³<small> {pm25.label}</small></span>
       <span className={`satbg__ledger-item satbg__ledger-item--flag-${flag}`}>
-        Sea: {flag} flag{env.waveHeightM != null ? ` · ${env.waveHeightM.toFixed(1)}m` : ""}<small> seasonal model</small>
+        {modelledWaveLabel(env.waveHeightM)}
       </span>
     </div>
   );

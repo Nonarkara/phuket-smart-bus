@@ -573,7 +573,8 @@ function buildVehiclesForRoute(
 export function buildScheduleMockFleet(now = new Date()) {
   const currentMinutes = getBangkokNowMinutes(now);
 
-  return routeIds.flatMap((routeId) => buildVehiclesForRoute(routeId, currentMinutes, now));
+  // This provider interpolates between stops, so it cannot place vessels at sea.
+  return landRouteIds.flatMap((routeId) => buildVehiclesForRoute(routeId, currentMinutes, now));
 }
 
 export function getFallbackFleetRoster() {

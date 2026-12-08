@@ -1,11 +1,6 @@
-// Generate dense ferry polylines between piers along realistic open-water paths.
-// Each route is defined as a sequence of [lon, lat] waypoints; we then linearly
-// interpolate between adjacent waypoints at ~500m density so vehicles don't
-// "fly" diagonally across landmasses.
-//
-// Endpoints are taken from src/data/upstream/ferry_stops.json so the path
-// terminates exactly at each pier coordinate (avoiding the "boats don't reach
-// the other side" symptom).
+// Historical prototype only. The hand-selected waypoints below were never verified
+// as sailing tracks. Neither route loader reads these fixtures. See
+// docs/ferry-track-provenance.md before considering any change to the maps.
 
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

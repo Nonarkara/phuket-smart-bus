@@ -11,12 +11,13 @@ type Props = {
   busesReporting: number;
   observedSinceMin: number | null;
   countersOnline: boolean;
+  serviceBasis: string;
   onOpenDevices: () => void;
 };
 
 /** Replaces the replay timebar in LIVE: no scrubber, no speeds — the clock is
  *  the real one. Says plainly where the numbers come from and how fresh they are. */
-export function LiveFeedBar({ status, detail, feedAgeSec, busesReporting, observedSinceMin, countersOnline, onOpenDevices }: Props) {
+export function LiveFeedBar({ status, detail, feedAgeSec, busesReporting, observedSinceMin, countersOnline, serviceBasis, onOpenDevices }: Props) {
   const headline =
     status === "live" ? `${busesReporting} bus${busesReporting === 1 ? "" : "es"} reporting`
       : status === "quiet" ? "Tracker connected · no bus reporting now"
@@ -38,7 +39,7 @@ export function LiveFeedBar({ status, detail, feedAgeSec, busesReporting, observ
           basis gives way instead of the line. */}
       <span className="v2-livebar__foot">
         <span className="v2-livebar__basis">
-          Fleet &amp; positions: GPS · Service: the day&rsquo;s record · Demand, queues &amp; dispatch: model · Riders:{" "}
+          Fleet &amp; positions: GPS · Service: {serviceBasis} · Demand, queues &amp; dispatch: model · Riders:{" "}
           {countersOnline ? "counted where available, else modelled" : "modelled — no counter reports"}
         </span>
         <button type="button" className="v2-timebar__speed" onClick={onOpenDevices} title="Direct GPS device ingest console">
