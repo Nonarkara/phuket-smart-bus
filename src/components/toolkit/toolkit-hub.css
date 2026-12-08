@@ -839,7 +839,12 @@ html.high-contrast-mode .toolkit-site .abc-controls {
   .dp-table td { display: block; width: auto; }
   .dp-table { background: none; }
   .dp-table thead { display: none; }
-  .dp-table__caption {
+  .dp-table caption.dp-table__caption {
+    /* A table-caption inside a table forced to display:block sizes to its
+       narrowest word: it was a 111px column, five lines tall, live. The
+       compound selector beats the base caption rule's 18px side padding, so
+       the caption starts on the rows' left edge. */
+    display: block;
     padding: 16px 0 12px;
     border-bottom: 1px solid var(--tk-ink);
   }
@@ -850,16 +855,17 @@ html.high-contrast-mode .toolkit-site .abc-controls {
   .dp-table tbody th { margin-bottom: 4px; }
   .dp-table td { margin-bottom: 6px; }
   .dp-table td:last-child { margin-bottom: 0; }
-  .dp-table td::before {
-    content: attr(data-label);
-    display: block;
-    margin-bottom: 3px;
-    font-size: var(--t-micro);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--tk-muted);
-    font-weight: 700;
-  }
+  /* Two lines a claim, not five. Repeating four labels on each of thirteen
+     rows made the register 3,423px — four screens on a 390px phone
+     (measured live 2026-12-09). The figure is the row's heading and the value
+     sits under it; source, date and cycle share one line. The date is the only
+     field whose meaning is not obvious, so it alone keeps a word. */
+  .dp-table tbody tr { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+  .dp-table tbody th,
+  .dp-table td[data-label="Value"] { flex: 0 0 100%; }
+  .dp-table td[data-label="Value"] { margin-bottom: 4px; }
+  .dp-table td:not([data-label="Value"]) { margin-bottom: 0; }
+  .dp-table td[data-label="Last verified"]::before { content: "verified "; color: var(--tk-muted); }
 }
 
 
@@ -1405,3 +1411,22 @@ html.high-contrast-mode .toolkit-site .abc-controls {
   font: 700 var(--t-label)/1.25 var(--font-body);
   cursor: pointer;
 }
+
+/* ── READING MEASURE ─────────────────────────────────────────────────────────
+   Measured on the live hub, 2026-12-09, at 1440: research-panel captions ran
+   128–186 characters a line, their reference lists 138–155, the evidence and
+   build subtitles 109–152, the reproducibility note 152. The law is 45–75.
+   A blanket max-width on every p/li was tried and failed review: li and p are
+   also chart rows, grid rows and boxed notes here, and capping them collapsed
+   the evidence bar chart and cut boxes short of their columns. So the measure
+   is applied two ways, both by name:
+   - A paragraph of prose takes 65ch: a reading column. (Setting each paragraph
+     in CSS columns was tried and broke reading order — every paragraph split
+     on its own, so a sentence ran from the left column into the right.)
+   - A citation is a whole block, so the cited list flows in balanced columns
+     of whole citations: each reads at a measure, no sentence is split, and the
+     list still spans the panel under the rule above it. (A two-track grid
+     stranded the last citation alone in its row whenever the count was odd.) */
+.toolkit-site :is(.tk-research__figure > p, .vps-subtitle, .pcs-subtitle, .tjs-storyboard__summary, .rt-reproducibility > p, .lf-pathway-step__body > p) { max-width: 65ch; }
+.tk-research__cites ol { display: block; columns: 30em; column-gap: 40px; }
+.tk-research__cites li { break-inside: avoid; margin-bottom: 14px; max-width: 65ch; }
