@@ -4815,9 +4815,12 @@ a { color: var(--amber-text); }
 }
 
 @media (max-width: 580px) {
+  /* One row, scrolled. Wrapping put the third tab alone on a line
+     (164px in a 326px row) — the geometry gate's accidental-wrap finding
+     on /roi at 390. The labels are the navigation; they stay one strip. */
   .roi-nav-tabs {
-    flex-wrap: wrap;
-    overflow-x: visible;
+    flex-wrap: nowrap;
+    overflow-x: auto;
     gap: 2px 12px;
     margin-top: 14px;
   }
@@ -12822,10 +12825,19 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   /* The ops header grid overlaps three children on a phone: stack them compactly. */
   .v2 .study__header { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 8px !important; }
   .v2 .study__header > * { flex: 1 1 100%; }
-  .study__controls { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 0; }
-  .study__chips { width: auto; flex: 0 0 auto; }
-  .study__date { flex: 1 1 130px; min-width: 0; }
-  .study__refresh { width: auto; flex: 0 0 auto; }
+  /* Range on the first row. Date and Refresh share the second.
+     A wrapping flex left Refresh alone (88px in a 366px row) — the
+     geometry gate's accidental-wrap finding on /study at 390. */
+  .study__controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 0;
+  }
+  .study__chips { grid-column: 1 / -1; width: auto; justify-self: start; }
+  .study__date { min-width: 0; width: 100%; }
+  .study__refresh { width: auto; }
   .study__now { padding: 10px 12px; margin: 10px 0; }
   .study__now-head { padding-bottom: 8px; }
   .study__now-tile { padding: 8px 10px; }

@@ -82,6 +82,7 @@
     "typescript": "^5.8.2",
     "vite": "^6.4.6",
     "vitest": "^5.0.5",
-    "world-atlas": "^2.0.2"
+    "world-atlas": "^2.0.2",
+    "wrangler": "4.86.0"
   }
 }

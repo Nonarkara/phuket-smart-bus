@@ -74,6 +74,10 @@ jobs:
       # from the bands above it, a rendered size that no token names. None
       # of those is visible to a byte comparison, and all three have shipped.
       # This runs against the site that is LIVE, after the deploy.
+      #
+      # verify-design.sh runs its six instruments together. In series they
+      # were ~23 minutes of this job (run 47759906108): each one waits out
+      # the settle floor on every route, and nothing in that wait is shared.
       - name: Design gate
         run: |
           npx playwright install --with-deps chromium

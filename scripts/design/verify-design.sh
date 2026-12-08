@@ -41,18 +41,32 @@ BASE="${1:-https://bus.nonarkara.org}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
+# The six instruments each pay the settle floor (5s, and up to 9s when the
+# network never goes quiet) on every route. Run one after another, that is
+# the ~23 minutes inside the deploy job — the step that looks hung. They do
+# not depend on each other, so they run together. Each still measures the
+# same pages with the same floor; the wall clock is the slowest one, and the
+# logs are printed in the same order as the list below.
 failed=0
+pids=()
+logs=()
 
-run() {
+start() {
   local name="$1"; shift
-  echo ""
-  echo "── $name ──"
-  if "$@"; then
-    echo "ok: $name"
-  else
-    echo "FAIL: $name" >&2
-    failed=$((failed + 1))
-  fi
+  local log
+  log="$(mktemp)"
+  logs+=("$log")
+  (
+    echo ""
+    echo "── $name ──"
+    if "$@"; then
+      echo "ok: $name"
+    else
+      echo "FAIL: $name"
+      exit 1
+    fi
+  ) >"$log" 2>&1 &
+  pids+=("$!")
 }
 
 # The routes the type checks cover. Every route the app serves, so a rule
@@ -70,22 +84,22 @@ ROUTES=(
   "/governor" "/info" "/more" "/stops" "/pass" "/ride" "/compare"
 )
 
-run "type tokens resolve where they are used" \
+start "type tokens resolve where they are used" \
   node scripts/design/tokenscope.mjs --render --base "$BASE"
 
-run "one left edge per page" \
+start "one left edge per page" \
   node scripts/design/guttercheck.mjs --base "$BASE"
 
 # The routes go as ARGUMENTS. A route that begins with "--" is a flag, and
 # offscale drops flags — that is how this check spent a week passing
 # nothing at all.
-run "every rendered size is on the scale" \
+start "every rendered size is on the scale" \
   node scripts/design/offscale.mjs "${ROUTES[@]}" --base "$BASE"
 
-run "nothing hangs off the edge of the screen" \
+start "nothing hangs off the edge of the screen" \
   node scripts/design/overflow.mjs "${ROUTES[@]}" --base "$BASE"
 
-run "the ramp law, and no grotesque posing as type" \
+start "the ramp law, and no grotesque posing as type" \
   env BASE="$BASE" node scripts/design/typeaudit2.mjs
 
 # The spatial-hallucination gate. A layout can be on the type scale, on one
@@ -93,8 +107,16 @@ run "the ramp law, and no grotesque posing as type" \
 # space stretched to fill a container, an element stranded in an empty row,
 # a peer set with no leader, a row that breaks where it runs out of room, a
 # region that is three screens deep. The instrument measures all of it.
-run "the geometry explains itself" \
+start "the geometry explains itself" \
   node scripts/design/space.mjs "${ROUTES[@]}" --base "$BASE"
+
+for i in "${!pids[@]}"; do
+  if ! wait "${pids[$i]}"; then
+    failed=$((failed + 1))
+  fi
+  cat "${logs[$i]}"
+  rm -f "${logs[$i]}"
+done
 
 echo ""
 if [ "$failed" -gt 0 ]; then
