@@ -13669,9 +13669,14 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   }
   /* Keep enough room to read a complete record at wall zoom. If the source
      and chart above need more height, the rail can scroll to the fleet. */
+  .v2 .v2-side-rail__first:has(> .v2-fleet--live) {
+    height: auto;
+    min-height: 100%;
+  }
   .v2 .v2-side-rail__first > .v2-fleet--live {
     display: grid;
-    grid-template-rows: auto minmax(6lh, 1fr);
+    grid-template-rows: auto minmax(6lh, 7lh);
+    flex: 0 0 auto;
     min-height: auto;
   }
   /* The narrower map column: the sea-state alert spans the map and wraps. */
