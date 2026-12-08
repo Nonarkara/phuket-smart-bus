@@ -6913,8 +6913,8 @@ a { color: var(--amber-text); }
 .v2-service__head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 2px 12px;
   min-width: 0;
 }
 .v2-service__head > span:first-child {
@@ -6923,15 +6923,14 @@ a { color: var(--amber-text); }
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ax-ink-2);
-  white-space: nowrap;
 }
-/* The counts on the right: they are the answer to "how much service ran",
-   so they carry the weight, and the plan that sits beside them is context. */
+/* Keep the service counts on their own line whenever they and the title
+   cannot share the rail without squeezing the counts into a narrow strip. */
 .v2-service__head-meta {
   font-size: var(--t-micro);
   color: var(--ax-ink-3);
   font-variant-numeric: tabular-nums;
-  text-align: right;
+  text-align: start;
   min-width: 0;
 }
 .v2-service__rows {
@@ -12602,39 +12601,53 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
 .v2 .v2-livebar__foot .v2-livebar__basis { margin-left: 0; flex: 0 1 auto; min-width: 0; }
 .v2 .v2-livebar__foot .v2-timebar__speed { flex: 0 0 auto; }
 
-/* Live fleet table: plate · heading to · speed · seen · trips · km · ฿ */
-.v2 .v2-fleet__row--live {
-  grid-template-columns: 96px minmax(150px, 1fr) 72px 84px 48px 44px 52px 84px;
-  /* Every cell is single-line, so the row height is the header height. Without
-     this a long destination stretched the row and pushed its first cell up over
-     the column header. */
-  align-items: center;
-  /* Floor for the row, and the reason the columns are sized the way they are.
-     "On board" gets 84px because at the wall's 13px header type the label needs
-     ~75px and used to wrap onto two lines, which cost a visible data row.
-     The 150px route floor is a backstop: the table now spans the full width of
-     the map section (~926px), so it only bites on a narrow wall — where
-     minmax(0,1fr) would otherwise resolve the track to 0 and the non-shrinking
-     route tag would paint straight over the destination and the Speed cell. */
-  min-width: 600px;
+.v2-fleet--live .v2-fleet__list:focus-visible {
+  outline: 2px solid var(--ax-warn);
+  outline-offset: -2px;
 }
-.v2 .v2-fleet__row--live > * { min-width: 0; }
-/* The route cell is 150px in a 530px panel holding eight columns. "→ Phuket
-   Airport" does not fit beside "Airport line" but "→ Rawai" does, so rows came
-   out at two different heights and the plate column stopped lining up. Stack
-   it every time: uniform rows, nothing truncated, no invented ellipsis. */
-.v2 .v2-fleet__row--live .v2-fleet__route { flex-direction: column; align-items: flex-start; gap: 1px; }
-.v2-fleet__row--live.is-silent { opacity: 0.45; }
-.v2-fleet__plate-live {  font-weight: 700; color: var(--ax-ink); }
-.v2-fleet__num { font-variant-numeric: tabular-nums; text-align: right; color: var(--ax-ink-2); }
-.v2-fleet__num--money { color: var(--ax-accent); font-weight: 700; }
-.v2-fleet__row--live.v2-fleet__row--header > span:nth-child(n + 3) { text-align: right; }
 
-/* The ops wall scales the legacy five-column fleet table to 14px as well, and
-   that one overflows the same panel at the same font scale. Same floor, same
-   reason — scoped away from the live table, which has its own tighter floor
-   and would otherwise inherit this looser one by source order. */
-.v2--operations .v2-fleet__row:not(.v2-fleet__row--live) { min-width: 520px; }
+/* Live fleet records fit the rail. Let the destination and the reading
+   labels wrap at word boundaries instead of setting a floor on the list. */
+.v2-fleet__live-record {
+  padding: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  font-size: var(--t-label);
+}
+.v2-fleet__live-record.is-silent { opacity: 0.45; }
+.v2-fleet__live-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 70px) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+}
+.v2-fleet__plate-live { color: var(--ax-ink); overflow-wrap: anywhere; }
+.v2-fleet__live-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+.v2-fleet__live-route .v2-fleet__route-dir {
+  flex: 0 1 auto;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+.v2-fleet__live-readings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 3px 0 0;
+  font-size: var(--t-micro);
+  font-variant-numeric: tabular-nums;
+}
+.v2-fleet__live-readings > div { display: flex; gap: 3px; }
+.v2-fleet__live-readings dt { color: var(--ax-ink-3); }
+.v2-fleet__live-readings dd { margin: 0; color: var(--ax-ink); }
+
+/* Fallback for the five-column simulation table outside the wall. Live
+   records use their own layout. */
+.v2--operations .v2-fleet__row { min-width: 520px; }
 
 /* ── Real-Bus Study screen ─────────────────────────────────────────────────
    /study — patient, consistent, true. Dark theme via the v2 operations
@@ -13630,16 +13643,16 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
      sideways scroll. The old widths needed 448px of content in a 343px
      list, so the ETA column was off the edge and the operator had to scroll
      a wall display sideways to read it. */
-  .v2--operations .v2-fleet__row:not(.v2-fleet__row--live) { grid-template-columns: 88px minmax(80px, 1fr) 92px 62px 34px; min-width: 0; column-gap: 6px; }
+  .v2--operations .v2-fleet__row { grid-template-columns: 88px minmax(80px, 1fr) 92px 62px 34px; min-width: 0; column-gap: 6px; }
   /* The avatar is a simulated driver's illustration; in the rail the plate and
      name identify the bus, and the 28 px face forced every row to three lines. */
-  .v2--operations .v2-fleet__row:not(.v2-fleet__row--live) .v2-fleet__face { display: none; }
+  .v2--operations .v2-fleet__row .v2-fleet__face { display: none; }
   /* Route cell: line tag and heading share a line when they fit, wrap when they
      don't; the progress bar takes its own line. Never clip the heading. */
-  .v2--operations .v2-fleet__row:not(.v2-fleet__row--live) .v2-fleet__route { flex-wrap: wrap; row-gap: 3px; }
-  .v2--operations .v2-fleet__row:not(.v2-fleet__row--live) .v2-fleet__route-dir { flex: 0 0 auto; min-width: 0; }
-  .v2--operations .v2-fleet__row:not(.v2-fleet__row--live) .v2-fleet__route-progress { flex: 0 0 100%; }
-  .v2--operations .v2-fleet__row:not(.v2-fleet__row--live) .v2-fleet__driver-name { white-space: normal; overflow: visible; text-overflow: clip; }
+  .v2--operations .v2-fleet__row .v2-fleet__route { flex-wrap: wrap; row-gap: 3px; }
+  .v2--operations .v2-fleet__row .v2-fleet__route-dir { flex: 0 0 auto; min-width: 0; }
+  .v2--operations .v2-fleet__row .v2-fleet__route-progress { flex: 0 0 100%; }
+  .v2--operations .v2-fleet__row .v2-fleet__driver-name { white-space: normal; overflow: visible; text-overflow: clip; }
   /* THE FLEET TABLE'S HEIGHT — a decision, in the place the table lives.
      It used to come from four rules written for the old layout, where the
      table sat UNDER the map and the two divided a vertical column (map 2.6 :
@@ -13654,10 +13667,13 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
     min-height: 140px;
     max-height: none;
   }
-  /* Live fleet table (no per-plate ฿ column): seven tracks in the same list. */
-  .v2--operations .v2-fleet__row--live { grid-template-columns: 72px minmax(96px, 1fr) 52px 46px 36px 38px 40px; min-width: 0; column-gap: 6px; }
-  .v2--operations .v2-fleet__row--live .v2-fleet__route { flex-wrap: wrap; row-gap: 2px; }
-  .v2--operations .v2-fleet__row--live .v2-fleet__route-dir { flex: 0 0 auto; min-width: 0; white-space: normal; }
+  /* Keep enough room to read a complete record at wall zoom. If the source
+     and chart above need more height, the rail can scroll to the fleet. */
+  .v2 .v2-side-rail__first > .v2-fleet--live {
+    display: grid;
+    grid-template-rows: auto minmax(6lh, 1fr);
+    min-height: auto;
+  }
   /* The narrower map column: the sea-state alert spans the map and wraps. */
   .v2--operations .v2-map__maritime-banner { left: 12px; right: 12px; width: auto; max-width: none; white-space: normal; font-size: 13px; }
   /* Fleet header in the rail: title line, then the subtitle, then the filters.

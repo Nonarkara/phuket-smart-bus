@@ -21,7 +21,7 @@ function emptyMessage(status: LiveFeedStatus, detail: string | null): string {
   }
 }
 
-/** One row per real bus: its line, where it's heading, who's on board, and its
+/** One record per real bus: its line, where it's heading, who's on board, and its
  *  trips and km today — all from the trackers. No ฿ per plate: fares on a real
  *  bus would be modelled, and real-fleet screens never put a modelled figure on
  *  a real plate (CLAUDE.md hard rule, 2026-10-05). */
@@ -41,32 +41,30 @@ export function LiveFleetPanel({ summary, status, detail }: { summary: LiveOpsSu
         </div>
       </header>
 
-      <div className="v2-fleet__list" role="list">
-        <div className="v2-fleet__row v2-fleet__row--live v2-fleet__row--header" aria-hidden="true">
-          <span>Bus</span>
-          <span>Line → heading to</span>
-          <span>Speed</span>
-          <span>On bus</span>
-          <span>Seen</span>
-          <span>Trips</span>
-          <span>Km</span>
-        </div>
+      <div className="v2-fleet__list" role="list" aria-label="Live bus readings" tabIndex={0}>
         {rows.map((row) => (
-          <div role="listitem" key={row.plate} className={`v2-fleet__row v2-fleet__row--live ${row.reporting ? "" : "is-silent"}`}>
-            <span className="v2-fleet__plate-live">{row.plate}</span>
-            <span className="v2-fleet__route">
-              <span className="v2-fleet__route-tag">{row.routeId ? ROUTE_SHORT[row.routeId] : "Identifying"}</span>
-              <span className="v2-fleet__route-dir">
-                {row.destination ? `→ ${row.destination}` : row.routeId ? "" : row.speedKph > 4 ? "on shared road" : "parked"}
+          <div role="listitem" key={row.plate} className={`v2-fleet__live-record ${row.reporting ? "" : "is-silent"}`}>
+            <div className="v2-fleet__live-identity">
+              <strong className="v2-fleet__plate-live">{row.plate}</strong>
+              <span className="v2-fleet__live-route">
+                <span className="v2-fleet__route-tag">{row.routeId ? ROUTE_SHORT[row.routeId] : "Identifying"}</span>
+                <span className="v2-fleet__route-dir">
+                  {row.destination ? `→ ${row.destination}` : row.routeId ? "" : row.speedKph > 4 ? "on shared road" : "parked"}
+                </span>
               </span>
-            </span>
-            <span className="v2-fleet__num">{row.reporting ? `${row.speedKph} km/h` : "—"}</span>
-            <span className="v2-fleet__num" title={row.paxOnBoard === null ? "No passenger counter on this bus" : "Passenger counter"}>
-              {row.paxOnBoard === null ? "—" : row.paxOnBoard}
-            </span>
-            <span className="v2-fleet__num" title={row.reporting ? "Last fix" : "Not reporting — last fix"}>{seen(row.lastSeenSec)}</span>
-            <span className="v2-fleet__num">{row.trips}</span>
-            <span className="v2-fleet__num">{row.km.toFixed(1)}</span>
+            </div>
+            <dl className="v2-fleet__live-readings">
+              <div><dt>Speed</dt><dd>{row.reporting ? `${row.speedKph} km/h` : "—"}</dd></div>
+              <div>
+                <dt>On bus</dt>
+                <dd title={row.paxOnBoard === null ? "No passenger counter on this bus" : "Passenger counter"}>
+                  {row.paxOnBoard === null ? "—" : row.paxOnBoard}
+                </dd>
+              </div>
+              <div><dt>Seen</dt><dd title={row.reporting ? "Last fix" : "Not reporting — last fix"}>{seen(row.lastSeenSec)}</dd></div>
+              <div><dt>Trips</dt><dd>{row.trips}</dd></div>
+              <div><dt>Km</dt><dd>{row.km.toFixed(1)}</dd></div>
+            </dl>
           </div>
         ))}
         {rows.length === 0 && <div className="v2-fleet__empty">{emptyMessage(status, detail)}</div>}

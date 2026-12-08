@@ -210,6 +210,39 @@ test("an unavailable service record is not zero trips in desktop Ops", async ({ 
   await expect(distance.locator(".v2-accum__val")).toHaveText("—");
 });
 
+test("live fleet readings fit the wall rail on both operations entry points", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const now = new Date("2026-12-08T08:40:00Z");
+  await page.clock.setFixedTime(now);
+  await page.route("**/api/live-buses*", (route) => route.fulfill({ json: {
+    status: "live",
+    source: "pksb-tracker",
+    fetchedAt: now.toISOString(),
+    vehicles: [{
+      id: "1", vehicleId: "1", plate: "10-1230", lat: 7.98, lng: 98.3,
+      heading: 10, speedKph: 52, routeId: "rawai-airport",
+      destination: "Phuket International Airport Terminal 2", paxOnBoard: 13,
+      updatedAt: now.toISOString(),
+    }],
+  } }));
+  for (const entry of ["/ops", "/v2"]) {
+    await open(page, entry);
+    const list = page.locator(".v2[data-source=live]").getByRole("list", { name: "Live bus readings" });
+    const bus = list.getByRole("listitem");
+    await expect(bus).toContainText("10-1230");
+    await expect(bus).toContainText("Phuket International Airport Terminal 2");
+    await expect(bus).toContainText("52 km/h");
+    await expect(bus).toContainText("On bus13");
+    await expect(bus.locator("dt")).toHaveText(["Speed", "On bus", "Seen", "Trips", "Km"]);
+    await page.evaluate(async () => { await document.fonts.ready; });
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await bus.scrollIntoViewIfNeeded();
+    await expect(bus).toBeInViewport({ ratio: 1 });
+    await list.focus();
+    await expect(list).toBeFocused();
+  }
+});
+
 test("a new-day archive outage keeps the last tracker date and uses the timetable", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.clock.install({ time: new Date("2026-12-07T19:59:00Z") }); // 02:59 Bangkok
