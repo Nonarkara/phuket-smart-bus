@@ -172,7 +172,3 @@ export function getInjuriesForLocale(lang: string): { nation: string; injured: n
     ?? THAIRSC_2026_FOREIGNERS.byNation.find(n => n.code === "XX")!;
   return { nation: entry.nation, injured: entry.injured, deaths: entry.deaths };
 }
-
-/** ThaiRSC public Power BI embed URL — Foreigner Injured Dashboard. */
-export const THAIRSC_POWERBI_URL =
-  "https://app.powerbi.com/view?r=eyJrIjoiWUxqbERJSjFKblJySnJuSWhkVTFqakpGb2pmM0plSFNiOWtieFgzR3ZqNjNzQmhsWDhzb3J1R2kyV2lnWUZLRSIsInQiOiJhYTIxYjY0MC1iYWMyLTQ1NmQtODUwNS1mMmNjMDdmNTE3ODQifQ%3D%3D";

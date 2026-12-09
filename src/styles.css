@@ -5864,13 +5864,11 @@ a { color: var(--amber-text); }
   font-variant-numeric: tabular-nums;
 }
 
-/* Power BI embed */
+/* ThaiRSC source link (was a Power BI embed) */
 .governor__powerbi {
   padding: 20px 28px;
   border-top: 1px solid rgba(255,255,255,0.08);
 }
-
-.governor__powerbi-header { margin-bottom: 12px; }
 
 .governor__powerbi-title {
   font-size: var(--t-body);
@@ -5880,33 +5878,12 @@ a { color: var(--amber-text); }
 }
 
 .governor__powerbi-sub {
+  margin: 0;
   font-size: var(--t-micro);
-  color: rgba(255,255,255,0.4);
+  color: rgba(255,255,255,0.7);
 }
 
-.governor__powerbi-sub a { color: rgba(255,255,255,0.55); }
-
-.governor__powerbi-frame-wrap {
-  width: 100%;
-  height: 420px;
-  background: #0d121b;
-  border: 1px solid rgba(255,255,255,0.08);
-}
-
-.governor__powerbi-frame {
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-/* The line that names the service serving the frame above. Quiet, under
-   the thing it explains, and it says what the service sees. */
-.governor__powerbi-source {
-  margin: 8px 0 0;
-  font-size: var(--t-micro);
-  line-height: 1.35;
-  color: rgba(255, 255, 255, 0.45);
-}
+.governor__powerbi-sub a { color: rgba(255,255,255,0.9); }
 
 /* Footer */
 .governor__footer {

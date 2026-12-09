@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { getHeadlineMetrics, type HeadlineMetrics } from "../engine/headlineMetrics";
 import {
   THAIRSC_2026_FOREIGNERS,
-  THAIRSC_POWERBI_URL,
   computeSafetyImpact,
   ECONOMIC_COST_PER_INJURY_THB
 } from "../engine/safetyData";
@@ -324,30 +323,17 @@ export function GovernorDashboard() {
         </section>
       </div>
 
-      {/* ── ThaiRSC Power BI embed ── */}
+      {/* ── ThaiRSC dashboard: a link, not an embed ──
+          The Power BI publish-to-web embed is no longer served:
+          measured 2026-12-09, app.powerbi.com answered "This content isn't
+          available" inside a 420px box, and still received every reader's
+          IP address to say so. A dead frame is a box that holds nothing.
+          The source is named and linked; the reader chooses to go. */}
       <section className="governor__powerbi">
-        <div className="governor__powerbi-header">
-          <h2 className="governor__powerbi-title">National Road Safety Intelligence</h2>
-          <div className="governor__powerbi-sub">
-            Official ThaiRSC dashboard · Foreigner Injured by Province ·{" "}
-            <a href="https://www.thairsc.com" target="_blank" rel="noopener">thairsc.com</a>
-          </div>
-        </div>
-        <div className="governor__powerbi-frame-wrap">
-          <iframe
-            title="ThaiRSC Road Safety Dashboard"
-            className="governor__powerbi-frame"
-            src={THAIRSC_POWERBI_URL}
-            allowFullScreen
-          />
-        </div>
-        {/* THE THIRD PARTY, NAMED. The frame above is a Microsoft Power BI
-            document: loading it sends the reader's request — and so their IP
-            address — to app.powerbi.com. The page names ThaiRSC, which is
-            the DATA, and not the service that serves it. One line, under
-            the frame, says which service it is. */}
-        <p className="governor__powerbi-source">
-          Served by Microsoft Power BI — that service sees your request and your IP address.
+        <h2 className="governor__powerbi-title">National Road Safety Intelligence</h2>
+        <p className="governor__powerbi-sub">
+          ThaiRSC publishes foreigner injuries by province on its own dashboard —{" "}
+          <a href="https://www.thairsc.com" target="_blank" rel="noopener">thairsc.com ↗</a>
         </p>
       </section>
 
