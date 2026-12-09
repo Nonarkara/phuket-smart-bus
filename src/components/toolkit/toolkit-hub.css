@@ -270,8 +270,13 @@
 .fc-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); align-items: start; gap: 1px; background: var(--tk-line); border: 1px solid var(--tk-line); }
 .fc-team { display: flex; flex-direction: column; padding: 22px; background: var(--tk-paper); }
 .fc-team h4 { font: 700 var(--t-body)/1.25 var(--font-body); letter-spacing: -0.01em; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--tk-ink); }
-.fc-team ul { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.fc-team li { display: flex; flex-direction: column; }
+/* Names fill the card's width: one name and its organisation is ~140px, so a
+   phone card holds two columns instead of a 391px column of eight. Columns,
+   not a grid: an uneven count leaves a shorter last column instead of
+   stranding the last name alone on a row. */
+.fc-team ul { columns: 140px; column-gap: 16px; margin: 0; padding: 0; list-style: none; }
+.fc-team li:last-child { margin-bottom: 0; }
+.fc-team li { display: flex; flex-direction: column; break-inside: avoid; margin-bottom: 10px; }
 .fc-team strong { font-size: var(--t-label); }
 .fc-team span { margin-top: 1px; font-size: var(--t-micro); color: var(--tk-muted); }
 .fc-team small { margin-top: 1px; font: 700 var(--t-micro)/1.3 var(--font-body); color: var(--tk-red); text-transform: uppercase; }
