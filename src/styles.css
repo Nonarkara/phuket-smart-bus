@@ -13948,6 +13948,9 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   .v2 .v2-source__btn { padding-inline: 7px; letter-spacing: 0; }
   /* "observed since" follows "feed Ns old" and is the first to go on a 366px line. */
   .v2 .v2-livebar .v2-livebar__meta + .v2-livebar__meta:not(.v2-livebar__meta--warn) { display: none; }
+  /* In LIVE mode on /ops phones, the tracker status strip duplicates the fleet panel
+     below the map and pushes the header to 3 rows; hide it to hold the 2-row budget. */
+  .v2.v2--operations .v2-header > .v2-livebar { display: none; }
 }
 
 /* The wall keeps the two control bands and frees canvas height by sizing

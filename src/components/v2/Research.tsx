@@ -369,6 +369,17 @@ export function Research() {
               <ul>{said.map((s, i) => <li key={i}>{s}</li>)}</ul>
             </section>
 
+            <section className="rs-card">
+              <h2>Every bus, all day</h2>
+              <p className="rs-hint">
+                Down the side, the stops in order ({line.from} at the top); across, the time. Each line is one bus: a slope is driving, flat is standing,
+                two lines touching are two buses together. Point at a line to follow one bus.
+              </p>
+              {line.buses.length === 0
+                ? <p className="rs-hint">No bus reported on this line that day.</p>
+                : <Marey line={line} date={date} focus={focus} onFocus={setFocus} />}
+            </section>
+
             <WeekView routeId={line.routeId} name={line.name} loop={line.loop} date={date} />
 
             {line.trips.length > 0 && (
@@ -396,17 +407,6 @@ export function Research() {
                 </section>
               </>
             )}
-
-            <section className="rs-card">
-              <h2>Every bus, all day</h2>
-              <p className="rs-hint">
-                Down the side, the stops in order ({line.from} at the top); across, the time. Each line is one bus: a slope is driving, flat is standing,
-                two lines touching are two buses together. Point at a line to follow one bus.
-              </p>
-              {line.buses.length === 0
-                ? <p className="rs-hint">No bus reported on this line that day.</p>
-                : <Marey line={line} date={date} focus={focus} onFocus={setFocus} />}
-            </section>
 
             <details className="rs-more">
               <summary>Minutes from the terminal to each stop</summary>
