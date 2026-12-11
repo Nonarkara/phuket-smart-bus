@@ -13948,9 +13948,15 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
   .v2 .v2-source__btn { padding-inline: 7px; letter-spacing: 0; }
   /* "observed since" follows "feed Ns old" and is the first to go on a 366px line. */
   .v2 .v2-livebar .v2-livebar__meta + .v2-livebar__meta:not(.v2-livebar__meta--warn) { display: none; }
-  /* In LIVE mode on /ops phones, the tracker status strip duplicates the fleet panel
-     below the map and pushes the header to 3 rows; hide it to hold the 2-row budget. */
-  .v2.v2--operations .v2-header > .v2-livebar { display: none; }
+  /* A healthy LIVE line repeats the map key ("N moving") and would be a third
+     header row, so it stays out. An offline line does not: this briefing has
+     no fleet panel, and "No current count" does not say the tracker is down.
+     That line stays, or a 503 looks like a day with nothing observed.
+     The relay's reason is a long diagnostic. On this strip it ellipsised and
+     pushed DEVICES past the edge, so the phone keeps the fault and the
+     button. The wider header still shows the reason. */
+  .v2.v2--operations .v2-header > .v2-livebar:not(.v2-livebar--offline) { display: none; }
+  .v2.v2--operations .v2-header > .v2-livebar--offline .v2-livebar__meta--warn { display: none; }
 }
 
 /* The wall keeps the two control bands and frees canvas height by sizing
