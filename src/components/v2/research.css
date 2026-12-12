@@ -9,11 +9,11 @@
   display: block;
   overflow-x: hidden;
   overflow-y: auto;
-  font-size: clamp(16px, calc(100vw / 85), 40px);
+  font-size: clamp(1rem, calc(100vw / 85), 2.5rem);
   line-height: 1.5;
 }
 :where(.rs) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-.rs button:focus-visible, .rs a:focus-visible, .rs summary:focus-visible, .rs input:focus-visible { outline: 2px solid var(--ax-accent); outline-offset: 2px; }
+.rs button:focus-visible, .rs a:focus-visible, .rs summary:focus-visible, .rs input:focus-visible, .rs select:focus-visible, .rs-scroll:focus-visible { outline: 2px solid var(--ax-accent); outline-offset: 2px; }
 .rs a { color: var(--ax-accent); }
 
 .rs-page { max-width: 72em; margin: 0 auto; padding: 1em 1em 4em; }
@@ -23,9 +23,9 @@
 .rs-eyebrow { margin: 0; font-size: 0.8em; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-accent); }
 .rs-title { margin: 0.2em 0; font-size: 1.6em; line-height: 1.2; font-weight: 700; color: var(--ax-ink); text-wrap: balance; }
 .rs-sub { margin: 0; color: var(--ax-ink-2); }
-.rs-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--ax-line-2); border: 1px solid var(--ax-line-2); }
+.rs-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--ax-line-2); border: 1px solid var(--ax-line-2); }
 /* Small-text controls: 3.45em × 0.8em = 44 px tap height at the 16 px floor. */
-.rs-nav a { display: flex; align-items: center; justify-content: center; min-height: 3.45em; padding: 0 1em; font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ax-ink-2); text-decoration: none; background: var(--ax-paper); white-space: nowrap; }
+.rs-nav a { display: flex; align-items: center; justify-content: center; min-height: 3.45em; padding: 0 0.8em; font-size: 0.8em; letter-spacing: 0.08em; text-align: center; text-transform: uppercase; color: var(--ax-ink-2); text-decoration: none; background: var(--ax-paper); overflow-wrap: anywhere; }
 .rs-nav a:hover { color: var(--ax-ink); background: var(--ax-panel); }
 
 /* controls */
@@ -36,17 +36,43 @@
 .rs-lines button { min-height: 2.75em; padding: 0 1em; background: var(--ax-paper); color: var(--ax-ink-2); }
 .rs-lines button.is-active { background: var(--ax-ink); color: var(--ax-paper); font-weight: 700; }
 .rs-error { color: var(--ax-neg); }
+.rs-record-state {
+  margin: 0.6em 0 1em;
+  border-top: 1px solid var(--ax-line);
+  padding-top: 0.5em;
+  color: var(--ax-ink-2);
+}
+.rs-record-state p { margin: 0; }
+.rs-record-state button {
+  min-height: 44px;
+  color: var(--ax-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
 
 /* in short */
-.rs-short { border-left: 3px solid var(--ax-accent); padding: 0.2em 0 0.2em 1em; margin: 0 0 1.5em; }
+.rs-short { border-left: 3px solid var(--ax-accent); padding: 0.2em 0 0.2em 1em; margin: 1em 0; }
 .rs-short h2, .rs-card h2 { margin: 0 0 0.5em; font-size: 1em; font-weight: 700; color: var(--ax-ink); }
 .rs-short ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.5em; }
 .rs-short li { color: var(--ax-ink); max-width: 46em; }
 
 /* cards + charts */
 .rs-card { background: var(--ax-panel); border: 1px solid var(--ax-line); padding: 1em; margin-top: 1em; }
+.rs-trace-head { display: flex; flex-wrap: wrap; gap: 0.4em 1em; align-items: center; margin-bottom: 0.5em; }
+.rs-trace-head .rs-hint { flex: 1 1 30ch; margin: 0; }
+.rs-trace-filter { display: flex; gap: 0.5em; align-items: center; font-size: 0.8em; color: var(--ax-ink-2); }
+.rs-trace-filter select {
+  max-width: 100%;
+  min-height: 44px;
+  font: inherit;
+  font-size: 1.25em;
+  color: var(--ax-ink);
+  background: var(--ax-paper);
+  border: 1px solid var(--ax-line-2);
+  color-scheme: dark;
+}
 .rs-week-say { margin: 0 0 0.8em; color: var(--ax-ink); max-width: 46em; }
-/* the whole record — the headline finding, above the single-day view */
+/* The archive-wide comparison follows the selected service day. */
 .rs-period { margin: 0 0 1.5em; padding: 1em 1.1em; background: var(--ax-panel); border: 1px solid var(--ax-line); border-top: 3px solid var(--ax-accent); }
 .rs-period h2 { margin: 0 0 0.6em; font-size: 1em; font-weight: 700; color: var(--ax-ink); }
 .rs-period ul { margin: 0 0 0.8em; padding: 0; list-style: none; display: grid; gap: 0.55em; }
@@ -62,7 +88,21 @@
 .rs-stopline { stroke: var(--ax-line); stroke-width: 1; }
 .rs-timetable { stroke: var(--ax-ink-2); stroke-width: 1.5; stroke-dasharray: 6 5; }
 .rs-dot { fill: var(--ax-ink); }
-.rs-dot--rev { fill: var(--ax-panel); stroke: var(--ax-ink); stroke-width: 2; }
+.rs-dot--fwd { fill: var(--ax-accent); }
+.rs-dot--rev { fill: var(--ax-panel); stroke: var(--ax-ink); stroke-width: 1.5; }
+.rs-timetable--fwd { stroke: var(--ax-accent); }
+.rs-timetable--rev { stroke-dasharray: 2 4; }
+.rs-trip-figure { margin: 0; }
+.rs-trip-key { display: flex; flex-wrap: wrap; gap: 0.45em 1.2em; padding: 0; margin: 0 0 0.65em; list-style: none; }
+.rs-trip-key li { display: grid; grid-template-columns: 0.65em minmax(0, 1fr); align-items: baseline; gap: 0.5em; font-size: 0.8em; }
+.rs-trip-key__mark { display: block; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--ax-accent); }
+.rs-trip-key__mark.is-rev { border: 1px solid var(--ax-ink); background: transparent; border-radius: 0; transform: rotate(45deg); }
+.rs-trip-key small { display: block; color: var(--ax-ink-2); font-size: inherit; }
+.rs-axis-label { margin: 0; color: var(--ax-ink-2); font-size: 0.8em; }
+.rs-axis-label--time { text-align: center; }
+.rs-trip-data { margin-top: 0.75em; border-top: 1px solid var(--ax-line-2); }
+.rs-trip-data summary { min-height: 44px; padding: 0.6em 0; cursor: pointer; color: var(--ax-accent); }
+.rs-table--trips th, .rs-table--trips td { padding: 0.4em; white-space: normal; overflow-wrap: anywhere; }
 .rs-bar { fill: var(--ax-ink-2); }
 .rs-bar--bunched { fill: var(--ax-warn); }
 .rs-trace { fill: none; stroke: var(--ax-ink-2); stroke-width: 1.5; stroke-linejoin: round; pointer-events: none; transition: opacity 150ms ease, stroke 150ms ease; }

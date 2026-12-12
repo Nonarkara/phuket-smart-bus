@@ -22,6 +22,8 @@ The dataset’s MIT notice:
 
 `assets/manga.jpg` is original AI-assisted art made for this project.
 
+The Dr Non pose sheet in `src/assets/dr-non-poses.webp` was supplied by Dr Non Arkaraprasertkul for the rider and toolkit guides.
+
 ## Everything else
 
 Map tiles, tracker feeds, timetables, flight fixtures, and photographs elsewhere in the tree have their own owners. See the data-sources table in [README.md](README.md). Do not read this file as a licence for those materials.

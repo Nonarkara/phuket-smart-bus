@@ -133,6 +133,21 @@ body.passenger-site-mode #root {
 .pa-fold[open] > summary::after { content: "−"; }
 .pa-fold > summary .pa-countdown { font-weight: 400; }
 .pa-fold > :not(summary) { margin-bottom: 12px; }
+.pa-live__guide > summary {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 9px;
+  min-height: 54px;
+  align-items: center;
+}
+.pa-live__record-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--pa-red);
+  font-weight: 700;
+  text-underline-offset: 0.16em;
+}
 .pa-airport-context { display: flex; flex-direction: column; }
 
 /* LIVE BOARD — real buses, real minutes ----------------------- */
@@ -1156,6 +1171,12 @@ body.passenger-site-mode #root {
    bus count fit on the footer's one line, the three modelled totals do not. */
 @media (min-width: 1200px) and (max-width: 1599px) {
   .pa-stage__stats > :nth-child(n+6) { display: none; }
+}
+
+/* Keep the rider rail readable on the large display without letting it displace the map. */
+@media (min-width: 3200px) and (min-height: 1600px) {
+  .pa-app-column { width: max(900px, 28vw); }
+  .pa-app-column .pa-app { zoom: 1.75; }
 }
 
 /* The passenger map's key is as wide as its four entries, docked bottom-left;

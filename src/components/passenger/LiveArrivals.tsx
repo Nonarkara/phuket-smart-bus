@@ -14,6 +14,7 @@ import { getLiveBusesRaw, getLiveFeedState, getLiveLedgerSnapshot, startLiveFeed
 import { appPath } from "../../lib/paths";
 import { LINES, ago, bkkClock, isOut, readRow } from "../v2/fleetRows";
 import { arrivalsAt, boardingDirections, buildPace, feedFreshness, nearestStop, placeBuses, towardLabel, type Arrival, type Dir, type Pace, type StopRef } from "./arrivals";
+import { DrNonPose } from "../DrNonPose";
 import { RiderDecisionCard } from "./RiderDecisionCard";
 
 const RiderMap = lazy(() => import("./RiderMap").then((m) => ({ default: m.RiderMap })));
@@ -293,22 +294,24 @@ export function LiveArrivals({
         {children}
       </RiderDecisionCard>
 
+      <details className="pa-fold pa-live__guide">
+        <summary>
+          <DrNonPose pose="open-hand" />
+          <span>Where these minutes come from</span>
+        </summary>
+        <p className="pa-live__truth">
+          Positions come from the buses' own GPS trackers. Minutes use the distance along the road and the median pace of
+          {trips > 0 ? ` ${trips.toLocaleString("en-US")} trips recorded${since ? ` since ${since}` : ""}` : " recorded trips"}. Traffic can change them.
+          Town buses without a line report appear on the map.
+        </p>
+        <a className="pa-live__record-link" href={appPath("/research")}>See how the buses ran</a>
+      </details>
+
       <div id="rider-map" tabIndex={-1}>
         <Suspense fallback={<div className="pa-map pa-map--loading">Loading the map…</div>}>
           <RiderMap buses={buses} onLine={onLine} line={line} stop={stop} now={now} />
         </Suspense>
       </div>
-
-      {/* Supporting reading, one tap away: it explains the minutes above and
-          must not stand between the answer and the next action. */}
-      <details className="pa-fold">
-        <summary>Where these minutes come from</summary>
-        <p className="pa-live__truth">
-          Positions come from the buses' own GPS trackers. Minutes are distance along the route at the median pace of
-          {trips > 0 ? ` ${trips.toLocaleString("en-US")} trips recorded${since ? ` since ${since}` : ""}` : " recorded trips"}; traffic can change them.
-          Town buses don't report a line, so they show on the map but not on this board.
-        </p>
-      </details>
 
     </section>
   );

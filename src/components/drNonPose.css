@@ -1,0 +1,10 @@
+.dr-non-pose {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  background: url("../assets/dr-non-poses.webp") no-repeat;
+  background-size: 214% 214%;
+  mix-blend-mode: multiply;
+}
+.dr-non-pose--open-hand { background-position: left bottom; }
+.dr-non-pose--thinking { background-position: right top; }

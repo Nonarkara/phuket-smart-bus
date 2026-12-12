@@ -14,7 +14,7 @@
  */
 
 import { VisitorPrivacyNotice } from "../VisitorPrivacyNotice";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { LandingPage } from "./LandingPage";
 import { PhuketContext } from "./PhuketContext";
 import { PhuketBusSystems } from "./PhuketBusSystems";
@@ -61,13 +61,14 @@ function getTabFromHash(): TabId {
   // Section anchors that belong to specific tabs
   if (hash === "phuket" || hash === "bus-systems" || hash === "system-map") return "phuket";
   if (hash === "evidence" || hash === "comparative" || hash === "vegas-demand") return "evidence";
-  if (hash === "build" || hash === "brief" || hash === "method" || hash === "proof" || hash === "pain-map" || hash === "abcdef" || hash === "feasibility" || hash === "legal" || hash === "deal" || hash === "finance") return "build";
+  if (hash === "build" || hash === "brief" || hash === "method" || hash === "try-system" || hash === "proof" || hash === "pain-map" || hash === "abcdef" || hash === "feasibility" || hash === "legal" || hash === "deal" || hash === "finance") return "build";
   if (hash === "fieldnotes" || hash === "history" || hash === "programme" || hash === "field-notes" || hash === "references" || hash === "toolkit-document") return "fieldnotes";
   return "overview";
 }
 
 export default function ToolkitHub() {
   const [activeTab, setActiveTab] = useState<TabId>(() => getTabFromHash());
+  const [focusedTab, setFocusedTab] = useState<TabId | null>(null);
   // The Paper tab exists only once a paper has been built from the real
   // record and published beside the site: undefined while we ask, null when
   // there is none (no tab, not an empty one), the manifest when there is.
@@ -81,6 +82,7 @@ export default function ToolkitHub() {
   }, []);
   const paperReady = !!paper;
   const tabs = paperReady ? TABS : TABS.filter((t) => t.id !== "paper");
+  const tabStop = focusedTab ?? (tabs.some((tab) => tab.id === activeTab) ? activeTab : "overview");
   // The sticky nav's real height, for anything that must sit just below it.
   const navRef = useRef<HTMLElement>(null);
   const [navH, setNavH] = useState(0);
@@ -91,7 +93,7 @@ export default function ToolkitHub() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const shownTab: TabId = activeTab === "paper" && paper === null ? "overview" : activeTab;
+  const shownTab = activeTab;
 
   useEffect(() => {
     document.documentElement.classList.add("toolkit-site-mode");
@@ -108,7 +110,11 @@ export default function ToolkitHub() {
   useEffect(() => {
     const onHashChange = () => setActiveTab(getTabFromHash());
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    window.addEventListener("popstate", onHashChange);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener("popstate", onHashChange);
+    };
   }, []);
 
   useEffect(() => {
@@ -130,6 +136,21 @@ export default function ToolkitHub() {
       window.history.pushState({}, "", `#${tabId}`);
       window.scrollTo(0, 0);
     }
+  }
+
+  function moveTabFocus(event: KeyboardEvent<HTMLElement>) {
+    const index = tabs.findIndex((tab) => tab.id === tabStop);
+    const last = tabs.length - 1;
+    const movement: Record<string, number> = {
+      ArrowLeft: index <= 0 ? last : index - 1,
+      ArrowRight: index >= last ? 0 : index + 1,
+      Home: 0,
+      End: last
+    };
+    const next = movement[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    event.currentTarget.querySelector<HTMLButtonElement>(`#tab-${tabs[next]!.id}`)?.focus();
   }
 
   return (
@@ -184,7 +205,8 @@ export default function ToolkitHub() {
           </a>
           <a className="hub-nav__live" href={BUS_URL}>Live system ↗</a>
         </div>
-        <nav className="hub-tabs" role="tablist" aria-label="Research sections">
+        <nav className="hub-tabs" role="tablist" aria-label="Research sections" onKeyDown={moveTabFocus}
+          onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocusedTab(null); }}>
           {tabs.map((tab) => (
             <button
               key={tab.id}
@@ -193,7 +215,9 @@ export default function ToolkitHub() {
               id={`tab-${tab.id}`}
               aria-selected={shownTab === tab.id}
               aria-controls={`panel-${tab.id}`}
+              tabIndex={tabStop === tab.id ? 0 : -1}
               className={`hub-tab ${shownTab === tab.id ? "is-active" : ""}`}
+              onFocus={() => setFocusedTab(tab.id)}
               onClick={() => selectTab(tab.id)}
             >
               <span className="hub-tab__label">{tab.label}</span>
@@ -253,9 +277,13 @@ function TabContent({ tabId, paper }: { tabId: TabId; paper: PaperManifest | nul
     case "fieldnotes":
       return <FieldNotesTab />;
     case "paper":
-      // While the manifest is still on its way, an empty panel — not Overview
-      // flashing in and out from under a #paper deep link.
-      return paper ? <PaperTab manifest={paper} /> : null;
+      return paper ? <PaperTab manifest={paper} /> : (
+        <section className="hub-section">
+          <h1>Research paper</h1>
+          <p role="status">{paper === undefined ? "Checking for the published paper…" : "The paper is unavailable on this site."}</p>
+          {paper === null && <a href="#overview">Return to the toolkit overview</a>}
+        </section>
+      );
     default:
       return <OverviewTab paperReady={paperReady} />;
   }

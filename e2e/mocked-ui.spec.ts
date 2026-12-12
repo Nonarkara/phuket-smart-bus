@@ -30,6 +30,114 @@ test("rider front door labels modelled figures honestly", async ({ page }) => {
   }
 });
 
+test("the toolkit puts the two front-door actions before its evidence note", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const url = new URL(baseURL!);
+  url.hostname = "depa-usdot.localhost";
+  await open(page, url.href);
+  const follow = page.getByRole("link", { name: "Follow the whole system" });
+  const tryRider = page.locator(".lp-hero").getByRole("link", { name: "Try the passenger screen" });
+  await expect(follow).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const action of [follow, tryRider]) {
+    const box = (await action.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(844);
+  }
+  await follow.focus();
+  await page.keyboard.press("Enter");
+  const chain = page.getByRole("list", { name: /handoffs from a passenger request/i });
+  await expect(chain.getByRole("listitem")).toHaveCount(5);
+  await expect(chain.getByRole("link", { name: "Observed GPS" })).toHaveAttribute("href", "https://bus.nonarkara.org/research");
+  await chain.getByRole("link", { name: "Proposed pilot" }).click();
+  await expect(page.getByRole("heading", { name: /more than a report/i })).toBeVisible();
+  await page.goBack();
+  await expect(chain).toBeVisible();
+  await page.getByRole("link", { name: "Read the source register" }).click();
+  await expect(page).toHaveURL(/#dp-title$/);
+  await page.getByRole("tab", { selected: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Phuket" })).toBeFocused();
+  await expect(page).toHaveURL(/#dp-title$/);
+  await page.keyboard.press("Home");
+  await expect(page.getByRole("tab", { selected: true })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("tab", { name: "Phuket", selected: true })).toBeFocused();
+  await expect(page).toHaveURL(/#phuket$/);
+});
+
+test("paper deep links explain a pending or unavailable manifest", async ({ page, baseURL }) => {
+  const url = new URL(baseURL!);
+  url.hostname = "depa-usdot.localhost";
+  url.hash = "paper";
+  let finishManifest!: () => void;
+  const pending = new Promise<void>((resolve) => { finishManifest = resolve; });
+  await page.route("**/papers/data-before-rail/manifest.json", async (route) => {
+    await pending;
+    await route.fulfill({ status: 404 });
+  });
+  await open(page, url.href);
+  await expect(page.getByRole("status").filter({ hasText: "Checking for the published paper" })).toBeVisible();
+  finishManifest();
+  await expect(page.getByText("The paper is unavailable on this site.")).toBeVisible();
+  await page.getByRole("link", { name: "Return to the toolkit overview" }).click();
+  await expect(page.getByRole("heading", { name: /find the airport bus/i })).toBeVisible();
+});
+
+test("research clears old trips immediately and recovers a failed service day", async ({ page }) => {
+  const first = "2026-12-09";
+  const second = "2026-12-10";
+  const mismatched = "2026-12-11";
+  await page.clock.setFixedTime(new Date(`${first}T12:00:00+07:00`));
+  const response = (date: string, duration: number) => {
+    const departMs = Date.parse(`${date}T08:00:00+07:00`);
+    return {
+      ok: true, date, finished: date === first, computedAt: new Date(departMs).toISOString(), fixes: 5,
+      unassigned: [], lines: [{
+        routeId: "rawai-airport", name: "Airport ↔ Rawai", from: "Airport", to: "Rawai", loop: false, lengthM: 50000,
+        stops: [{ name: "Airport", nameTh: "สนามบิน", alongM: 0 }, { name: "Rawai", nameTh: "ราไวย์", alongM: 50000 }],
+        buses: [{ plate: "1001", feed: "test", points: [[480, 0], [481, 1]] }],
+        trips: [{ plate: "1001", dir: "fwd", departMs, arriveMs: departMs + duration * 60_000, minutes: duration, avgKph: 30, stopMin: [0, duration] }],
+      }],
+    };
+  };
+  let releaseSecond!: () => void;
+  const secondPending = new Promise<void>((resolve) => { releaseSecond = resolve; });
+  let secondRequests = 0;
+  await page.route("**/api/research/day?date=*", async (route) => {
+    const date = new URL(route.request().url()).searchParams.get("date");
+    if (date === second && secondRequests++ === 0) {
+      await secondPending;
+      await route.fulfill({ status: 503, json: { ok: false, error: "Archive temporarily unavailable" } });
+    } else if (date === mismatched) {
+      await route.fulfill({ json: response(first, 80) });
+    } else if (date === first || date === second) {
+      await route.fulfill({ json: response(date, date === first ? 80 : 105) });
+    } else {
+      await route.fulfill({ status: 404, json: { ok: false } });
+    }
+  });
+  await open(page, "/research");
+  const input = page.getByLabel("Day", { exact: true });
+  const trips = page.locator(".rs-trip-data");
+  await trips.getByText("Read the trip data (1)").click();
+  await expect(trips.getByText("1 h 20", { exact: true })).toBeVisible();
+  await input.fill(second);
+  await expect(page.getByRole("status").filter({ hasText: /Loading the tracker record/ })).toBeVisible();
+  await expect(trips).toHaveCount(0);
+  releaseSecond();
+  await expect(page.getByText(/Archive temporarily unavailable/)).toBeVisible();
+  await page.getByRole("button", { name: "Retry the record" }).click();
+  await expect(page.getByText(/Record still being collected or analysed/)).toBeVisible();
+  await trips.getByText("Read the trip data (1)").click();
+  await expect(trips.getByText("1 h 45", { exact: true })).toBeVisible();
+  await page.getByLabel("Highlight bus").selectOption("1001");
+  await expect(page.locator(".rs-trace.is-focus")).toHaveCount(1);
+  await input.fill(mismatched);
+  await expect(page.getByText(/archive returned a different or incomplete record/i)).toBeVisible();
+  await expect(trips).toHaveCount(0);
+});
+
 test("legacy tourist shell keeps the map and info flow intact", async ({ page }) => {
   await open(page, "/tourist");
 

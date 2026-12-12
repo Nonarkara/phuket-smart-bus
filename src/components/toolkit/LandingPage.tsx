@@ -7,6 +7,7 @@
  * still needs a pilot.
  */
 
+import { DrNonPose } from "../DrNonPose";
 import { AddBusCalculator } from "./AddBusCalculator";
 
 type Beat = {
@@ -125,36 +126,49 @@ const BEATS: Beat[] = [
 
 const HEADLINE_STATS = [
   { value: "17.5m", label: "HKT passenger movements", note: "observed · AOT 2025" },
-  { value: "20", label: "airport departures a day", note: "observed · PKSB timetable" },
+  { value: "20", label: "airport departures a day", note: "published · PKSB timetable" },
   { value: "25", label: "seats per airport bus", note: "modelled capacity" },
   { value: "90 days", label: "instrumented pilot", note: "proposed decision" }
 ];
 
 const SIGNAL_CHAIN = [
-  ["Passenger", "destination + pass"],
-  ["Driver", "safe drop-off request"],
-  ["Vehicle", "GPS + anonymous count"],
-  ["Operator", "queue, load + dispatch"],
-  ["Lender / city", "verified outcome"]
-] as const;
+  { actor: "Passenger", evidence: "Published schedule · demo ticket", handoff: "Choose a stop and preview a ticket.", href: "https://bus.nonarkara.org/" },
+  { actor: "Driver", evidence: "Proposed pilot", handoff: "Confirm a requested drop-off on the route.", href: "#try-system" },
+  { actor: "Fleet", evidence: "Observed GPS", handoff: "Record where buses ran and when.", href: "https://bus.nonarkara.org/research" },
+  { actor: "Operator", evidence: "Modelled demand", handoff: "Test where and when another bus could help.", href: "#abc-title" },
+  { actor: "City and lender", evidence: "Proposed settlement", handoff: "Use pilot results to decide who pays for service.", href: "#feasibility" },
+];
 
 export function LandingPage() {
   return (
     <section className="lp-landing" id="landing" aria-labelledby="lp-title">
       <header className="lp-hero">
-        <p className="tk-kicker lp-hero__kicker">How to Build a Public Transit System · The Case of Phuket Smart Bus</p>
-        <h1 id="lp-title" className="lp-hero__title">
-          What if an airport passenger can find the bus, name the hotel and get a ticket in one minute?
-        </h1>
-        <p className="lp-hero__sub">
-          Good. Now follow that tiny decision all the way through the driver,
-          the fleet, the city and the bank. The passenger gets one simple screen.
-          The system gets evidence it can use.
-        </p>
-        <div className="lp-hero__status" aria-label="Evidence status legend">
-          <span><b>Observed</b> cited or published record</span>
-          <span><b>Modelled</b> calculated by this repository</span>
-          <span><b>Proposed</b> still needs a decision or pilot</span>
+        <div className="lp-hero__opening">
+          <div>
+            <p className="tk-kicker lp-hero__kicker">Phuket Smart Bus · A transit case study</p>
+            <h1 id="lp-title" className="lp-hero__title">Can you find the airport bus in one minute?</h1>
+            <p className="lp-hero__sub">
+              Find the bus, name your hotel and preview a ticket. Then follow that decision through the driver,
+              the fleet, the city and the bank.
+            </p>
+            <div className="lp-hero__actions">
+              <a className="lp-btn lp-btn--primary" href="#signal-chain">Follow the whole system <span aria-hidden="true">↓</span></a>
+              <a className="lp-btn" href="https://bus.nonarkara.org/">Try the passenger screen <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+          <aside className="lp-hero__evidence" aria-label="How to read the evidence">
+            <div>
+              <h2>What did we actually see?</h2>
+              <a href="#dp-title" className="lp-hero__source-link">Read the source register <span aria-hidden="true">↓</span></a>
+            </div>
+            <DrNonPose pose="thinking" />
+            <dl className="lp-hero__status">
+              <div><dt>Observed</dt><dd>Tracker or other measured record</dd></div>
+              <div><dt>Published</dt><dd>Timetable or documented figure</dd></div>
+              <div><dt>Modelled</dt><dd>Calculated by the prototype</dd></div>
+              <div><dt>Proposed</dt><dd>Still needs a decision or pilot</dd></div>
+            </dl>
+          </aside>
         </div>
         <div className="lp-hero__stats" role="list" aria-label="Headline evidence">
           {HEADLINE_STATS.map((stat) => (
@@ -165,32 +179,19 @@ export function LandingPage() {
             </div>
           ))}
         </div>
-        <div className="lp-hero__actions">
-          <a className="lp-btn lp-btn--primary" href="https://bus.nonarkara.org/">
-            Try the passenger screen <span>↗</span>
-          </a>
-          <a className="lp-btn" href="#five-minute">
-            Follow the whole system <span>↓</span>
-          </a>
-        </div>
       </header>
 
-      <section className="lp-signal" aria-labelledby="lp-signal-title">
+      <section className="lp-signal" id="signal-chain" tabIndex={-1} aria-labelledby="lp-signal-title">
         <div className="lp-signal__intro">
-          <p className="tk-kicker">One screen · five consequences</p>
-          <h2 id="lp-signal-title">A ticket is not the end of the journey. It is the first useful signal.</h2>
-          <p>
-            The design stays simple because the machinery behind it is explicit.
-            Each handoff creates a record, and each record answers a different decision.
-          </p>
+          <h2 id="lp-signal-title">From one ticket to a service decision</h2>
+          <p>Follow what the prototype can show today and what each partner still needs to prove in a pilot.</p>
         </div>
-        <ol className="lp-signal__chain" aria-label="Passenger action to verified outcome">
-          {SIGNAL_CHAIN.map(([actor, signal], index) => (
+        <ol className="lp-signal__chain" role="list" aria-label="Handoffs from a passenger request to a service decision">
+          {SIGNAL_CHAIN.map(({ actor, evidence, handoff, href }) => (
             <li key={actor}>
-              <small>{String(index + 1).padStart(2, "0")}</small>
               <strong>{actor}</strong>
-              <span>{signal}</span>
-              {index < SIGNAL_CHAIN.length - 1 && <b aria-hidden="true">→</b>}
+              <p>{handoff}</p>
+              <a href={href}>{evidence} <span aria-hidden="true">↗</span></a>
             </li>
           ))}
         </ol>
