@@ -58,8 +58,8 @@
 
 /* cards + charts */
 .rs-card { background: var(--ax-panel); border: 1px solid var(--ax-line); padding: 1em; margin-top: 1em; }
-.rs-trace-head { display: flex; flex-wrap: wrap; gap: 0.4em 1em; align-items: center; margin-bottom: 0.5em; }
-.rs-trace-head .rs-hint { flex: 1 1 30ch; margin: 0; }
+.rs-trace-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.4em 1em; align-items: center; margin-bottom: 0.5em; }
+.rs-trace-head .rs-hint { margin: 0; }
 .rs-trace-filter { display: flex; gap: 0.5em; align-items: center; font-size: 0.8em; color: var(--ax-ink-2); }
 .rs-trace-filter select {
   max-width: 100%;
@@ -93,7 +93,7 @@
 .rs-timetable--fwd { stroke: var(--ax-accent); }
 .rs-timetable--rev { stroke-dasharray: 2 4; }
 .rs-trip-figure { margin: 0; }
-.rs-trip-key { display: flex; flex-wrap: wrap; gap: 0.45em 1.2em; padding: 0; margin: 0 0 0.65em; list-style: none; }
+.rs-trip-key { display: grid; grid-template-columns: repeat(2, minmax(0, max-content)); gap: 0.45em 1.2em; padding: 0; margin: 0 0 0.65em; list-style: none; }
 .rs-trip-key li { display: grid; grid-template-columns: 0.65em minmax(0, 1fr); align-items: baseline; gap: 0.5em; font-size: 0.8em; }
 .rs-trip-key__mark { display: block; width: 0.55em; height: 0.55em; border-radius: 50%; background: var(--ax-accent); }
 .rs-trip-key__mark.is-rev { border: 1px solid var(--ax-ink); background: transparent; border-radius: 0; transform: rotate(45deg); }
@@ -128,6 +128,8 @@
 @media (max-width: 560px) {
   .rs-lines { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
   .rs-lines button { padding: 0.45em 0.5em; font-size: 0.8em; line-height: 1.2; text-align: center; }
+  .rs-trace-head, .rs-trip-key { grid-template-columns: minmax(0, 1fr); }
+  .rs-trace-filter { justify-self: start; }
 }
 
 @media (min-width: 720px) {

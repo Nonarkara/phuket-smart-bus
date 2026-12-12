@@ -153,7 +153,8 @@ const KNOWN_OPEN = {};
 for (const vp of VIEWPORTS) {
   await p.setViewportSize({ width: vp.width, height: vp.height });
   for (const r of ROUTE_LIST) {
-    await p.goto(BASE + r, { waitUntil: "load", timeout: 30000 });
+    // A tile can stall the load event. The shared settle measures page readiness.
+    await p.goto(BASE + r, { waitUntil: "domcontentloaded", timeout: 30000 });
     await settle(p);
     report[`${r} @${vp.label}`] = await p.evaluate(INVENTORY);
   }

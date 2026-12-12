@@ -770,6 +770,7 @@ html.toolkit-site-mode #root {
 }
 .lp-hero__evidence h2 {
   margin: 0;
+  font-family: var(--font-body);
   font-size: var(--t-body);
   font-weight: 700;
   line-height: 1.25;
