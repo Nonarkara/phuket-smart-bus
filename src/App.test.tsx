@@ -111,7 +111,7 @@ describe("App", () => {
       { timeout: 15_000 }
     );
     expect(
-      screen.queryByRole("heading", { name: /what if an airport passenger can find the bus/i })
+      screen.queryByRole("heading", { name: "Can you find the airport bus in one minute?" })
     ).not.toBeInTheDocument();
   }, 30_000);
 
@@ -121,7 +121,7 @@ describe("App", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: /what if an airport passenger can find the bus/i
+        name: "Can you find the airport bus in one minute?"
       }, { timeout: 15_000 })
     ).toBeInTheDocument();
     expect(screen.getByText(/Ten questions/i)).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("App", () => {
       expect(screen.getByRole("complementary", { name: /Phuket Island Live Transit Stage/i })).toBeInTheDocument();
       // Toolkit hub heading must NOT appear at / on the rider domain.
       expect(
-        screen.queryByRole("heading", { name: /what if an airport passenger can find the bus/i })
+        screen.queryByRole("heading", { name: "Can you find the airport bus in one minute?" })
       ).not.toBeInTheDocument();
     } finally {
       window.matchMedia = originalMatchMedia;
