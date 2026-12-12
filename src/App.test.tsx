@@ -125,9 +125,9 @@ describe("App", () => {
       }, { timeout: 15_000 })
     ).toBeInTheDocument();
     expect(screen.getByText(/Ten questions/i)).toBeInTheDocument();
-    expect(screen.getByLabelText("Evidence status legend")).toHaveTextContent(
-      /Observed.*cited or published record/i
-    );
+    const evidence = screen.getByRole("complementary", { name: "How to read the evidence" });
+    expect(evidence).toHaveTextContent(/Observed.*tracker or other measured record/i);
+    expect(evidence).toHaveTextContent(/Published.*timetable or documented figure/i);
     expect(screen.getByRole("tab", { name: /Field Notes/i })).toBeInTheDocument();
   }, 30_000);
 
