@@ -437,8 +437,9 @@ test("compact live ops does not turn an unavailable feed into observed zeroes", 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/live-buses", (route) => route.fulfill({ status: 503, body: "unavailable" }));
   await open(page, "/ops?source=live");
-  await expect(page.getByText("Tracker unreachable", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Fleet map · GPS unavailable" })).toBeVisible();
+  const map = page.getByRole("region", { name: "Fleet map · GPS unavailable" });
+  await expect(map.getByRole("heading", { name: "Fleet map · GPS unavailable" })).toBeVisible();
+  await expect(map.getByText("Tracker unreachable", { exact: true })).toBeVisible();
   const totals = page.getByRole("region", { name: "Today's live totals" });
   await expect(totals.getByText("—", { exact: true })).toHaveCount(4);
 });

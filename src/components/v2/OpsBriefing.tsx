@@ -1,4 +1,5 @@
 import { useMemo, useState, type RefObject } from "react";
+import type { LiveFeedStatus } from "../../engine/liveOps";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
 import { scrubToHour } from "./DemandPanel";
 import { V2LiveMap, type V2MapHandle } from "./V2LiveMap";
@@ -20,6 +21,7 @@ interface OpsBriefingProps {
   hourlyBalance: HourlyBalance[];
   live?: {
     gps: "current" | "last-seen" | "unavailable";
+    feedStatus: LiveFeedStatus;
     busesMoving: number;
     trips: number | null;
     tripBasis: string;
@@ -74,6 +76,11 @@ export function OpsBriefing({
     : hourIsShort
       ? "Protect the next departure"
       : "No modelled curb shortfall";
+  const mapStatus = !live ? `${movingBuses} moving`
+    : live.feedStatus === "offline" ? "Tracker unreachable"
+    : live.feedStatus === "connecting" ? "Connecting to tracker"
+    : live.gps === "current" ? `${live.busesMoving} moving`
+    : "No current count";
 
   return (
     <main className="v2-brief" aria-label="Mobile operations briefing">
@@ -83,7 +90,7 @@ export function OpsBriefing({
         </div>
         <header className="v2-brief__map-key">
           <h2 id="brief-map-title">{!live ? "Fleet map · simulation" : live.gps === "current" ? "Fleet map · live GPS" : live.gps === "last-seen" ? "Fleet map · last GPS fixes" : "Fleet map · GPS unavailable"}</h2>
-          <strong>{live && live.gps !== "current" ? "No current count" : `${live ? live.busesMoving : movingBuses} moving`}</strong>
+          <strong className={live?.feedStatus === "offline" ? "is-offline" : undefined}>{mapStatus}</strong>
         </header>
       </section>
 

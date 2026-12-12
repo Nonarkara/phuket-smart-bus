@@ -10603,6 +10603,7 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
 }
 .v2-brief__map-key h2 { font-size: var(--t-label); margin: 0; }
 .v2-brief__map-key strong { color: var(--ax-accent); font-size: var(--t-label); }
+.v2-brief__map-key strong.is-offline { color: var(--ax-warn); }
 .v2-brief .v2-brief__note {
   grid-column: 1 / -1;
   padding: 12px 18px;

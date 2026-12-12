@@ -652,7 +652,8 @@ export default function DashboardV2() {
           nextDeparture={state.nextDeparture}
           hourlyBalance={hourlyBalance}
           live={source === "live" ? {
-            gps: liveAvailable ? "current" : liveSummary.busesReporting > 0 ? "last-seen" : "unavailable",
+            gps: liveAvailable && live.status === "live" ? "current" : liveSummary.busesReporting > 0 ? "last-seen" : "unavailable",
+            feedStatus: live.status,
             busesMoving: liveSummary.busesMoving,
             trips: observedTrips,
             tripBasis,
