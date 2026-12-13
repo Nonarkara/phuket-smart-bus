@@ -36,7 +36,7 @@ export function LiveFleetPanel({ summary, status, detail }: { summary: LiveOpsSu
             {summary.busesReporting} reporting · {summary.busesOnLine} on a line · {summary.busesMoving} moving
           </strong>
           <span className="v2-fleet__sub">
-            Trips &amp; km: GPS · riders: counters, else model
+            Trips &amp; km: GPS · on bus: passenger counter only
           </span>
         </div>
       </header>
@@ -57,7 +57,7 @@ export function LiveFleetPanel({ summary, status, detail }: { summary: LiveOpsSu
               <div><dt>Speed</dt><dd>{row.reporting ? `${row.speedKph} km/h` : "—"}</dd></div>
               <div>
                 <dt>On bus</dt>
-                <dd title={row.paxOnBoard === null ? "No passenger counter on this bus" : "Passenger counter"}>
+                <dd title={row.paxOnBoard === null ? "Riders not measured" : "Passenger counter"}>
                   {row.paxOnBoard === null ? "—" : row.paxOnBoard}
                 </dd>
               </div>

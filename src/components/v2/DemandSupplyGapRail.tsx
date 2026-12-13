@@ -20,7 +20,7 @@ function hourLabel(hour: number) {
   return `${String(hour).padStart(2, "0")}:00`;
 }
 
-function directionLabel(row: HourlyBalance) {
+export function directionLabel(row: HourlyBalance) {
   if (row.inGapPax > 0 && row.outGapPax > 0) return "both directions";
   if (row.inGapPax > 0) return "airport → island";
   if (row.outGapPax > 0) return "island → airport";

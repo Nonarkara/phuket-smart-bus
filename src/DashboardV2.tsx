@@ -648,7 +648,7 @@ export default function DashboardV2() {
           currentDemandPax={currentDemandPax}
           currentBusDemand={currentBusDemand}
           currentSupplySeats={currentSupplySeats}
-          standbyBuses={standbyBusesNeeded}
+          hourNow={hourlyBalance.find((row) => row.hour === Math.floor(state.simMinutes / 60) % 24)}
           nextDeparture={state.nextDeparture}
           hourlyBalance={hourlyBalance}
           live={source === "live" ? {
@@ -672,6 +672,7 @@ export default function DashboardV2() {
             <div className="v2-map__stage">
               <V2LiveMap
                 ref={mapRef}
+                live={source === "live"}
                 onFocusVehicle={handleFocusVehicle}
                 focusedVehicleId={focus.id}
                 onOpenTelemetryModal={() => setIsTelemetryModalOpen(true)}

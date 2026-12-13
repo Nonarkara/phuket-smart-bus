@@ -255,12 +255,12 @@ export type SimState = {
 
   // Vehicle positions for the map
   vehicles: {
-    id: string; lat: number; lng: number; heading: number; status: "moving" | "dwelling"; route: string; pax: number; plate: string;
+    id: string; lat: number; lng: number; heading: number; status: "moving" | "dwelling"; route: string; plate: string;
+    /** Riders on board; null on a real bus with no working counter. */
+    pax: number | null;
     /** True for the airport-line bus at the curb boarding the queue right now.
      *  The one vehicle that earns the accent colour on the map. */
     isBoarding?: boolean;
-    /** Real tracker bus: position is observed, load is the model's estimate. */
-    paxEstimated?: boolean;
     /** Human-readable direction, e.g. "Bus to Rawai" or "Bus to Airport". */
     directionLabel?: string | null;
     destination?: string | null;

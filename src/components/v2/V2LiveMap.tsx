@@ -62,6 +62,9 @@ type V2LiveMapProps = {
   /** Passenger embeds keep the working corridor and buses, without the
    * operator's aircraft, pier, rain and incident controls competing for it. */
   variant?: "operations" | "passenger";
+  /** Real buses on the map. The trackers send motion, not load, so the key
+   * explains the outline (solid or dashed) instead of the fill. */
+  live?: boolean;
 };
 
 const DEFAULT_LAYERS: Record<MapLayerId, boolean> = {
@@ -94,7 +97,8 @@ const BUS_CAP = 25;
 // Vehicle instrument — a bus you can read from across the room.
 //
 // The marker is a small vehicle silhouette. Its FILL height is the load
-// (empty = hairline outline, full = solid). A wedge marks the front, rotated
+// (empty = hairline outline, full = solid) — in LIVE it stays empty unless a
+// passenger counter has read. A wedge marks the front, rotated
 // to heading. Amber is reserved for the bus that is at the curb loading right
 // now (`isBoarding`) — every other bus is ink on the dark tile, so the one
 // thing that deserves the eye is the only thing that gets the accent.
@@ -116,7 +120,7 @@ function buildBusMarkerIcon(vehicle: SimState["vehicles"][number]) {
     className: "v2-bus-icon",
     iconSize: [30, 30],
     iconAnchor: [15, 15],
-    html: `<div class="v2-bus" style="--heading:${vehicle.heading}deg;--fill:${Math.min(1, vehicle.pax / BUS_CAP)}">
+    html: `<div class="v2-bus" style="--heading:${vehicle.heading}deg;--fill:${Math.min(1, (vehicle.pax ?? 0) / BUS_CAP)}">
       <span class="v2-bus__wedge" aria-hidden="true"></span>
       <span class="v2-bus__hull"><span class="v2-bus__load"></span></span>
     </div>`
@@ -133,15 +137,14 @@ function busTooltip(vehicle: SimState["vehicles"][number]) {
   if (isFerry) return `⛴ ${vehicle.plate} · Scheduled ferry`;
 
   const isSouthbound = vehicle.heading > 90 && vehicle.heading < 270;
-  const dir = vehicle.directionLabel
+  // null = a real bus whose direction the tracker doesn't give: say nothing.
+  const dir = vehicle.directionLabel !== undefined
     ? vehicle.directionLabel
     : isSouthbound
       ? "Southbound to Rawai"
       : "Northbound to Airport";
 
-  const loadText = vehicle.paxEstimated
-    ? `~${vehicle.pax}/${BUS_CAP} pax (est)`
-    : `${vehicle.pax}/${BUS_CAP} pax`;
+  const loadText = vehicle.pax === null ? "riders not measured" : `${vehicle.pax}/${BUS_CAP} pax`;
 
   const motionText = vehicle.isBoarding
     ? "Boarding at curb"
@@ -151,7 +154,7 @@ function busTooltip(vehicle: SimState["vehicles"][number]) {
         : "Moving"
       : "Standing";
 
-  return `🚌 ${vehicle.plate} · ${dir} · ${motionText} · ${loadText}`;
+  return [`🚌 ${vehicle.plate}`, dir && esc(dir), motionText, loadText].filter(Boolean).join(" · ");
 }
 
 function syncBusMarker(marker: L.Marker, vehicle: SimState["vehicles"][number], focused: boolean) {
@@ -168,7 +171,7 @@ function syncBusMarker(marker: L.Marker, vehicle: SimState["vehicles"][number], 
     bus.classList.toggle("is-boarding", Boolean(vehicle.isBoarding));
     bus.classList.toggle("is-focused", focused);
     bus.style.setProperty("--heading", `${vehicle.heading}deg`);
-    bus.style.setProperty("--fill", String(Math.min(1, vehicle.pax / BUS_CAP)));
+    bus.style.setProperty("--fill", String(Math.min(1, (vehicle.pax ?? 0) / BUS_CAP)));
   }
   if (boat) {
     boat.classList.toggle("is-moving", vehicle.status === "moving");
@@ -682,7 +685,7 @@ function LayerToggles({
 // V2LiveMap
 // ---------------------------------------------------------------------------
 export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(function V2LiveMap(
-  { layers: layersProp, onLayersChange, onFocusVehicle, focusedVehicleId = null, onOpenTelemetryModal, autonomous = false, variant = "operations", controlsDock },
+  { layers: layersProp, onLayersChange, onFocusVehicle, focusedVehicleId = null, onOpenTelemetryModal, autonomous = false, variant = "operations", controlsDock, live = false },
   ref
 ) {
   const [layers, setLayers] = useState<Record<MapLayerId, boolean>>(() => ({
@@ -754,9 +757,14 @@ export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(func
       </div>
 
       <div className="v2-map__legend" aria-label="Map key">
-        <span><i className="is-bus-empty" /> empty</span>
-        <span><i className="is-bus-full" /> full</span>
-        <span><i className="is-bus-boarding" /> boarding now</span>
+        {live ? <>
+          <span><i className="is-bus-empty" /> moving</span>
+          <span><i className="is-bus-empty is-standing" /> standing</span>
+        </> : <>
+          <span><i className="is-bus-empty" /> empty</span>
+          <span><i className="is-bus-full" /> full</span>
+          <span><i className="is-bus-boarding" /> boarding now</span>
+        </>}
         <span><i className="is-road" /> bus route</span>
         {variant === "operations" && <>
           <span><i className="is-pier" /> pier/harbor</span>

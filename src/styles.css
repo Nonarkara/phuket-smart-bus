@@ -8481,6 +8481,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-map__legend i.is-bus-full,
 .v2-map__legend i.is-bus-boarding { width: 6px; height: 10px; border: 1px solid #e6edf3; border-radius: 0; background: transparent; }
 .v2-map__legend i.is-bus-full { background: #e6edf3; }
+.v2-map__legend i.is-standing { border-style: dashed; }
 .v2-map__legend i.is-bus-boarding { border-color: var(--amber); background: var(--amber); }
 .v2-map__legend i.is-road { border-top-color: #c8d1db; }
 

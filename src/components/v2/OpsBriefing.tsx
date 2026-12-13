@@ -2,6 +2,7 @@ import { useMemo, useState, type RefObject } from "react";
 import type { LiveFeedStatus } from "../../engine/liveOps";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
 import { scrubToHour } from "./DemandPanel";
+import { directionLabel } from "./DemandSupplyGapRail";
 import { V2LiveMap, type V2MapHandle } from "./V2LiveMap";
 import { PhuketConditionsStrip } from "./PhuketConditionsStrip";
 
@@ -16,7 +17,8 @@ interface OpsBriefingProps {
   currentDemandPax: number;
   currentBusDemand: number;
   currentSupplySeats: number;
-  standbyBuses: number;
+  /** This hour's balance, both directions: the same row the wall's equation reads. */
+  hourNow?: HourlyBalance;
   nextDeparture: number | null;
   hourlyBalance: HourlyBalance[];
   live?: {
@@ -56,7 +58,7 @@ export function OpsBriefing({
   currentDemandPax,
   currentBusDemand,
   currentSupplySeats,
-  standbyBuses,
+  hourNow,
   nextDeparture,
   hourlyBalance,
   live = null,
@@ -70,12 +72,12 @@ export function OpsBriefing({
   );
 
   const hasQueue = waiting > 25;
-  const hourIsShort = currentBusDemand > currentSupplySeats;
-  const headline = hasQueue
-    ? `Test ${standbyBuses} standby ${standbyBuses === 1 ? "bus" : "buses"}`
-    : hourIsShort
-      ? "Protect the next departure"
-      : "No modelled curb shortfall";
+  const add = hourNow?.busesToAdd ?? 0;
+  // The headline is the wall's own gap, so the two screens can never disagree.
+  // The kerb queue is a different count and goes in the sentence under it.
+  const headline = add > 0
+    ? `Add ${add} ${add === 1 ? "bus" : "buses"}: ${directionLabel(hourNow!)}`
+    : "No seat shortfall this hour";
   const mapStatus = !live ? `${movingBuses} moving`
     : live.feedStatus === "offline" ? "Tracker unreachable"
     : live.feedStatus === "connecting" ? "Connecting to tracker"
@@ -86,7 +88,7 @@ export function OpsBriefing({
     <main className="v2-brief" aria-label="Mobile operations briefing">
       <section className="v2-brief__map" aria-labelledby="brief-map-title">
         <div className="v2-brief__map-frame">
-          <V2LiveMap ref={mapRef} controlsDock={controlsDock} />
+          <V2LiveMap ref={mapRef} controlsDock={controlsDock} live={live !== null} />
         </div>
         <header className="v2-brief__map-key">
           <h2 id="brief-map-title">{!live ? "Fleet map · simulation" : live.gps === "current" ? "Fleet map · live GPS" : live.gps === "last-seen" ? "Fleet map · last GPS fixes" : "Fleet map · GPS unavailable"}</h2>
@@ -94,13 +96,12 @@ export function OpsBriefing({
         </header>
       </section>
 
-      <section className={`v2-brief__decision ${hasQueue ? "is-warning" : "is-stable"}`}>
+      <section className={`v2-brief__decision ${hasQueue || add > 0 ? "is-warning" : "is-stable"}`}>
         <span className="v2-brief__eyebrow">Modelled dispatch</span>
         <h2>{headline}</h2>
         <p>
-          {hasQueue
-            ? `${waiting.toLocaleString()} modelled arrivals are waiting. At 25 seats per bus, this is the estimated capacity needed. Check actual boardings before dispatch.`
-            : `${currentBusDemand.toLocaleString()} modelled riders meet ${currentSupplySeats.toLocaleString()} ${live ? "seats on today's service" : "scheduled seats"} this hour.`}
+          {`This hour, modelled riders against ${live ? "seats on today's service" : "scheduled seats"}: ${currentBusDemand.toLocaleString()} for ${currentSupplySeats.toLocaleString()} leaving the airport, ${(hourNow?.outEligiblePax ?? 0).toLocaleString()} for ${(hourNow?.outSeats ?? 0).toLocaleString()} going back.`}
+          {hasQueue && ` ${waiting.toLocaleString()} modelled riders are waiting at the airport now. Check actual boardings before dispatch.`}
         </p>
         {nextDeparture !== null && (
           <span className="v2-brief__next">

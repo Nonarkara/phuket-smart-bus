@@ -9,6 +9,6 @@ describe("map vehicle snapshot", () => {
     expect(vehicles.some((vehicle) => vehicle.route === "rawai-airport")).toBe(true);
     expect(vehicles.some((vehicle) => vehicle.route === "patong-old-bus-station")).toBe(true);
     expect(vehicles.every((vehicle) => Number.isFinite(vehicle.lat) && Number.isFinite(vehicle.lng))).toBe(true);
-    expect(vehicles.every((vehicle) => vehicle.pax >= 0)).toBe(true);
+    expect(vehicles.every((vehicle) => vehicle.pax !== null && vehicle.pax >= 0)).toBe(true);
   });
 });

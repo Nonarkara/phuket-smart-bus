@@ -369,6 +369,14 @@ export type LiveOpsSummary = {
   rows: LiveVehicleRow[];
 };
 
+/** Riders on board, only from a counter that has counted one today. A counter
+ *  that has not read above zero is no counter: unknown, never 0 and never
+ *  the model's guess on a real plate. */
+function countedOnBoard(bus: LiveBus | undefined, book: VehicleLedger | undefined): number | null {
+  const now = bus?.paxOnBoard ?? null;
+  return book?.hasApc || (now ?? 0) > 0 ? now : null;
+}
+
 export function summarizeLedger(ledger: LiveLedger, buses: LiveBus[], nowMs: number): LiveOpsSummary {
   const latest = new Map(buses.map((bus) => [bus.plate, bus]));
   const plates = new Set([...Object.keys(ledger.vehicles), ...latest.keys()]);
@@ -385,7 +393,7 @@ export function summarizeLedger(ledger: LiveLedger, buses: LiveBus[], nowMs: num
       routeId: bus?.routeId ?? book?.routeId ?? null,
       destination: bus?.destination || headingTo(book) || "",
       speedKph: bus ? Math.round(bus.speedKph) : 0,
-      paxOnBoard: bus?.paxOnBoard ?? null,
+      paxOnBoard: countedOnBoard(bus, book),
       lastSeenSec,
       reporting: lastSeenSec * 1000 <= FRESH_FIX_MS,
       trips: trips.length,
@@ -580,7 +588,6 @@ export function getLiveLedgerSnapshot(): LiveLedger {
 /** Map instrument shape, tweened between the last two real fixes so a 15 s
  *  feed glides instead of jumping (at most one poll behind the tracker). */
 export function getLiveMapVehicles(nowMs = Date.now()): SimState["vehicles"] {
-  const nowMin = getBangkokNowFractionalMinutes(new Date(nowMs));
   return buses
     .filter((bus) => nowMs - Date.parse(bus.updatedAt) <= FRESH_FIX_MS)
     .map((bus) => {
@@ -588,11 +595,7 @@ export function getLiveMapVehicles(nowMs = Date.now()): SimState["vehicles"] {
       const pos = tween ? lerpPosition(tween, nowMs) : { lat: bus.lat, lng: bus.lng };
       const book = ledger.vehicles[bus.plate];
       const routeId = bus.routeId ?? book?.routeId ?? null;
-      let pax = bus.paxOnBoard ?? 0;
-      if (bus.paxOnBoard === null && routeId) {
-        const to = headingTo(book) ?? bus.destination;
-        pax = estimateTripRiders(routeId, to, book?.leftTerminalMin ?? nowMin - typicalTripMinutes(routeId) / 2, ledger.dow).riders;
-      }
+      const to = bus.destination || headingTo(book);
       return {
         id: `live-${bus.plate}`,
         lat: pos.lat,
@@ -600,8 +603,9 @@ export function getLiveMapVehicles(nowMs = Date.now()): SimState["vehicles"] {
         heading: bus.heading,
         status: bus.speedKph > 4 ? "moving" : "dwelling",
         route: routeId ?? "unassigned",
-        pax,
-        paxEstimated: bus.paxOnBoard === null,
+        pax: countedOnBoard(bus, book),
+        speedKph: bus.speedKph,
+        directionLabel: to ? `to ${to}` : null,
         plate: bus.plate,
       };
     });

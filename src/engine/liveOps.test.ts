@@ -281,6 +281,14 @@ describe("distance and freshness", () => {
     expect(s.rows[0]).toMatchObject({ routeId: "rawai-airport", destination: "Airport", trips: 1 });
     expect(summarizeLedger(ledger, latest, endMs + 10 * MIN).busesReporting).toBe(0);
   });
+
+  it("a counter that has only ever read 0 is no counter: on board is unknown, never 0", () => {
+    const silent = [bus([8.1, 98.3], T0, { paxOnBoard: 0 })];
+    const ledger = applySnapshot(emptyLedger(T0), silent, T0);
+    const s = summarizeLedger(ledger, silent, T0);
+    expect(s.paxOnBoardNow).toBeNull();
+    expect(s.rows[0]!.paxOnBoard).toBeNull();
+  });
 });
 
 describe("modelled pricing (buses without a counter)", () => {
