@@ -1,3 +1,4 @@
+import type { Server } from "node:http";
 import request from "supertest";
 import { localizedText } from "../shared/localizedText.js";
 import type {
@@ -287,6 +288,8 @@ type AppHarnessOptions = {
   ingestKey?: string | null;
 };
 
+const openServers: Server[] = [];
+
 async function createTestApp(options: AppHarnessOptions = {}) {
   vi.resetModules();
 
@@ -420,10 +423,17 @@ async function createTestApp(options: AppHarnessOptions = {}) {
   }));
 
   const { createApp } = await import("./app.js");
-  return createApp();
+  // One server on 127.0.0.1. Given a bare app, supertest opens a new wildcard
+  // port per request, and on macOS another program holding that port on
+  // 127.0.0.1 answers instead (a stray 401 or 404).
+  const server = createApp().listen(0, "127.0.0.1");
+  await new Promise((resolve) => server.once("listening", resolve));
+  openServers.push(server);
+  return server;
 }
 
 afterEach(() => {
+  for (const server of openServers.splice(0)) server.close();
   vi.resetModules();
   vi.restoreAllMocks();
   delete process.env.PKSB_INGEST_API_KEY;
