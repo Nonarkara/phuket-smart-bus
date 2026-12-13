@@ -75,8 +75,9 @@ function useNextBusCountdown(now: number) {
     const totalSec = Math.max(0, Math.round(deltaMin * 60));
     const m = Math.floor(totalSec / 60);
     const s = totalSec % 60;
-    const patongMin = getPublishedTravelMinutesFromAirport("Patong");
-    return { mm: m, ss: s, depMin: next % 1440, patongMin };
+    const depMin = next % 1440;
+    const patongMin = getPublishedTravelMinutesFromAirport("Patong", depMin);
+    return { mm: m, ss: s, depMin, patongMin };
   }, [now]);
 }
 

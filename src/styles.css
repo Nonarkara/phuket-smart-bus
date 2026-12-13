@@ -7286,6 +7286,16 @@ html .leaflet-container .leaflet-control-attribution { font-family: var(--font-b
 .app-shell .leaflet-control-attribution { font-size: var(--t-micro); }
 html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line-height: 1; }
 
+/* A map fitted to its bounds sits at a fractional zoom, so tile edges land on
+   part-pixels. Leaflet's plus-lighter blend leaves those joins bright, and the
+   dark-room invert draws them as a black rectangle across the sea. Normal
+   blending closes or fades them. The tiles keep their 256px: one pixel of
+   overlap also closes the join, but it resamples every tile and softens the
+   Thai labels. */
+html .v2-basemap-tile img.leaflet-tile,
+html .fc-map img.leaflet-tile,
+html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
+
 .v2 .v2-map__canvas .v2-basemap-tile {
   /* OSM is the keyless, durable fallback (CARTO's dark_all now requires an
      API key and served an "API KEY REQUIRED" watermark tile in production).
@@ -7375,7 +7385,11 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
 
 .v2 .v2-accum {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  /* One column per cell: the replay holds seven figures and LIVE holds six, and
+     a fixed seven left LIVE with an empty cell at the end of the bar. */
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   background: var(--ax-line);
   gap: 1px;
 }

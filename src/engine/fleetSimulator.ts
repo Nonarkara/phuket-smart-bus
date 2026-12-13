@@ -616,8 +616,11 @@ export function getNextPublishedStopArrival(
   return { arriveMin: next, waitMin: next - dayMin };
 }
 
-/** Minutes from HKT curb to a named southbound stop on the published timetable. */
-export function getPublishedTravelMinutesFromAirport(dest: string): number | null {
+/** Minutes from HKT curb to a named southbound stop on the published timetable.
+ *  Pass `departureMin` for that departure's own time: the trips differ
+ *  (Patong is 70 min on the 08:15 and 80 on most others). Without it, the
+ *  first trip's. */
+export function getPublishedTravelMinutesFromAirport(dest: string, departureMin?: number): number | null {
   const stopId = PUBLISHED_SOUTHBOUND_STOP[dest];
   if (!stopId || dest === "Airport") return 0;
   const timetable = airportToRawaiTimetable as DetailedTimetable;
@@ -626,6 +629,7 @@ export function getPublishedTravelMinutesFromAirport(dest: string): number | nul
   for (const dep of timetable.departures) {
     const origin = parseTimeToMinutes(dep.times[0] ?? null);
     const atStop = parseTimeToMinutes(dep.times[stopIdx] ?? null);
+    if (departureMin !== undefined && origin !== departureMin) continue;
     if (origin != null && atStop != null) return forwardDiff(origin, atStop);
   }
   return null;
