@@ -14058,7 +14058,22 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2 .v2-map__tools-dock .v2-map__layers { flex-wrap: wrap; overflow: visible; }
 .v2 .v2-map__tools-dock .v2-map__layer-btn { min-height: 44px; }
 .v2 .v2-map__tools-dock .v2-map__flight-badge { margin-inline-start: 0; }
-.v2 .v2-map__tools-dock .v2-map__legend { background: transparent; }
+.v2 .v2-map__tools-dock .v2-map__legend {
+  background: transparent;
+  /* Five live keys (six in replay) do not share one line on a phone.
+     flex-wrap left "live aircraft" alone (96px in a 388px row) — the
+     geometry gate's accidental-wrap finding on /ops and /v2 at 390.
+     Three packed columns put two or three keys on the last line.
+     On a 320px row the longest label wraps inside its column.
+     Measured 44px tall at 390, under the map. */
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, max-content));
+  justify-content: start;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 6px;
+}
+.v2 .v2-map__tools-dock .v2-map__legend span { min-width: 0; }
 @media (min-width: 921px) {
   .v2 .v2-map__tools-dock { grid-column: 2; grid-row: 2; }
   .v2-brief__evidence { grid-column: 1 / -1; }
