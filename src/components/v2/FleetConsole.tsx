@@ -320,24 +320,26 @@ export function FleetConsole() {
 
         <details className="fc-all">
           <summary>All {rows.length} buses</summary>
-          <table>
-            <thead><tr><th>Bus</th><th>Now</th><th>Service</th><th>Where</th><th>Last signal</th><th>Today</th></tr></thead>
-            <tbody>
-              {rows.map((r) => {
-                const t = today?.perBus[r.bus.plate];
-                return (
-                  <tr key={r.bus.plate} className={focus === r.bus.plate ? "is-focus" : undefined}>
-                    <td><button type="button" onClick={() => setFocus(r.bus.plate)}>{r.bus.plate}</button></td>
-                    <td className={`fc-state-word fc-state-word--${r.state}`}>{STATE_WORD[r.state]}</td>
-                    <td>{service(r)}</td>
-                    <td>{r.atDepot ? "At the depot" : r.near ? `Near ${r.near}` : "—"}</td>
-                    <td>{ago(r.fixMs, now)}</td>
-                    <td>{t ? [t.trips ? `${t.trips} trips` : null, t.km !== null ? `${Math.round(t.km)} km` : null].filter(Boolean).join(", ") || "—" : "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="fc-all__table" role="region" aria-label="Fleet readings" tabIndex={0}>
+            <table>
+              <thead><tr><th>Bus</th><th>Now</th><th>Service</th><th>Where</th><th>Last signal</th><th>Today</th></tr></thead>
+              <tbody>
+                {rows.map((r) => {
+                  const t = today?.perBus[r.bus.plate];
+                  return (
+                    <tr key={r.bus.plate} className={focus === r.bus.plate ? "is-focus" : undefined}>
+                      <td><button type="button" onClick={() => setFocus(r.bus.plate)}>{r.bus.plate}</button></td>
+                      <td className={`fc-state-word fc-state-word--${r.state}`}>{STATE_WORD[r.state]}</td>
+                      <td>{service(r)}</td>
+                      <td>{r.atDepot ? "At the depot" : r.near ? `Near ${r.near}` : "—"}</td>
+                      <td>{ago(r.fixMs, now)}</td>
+                      <td>{t ? [t.trips ? `${t.trips} trips` : null, t.km !== null ? `${Math.round(t.km)} km` : null].filter(Boolean).join(", ") || "—" : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </details>
 
         <footer className="fc-foot">
