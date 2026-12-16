@@ -65,7 +65,7 @@ export function isPaperManifest(m: unknown): m is PaperManifest {
  */
 export async function loadPaperManifest(): Promise<PaperManifest | null> {
   const version = new URLSearchParams(window.location.search).get("paper");
-  const manifest = version === "v1" ? "manifest-v1.json" : "manifest.json";
+  const manifest = version === "v1" ? "manifest-v1.json" : version === "v2" ? "v2/manifest.json" : "manifest.json";
   try {
     const r = await fetch(`${PAPER_DIR}${manifest}`, { cache: "no-cache" });
     if (!r.ok || !(r.headers.get("content-type") ?? "").includes("json")) return null;

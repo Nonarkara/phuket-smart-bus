@@ -2,7 +2,7 @@
 
 The candidate covers 2 October through 15 December 2026 in 03:00 Bangkok service days. It uses the v3 trip rules and the operator's two public position feeds. The position-feed counter fields never reported above zero in these records. Boarding and fare totals remain unknown.
 
-The repeat export contained 75 dates and 2,376,273 fixes. A mixed-snapshot run initially tallied two fewer fixes because its 21 November export predated those arrivals. Refreshing the full date range reproduced the candidate count and every row of its four CSVs.
+The repeat export contained 75 dates and 2,376,273 fixes. A mixed-snapshot run initially tallied two fewer fixes in its 21 November export. Refreshing the full date range reproduced the candidate count and every row of its four CSVs.
 
 | Table | Reproduced rows |
 |---|---:|
