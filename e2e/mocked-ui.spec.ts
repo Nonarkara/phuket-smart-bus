@@ -238,6 +238,15 @@ test("desktop ops gives the map the first screen without losing the flight chart
   const box = (await map.boundingBox())!;
   expect(box.y).toBeLessThanOrEqual(140);
   expect(box.width * Math.min(box.height, 900 - box.y) / (1440 * 900)).toBeGreaterThanOrEqual(0.62);
+  const rail = page.locator(".v2-fleet__list");
+  const status = rail.locator(".v2-fleet__row--clickable .v2-fleet__status").first();
+  await expect(status).toBeVisible();
+  expect(await status.evaluate((el) => {
+    const list = el.closest(".v2-fleet__list")!;
+    const row = el.closest(".v2-fleet__row")!;
+    return el.getBoundingClientRect().right <= list.getBoundingClientRect().right &&
+      row.scrollWidth <= row.clientWidth + 1;
+  })).toBe(true);
   const disclosure = page.getByText("Flight timeline · modelled schedule", { exact: true });
   await disclosure.press("Enter");
   const chart = page.getByRole("region", { name: "Flight chart by hour" });

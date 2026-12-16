@@ -764,22 +764,21 @@ function TouristApp({ onToggle }: { onToggle: () => void }) {
                 animationDurationMs={LIVE_POLL_MS}
                 onModeChange={setMapMode}
               />
-              {/* Language toggle — compact, auto-detected so rarely needed */}
-              <div className="map-lang map-lang--compact">
-                <LanguageToggle lang={lang} onChange={persistLang} />
-              </div>
-              {/* Weather pill */}
-              {environment ? (
-                <div className="map-weather">
-                  <span>{environment.tempC}°C · AQI {environment.aqi}</span>
-                  {environment.rainProb > 20 ? <span> · Rain {environment.rainProb}%</span> : null}
-                  <span className={`map-sea-pill is-${environment.maritimeFlag ?? "unknown"}`}>
-                    · {modelledWaveLabel(environment.waveHeightM, lang)}
-                  </span>
+              <div className="map-context">
+                <div className="map-lang map-lang--compact">
+                  <LanguageToggle lang={lang} onChange={persistLang} />
                 </div>
-              ) : null}
-              {/* Next bus badge — the single most useful piece of info */}
-              <MapBadge vehicles={allVehicles} />
+                {environment && (
+                  <div className="map-weather">
+                    <span>{environment.tempC}°C · AQI {environment.aqi}</span>
+                    {environment.rainProb > 20 ? <span> · Rain {environment.rainProb}%</span> : null}
+                    <span className={`map-sea-pill is-${environment.maritimeFlag ?? "unknown"}`}>
+                      · {modelledWaveLabel(environment.waveHeightM, lang)}
+                    </span>
+                  </div>
+                )}
+                <MapBadge vehicles={allVehicles} />
+              </div>
               {/* Floating route pills */}
               <div className="map-pills">
                 <button

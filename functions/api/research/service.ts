@@ -21,7 +21,7 @@
  *
  * Rules: shared/research.ts. Cached under research:service:<rules>:<shape>:<date>.
  */
-import { analyzeDay, serviceDayFrom, serviceDayWindow } from "../../../shared/research";
+import { analyzeDay, serviceDayFrom, serviceDayWindow, type ResearchDay } from "../../../shared/research";
 import { JSON_HEADERS, readFixes, RESEARCH_RULES as RULES, toResearchFix, type D1Read } from "../../../shared/researchStore";
 import { bangkokDate, summarizeGpsDay, type GpsDay } from "../../../shared/gpsBatch";
 
@@ -33,6 +33,7 @@ type Env = {
     put(key: string, value: string): Promise<void>;
   };
 };
+type FinalDay = ResearchDay & { rules: string; finished: boolean; computedAt?: string };
 
 /**
  * The cached body's SHAPE. v3 (2026-10-29) adds `departures` to every line;
@@ -43,15 +44,11 @@ const SHAPE = "v3";
 /** A day that is still running changes; it is re-analysed at most this often. */
 const RUNNING_TTL_MS = 120_000;
 
-function cacheKey(date: string): string {
-  return `research:service:${RULES}:${SHAPE}:${date}`;
-}
-
-/** A cached running day is good until this long after it was computed. */
-function isFresh(body: { finished?: boolean; computedAt?: string }, finished: boolean): boolean {
+function isFresh(body: { finished?: boolean; computedAt?: string }, finished: boolean, now: number): boolean {
+  if (body.finished !== finished) return false;
   if (finished) return true;
   const at = Date.parse(body.computedAt ?? "");
-  return Number.isFinite(at) && Date.now() - at < RUNNING_TTL_MS;
+  return Number.isFinite(at) && at <= now && now - at < RUNNING_TTL_MS;
 }
 
 export async function onRequestGet(context: { request: Request; env: Env }): Promise<Response> {
@@ -88,13 +85,16 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
     });
   }
 
-  const key = cacheKey(date);
+  // A poll started before the cutoff can finish after a closing poll. Use
+  // separate keys so its delayed write cannot replace the final projection.
+  const key = `research:service:${RULES}:${SHAPE}:${date}${finished ? ":final" : ""}`;
   if (env.GPS_HISTORY) {
     const hit = await env.GPS_HISTORY.get(key);
     if (hit) {
       try {
-        const body = JSON.parse(hit) as { finished?: boolean; computedAt?: string };
-        if (isFresh(body, finished)) {
+        const body = JSON.parse(hit);
+        if (body?.ok === true && body.date === date && body.rules === RULES &&
+            Array.isArray(body.lines) && isFresh(body, finished, now)) {
           return new Response(hit, {
             headers: { ...JSON_HEADERS, "cache-control": finished ? "public, max-age=3600" : "no-store", "x-research-cache": "hit" },
           });
@@ -106,18 +106,42 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
     }
   }
 
-  const rows = await readFixes(env.FIXES, window);
-  const analysed = analyzeDay(date, rows.map(toResearchFix));
-  const body = JSON.stringify({
-    ok: true,
-    rules: RULES,
-    ...serviceDayFrom(analysed, finished, new Date(now).toISOString()),
-    fleet: await fleetTotals(env, date, now),
-  });
-  if (env.GPS_HISTORY && rows.length > 0) await env.GPS_HISTORY.put(key, body);
-  return new Response(body, {
-    headers: { ...JSON_HEADERS, "cache-control": finished ? "public, max-age=3600" : "no-store" },
-  });
+  try {
+    // /day, /period and /pace can already have frozen the authoritative
+    // final analysis. Project the same snapshot when late fixes have since
+    // reached D1, so /service cannot disagree with the published day.
+    const finalDay = finished
+      ? await env.GPS_HISTORY?.get(`research:${RULES}:${date}`, "json").catch(() => null) as FinalDay | null | undefined
+      : null;
+    const recorded = finalDay?.date === date && finalDay.rules === RULES && finalDay.finished === true &&
+        Number.isFinite(finalDay.fixes) && Array.isArray(finalDay.unassigned) &&
+        Array.isArray(finalDay.lines) && finalDay.lines.every((line) =>
+          Array.isArray(line?.buses) && Array.isArray(line.trips) && Array.isArray(line.departures))
+      ? finalDay
+      : null;
+    const analysed = recorded ?? analyzeDay(date, (await readFixes(env.FIXES, window)).map(toResearchFix));
+    const body = JSON.stringify({
+      ok: true,
+      rules: RULES,
+      ...serviceDayFrom(analysed, finished, recorded?.computedAt ?? new Date(now).toISOString()),
+      fleet: await fleetTotals(env, date, now),
+    });
+    if (env.GPS_HISTORY && analysed.fixes > 0) {
+      // Concurrent readers can hit KV's per-key write limit. A successful
+      // read of the record still answers the request in that case.
+      await env.GPS_HISTORY.put(key, body).catch((error: unknown) => {
+        console.warn("Could not cache service projection", date, error);
+      });
+    }
+    return new Response(body, {
+      headers: { ...JSON_HEADERS, "cache-control": finished && analysed.fixes > 0 ? "public, max-age=3600" : "no-store" },
+    });
+  } catch (error) {
+    console.warn("Could not read service record", date, error);
+    return new Response(JSON.stringify({ ok: false, date, error: "Service record temporarily unavailable" }), {
+      status: 503, headers: { ...JSON_HEADERS, "cache-control": "no-store" },
+    });
+  }
 }
 
 /**

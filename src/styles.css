@@ -6595,6 +6595,12 @@ a { color: var(--amber-text); }
   accent-color: var(--ax-accent);
   cursor: pointer;
 }
+.v2--insights .v2-timebar__slider { background: var(--ax-ink-2); }
+.v2--insights .v2-timebar__label { color: var(--ax-ink); }
+.v2--insights .v2-timebar__slider:focus-visible {
+  outline: 2px solid var(--ax-ink);
+  outline-offset: 4px;
+}
 .v2 .v2-timebar__time {
   font-size: var(--t-micro);
   font-variant-numeric: tabular-nums;
@@ -10800,7 +10806,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
    filters remain visible above it. */
 .welcome-sheet--collapsed {
   width: 100%;
-  max-height: 74px;
+  max-height: none;
   padding: 0 20px 10px;
   border: 0;
   border-top: 1px solid var(--hairline);
@@ -10811,6 +10817,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 .welcome-sheet--collapsed .welcome-sheet__handle { padding: 7px 0 3px; }
 .welcome-sheet--collapsed .welcome-sheet__peek { padding: 1px 0; }
+.welcome-sheet--collapsed .welcome-sheet__next-bus { padding-block: 4px; }
 .welcome-sheet--collapsed .welcome-sheet__next-time { font-size: var(--t-hero); }
 .welcome-sheet--collapsed .welcome-sheet__next-time--dim { font-size: var(--t-body); }
 .map-pills { bottom: 78px; }
@@ -10821,23 +10828,25 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   font-size: var(--t-micro);
 }
 
-@media (max-width: 720px) {
-  .map-lang--compact {
-    right: 0.5rem;
-    max-width: calc(100% - 1rem);
-    overflow-x: auto;
-  }
-  .map-weather {
-    top: calc(var(--hero-below, 132px) + 48px);
-    left: 0.5rem;
-    right: 0.5rem;
-    transform: none;
-    text-align: left;
-  }
-  .map-badge {
-    top: calc(var(--hero-below, 132px) + 84px);
-  }
+.map-context {
+  position: absolute;
+  inset: var(--hero-below, 132px) 0.5rem auto;
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 4px;
+  pointer-events: none;
 }
+.map-context > :is(.map-lang, .map-weather, .map-badge) {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  pointer-events: auto;
+}
+.map-context .map-lang { flex-basis: 100%; overflow-x: auto; }
+.map-context .map-badge { margin-inline-start: auto; }
+.hero-section__col:first-child .hero-section__label { white-space: normal; }
 
 /* Laptop landing: make the product architecture legible, not a list of
    cryptic demo links. */
@@ -13636,16 +13645,23 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
      sideways scroll. The old widths needed 448px of content in a 343px
      list, so the ETA column was off the edge and the operator had to scroll
      a wall display sideways to read it. */
-  .v2--operations .v2-fleet__row { grid-template-columns: 88px minmax(80px, 1fr) 92px 62px 34px; min-width: 0; column-gap: 6px; }
+  .v2--operations .v2-fleet__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(3.1em, 0.65fr) minmax(4.8em, 0.8fr) minmax(2.95em, 0.56fr);
+    min-width: 0;
+    column-gap: 4px;
+  }
   /* The avatar is a simulated driver's illustration; in the rail the plate and
      name identify the bus, and the 28 px face forced every row to three lines. */
   .v2--operations .v2-fleet__row .v2-fleet__face { display: none; }
   /* Route cell: line tag and heading share a line when they fit, wrap when they
      don't; the progress bar takes its own line. Never clip the heading. */
   .v2--operations .v2-fleet__row .v2-fleet__route { flex-wrap: wrap; row-gap: 3px; }
-  .v2--operations .v2-fleet__row .v2-fleet__route-dir { flex: 0 0 auto; min-width: 0; }
+  .v2--operations .v2-fleet__row .v2-fleet__route-dir { flex: 0 1 auto; white-space: normal; overflow-wrap: anywhere; }
   .v2--operations .v2-fleet__row .v2-fleet__route-progress { flex: 0 0 100%; }
-  .v2--operations .v2-fleet__row .v2-fleet__driver-name { white-space: normal; overflow: visible; text-overflow: clip; }
+  .v2--operations .v2-fleet__row .v2-fleet__driver-name { white-space: normal; overflow-wrap: anywhere; }
+  .v2--operations .v2-fleet__row .v2-fleet__load { display: grid; gap: 2px; }
+  .v2--operations .v2-fleet__row .v2-fleet__load-num { min-width: 0; text-align: left; }
+  .v2--operations .v2-fleet__row .v2-fleet__status { padding-inline: 1px; letter-spacing: 0.03em; overflow-wrap: anywhere; }
   /* THE FLEET TABLE'S HEIGHT — a decision, in the place the table lives.
      It used to come from four rules written for the old layout, where the
      table sat UNDER the map and the two divided a vertical column (map 2.6 :

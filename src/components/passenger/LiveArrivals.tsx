@@ -11,7 +11,7 @@ import { paceFromJson } from "@shared/pace";
 import { getNextPublishedArrival } from "../../engine/riderDeparture";
 import type { SlimDay } from "@shared/insights";
 import { getLiveBusesRaw, getLiveFeedState, getLiveLedgerSnapshot, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
-import { appPath } from "../../lib/paths";
+import { appPath, researchPath } from "../../lib/paths";
 import { LINES, ago, bkkClock, isOut, readRow } from "../v2/fleetRows";
 import { arrivalsAt, boardingDirections, buildPace, feedFreshness, nearestStop, placeBuses, towardLabel, type Arrival, type Dir, type Pace, type StopRef } from "./arrivals";
 import { DrNonPose } from "../DrNonPose";
@@ -57,7 +57,7 @@ function usePace(): { pace: Pace; trips: number; since: string | null } {
     // If it does not answer, the old road is still there: the days, and the
     // medians computed from them in the browser. Slower and heavier, and the
     // rider keeps their ETA.
-    fetch(appPath("/api/research/pace"))
+    fetch(researchPath("/api/research/pace"))
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { pace?: Record<string, number>; trips?: number; from?: string } | null) => {
         if (!live) return;
@@ -65,7 +65,7 @@ function usePace(): { pace: Pace; trips: number; since: string | null } {
           setState({ pace: paceFromJson(d.pace), trips: d.trips ?? 0, since: d.from ?? null });
           return;
         }
-        fetch(appPath("/api/research/period"))
+        fetch(researchPath("/api/research/period"))
           .then((r) => (r.ok ? r.json() : null))
           .then((p: { days?: SlimDay[]; firstDay?: string } | null) => {
             if (!live || !p?.days) return;
@@ -81,7 +81,7 @@ function usePace(): { pace: Pace; trips: number; since: string | null } {
       .catch(() => {
         // The pace endpoint itself failed; try the days directly.
         if (!live) return;
-        fetch(appPath("/api/research/period"))
+        fetch(researchPath("/api/research/period"))
           .then((r) => (r.ok ? r.json() : null))
           .then((p: { days?: SlimDay[]; firstDay?: string } | null) => {
             if (!live || !p?.days) return;

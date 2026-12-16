@@ -22,7 +22,7 @@ import { publishedRunningByDir } from "../../engine/publishedRunning";
 import L from "leaflet";
 import type { LiveBus } from "@shared/pksbFeed";
 import { getLiveBusesRaw, getLiveFeedState, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
-import { appPath } from "../../lib/paths";
+import { appPath, researchPath } from "../../lib/paths";
 import {
   ago, BUNCH_M, bkkClock, duration, isOut, LINES, loadToday, MOVING_KPH, readRow, service, STATE_WORD, TERMINAL_ZONE_M, TIMETABLE_MIN,
   CORRIDOR_BOUNDS, CORRIDOR_LANDMARKS, type Line, type Row, type State, type Today,
@@ -378,7 +378,7 @@ function RecordCard() {
   const [days, setDays] = useState<SlimDay[] | null>(null);
   useEffect(() => {
     let alive = true;
-    void fetch(appPath("/api/research/period")).then((r) => r.json()).then((j) => { if (alive && j?.ok) setDays(j.days); }).catch(() => {});
+    void fetch(researchPath("/api/research/period")).then((r) => r.json()).then((j) => { if (alive && j?.ok) setDays(j.days); }).catch(() => {});
     return () => { alive = false; };
   }, []);
   if (!days) return null;

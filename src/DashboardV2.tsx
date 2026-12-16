@@ -66,7 +66,7 @@ import { DayReportModal } from "./components/v2/DayReportModal";
 import { LiveFleetPanel } from "./components/v2/LiveFleetPanel";
 import { LiveFeedBar } from "./components/v2/LiveFeedBar";
 import { LiveServiceBlock } from "./components/v2/LiveServiceBlock";
-import { appPath } from "./lib/paths";
+import { appPath, researchPath } from "./lib/paths";
 
 type ViewMode = "operations" | "insights" | "toolkit" | "live";
 
@@ -158,7 +158,7 @@ export default function DashboardV2() {
   const [supplyMode, setSupplyMode] = useState<"ran" | "timetable">("ran");
   useEffect(() => {
     let alive = true;
-    fetch(appPath("/api/research/period"))
+    fetch(researchPath("/api/research/period"))
       .then((r) => (r.ok ? r.json() : null))
       .then((d: { days?: SlimDay[] } | null) => { if (alive && d?.days) setMeasured(measuredSupplyByDow(d.days)); })
       .catch(() => {});

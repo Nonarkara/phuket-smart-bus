@@ -14,6 +14,14 @@ export function appPath(path = "/"): string {
   return `${basePath}${normalized}`;
 }
 
+/** The public research gate runs on the bus hostname. */
+export function researchPath(path: string): string {
+  if (typeof window !== "undefined" && window.location.hostname === "depa-usdot.nonarkara.org") {
+    return `https://bus.nonarkara.org${path}`;
+  }
+  return appPath(path);
+}
+
 export function routePath(pathname: string): string {
   if (!basePath) return pathname;
   if (pathname === basePath) return "/";

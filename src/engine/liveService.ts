@@ -43,7 +43,7 @@ import {
   type PublishedTrip,
 } from "./fleetSimulator";
 import { bangkokServiceDate, getBangkokNowMinutes } from "./time";
-import { appPath } from "../lib/paths";
+import { researchPath } from "../lib/paths";
 
 /** A service day starts at 03:00 Bangkok. */
 export const SERVICE_START_MIN = 180;
@@ -196,12 +196,13 @@ export function parseServiceDay(raw: unknown): LiveServiceDay | null {
       ) {
         return null;
       }
+      if (trip.dir !== "fwd" && trip.dir !== "rev" && trip.dir !== "lap") continue;
       trips.push({
         plate: trip.plate,
         dir: trip.dir,
         departMin: trip.departMin,
         arriveMin: trip.arriveMin,
-        minutes: typeof trip.minutes === "number" ? trip.minutes : 0,
+        minutes: Number.isFinite(trip.minutes) && trip.minutes > 0 ? trip.minutes : 0,
       });
     }
     // `departures` is newer than the endpoint's first shape: a body without it
@@ -309,14 +310,16 @@ export function liveSupplyFrom(day: LiveServiceDay, nowMin: number): LiveAirport
   // Northbound: the engine also needs the minute the bus reaches the airport
   // curb. A completed trip has it. A bus that has left Rawai and is still on
   // the road does not, so its arrival is its departure plus the median this
-  // line's recorded northbound trips took (the published median while none has
-  // been recorded). That is a measured pace applied to a known departure — a
+  // line's recorded northbound trips took (the published median until three
+  // valid measurements exist). That is a pace applied to a known departure — a
   // model, labelled as one by where it lives (the supply), never shown as a trip.
   const completedNorth: AirportboundTrip[] = airport.trips
     .filter((t) => t.dir === "rev")
     .map((t) => ({ originDepMin: t.departMin, airportArriveMin: t.arriveMin }));
   const completedKeys = new Set(airport.trips.filter((t) => t.dir === "rev").map((t) => `${t.plate}@${t.departMin}`));
-  const northTrips = airport.trips.filter((t) => t.dir === "rev").map((t) => t.minutes);
+  const northTrips = airport.trips
+    .filter((t) => t.dir === "rev" && Number.isFinite(t.minutes) && t.minutes > 0)
+    .map((t) => t.minutes);
   const pace = northTrips.length >= 3
     ? quantile(northTrips, 0.5)!
     : quantile(published.northbound.map((t) => t.minutes), 0.5) ?? 0;
@@ -330,7 +333,7 @@ export function liveSupplyFrom(day: LiveServiceDay, nowMin: number): LiveAirport
     .filter((t) => toServiceFrame(t.departMin) > now)
     .map((t) => ({ originDepMin: t.departMin, airportArriveMin: t.arriveMin }));
 
-  const tripMinutes = airport.trips.map((t) => t.minutes);
+  const tripMinutes = airport.trips.map((t) => t.minutes).filter((minutes) => Number.isFinite(minutes) && minutes > 0);
   return {
     date: day.date,
     dow: new Date(`${day.date}T12:00:00Z`).getUTCDay(),
@@ -389,7 +392,7 @@ async function pollOnce() {
   const date = bangkokServiceDate(nowMs);
   getLiveAirportSupply(); // expire the old day even when the request fails
   try {
-    const res = await fetch(appPath(`/api/research/service?date=${date}`), {
+    const res = await fetch(researchPath(`/api/research/service?date=${date}`), {
       signal: AbortSignal.timeout(15_000),
       cache: "no-store",
     });
