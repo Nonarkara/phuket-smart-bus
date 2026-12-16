@@ -280,7 +280,7 @@ export type Results = {
     busesOnLine: Summary;
     days: DirectionDay[];
     /** Airport departures that did not become a trip to Rawai, by what the bus did next. */
-    unfinished: { total: number; reachedLater: number; shortWorking: number; shortWorkingAfter17: number; other: number };
+    unfinished: { total: number; reachedLater: number; shortWorking: number; shortWorkingAfter17: number; shortWorkingInStretch: number; other: number };
     recurringUnpublished: Record<"fwd" | "rev", { servedDays: number; slots: { slotMin: number; days: number }[] }>;
     delivery: Record<"fwd" | "rev", { recordedPerDay: Summary; completePerDay: Summary; publishedPerDay: number; ratio: number | null; completedShare: number | null }>;
     running: Record<"fwd" | "rev", { recorded: Summary; published: Summary; shareSlowerThanPublishedMedian: number | null }>;
@@ -437,7 +437,9 @@ export function aggregate(days: DayResult[], week: WeekRow[], period: { days?: {
   //   shortWorking: ran ≥ SHORT_WORKING_KM along the line and stopped short of Rawai
   //   other:        neither (turned back, left the line, tracker lost early)
   const SHORT_WORKING_KM = 40;
-  const unfinished = { total: 0, reachedLater: 0, shortWorking: 0, shortWorkingAfter17: 0, other: 0 };
+  // shortWorkingInStretch: of the short-workings, those whose farthest point along the line lay between
+  // Karon Circle (42 km) and Sai Yuan (51 km) — counted, so the prose need not assert where they end.
+  const unfinished = { total: 0, reachedLater: 0, shortWorking: 0, shortWorkingAfter17: 0, shortWorkingInStretch: 0, other: 0 };
   for (const d of days.filter((x) => servedDates.has(x.date))) {
     const line = d.research.lines.find((l) => l.routeId === "rawai-airport");
     if (!line) continue;
@@ -451,7 +453,7 @@ export function aggregate(days: DayResult[], week: WeekRow[], period: { days?: {
       const pts = (line.buses.find((b) => b.plate === dep.plate)?.points ?? []).filter((pt) => pt[0] >= dep.departMin && pt[0] < next);
       const maxKm = pts.reduce((m, pt) => Math.max(m, pt[1]), 0);
       if (maxKm >= endKm) unfinished.reachedLater++;
-      else if (maxKm >= SHORT_WORKING_KM) { unfinished.shortWorking++; if (dep.departMin >= 17 * 60) unfinished.shortWorkingAfter17++; }
+      else if (maxKm >= SHORT_WORKING_KM) { unfinished.shortWorking++; if (dep.departMin >= 17 * 60) unfinished.shortWorkingAfter17++; if (maxKm >= 42 && maxKm <= 51) unfinished.shortWorkingInStretch++; }
       else unfinished.other++;
     }
   }
