@@ -10806,7 +10806,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
    filters remain visible above it. */
 .welcome-sheet--collapsed {
   width: 100%;
-  max-height: 74px;
+  max-height: none;
   padding: 0 20px 10px;
   border: 0;
   border-top: 1px solid var(--hairline);
@@ -10817,6 +10817,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 .welcome-sheet--collapsed .welcome-sheet__handle { padding: 7px 0 3px; }
 .welcome-sheet--collapsed .welcome-sheet__peek { padding: 1px 0; }
+.welcome-sheet--collapsed .welcome-sheet__next-bus { padding-block: 4px; }
 .welcome-sheet--collapsed .welcome-sheet__next-time { font-size: var(--t-hero); }
 .welcome-sheet--collapsed .welcome-sheet__next-time--dim { font-size: var(--t-body); }
 .map-pills { bottom: 78px; }
@@ -10827,23 +10828,25 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   font-size: var(--t-micro);
 }
 
-@media (max-width: 720px) {
-  .map-lang--compact {
-    right: 0.5rem;
-    max-width: calc(100% - 1rem);
-    overflow-x: auto;
-  }
-  .map-weather {
-    top: calc(var(--hero-below, 132px) + 48px);
-    left: 0.5rem;
-    right: 0.5rem;
-    transform: none;
-    text-align: left;
-  }
-  .map-badge {
-    top: calc(var(--hero-below, 132px) + 84px);
-  }
+.map-context {
+  position: absolute;
+  inset: var(--hero-below, 132px) 0.5rem auto;
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 4px;
+  pointer-events: none;
 }
+.map-context > :is(.map-lang, .map-weather, .map-badge) {
+  position: static;
+  transform: none;
+  max-width: 100%;
+  pointer-events: auto;
+}
+.map-context .map-lang { flex-basis: 100%; overflow-x: auto; }
+.map-context .map-badge { margin-inline-start: auto; }
+.hero-section__col:first-child .hero-section__label { white-space: normal; }
 
 /* Laptop landing: make the product architecture legible, not a list of
    cryptic demo links. */
