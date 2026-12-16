@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { finishedServiceDates, RESEARCH_FIRST_DAY, RESEARCH_RULES, type D1Read } from "../../shared/researchStore";
 import { onRequestGet as getPace } from "../../functions/api/research/pace";
 import { onRequestGet as getPeriod } from "../../functions/api/research/period";
+import { onRequestGet as getService } from "../../functions/api/research/service";
 
 function makeKv(initial: Record<string, string> = {}) {
   const store = new Map(Object.entries(initial));
@@ -36,6 +37,48 @@ function slimEntry(date: string) {
     ],
   });
 }
+
+describe("compact service cache", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("rebuilds an unfinished day after closing, even after a failed read", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-11T20:09:30Z"));
+    const date = "2026-12-11";
+    const key = `research:service:${RESEARCH_RULES}:v3:${date}`;
+    const partial = JSON.stringify({
+      ok: true, rules: RESEARCH_RULES, date, lines: [], finished: false,
+      fixes: 1, computedAt: new Date().toISOString(),
+    });
+    const kv = makeKv({ [key]: partial });
+    const all = vi.fn()
+      .mockRejectedValueOnce(new Error("archive offline"))
+      .mockResolvedValue({ results: [
+        { plate: "10-1201", fix_ms: Date.parse(`${date}T06:00:00Z`), lat: 8.1, lng: 98.3, speed_kph: 0, feed: "keyless" },
+        { plate: "10-1201", fix_ms: Date.parse(`${date}T07:00:00Z`), lat: 8.1, lng: 98.3, speed_kph: 0, feed: "keyless" },
+      ] });
+    const env = { FIXES: { prepare: () => ({ bind: () => ({ all }) }) }, GPS_HISTORY: kv };
+    const read = () => getService({
+      request: new Request(`https://bus.nonarkara.org/api/research/service?date=${date}`),
+      env,
+    });
+
+    expect(await (await read()).json()).toMatchObject({ finished: false, fixes: 1 });
+    expect(all).not.toHaveBeenCalled();
+    vi.setSystemTime(new Date("2026-12-11T20:10:01Z"));
+    const unavailable = await read();
+    expect(unavailable.status).toBe(503);
+    expect(unavailable.headers.get("cache-control")).toBe("no-store");
+    expect(kv.store.get(key)).toBe(partial);
+    const concurrent = await Promise.all([read(), read()]);
+    for (const response of concurrent) {
+      expect(await response.json()).toMatchObject({ finished: true, date, fixes: 2 });
+    }
+    const rebuilt = await read();
+    expect(rebuilt.headers.get("x-research-cache")).toBe("hit");
+    expect(await rebuilt.json()).toMatchObject({ finished: true, date, fixes: 2 });
+  });
+});
 
 describe("finishedServiceDates", () => {
   it("rolls forward past FIRST_DAY + 45 days instead of freezing at 2026-11-15", () => {

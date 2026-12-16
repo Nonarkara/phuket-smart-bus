@@ -43,15 +43,11 @@ const SHAPE = "v3";
 /** A day that is still running changes; it is re-analysed at most this often. */
 const RUNNING_TTL_MS = 120_000;
 
-function cacheKey(date: string): string {
-  return `research:service:${RULES}:${SHAPE}:${date}`;
-}
-
-/** A cached running day is good until this long after it was computed. */
-function isFresh(body: { finished?: boolean; computedAt?: string }, finished: boolean): boolean {
+function isFresh(body: { finished?: boolean; computedAt?: string }, finished: boolean, now: number): boolean {
+  if (body.finished !== finished) return false;
   if (finished) return true;
   const at = Date.parse(body.computedAt ?? "");
-  return Number.isFinite(at) && Date.now() - at < RUNNING_TTL_MS;
+  return Number.isFinite(at) && at <= now && now - at < RUNNING_TTL_MS;
 }
 
 export async function onRequestGet(context: { request: Request; env: Env }): Promise<Response> {
@@ -88,13 +84,16 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
     });
   }
 
-  const key = cacheKey(date);
+  // A poll started before the cutoff can finish after a closing poll. Use
+  // separate keys so its delayed write cannot replace the final projection.
+  const key = `research:service:${RULES}:${SHAPE}:${date}${finished ? ":final" : ""}`;
   if (env.GPS_HISTORY) {
     const hit = await env.GPS_HISTORY.get(key);
     if (hit) {
       try {
-        const body = JSON.parse(hit) as { finished?: boolean; computedAt?: string };
-        if (isFresh(body, finished)) {
+        const body = JSON.parse(hit);
+        if (body?.ok === true && body.date === date && body.rules === RULES &&
+            Array.isArray(body.lines) && isFresh(body, finished, now)) {
           return new Response(hit, {
             headers: { ...JSON_HEADERS, "cache-control": finished ? "public, max-age=3600" : "no-store", "x-research-cache": "hit" },
           });
@@ -106,18 +105,31 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
     }
   }
 
-  const rows = await readFixes(env.FIXES, window);
-  const analysed = analyzeDay(date, rows.map(toResearchFix));
-  const body = JSON.stringify({
-    ok: true,
-    rules: RULES,
-    ...serviceDayFrom(analysed, finished, new Date(now).toISOString()),
-    fleet: await fleetTotals(env, date, now),
-  });
-  if (env.GPS_HISTORY && rows.length > 0) await env.GPS_HISTORY.put(key, body);
-  return new Response(body, {
-    headers: { ...JSON_HEADERS, "cache-control": finished ? "public, max-age=3600" : "no-store" },
-  });
+  try {
+    const rows = await readFixes(env.FIXES, window);
+    const analysed = analyzeDay(date, rows.map(toResearchFix));
+    const body = JSON.stringify({
+      ok: true,
+      rules: RULES,
+      ...serviceDayFrom(analysed, finished, new Date(now).toISOString()),
+      fleet: await fleetTotals(env, date, now),
+    });
+    if (env.GPS_HISTORY && rows.length > 0) {
+      // Concurrent readers can hit KV's per-key write limit. A successful
+      // read of the record still answers the request in that case.
+      await env.GPS_HISTORY.put(key, body).catch((error: unknown) => {
+        console.warn("Could not cache service projection", date, error);
+      });
+    }
+    return new Response(body, {
+      headers: { ...JSON_HEADERS, "cache-control": finished && rows.length > 0 ? "public, max-age=3600" : "no-store" },
+    });
+  } catch (error) {
+    console.warn("Could not read service record", date, error);
+    return new Response(JSON.stringify({ ok: false, date, error: "Service record temporarily unavailable" }), {
+      status: 503, headers: { ...JSON_HEADERS, "cache-control": "no-store" },
+    });
+  }
 }
 
 /**

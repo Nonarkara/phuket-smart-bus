@@ -189,6 +189,25 @@ describe("liveSupplyFrom — the supply in force", () => {
     expect(supply.northbound[0]).toEqual({ originDepMin: 406, airportArriveMin: 534 });
   });
 
+  it("preserves a known departure when the previous trips lack valid pace samples", () => {
+    const parsed = parseServiceDay({ ...day([]), lines: [{
+      ...airport,
+      trips: [
+        { ...trip("10-1201", "rev", 406, 534, 128), minutes: undefined },
+        trip("10-1202", "rev", 440, 566, 0),
+        trip("10-1203", "rev", 470, 600, -130),
+        { ...trip("10-1204", "rev", 480, 610, 130), dir: "unknown" },
+      ],
+      departures: [departure("10-1205", "rev", 590)],
+    }] });
+    expect(parsed?.lines[0].trips).toHaveLength(3);
+    expect(liveSupplyFrom(parsed!, 600)?.northbound).toContainEqual({
+      originDepMin: 590,
+      airportArriveMin: 737,
+    });
+    expect(parsed?.lines[0].trips.some((t) => t.plate === "10-1205")).toBe(false);
+  });
+
   it("is null when the record has no airport line at all", () => {
     expect(liveSupplyFrom(day([]), 600)).toBeNull();
   });
