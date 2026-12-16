@@ -1,7 +1,7 @@
 /** Research archive for recorded service days, backed by /api/research/day. */
 import { useEffect, useMemo, useState } from "react";
 import { AIRPORT_PUBLISHED, publishedRunningByDir } from "../../engine/publishedRunning";
-import { appPath } from "../../lib/paths";
+import { appPath, researchPath } from "../../lib/paths";
 import { dirLabel, lineInsight, type SlimDay } from "@shared/insights";
 import "./research.css";
 
@@ -315,7 +315,7 @@ export function Research() {
     let refresh: ReturnType<typeof setTimeout> | undefined;
     const load = async () => {
       try {
-        const res = await fetch(`${appPath("/api/research/day")}?date=${date}`, {
+        const res = await fetch(`${researchPath("/api/research/day")}?date=${date}`, {
           cache: "no-store",
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
         });
@@ -464,7 +464,7 @@ export function Research() {
             <details className="rs-more">
               <summary>How these numbers are made</summary>
               <ul className="rs-method">
-                <li>Positions come from both trackers behind the official map (smartbus.phuket.cloud), collected every 30 s and kept fix by fix: {data?.fixes.toLocaleString()} fixes this day (03:00 to 03:00 Bangkok). <a href={`${appPath("/api/research/fixes")}?date=${date}&format=csv`}>Download them as CSV</a>.</li>
+                <li>Positions come from both trackers behind the official map (smartbus.phuket.cloud), collected every 30 s and kept fix by fix: {data?.fixes.toLocaleString()} fixes this day (03:00 to 03:00 Bangkok). <a href={`${researchPath("/api/research/fixes")}?date=${date}&format=csv`}>Download them as CSV</a>.</li>
                 <li>A trip starts at the last position at one terminal and ends at the first position at the other. Patong-line buses wait at Phuket Bus Terminal 1, so that is its terminal. Buses may leave the drawn route on the way; a trip only breaks if the tracker goes silent for 15 min or the bus jumps impossibly far.</li>
                 <li>A loop lap is counted each time the bus comes round, either direction; a lap with a 15-min stand is a layover, not a lap.</li>
                 <li>Stop times are interpolated between the two positions either side of the stop, when they are 5 min apart or less.</li>
@@ -486,7 +486,7 @@ function PeriodView({ routeId, name, from, to, loop }: { routeId: string; name: 
   const [period, setPeriod] = useState<{ days: SlimDay[]; pending: string[] } | null>(null);
   useEffect(() => {
     let alive = true;
-    void fetch(appPath("/api/research/period")).then((r) => r.json()).then((j) => { if (alive && j?.ok) setPeriod({ days: j.days, pending: j.pending ?? [] }); }).catch(() => {});
+    void fetch(researchPath("/api/research/period")).then((r) => r.json()).then((j) => { if (alive && j?.ok) setPeriod({ days: j.days, pending: j.pending ?? [] }); }).catch(() => {});
     return () => { alive = false; };
   }, []);
   const names = { from, to, loop, timetableMin: TIMETABLE_MIN[routeId] ?? null, timetableMinByDir: publishedRunningByDir(routeId) };
@@ -544,7 +544,7 @@ function WeekView({ routeId, name, loop, date }: { routeId: string; name: string
     const dates = Array.from({ length: 7 }, (_, i) => new Date(end - (6 - i) * 86_400_000).toISOString().slice(0, 10));
     // Finished days come from the KV cache; a day that hasn't started (or wasn't recorded) is skipped, not zeroed.
     void Promise.all(dates.map((d) =>
-      fetch(`${appPath("/api/research/day")}?date=${d}`).then((r) => r.json()).catch(() => null).then((j: DayResponse | null): DaySum | null => {
+      fetch(`${researchPath("/api/research/day")}?date=${d}`).then((r) => r.json()).catch(() => null).then((j: DayResponse | null): DaySum | null => {
         const l = j?.ok && j.date === d ? j.lines.find((x) => x.routeId === routeId) : null;
         if (!l) return null;
         return { date: d, trips: l.trips.length, buses: new Set(l.trips.map((t) => t.plate)).size, median: quantile(l.trips.map((t) => t.minutes), 0.5) };

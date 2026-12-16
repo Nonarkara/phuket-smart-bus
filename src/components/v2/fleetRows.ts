@@ -8,7 +8,7 @@
 import type { LiveBus } from "@shared/pksbFeed";
 import geometry from "@shared/lineGeometry.json";
 import { projectOnLine } from "@shared/research";
-import { appPath } from "../../lib/paths";
+import { appPath, researchPath } from "../../lib/paths";
 import { AIRPORT_PUBLISHED } from "../../engine/publishedRunning";
 
 // ── what a bus is doing ────────────────────────────────────────────────────
@@ -112,7 +112,7 @@ export type Today = {
 export async function loadToday(): Promise<Today | null> {
   try {
     const [day, week] = await Promise.all([
-      fetch(appPath("/api/research/day"), { cache: "no-store" }).then((r) => r.json()),
+      fetch(researchPath("/api/research/day"), { cache: "no-store" }).then((r) => r.json()),
       fetch(`${appPath("/api/collect/week")}?days=1&detail=vehicles`, { cache: "no-store" }).then((r) => r.json()),
     ]);
     const perBus: Today["perBus"] = {};
