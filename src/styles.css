@@ -6652,7 +6652,7 @@ a { color: var(--amber-text); }
 .v2 .v2-body--operations {
   display: grid;
   grid-template-rows: minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr) clamp(432px, 28%, 520px);
+  grid-template-columns: minmax(0, 1fr) clamp(360px, 23.5%, 480px);
   gap: 1px;
   height: 100%;
   min-height: 0;
