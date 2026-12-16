@@ -21,7 +21,7 @@
  *
  * Rules: shared/research.ts. Cached under research:service:<rules>:<shape>:<date>.
  */
-import { analyzeDay, serviceDayFrom, serviceDayWindow } from "../../../shared/research";
+import { analyzeDay, serviceDayFrom, serviceDayWindow, type ResearchDay } from "../../../shared/research";
 import { JSON_HEADERS, readFixes, RESEARCH_RULES as RULES, toResearchFix, type D1Read } from "../../../shared/researchStore";
 import { bangkokDate, summarizeGpsDay, type GpsDay } from "../../../shared/gpsBatch";
 
@@ -33,6 +33,7 @@ type Env = {
     put(key: string, value: string): Promise<void>;
   };
 };
+type FinalDay = ResearchDay & { rules: string; finished: boolean; computedAt?: string };
 
 /**
  * The cached body's SHAPE. v3 (2026-10-29) adds `departures` to every line;
@@ -106,15 +107,26 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
   }
 
   try {
-    const rows = await readFixes(env.FIXES, window);
-    const analysed = analyzeDay(date, rows.map(toResearchFix));
+    // /day, /period and /pace can already have frozen the authoritative
+    // final analysis. Project the same snapshot when late fixes have since
+    // reached D1, so /service cannot disagree with the published day.
+    const finalDay = finished
+      ? await env.GPS_HISTORY?.get(`research:${RULES}:${date}`, "json").catch(() => null) as FinalDay | null | undefined
+      : null;
+    const recorded = finalDay?.date === date && finalDay.rules === RULES && finalDay.finished === true &&
+        Number.isFinite(finalDay.fixes) && Array.isArray(finalDay.unassigned) &&
+        Array.isArray(finalDay.lines) && finalDay.lines.every((line) =>
+          Array.isArray(line?.buses) && Array.isArray(line.trips) && Array.isArray(line.departures))
+      ? finalDay
+      : null;
+    const analysed = recorded ?? analyzeDay(date, (await readFixes(env.FIXES, window)).map(toResearchFix));
     const body = JSON.stringify({
       ok: true,
       rules: RULES,
-      ...serviceDayFrom(analysed, finished, new Date(now).toISOString()),
+      ...serviceDayFrom(analysed, finished, recorded?.computedAt ?? new Date(now).toISOString()),
       fleet: await fleetTotals(env, date, now),
     });
-    if (env.GPS_HISTORY && rows.length > 0) {
+    if (env.GPS_HISTORY && analysed.fixes > 0) {
       // Concurrent readers can hit KV's per-key write limit. A successful
       // read of the record still answers the request in that case.
       await env.GPS_HISTORY.put(key, body).catch((error: unknown) => {
@@ -122,7 +134,7 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
       });
     }
     return new Response(body, {
-      headers: { ...JSON_HEADERS, "cache-control": finished && rows.length > 0 ? "public, max-age=3600" : "no-store" },
+      headers: { ...JSON_HEADERS, "cache-control": finished && analysed.fixes > 0 ? "public, max-age=3600" : "no-store" },
     });
   } catch (error) {
     console.warn("Could not read service record", date, error);

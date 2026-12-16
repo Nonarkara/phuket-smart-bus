@@ -8,7 +8,10 @@ function makeKv(initial: Record<string, string> = {}) {
   const store = new Map(Object.entries(initial));
   return {
     store,
-    get: vi.fn(async (k: string) => store.get(k) ?? null),
+    get: vi.fn(async (k: string, type?: "json") => {
+      const value = store.get(k) ?? null;
+      return type === "json" && value !== null ? JSON.parse(value) : value;
+    }),
     put: vi.fn(async (k: string, v: string) => { store.set(k, v); }),
   };
 }
@@ -77,6 +80,26 @@ describe("compact service cache", () => {
     const rebuilt = await read();
     expect(rebuilt.headers.get("x-research-cache")).toBe("hit");
     expect(await rebuilt.json()).toMatchObject({ finished: true, date, fixes: 2 });
+  });
+
+  it("uses the same finalized snapshot as the full day endpoint", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-12T06:00:00Z"));
+    const date = "2026-12-10";
+    const computedAt = "2026-12-11T00:30:00Z";
+    const kv = makeKv({
+      [`research:${RESEARCH_RULES}:${date}`]: JSON.stringify({
+        ok: true, date, rules: RESEARCH_RULES, finished: true, computedAt, fixes: 1_234,
+        lines: [], unassigned: [],
+      }),
+    });
+    const prepare = vi.fn(makeEmptyD1().prepare);
+    const response = await getService({
+      request: new Request(`https://bus.nonarkara.org/api/research/service?date=${date}`),
+      env: { FIXES: { prepare }, GPS_HISTORY: kv },
+    });
+    expect(await response.json()).toMatchObject({ date, finished: true, fixes: 1_234, computedAt });
+    expect(prepare).not.toHaveBeenCalled();
   });
 });
 
