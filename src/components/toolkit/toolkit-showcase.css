@@ -1140,6 +1140,9 @@ html.toolkit-site-mode #root {
   text-decoration: none;
 }
 .lp-card__link:hover { text-decoration: underline; }
+@media (max-width: 720px) {
+  .lp-card__link { min-height: 44px; }
+}
 
 /* HANDOVER ------------------------------------------------------- */
 .lp-handover {
