@@ -21,4 +21,4 @@ npm run paper:analyze
 PAPER_ISSUED=2026-12-16 npx tsx paper/src/build.ts paper/build public/papers/data-before-rail/v2
 ```
 
-The analyzer reads the public fixes export, the collector's weekly vehicle summaries and the research period metadata. The compact operations service endpoint is outside the paper input path. The version manifest records the issued PDF's SHA-256. A new render may have different PDF metadata.
+The analyzer reads the public fixes export, the collector's weekly vehicle summaries and the research period metadata. The compact operations service endpoint is outside the paper input path. The default build writes to the edition directory. The root manifest is the site's current edition and is updated when that edition is published. The version manifest records the issued PDF's SHA-256. A new render may have different PDF metadata.

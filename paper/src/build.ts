@@ -30,7 +30,7 @@ import { PAPER, renderPaper } from "./paper";
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
 const buildDir = resolve(process.argv[2] ?? join(root, "paper/build"));
-const outDir = resolve(process.argv[3] ?? join(root, "public/papers/data-before-rail"));
+const outDir = resolve(process.argv[3] ?? join(root, "public/papers/data-before-rail", PAPER.version));
 const issued = process.env.PAPER_ISSUED ?? new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
 
 const need = ["results.json", "marey.json", "trips.csv"].map((f) => join(buildDir, f));
