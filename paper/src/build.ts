@@ -135,7 +135,7 @@ const manifest = {
   keywords: PAPER.keywords,
   abstract: abstractParas,
   record: { firstDay: results.record.firstDay, lastDay: results.record.lastDay, serviceDays: results.record.serviceDays, fixes: results.record.fixes },
-  citation: `Thiengburanathum P, Arkaraprasertkul N. ${PAPER.title}. Preprint ${PAPER.version}. ${year} [issued ${issued}]. Available from: https://bus.nonarkara.org/toolkit#paper`,
+  citation: `Thiengburanathum P, Arkaraprasertkul N. ${PAPER.title}. Preprint ${PAPER.version}. ${year} [issued ${issued}]. Available from: https://bus.nonarkara.org/toolkit?paper=${PAPER.version}#paper`,
   pdf: { file: pdfName, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"), pages: pages.length },
   pages: pages.map((f) => `pages/${f}`),
   data: data.map((f) => ({ file: `data/${f}`, rows: Math.max(0, readFileSync(join(outDir, "data", f), "utf8").trim().split("\n").length - 1) })),

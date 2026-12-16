@@ -64,8 +64,10 @@ export function isPaperManifest(m: unknown): m is PaperManifest {
  * response that validates counts.
  */
 export async function loadPaperManifest(): Promise<PaperManifest | null> {
+  const version = new URLSearchParams(window.location.search).get("paper");
+  const manifest = version === "v1" ? "manifest-v1.json" : "manifest.json";
   try {
-    const r = await fetch(`${PAPER_DIR}manifest.json`, { cache: "no-cache" });
+    const r = await fetch(`${PAPER_DIR}${manifest}`, { cache: "no-cache" });
     if (!r.ok || !(r.headers.get("content-type") ?? "").includes("json")) return null;
     const m: unknown = await r.json();
     return isPaperManifest(m) ? m : null;
@@ -98,7 +100,8 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "select">("idle");
   const citationRef = useRef<HTMLParagraphElement>(null);
   const previewRef = useRef<HTMLElement>(null);
-  const pdfUrl = `${PAPER_DIR}${m.pdf.file}`;
+  const assetBase = m.version === "v2" ? `${PAPER_DIR}v2/` : PAPER_DIR;
+  const pdfUrl = `${assetBase}${m.pdf.file}`;
 
   const cite = async () => {
     try {
@@ -181,7 +184,7 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
             const name = d.file.split("/").pop()!;
             return (
               <li key={d.file}>
-                <a href={`${PAPER_DIR}${d.file}`} download>
+                <a href={`${assetBase}${d.file}`} download>
                   {DATA_LABEL[name] ?? name}
                 </a>
                 <span>{d.rows.toLocaleString("en-GB")} rows · CSV</span>
@@ -192,6 +195,11 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
 
         <h3 className="paper__label">Cite as</h3>
         <p className="paper__note paper__citation" ref={citationRef}>{m.citation}</p>
+        <p className="paper__note">
+          {m.version === "v2"
+            ? <a href="?paper=v1#paper">Read the November 2026 preprint and data (v1)</a>
+            : <a href="?paper=v2#paper">Read the December 2026 preprint and data (v2)</a>}
+        </p>
         <h3 className="paper__label">Author affiliations</h3>
         <ol className="paper__affiliations">
           {m.affiliations.map((af) => (
@@ -213,8 +221,8 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
               <ol className="paper__pages" aria-label={`${m.title}, ${m.pdf.pages} pages`}>
                 {m.pages.map((src, i) => (
                   <li key={src}>
-                    <a href={`${PAPER_DIR}${src}`} aria-label={`Page ${i + 1} of ${m.pdf.pages}, full size`}>
-                      <img src={`${PAPER_DIR}${src}`} alt={`Page ${i + 1} of ${m.pdf.pages}`} width={1240} height={1754} loading="lazy" decoding="async" />
+                    <a href={`${assetBase}${src}`} aria-label={`Page ${i + 1} of ${m.pdf.pages}, full size`}>
+                      <img src={`${assetBase}${src}`} alt={`Page ${i + 1} of ${m.pdf.pages}`} width={1240} height={1754} loading="lazy" decoding="async" />
                     </a>
                   </li>
                 ))}
