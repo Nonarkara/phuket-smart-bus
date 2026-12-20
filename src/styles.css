@@ -6945,6 +6945,25 @@ a { color: var(--amber-text); }
 }
 .v2-service__ran b { color: var(--ax-ink); font-weight: 700; }
 .v2-service__trip em { font-style: normal; color: var(--ax-ink-3); }
+/* The gap open now sits under its direction, on the row's own width — it
+   belongs to that direction, so it is not a row of its own. */
+.v2-service__gap {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--t-micro);
+  color: var(--ax-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.v2-service__gap .is-long { color: var(--ax-neg); font-weight: 600; }
+.v2-service__unrecorded {
+  margin: 4px 0 0;
+  font-size: var(--t-micro);
+  line-height: 1.4;
+  color: var(--ax-ink-2);
+  max-width: 62ch;
+}
 /* The rule about the record, in the block itself: a count of recorded trips
    is a count of what the record holds, and the reader has to be told that
    here rather than infer it from a footnote elsewhere. */
@@ -14138,3 +14157,9 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 @media (min-width: 1200px) {
   .v2 .v2-body--operations .v2-map__legend { right: auto; width: max-content; max-width: calc(100% - 20px); }
 }
+
+/* Phone briefing: the gap open now, one line per direction. Real record only. */
+.v2-brief__gap { margin: 0; padding: 6px 16px; }
+.v2-brief__gap p { margin: 0; padding: 4px 0; font-size: var(--t-label); color: var(--ax-ink-2); font-variant-numeric: tabular-nums; }
+.v2-brief__gap p strong { color: var(--ax-ink); font-weight: 600; margin-right: 6px; }
+.v2-brief__gap p.is-long, .v2-brief__gap p.is-long strong { color: var(--ax-neg); }

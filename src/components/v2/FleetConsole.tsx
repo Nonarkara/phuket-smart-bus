@@ -21,6 +21,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { publishedRunningByDir } from "../../engine/publishedRunning";
 import L from "leaflet";
 import type { LiveBus } from "@shared/pksbFeed";
+import { getLiveServiceState, startLiveService, subscribeLiveService } from "../../engine/liveService";
+import { hhmm as clockOf, unrecordedText } from "../../engine/serviceReadout";
 import { getLiveBusesRaw, getLiveFeedState, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
 import { appPath, researchPath } from "../../lib/paths";
 import {
@@ -189,6 +191,13 @@ export function FleetConsole() {
   const [feed, setFeed] = useState(() => getLiveFeedState());
   const [today, setToday] = useState<Today | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
+  const [record, setRecord] = useState(() => getLiveServiceState());
+
+  useEffect(() => {
+    const stopService = startLiveService();
+    const unsubService = subscribeLiveService(() => setRecord(getLiveServiceState()));
+    return () => { stopService(); unsubService(); };
+  }, []);
 
   useEffect(() => {
     const stop = startLiveFeed();
@@ -230,6 +239,22 @@ export function FleetConsole() {
     }
     return items;
   }, [rows]);
+
+  // Record-based exceptions: what the day's recorded departures say, not where a bus is.
+  // "No departure recorded", never "did not run": a quiet tracker looks the same.
+  const recordItems = useMemo(() => {
+    const svc = record.status === "live" ? record.service : null;
+    if (!svc) return [] as { key: string; text: string }[];
+    const items: { key: string; text: string }[] = [];
+    for (const r of svc.shortRuns) {
+      items.push({ key: `short-${r.plate}-${r.departMin}`, text: `${r.plate} left the airport at ${clockOf(r.departMin)} and stopped ${r.maxKm} km along the line, short of Rawai.` });
+    }
+    for (const [label, dir] of [["Airport → Rawai", svc.southbound], ["Rawai → Airport", svc.northbound]] as const) {
+      const text = unrecordedText(dir);
+      if (text) items.push({ key: `unrec-${label}`, text: `${label}: ${text}. A tracker that went quiet looks the same.` });
+    }
+    return items;
+  }, [record]);
 
   const focused = rows.find((r) => r.bus.plate === focus) ?? null;
   const identifiedServices = LINES.filter((line) => rows.some((r) => r.line === line && isOut(r))).length + (townOut.length > 0 ? 1 : 0);
@@ -294,12 +319,17 @@ export function FleetConsole() {
             </section>
             {focused && <BusDetail row={focused} now={now} today={today?.perBus[focused.bus.plate] ?? null} onClose={() => setFocus(null)} />}
 
-            {attention.length > 0 && (
+            {(attention.length > 0 || recordItems.length > 0) && (
               <section className="fc-attn" aria-label="Needs a look">
                 <h2>Needs a look</h2>
-                <ul>{attention.map((a, i) => (
-                  <li key={i} className={`is-${a.tone}`}><button type="button" onClick={() => setFocus(a.plate)}>{a.text}</button></li>
-                ))}</ul>
+                <ul>
+                  {attention.map((a, i) => (
+                    <li key={i} className={`is-${a.tone}`}><button type="button" onClick={() => setFocus(a.plate)}>{a.text}</button></li>
+                  ))}
+                  {recordItems.map((item) => (
+                    <li key={item.key} className="is-warn"><span>{item.text}</span></li>
+                  ))}
+                </ul>
               </section>
             )}
 

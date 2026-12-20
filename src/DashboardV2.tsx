@@ -651,6 +651,8 @@ export default function DashboardV2() {
           hourNow={hourlyBalance.find((row) => row.hour === Math.floor(state.simMinutes / 60) % 24)}
           nextDeparture={state.nextDeparture}
           hourlyBalance={hourlyBalance}
+          service={source === "live" ? service.service ?? null : null}
+          serviceStatus={recordDate ? recordStatus : service.status}
           live={source === "live" ? {
             gps: liveAvailable && live.status === "live" ? "current" : liveSummary.busesReporting > 0 ? "last-seen" : "unavailable",
             feedStatus: live.status,

@@ -1,14 +1,11 @@
 import type { AirportService } from "../../engine/liveService";
+import { absenceSummary, counterText, gapText, unrecordedText, vsUsualText } from "../../engine/serviceReadout";
 
 type Props = {
   service: AirportService | null;
   status: "idle" | "live" | "offline";
   error: string | null;
 };
-
-function hhmm(min: number): string {
-  return `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(Math.floor(min % 60)).padStart(2, "0")}`;
-}
 
 /**
  * WHAT THE SERVICE DID — the plan against the record, for the corridor the
@@ -71,12 +68,30 @@ export function LiveServiceBlock({ service, status, error }: Props) {
               {row.dir.recordedTripMin === null ? "—" : `${Math.round(row.dir.recordedTripMin)} min`}
               {row.dir.publishedTripMin !== null && <em> plan {Math.round(row.dir.publishedTripMin)}</em>}
             </span>
+            {status === "live" && (() => {
+              const gap = gapText(row.dir);
+              const usual = vsUsualText(row.dir);
+              if (!gap && !usual) return null;
+              return (
+                <span className="v2-service__gap">
+                  <span className={row.dir.gapNow?.long ? "is-long" : undefined}>{gap}</span>
+                  {usual && <span title={`Departures recorded so far today against the usual ${row.dir.vsUsual?.days}-day count for the hours already over`}>{usual}</span>}
+                </span>
+              );
+            })()}
           </div>
         ))}
       </div>
 
+      {status === "live" && absenceSummary(service) && <p className="v2-service__unrecorded">{absenceSummary(service)}</p>}
+
       <details className="v2-service__note">
         <summary>Record note: departed vs arrived</summary>
+        {status === "live" && rows.map((row) => {
+          const text = unrecordedText(row.dir);
+          return text ? <p className="v2-service__foot" key={row.label}>{row.label}: {text}. A tracker that went quiet looks the same.</p> : null;
+        })}
+        <p className="v2-service__foot">{counterText(service.counters)}</p>
         <p className="v2-service__foot">
           A count of what the record holds, not a verdict on what ran. A departure is recorded as the bus
           leaves the terminal and a trip only when it arrives, so the two differ all day. A bus whose
