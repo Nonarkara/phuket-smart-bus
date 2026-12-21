@@ -12,18 +12,21 @@ import { fileURLToPath } from "node:url";
 import { buildOldTownLayer, overpassQuery } from "../src/engine/oldTownFootprints";
 
 const out = join(dirname(fileURLToPath(import.meta.url)), "..", "src", "data", "oldtown", "footprints.json");
-const ENDPOINTS = ["https://overpass-api.de/api/interpreter"];
+const ENDPOINTS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"];
 
 async function fetchOverpass(): Promise<{ elements?: never[] }> {
   let last = "";
   for (const url of ENDPOINTS) {
+    try {
     const res = await fetch(url, {
+      signal: AbortSignal.timeout(90_000),
       method: "POST",
       headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "phuket-smart-bus-footprint-bake/1.0" },
       body: new URLSearchParams({ data: overpassQuery() }),
     });
-    if (res.ok) return res.json() as Promise<{ elements?: never[] }>;
+    if (res.ok) return (await res.json()) as { elements?: never[] };
     last = `${url} -> ${res.status}`;
+    } catch (e) { last = `${url} -> ${String(e)}`; }
   }
   throw new Error(`Overpass failed: ${last}`);
 }
