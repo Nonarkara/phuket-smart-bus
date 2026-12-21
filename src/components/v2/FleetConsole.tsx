@@ -22,6 +22,7 @@ import { publishedRunningByDir } from "../../engine/publishedRunning";
 import L from "leaflet";
 import type { LiveBus } from "@shared/pksbFeed";
 import { getLiveBusesRaw, getLiveFeedState, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
+import { attachBasemap } from "../../lib/basemap";
 import { appPath, researchPath } from "../../lib/paths";
 import {
   ago, BUNCH_M, bkkClock, duration, isOut, LINES, loadToday, MOVING_KPH, readRow, service, STATE_WORD, TERMINAL_ZONE_M, TIMETABLE_MIN,
@@ -121,7 +122,7 @@ function FleetMap({ rows, focus, onFocus }: { rows: Row[]; focus: string | null;
       worldCopyJump: false,
       attributionControl: true,
     });
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution: "© OpenStreetMap contributors", maxZoom: 19 }).addTo(m);
+    attachBasemap(m);
     for (const line of LINES) {
       L.polyline(line.poly.map((p) => [p[0]!, p[1]!] as [number, number]), { className: "fc-route", weight: 3, interactive: false }).addTo(m);
     }

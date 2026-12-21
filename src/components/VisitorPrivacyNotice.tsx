@@ -43,7 +43,7 @@
 export const VISITOR_TRACKER_NOTICE =
   "This site uses Cloudflare's own analytics to count page views — the same company that " +
   "serves it. There is no third-party analytics service and no visitor list. Map tiles come " +
-  "from OpenStreetMap, and the weather and air quality from GISTDA and RainViewer, so those " +
+  "from OpenStreetMap (and from Esri, if you switch a map to satellite), and the weather and air quality from GISTDA and RainViewer, so those " +
   "services see your request and your IP address, as any site you visit does. The timetable " +
   "and the demand model are computed in your browser. Thailand's Personal Data Protection " +
   "Act B.E. 2562 (PDPA) applies.";

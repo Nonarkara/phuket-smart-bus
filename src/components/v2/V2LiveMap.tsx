@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useImperativeHandle, useRef, useState, f
 import { createPortal } from "react-dom";
 import { ISLAND_BOUNDS, CORRIDOR_BOUNDS, CORRIDOR_LANDMARKS } from "./fleetRows";
 import L from "leaflet";
+import { attachBasemap } from "../../lib/basemap";
 import { MapContainer, TileLayer, Polyline, useMap, CircleMarker, Tooltip } from "react-leaflet";
 import type { LatLngTuple, OperationalRouteId } from "@shared/types";
 import { getDirectionPolyline } from "../../engine/routes";
@@ -600,6 +601,12 @@ function RainOverlay({ enabled }: { enabled: boolean }) {
   return <TileLayer url={url} opacity={0.55} attribution="RainViewer" />;
 }
 
+function Basemap() {
+  const map = useMap();
+  useEffect(() => attachBasemap(map, { streetClassName: "v2-basemap-tile" }), [map]);
+  return null;
+}
+
 function IncidentOverlay({ enabled }: { enabled: boolean }) {
   if (!enabled || !GISTDA_KEY) return null;
   return (
@@ -788,19 +795,12 @@ export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(func
         scrollWheelZoom={true}
         worldCopyJump={false}
       >
-        {/* CARTO's dark_all basemap now gates its raster tiles behind an API
-            key (the tiles came back as an "API KEY REQUIRED" watermark in
-            production — CARTO changed this after this map was switched to
-            it). Plain OpenStreetMap is the durable keyless fallback; the
-            .v2-basemap-tile CSS filter tones it for the dark room without
-            the old grayscale+invert combo that crushed it into a black
-            smear — see the filter rule in styles.css. */}
-        <TileLayer
-          attribution="&copy; OpenStreetMap contributors"
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maxZoom={19}
-          className="v2-basemap-tile"
-        />
+        {/* The street map is the default and satellite is the reader's choice
+            (src/lib/basemap.ts). The street tiles are plain OpenStreetMap,
+            toned for the dark room by the .v2-basemap-tile filter in
+            styles.css; CARTO's dark_all gated its tiles behind a key and was
+            dropped. Satellite is never filtered. */}
+        <Basemap />
         <RainOverlay enabled={layers.rain} />
         <IncidentOverlay enabled={layers.incidents} />
         <RoutePolylines />

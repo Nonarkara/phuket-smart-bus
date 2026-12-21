@@ -19,6 +19,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import L from "leaflet";
+import { attachBasemap } from "../../lib/basemap";
 import type { LiveBus } from "@shared/pksbFeed";
 import { getLiveBusesRaw, getLiveFeedState, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
 import { appPath } from "../../lib/paths";
@@ -111,10 +112,7 @@ function FleetDetailMap({
       worldCopyJump: false,
       attributionControl: true,
     });
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap contributors",
-      maxZoom: 19,
-    }).addTo(m);
+    attachBasemap(m);
 
     for (const line of LINES) {
       L.polyline(line.poly.map((p) => [p[0]!, p[1]!] as [number, number]), {
