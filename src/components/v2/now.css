@@ -232,6 +232,7 @@ a.now-tile:hover { background-color: #1d2735; }
   .now-head { padding-left: 14px; gap: 10px; }
   .now-head__name, .now-nav--head { display: none; }
   .now-head__clock { margin: 0 auto 0 0; }
+  .now-tray--stacked .now-map { height: 68dvh; }
   .now-tray--stacked .now-tiles { margin-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .now-tray--stacked .now-tile:not(.now-tile--small) { grid-column: 1 / -1; }
   .now-tray--stacked .now-tiles > .now-tile { grid-row: auto; order: 0; }
@@ -273,6 +274,7 @@ a.now-tile:hover { background-color: #1d2735; }
   .now-nav--foot a { min-height: 52px; }
 }
 @media (max-width: 359px) {
+  .now-tray--stacked .now-map { height: 66dvh; }
   .now-head { flex-wrap: wrap; padding: 0; gap: 0; }
   .now-head__clock { padding: 6px 14px; margin: 0; flex: 1 1 100%; }
   .now-head .now-seg { flex: 1; display: grid; grid-template-columns: 1fr 1fr; }
