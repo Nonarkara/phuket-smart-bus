@@ -577,16 +577,73 @@ function SyncMapView({ frame }: { frame: MapFrame }) {
 function RainOverlay({ enabled }: { enabled: boolean }) {
   // Frames come from our own relay (/api/weather), so the browser does not
   // call RainViewer's API itself. Only the tiles themselves load from them.
+  // RainViewer serves past frames only (about two hours, 10 min apart): this
+  // is what fell, not a forecast, and the control says so.
   const live = usePhuketWeather();
+  const map = useMap();
   const radar = live?.radar ?? null;
-  const last = radar?.frames[radar.frames.length - 1];
-  if (!enabled || !radar || !last) return null;
+  const count = radar?.frames.length ?? 0;
+  const [picked, setPicked] = useState<number | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const index = count === 0 ? 0 : Math.min(picked ?? count - 1, count - 1);
+
+  useEffect(() => {
+    if (!playing || count === 0) return;
+    const id = setInterval(() => setPicked((i) => ((i ?? count - 1) + 1) % count), 700);
+    return () => clearInterval(id);
+  }, [playing, count]);
+  useEffect(() => {
+    if (!enabled) setPlaying(false);
+  }, [enabled]);
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    L.DomEvent.disableClickPropagation(el);
+    L.DomEvent.disableScrollPropagation(el);
+  }, [enabled, count, map]);
+
+  if (!enabled || !radar || count === 0) return null;
+  const frame = radar.frames[index];
+  const ageMin = Math.max(0, Math.round((Date.now() / 1000 - frame.time) / 60));
+  const clock = new Date(frame.time * 1000).toLocaleTimeString("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Bangkok",
+  });
   return (
-    <TileLayer
-      url={`${radar.host}${last.path}/256/{z}/{x}/{y}/2/1_1.png`}
-      opacity={0.55}
-      attribution="RainViewer"
-    />
+    <>
+      <TileLayer
+        key={frame.path}
+        url={`${radar.host}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`}
+        opacity={0.55}
+        attribution="RainViewer"
+      />
+      <div className="v2-radar-bar" ref={barRef} role="group" aria-label="Rain radar, past two hours">
+        <button
+          type="button"
+          className="v2-radar-bar__play"
+          aria-label={playing ? "Pause radar" : "Play radar"}
+          onClick={() => setPlaying((p) => !p)}
+        >
+          {playing ? "Pause" : "Play"}
+        </button>
+        <input
+          type="range"
+          min={0}
+          max={count - 1}
+          value={index}
+          aria-label="Radar frame"
+          onChange={(e) => {
+            setPlaying(false);
+            setPicked(Number(e.target.value));
+          }}
+        />
+        <span className="v2-radar-bar__time">
+          {clock} · {ageMin <= 1 ? "now" : `${ageMin} min ago`} · observed, not forecast
+        </span>
+      </div>
+    </>
   );
 }
 
