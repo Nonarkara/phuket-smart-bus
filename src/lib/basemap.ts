@@ -53,6 +53,9 @@ export type BasemapOptions = {
   /** Class put on the STREET tiles only (the ops wall tones them for a dark room). Satellite is never filtered. */
   streetClassName?: string;
   position?: L.ControlPosition;
+  /** Put the choice in this element as a Street / Satellite pair, beside the
+   *  map's other controls, instead of a Leaflet corner button. */
+  host?: HTMLElement;
 };
 
 /**
@@ -64,6 +67,7 @@ export function attachBasemap(map: L.Map, options: BasemapOptions = {}): () => v
   let current: BasemapId = readBasemap();
   let layer: L.TileLayer | null = null;
   let button: HTMLButtonElement | null = null;
+  let pair: { id: BasemapId; el: HTMLButtonElement }[] = [];
 
   const draw = () => {
     layer?.remove();
@@ -74,12 +78,34 @@ export function attachBasemap(map: L.Map, options: BasemapOptions = {}): () => v
       className: current === "street" ? options.streetClassName : undefined,
     }).addTo(map);
     layer.bringToBack();
+    for (const { id, el } of pair) el.setAttribute("aria-pressed", String(id === current));
     if (button) {
       button.textContent = current === "satellite" ? "Street map" : "Satellite";
       button.setAttribute("aria-pressed", String(current === "satellite"));
       button.setAttribute("aria-label", current === "satellite" ? "Switch to the street map" : "Switch to satellite imagery");
     }
   };
+
+  if (options.host) {
+    pair = (["street", "satellite"] as const).map((id) => {
+      const el = L.DomUtil.create("button", "", options.host) as HTMLButtonElement;
+      el.type = "button";
+      el.textContent = id === "street" ? "Street" : "Satellite";
+      el.addEventListener("click", () => {
+        if (current === id) return;
+        current = id;
+        remember(current);
+        draw();
+      });
+      return { id, el };
+    });
+    draw();
+    return () => {
+      pair.forEach(({ el }) => el.remove());
+      layer?.remove();
+      layer = null;
+    };
+  }
 
   const Control = L.Control.extend({
     onAdd() {

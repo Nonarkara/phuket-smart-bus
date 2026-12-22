@@ -15,10 +15,10 @@ interface OperatorFleetPanelProps {
 type Filter = "all" | "issues" | "moving" | "idle";
 
 const PROBLEM_LABEL: Record<NonNullable<BusProblem>, string> = {
-  STUCK: "STUCK",
-  RUNNING_EMPTY: "EMPTY + WAIT",
-  IDLE_QUEUED: "EMPTY AT HUB",
-  FULL: "FULL"
+  STUCK: "Stuck",
+  RUNNING_EMPTY: "Empty, riders waiting",
+  IDLE_QUEUED: "Empty at the airport",
+  FULL: "Full"
 };
 
 const PROBLEM_DESC: Record<NonNullable<BusProblem>, string> = {
@@ -86,7 +86,7 @@ export function OperatorFleetPanel({ rows, waitingAtCurb, nextDepartureMin = nul
         {problemCounts.STUCK > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--stuck">{problemCounts.STUCK} STUCK</span>}
         {problemCounts.RUNNING_EMPTY > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--empty">{problemCounts.RUNNING_EMPTY} EMPTY + WAIT</span>}
         {problemCounts.IDLE_QUEUED > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--hub">{problemCounts.IDLE_QUEUED} EMPTY AT HUB</span>}
-        {problemCounts.FULL > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--full">{problemCounts.FULL} FULL</span>}
+        {problemCounts.FULL > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--full">{problemCounts.FULL} full</span>}
         <div className="v2-fleet__chips" role="toolbar" aria-label="Filter fleet">
           {(["all", "issues", "moving", "idle"] as Filter[]).map((f) => (
             <button
@@ -217,7 +217,7 @@ function FleetRow({
         </span>
         <span className="v2-fleet__load-num">{row.load}/{row.capacity}</span>
       </span>
-      <span className={`v2-fleet__status v2-fleet__status--${row.status.toLowerCase()}`}>{row.status.replace("_", " ")}</span>
+      <span className={`v2-fleet__status v2-fleet__status--${row.status.toLowerCase()}`}>{row.status.charAt(0) + row.status.slice(1).toLowerCase().replace("_", " ")}</span>
       <span className="v2-fleet__eta">{eta}</span>
       {row.problem && (
         <span

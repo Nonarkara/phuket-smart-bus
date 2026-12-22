@@ -25,7 +25,7 @@ describe("LiveFeedBar", () => {
     expect(screen.getByText(/Fleet & positions: GPS/i)).toBeInTheDocument();
     expect(screen.getByText(/Service: today’s tracker record/i)).toBeInTheDocument();
     expect(screen.getByText(/Demand, queues & dispatch: model/i)).toBeInTheDocument();
-    expect(screen.getByText(/Riders: modelled — no counter reports/i)).toBeInTheDocument();
+    expect(screen.getByText(/Riders: not measured, no counter reports/i)).toBeInTheDocument();
   });
 
   it("says when a counter does report", () => {
@@ -41,7 +41,7 @@ describe("LiveFeedBar", () => {
         onOpenDevices={() => {}}
       />
     );
-    expect(screen.getByText(/Riders: counted where available, else modelled/i)).toBeInTheDocument();
+    expect(screen.getByText(/Riders: only where a bus counts them/i)).toBeInTheDocument();
     expect(screen.getByText(/Service: tracker record unavailable/i)).toBeInTheDocument();
   });
 });

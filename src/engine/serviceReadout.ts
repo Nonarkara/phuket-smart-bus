@@ -29,11 +29,11 @@ export function vsUsualText(dir: DirectionService): string | null {
 }
 
 /** "2 published departures have no departure recorded: 09:00, 10:30". Null when none, or when the record cannot say. */
-export function unrecordedText(dir: DirectionService): string | null {
+export function unrecordedText(dir: DirectionService, limit = 4): string | null {
   const u = dir.unrecordedMin;
   if (!u || u.length === 0) return null;
-  const shown = u.slice(0, 4).map(hhmm).join(", ");
-  const more = u.length > 4 ? ` and ${u.length - 4} more` : "";
+  const shown = u.slice(0, limit).map(hhmm).join(", ");
+  const more = u.length > limit ? ` and ${u.length - limit} more` : "";
   return `${u.length} published ${u.length === 1 ? "departure has" : "departures have"} no departure recorded: ${shown}${more}`;
 }
 

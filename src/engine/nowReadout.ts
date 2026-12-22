@@ -1,0 +1,110 @@
+/**
+ * The words on the Now screen's answer tile.
+ *
+ * One headline for the airport line, taken from the tracker record only. The
+ * rules are serviceReadout's: an absence is "a departure we did not see",
+ * never "a bus that did not run", and with no usual gap to compare against
+ * the headline says how many buses left instead of judging the pace.
+ */
+import type { AirportService, DirectionService } from "./liveService";
+import { hhmm } from "./serviceReadout";
+
+export type RecordStatus = "idle" | "live" | "offline";
+
+export type Rhythm = {
+  key: "southbound" | "northbound";
+  label: string;
+  /** Minutes since the last departure, or the next timetable time, or "Done". */
+  figure: string;
+  detail: string;
+  /** 0–100 of the usual gap; null when there is no usual gap to draw. */
+  share: number | null;
+  long: boolean;
+};
+
+export type Verdict = { headline: string; note: string | null; rhythms: Rhythm[] };
+
+const LABEL = { southbound: "Airport to Rawai", northbound: "Rawai to Airport" } as const;
+
+function rhythm(key: Rhythm["key"], dir: DirectionService): Rhythm {
+  const base = { key, label: LABEL[key], share: null, long: false };
+  if (dir.gapNow) {
+    const { sinceMin, usualMin, long } = dir.gapNow;
+    const since = Math.round(sinceMin);
+    const usual = usualMin === null ? null : Math.round(usualMin);
+    return {
+      ...base,
+      figure: String(since),
+      detail: `min since the last bus${usual === null ? "" : `, usually ${usual}`}`,
+      share: usual ? Math.min(100, Math.round((since / usual) * 100)) : null,
+      long,
+    };
+  }
+  if (dir.nextPublishedMin !== null) {
+    return { ...base, figure: hhmm(dir.nextPublishedMin), detail: "next bus by the timetable" };
+  }
+  return { ...base, figure: "Done", detail: "no more buses due today" };
+}
+
+export function airportVerdict(service: AirportService | null, status: RecordStatus): Verdict {
+  if (status === "idle" && !service) return { headline: "Reading today’s bus record", note: null, rhythms: [] };
+  if (!service) {
+    return {
+      headline: "Today’s bus record is not answering",
+      note: "Departure times come back as soon as it does.",
+      rhythms: [],
+    };
+  }
+  if (status !== "live") {
+    return {
+      headline: "Today’s bus record is not answering",
+      note: `The last record we hold is from ${service.date}.`,
+      rhythms: [],
+    };
+  }
+
+  const rhythms = [rhythm("southbound", service.southbound), rhythm("northbound", service.northbound)];
+  const departed = service.southbound.departed.length + service.northbound.departed.length;
+  const due = service.southbound.stillDue + service.northbound.stillDue;
+  const long = rhythms.filter((r) => r.long);
+  const headline =
+    long.length === 2 ? "Airport buses are far apart in both directions"
+      : long.length === 1 ? `Long wait: ${long[0]!.label}`
+        : departed === 0 && due > 0 ? "No airport bus has left yet today"
+          : due === 0 ? "The airport line has finished for today"
+            : rhythms.some((r) => r.share !== null) ? "Airport buses are leaving at their usual pace"
+              : `${departed} airport ${departed === 1 ? "bus has" : "buses have"} left today`;
+  return { headline, note: null, rhythms };
+}
+
+export type UnseenDepartures = {
+  /** Null = the record cannot say. */
+  total: number | null;
+  rows: { label: string; times: string[]; more: number }[];
+  shortRuns: number;
+};
+
+/** Published departures the record holds no departure for, up to four times a direction. */
+export function unseenDepartures(service: AirportService | null, status: RecordStatus): UnseenDepartures {
+  const none = { total: null, rows: [], shortRuns: 0 };
+  if (!service || status !== "live") return none;
+  const sides = [
+    { label: "From the airport", min: service.southbound.unrecordedMin },
+    { label: "From Rawai", min: service.northbound.unrecordedMin },
+  ];
+  if (sides.every((s) => s.min === null)) return { ...none, shortRuns: service.shortRuns.length };
+  return {
+    total: sides.reduce((sum, s) => sum + (s.min?.length ?? 0), 0),
+    rows: sides
+      .filter((s) => s.min && s.min.length > 0)
+      .map((s) => ({ label: s.label, times: s.min!.slice(0, 4).map(hhmm), more: Math.max(0, s.min!.length - 4) })),
+    shortRuns: service.shortRuns.length,
+  };
+}
+
+/** The modelled hour in one line, the same for the live and the replay screen. */
+export function hourAdvice(busesToAdd: number): string {
+  return busesToAdd > 0
+    ? `Add ${busesToAdd} ${busesToAdd === 1 ? "bus" : "buses"} this hour, by estimate`
+    : "Enough seats this hour, by estimate";
+}

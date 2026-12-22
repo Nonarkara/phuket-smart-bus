@@ -1,15 +1,16 @@
 import type { LiveFeedStatus, LiveOpsSummary } from "../../engine/liveOps";
 
-const ROUTE_SHORT: Record<string, string> = {
+export const ROUTE_SHORT: Record<string, string> = {
   "rawai-airport": "Airport line",
   "patong-old-bus-station": "Patong line",
   "dragon-line": "Dragon line",
 };
 
-function seen(sec: number): string {
+export function seen(sec: number): string {
   if (sec < 60) return `${sec}s`;
   if (sec < 3600) return `${Math.floor(sec / 60)}m`;
-  return `${Math.floor(sec / 3600)}h`;
+  if (sec < 172800) return `${Math.floor(sec / 3600)}h`;
+  return `${Math.floor(sec / 86400)} days`;
 }
 
 function emptyMessage(status: LiveFeedStatus, detail: string | null): string {
@@ -33,10 +34,12 @@ export function LiveFleetPanel({ summary, status, detail }: { summary: LiveOpsSu
         <div>
           <span className="v2-fleet__eyebrow">Fleet · live GPS</span>
           <strong className="v2-fleet__title">
-            {summary.busesReporting} reporting · {summary.busesOnLine} on a line · {summary.busesMoving} moving
+            {status === "live" || status === "quiet"
+              ? `${summary.busesReporting} reporting · ${summary.busesOnLine} on a line · ${summary.busesMoving} moving`
+              : emptyMessage(status, null)}
           </strong>
           <span className="v2-fleet__sub">
-            Trips &amp; km: GPS · on bus: passenger counter only
+            Trips and km count from when this screen opened. On bus: passenger counter only.
           </span>
         </div>
       </header>
@@ -47,9 +50,9 @@ export function LiveFleetPanel({ summary, status, detail }: { summary: LiveOpsSu
             <div className="v2-fleet__live-identity">
               <strong className="v2-fleet__plate-live">{row.plate}</strong>
               <span className="v2-fleet__live-route">
-                <span className="v2-fleet__route-tag">{row.routeId ? ROUTE_SHORT[row.routeId] : "Identifying"}</span>
+                <span className="v2-fleet__route-tag">{row.routeId ? ROUTE_SHORT[row.routeId] : row.reporting ? "Line not known yet" : "No signal"}</span>
                 <span className="v2-fleet__route-dir">
-                  {row.destination ? `→ ${row.destination}` : row.routeId ? "" : row.speedKph > 4 ? "on shared road" : "parked"}
+                  {!row.reporting ? (row.routeId ? "no signal" : "") : row.destination && row.destination !== "-" ? `→ ${row.destination}` : row.routeId ? "" : row.speedKph > 4 ? "on shared road" : "parked"}
                 </span>
               </span>
             </div>
@@ -62,12 +65,12 @@ export function LiveFleetPanel({ summary, status, detail }: { summary: LiveOpsSu
                 </dd>
               </div>
               <div><dt>Seen</dt><dd title={row.reporting ? "Last fix" : "Not reporting — last fix"}>{seen(row.lastSeenSec)}</dd></div>
-              <div><dt>Trips</dt><dd>{row.trips}</dd></div>
-              <div><dt>Km</dt><dd>{row.km.toFixed(1)}</dd></div>
+              <div><dt>Trips</dt><dd>{row.reporting || row.trips > 0 ? row.trips : "—"}</dd></div>
+              <div><dt>Km</dt><dd>{row.reporting || row.km > 0 ? row.km.toFixed(1) : "—"}</dd></div>
             </dl>
           </div>
         ))}
-        {rows.length === 0 && <div className="v2-fleet__empty">{emptyMessage(status, detail)}</div>}
+        {rows.length === 0 && status !== "connecting" && status !== "offline" && <div className="v2-fleet__empty">{emptyMessage(status, detail)}</div>}
       </div>
     </div>
   );

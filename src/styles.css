@@ -395,7 +395,7 @@ a { color: var(--amber-text); }
   padding: 10px 20px;
   border-bottom: 1px solid var(--satbg-line);
   background: var(--satbg-panel);
-  
+
   font-size: 11px;
   letter-spacing: 0.02em;
   color: var(--satbg-ink-2);
@@ -455,7 +455,7 @@ a { color: var(--amber-text); }
 }
 
 .satbg__group-label {
-  
+
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -475,7 +475,7 @@ a { color: var(--amber-text); }
   border-radius: 0;
   background: transparent;
   color: var(--satbg-ink-2);
-  
+
   font-size: 11px;
   letter-spacing: 0.02em;
   text-transform: uppercase;
@@ -499,7 +499,7 @@ a { color: var(--amber-text); }
 .satbg__source {
   margin-left: auto;
   flex: 0 0 auto;
-  
+
   font-size: 11px;
   color: var(--satbg-ink-2);
   padding-left: 18px;
@@ -2438,10 +2438,6 @@ a { color: var(--amber-text); }
 
 /* ── Provenance badge ── */
 
-/* ── Responsive ── */
-@media (max-width: 768px) {
-}
-
 /* 4K/large display scaling handled by html.ops-mode zoom rule */
 
 /* ── Fleet Roster (investor-grade) ── */
@@ -2555,10 +2551,6 @@ a { color: var(--amber-text); }
 
 /* ── Hub lines (compact) ── */
 
-/* ── Mobile: hide news sidebar ── */
-@media (max-width: 768px) {
-}
-
 /* ── Logos Bar — Dr Non hairline ledger ── */
 
 /* ── City Intel Sections ── */
@@ -2588,10 +2580,6 @@ a { color: var(--amber-text); }
 
 .city-next-flight strong {
   color: #0f766e;
-}
-
-/* ── Tablet layout (768-1200px) ── */
-@media (min-width: 769px) and (max-width: 1200px) {
 }
 
 /* ── PDF Export button ── */
@@ -3033,7 +3021,7 @@ a { color: var(--amber-text); }
 }
 
 .welcome-sheet__next-time {
-  
+
   font-size: var(--t-hero);
   font-weight: 500;
   color: var(--ink);
@@ -3290,7 +3278,7 @@ a { color: var(--amber-text); }
   box-shadow: none;
 }
 .v2-timebar__label {
-  
+
   font-size: var(--t-body);
   font-weight: 600;
   color: #fff;
@@ -3452,7 +3440,7 @@ a { color: var(--amber-text); }
   position: absolute;
   right: 6px;
   top: -1px;
-  
+
   font-size: var(--t-micro);
   color: rgba(255, 255, 255, 0.55);
   pointer-events: none;
@@ -3466,7 +3454,7 @@ a { color: var(--amber-text); }
   padding: 3px 6px;
   border: 1px solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.04);
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -3481,7 +3469,7 @@ a { color: var(--amber-text); }
   gap: 12px;
   padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
-  
+
   font-size: var(--t-micro);
   color: rgba(255, 255, 255, 0.55);
 }
@@ -3580,7 +3568,7 @@ a { color: var(--amber-text); }
   top: -16px;
   left: 50%;
   transform: translateX(-50%);
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   color: var(--ax-accent);
@@ -3626,7 +3614,7 @@ a { color: var(--amber-text); }
   padding: 4px 8px;
   border: 1px solid var(--ax-line);
   background: var(--ax-paper);
-  
+
   font-size: var(--t-micro);
   white-space: nowrap;
 }
@@ -3668,29 +3656,7 @@ a { color: var(--amber-text); }
 }
 
 /* Map */
-.v2-map {
-  position: relative;
-  min-height: 0;
-  overflow: hidden;
-  border-radius: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex;
-  flex-direction: column;
-  box-shadow: none;
-  background: #0f141d;
-}
 .v2-map__canvas { width: 100%; flex: 1; min-height: 620px; }
-.v2-map__overlay { position: absolute; bottom: 14px; left: 14px; right: 14px; display: flex; flex-wrap: wrap; gap: 10px; z-index: 999; }
-.v2-map__stat, .v2-map__next {
-  background: rgba(8, 12, 18, 0.82);
-  backdrop-filter: blur(14px);
-  padding: 8px 12px;
-  border-radius: 0;
-  font-size: var(--t-micro);
-  color: rgba(255, 255, 255, 0.84);
-  font-variant-numeric: tabular-nums;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
 
 /* Bus markers */
 /* Legacy circle marker rules — superseded by the vehicle instrument in the
@@ -3833,7 +3799,7 @@ a { color: var(--amber-text); }
   font-weight: 500;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
-  
+
   line-height: 1;
   letter-spacing: -0.02em;
 }
@@ -3842,7 +3808,7 @@ a { color: var(--amber-text); }
   font-size: var(--t-display);
   font-weight: 500;
   color: var(--gain);
-  
+
   font-variant-numeric: tabular-nums;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -3861,11 +3827,10 @@ a { color: var(--amber-text); }
   .v2-body { padding: 12px; gap: 12px; }
   /* Squares only — Dr Non rule §11.6.1. The 22px radius was Vercel-template
      residue from an earlier iteration. */
-  .v2-panel, .v2-map { border-radius: 0; }
+  .v2-panel { border-radius: 0; }
   .v2-kpi-row,
   .v2-kpi-stack,
   .v2-accum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .v2-map__overlay { position: static; padding: 0 12px 12px; }
   .v2-map__canvas { min-height: 420px; }
   .v2-footer { padding: 0 12px 12px; }
 }
@@ -4088,7 +4053,7 @@ a { color: var(--amber-text); }
   z-index: 2000;
 }
 .v2-alert-banner__icon {
-  
+
   font-size: var(--t-body);
   font-weight: 700;
 }
@@ -5412,12 +5377,6 @@ a { color: var(--amber-text); }
  * /roi pilot CTA + print styles.
  * ========================================================================== */
 
-@media (max-width: 720px) {
-}
-
-@media (max-width: 720px) {
-}
-
 .roi-cta__contact-mail:hover {
   text-decoration: underline;
 }
@@ -6029,7 +5988,7 @@ a { color: var(--amber-text); }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  
+
   font-size: var(--t-micro);
   font-weight: 500;
   letter-spacing: 0.08em;
@@ -6079,7 +6038,7 @@ a { color: var(--amber-text); }
 }
 
 .capacity-gap__hour {
-  
+
   font-size: var(--t-micro);
   font-weight: 500;
   color: rgba(255, 255, 255, 0.95);
@@ -6114,7 +6073,7 @@ a { color: var(--amber-text); }
 }
 
 .capacity-gap__metric-value {
-  
+
   font-size: var(--t-body);
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -6165,7 +6124,7 @@ a { color: var(--amber-text); }
 }
 
 .line-pnl__network {
-  
+
   font-size: 13px;
   font-weight: 600;
   padding: 0;
@@ -6215,7 +6174,7 @@ a { color: var(--amber-text); }
 }
 
 .line-pnl__profit {
-  
+
   font-size: var(--t-display);
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -6226,7 +6185,7 @@ a { color: var(--amber-text); }
 .line-pnl__profit--bad  { color: var(--loss); }
 
 .line-pnl__margin {
-  
+
   font-size: var(--t-micro);
   letter-spacing: 0.10em;
   text-transform: uppercase;
@@ -6248,7 +6207,7 @@ a { color: var(--amber-text); }
 }
 
 .line-pnl__cell-val {
-  
+
   font-size: var(--t-body);
   font-weight: 500;
   color: var(--ink);
@@ -6287,7 +6246,7 @@ a { color: var(--amber-text); }
 }
 
 .line-pnl__totals-val {
-  
+
   font-size: 15px;
   font-weight: 500;
   color: var(--ink);
@@ -6301,16 +6260,6 @@ a { color: var(--amber-text); }
   .line-pnl__totals {
     grid-template-columns: 1fr 1fr;
   }
-}
-
-/* ============================================================================
- * HERO ECONOMICS STRIP — the answer first
- * Sits above the 3-panel body. Line P&L on the left (the answer), capacity
- * gap timeline on the right (the supporting evidence). Both components are
- * full-width responsive cells.
- * ========================================================================== */
-
-@media (max-width: 1280px) {
 }
 
 /* The two panels share the strip edge-to-edge — no inner padding gap,
@@ -6360,7 +6309,6 @@ a { color: var(--amber-text); }
   0%, 100% { opacity: 0.85; }
   50%      { opacity: 1; }
 }
-
 
 /* ============================================================================
  * AXIOM DESIGN CORE — ops / v2 full redesign
@@ -6653,38 +6601,8 @@ a { color: var(--amber-text); }
   overflow: hidden;
 }
 
-/* The map owns the task-height column. Airport timing is evidence in the
-   decision rail, not a full-width row above the operating canvas. */
-.v2 .v2-body--operations {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr) clamp(360px, 23.5%, 480px);
-  gap: 1px;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--ax-line);
-}
-.v2-flight-disclosure { flex: 0 0 auto; border-block: 1px solid var(--ax-line); min-width: 0; }
-.v2-flight-disclosure > summary {
-  padding: 6px 14px;
-  color: var(--ax-ink);
-  font-size: var(--t-label);
-  cursor: pointer;
-}
-.v2-flight-disclosure > summary:focus-visible { outline: 2px solid var(--ax-warn); outline-offset: -2px; }
-.v2--operations .v2-flight-disclosure .v2-flights { min-width: 0; padding: 8px 14px; }
-.v2--operations .v2-flight-disclosure .v2-flights__legend { flex-wrap: wrap; white-space: normal; }
 /* The disclosure is closed on entry. When opened, give its four labelled
    rows and bar plot real height; only the 24-hour axis should scroll. */
-.v2--operations .v2-flight-disclosure .v2-flights__hours { min-height: calc(4.5 * var(--t-micro) + 68px); }
-.v2--operations .v2-flight-disclosure .v2-flights__cursor { bottom: 0; }
-.v2--operations .v2-flight-disclosure .v2-flights__cursor-label {
-  top: auto;
-  bottom: 0;
-  inset-inline-start: 4px;
-  transform: none;
-}
 .v2-flights__jump {
   align-self: flex-start;
   background: var(--ax-paper);
@@ -6695,192 +6613,10 @@ a { color: var(--amber-text); }
   cursor: pointer;
 }
 .v2-flights__jump:focus-visible, .v2-flights__rail:focus-visible { outline: 2px solid var(--ax-warn); outline-offset: -2px; }
-.v2-side-rail__first:has(.v2-flight-disclosure[open]) { height: auto; }
-.v2-headline__queue { margin: 0; color: var(--ax-warn); font-size: var(--t-label); }
-.v2 .v2-body--operations .v2-flights__hours { height: 88px; }
-/* Hide the in-rail callout on the wall — the map already shows what's
-   landing next, and the rail itself gets the room to keep its slim height
-   (≤200px) so the map column below reaches ≥60% of the first screen. */
-.v2 .v2-body--operations .v2-flights__callout { display: none; }
-.v2--operations .v2-body--operations .v2-flights__hours { height: 88px; }
-.v2 .v2-body--operations .v2-flights__callout-time {
-  min-width: 0;
-  padding-right: 10px;
-}
-.v2 .v2-body--operations .v2-flights__callout-list {
-  display: grid;
-  grid-template-columns: 1fr;
-  align-content: start;
-  min-width: 0;
-}
-.v2 .v2-body--operations .v2-flights__callout-item {
-  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
-  white-space: normal;
-  min-width: 0;
-}
-.v2 .v2-body--operations .v2-flights__callout-route {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.v2 .v2-body--operations .v2-flights__callout-aircraft {
-  grid-column: 1 / 4;
-}
-.v2 .v2-body--operations .v2-flights__callout-pax {
-  grid-column: 4 / 6;
-  text-align: right;
-}
-.v2 .v2-body--operations > .v2-decision-rail { display: contents; }
-/* Row 2 — the main body. The map owns the left column (≥60% width, full body
-   height); the side rail carries the story + equation + conditions + fleet.
-   `display: contents` on the old `v2-decision-rail` lets its children
-   participate in the body's grid as direct siblings. */
-.v2 .v2-body--operations > .v2-map {
-  grid-row: 1;
-  grid-column: 1;
-  min-width: 0;
-  min-height: 0;
-  position: relative;
-  overflow: hidden;
-  /* Flex column so .v2-map__stage (flex:1) fills the body-height column,
-     and the .v2-map__overlay sits docked at the bottom of the same column. */
-  display: flex;
-  flex-direction: column;
-  background: #0a0e14;
-}
-.v2 .v2-body--operations > .v2-side-rail {
-  grid-row: 1;
-  grid-column: 2;
-  min-width: 0;
-  min-height: 0;
-  /* The rail's FIRST SCREEN is the headline, the operating equation and the
-     fleet table — three answers, and they fill the rail exactly. The
-     hour-by-hour analysis is below them, and it scrolls INSIDE its own
-     bounded region so the rail itself scrolls half a screen rather than
-     three. The old arrangement put 1,652px of content in a 527px rail and
-     the fleet table 1,482px below the fold. */
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  background: var(--ax-panel);
-  border-left: 1px solid var(--ax-line);
-}
-.v2-side-rail__first {
-  flex: 0 0 auto;
-  /* The first screen's height is the rail's height, so the fleet table
-     inside it takes exactly what the headline and the equation leave. */
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border-bottom: 1px solid var(--ax-line);
-}
-.v2-side-rail__rest {
-  flex: 0 0 auto;
-}
-/* The analysis keeps its own scroll, so the rail scrolls half a screen
-   instead of three. */
-.v2-side-rail__rest > .v2-decision-rail { max-height: 440px; }
-/* ── Side rail: story on top, then equation, conditions, fleet ──────────── */
-.v2-side-rail__story {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--ax-line);
-  flex-shrink: 0;
-}
-.v2-side-rail__story-card {
-  background: var(--ax-panel);
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-/* The simulation hero is ONE figure with its own breakdown, not one of a set
-   of cards. It takes the whole story row and stacks: label, figure, why,
-   then the conservation line. Left as a grid cell it was a half-width inline
-   run-on — "MISSED TODAY · MODELLED ฿107,200 fares from riders who…". */
-.v2-side-rail__story--hero {
-  grid-template-columns: minmax(0, 1fr);
-}
-.v2-side-rail__story--hero .v2-headline__why { max-width: 46ch; }
-.v2-side-rail__story--hero .v2-headline__sum { margin-top: 6px; }
-.v2-side-rail__story-label {
-  font-size: var(--t-micro);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ax-ink-3);
-}
-.v2-side-rail__story-value {
-  font-size: var(--t-figure);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--ax-ink);
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-.v2-side-rail__story-detail {
-  font-size: var(--t-micro);
-  color: var(--ax-ink-2);
-}
-.v2-side-rail__story-card--earned .v2-side-rail__story-value { color: var(--ax-accent); }
-/* The SIM headline (.v2-headline) — one tall block instead of 4 mini-cards.
-   The children are inline elements (a label span, a strong, a why span, a
-   paragraph), so the container has to be a column or they run together into
-   "MISSED TODAY · MODELLED ฿115,000 fares from riders who wanted the bus…". */
-.v2-side-rail__story.v2-headline {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px;
-  background: var(--ax-panel);
-}
-/* The conservation line is ONE sentence of arithmetic. It used to wrap
-   three terms and strand the fourth alone on a line of its own, so the
-   reader's eye landed on "+ 170 waiting" with nothing to attach it to.
-   Two balanced halves: the wanted, and everything that became of them. */
-.v2-headline__sum {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 1px 10px;
-}
-.v2-headline__sum > span { min-width: 0; }
-.v2-side-rail__story.v2-headline > * { min-width: 0; }
-.v2-side-rail .v2-decision-rail {
-  border-top: 1px solid var(--ax-line);
-  border-bottom: 1px solid var(--ax-line);
-  /* The side rail is a scrollable flex column. The decision rail (equation +
-     hour plan) must keep its natural height so all three terms stay visible
-     above the fold — without this it gets squeezed to 2px by the conditions
-     strip below it and any flex weight above. */
-  flex-shrink: 0;
-}
+
 /* The strip GROWS to fit its tiles. It used to be capped at 110px while its
    four tiles each needed ~146px, so the cap was cutting the tiles, not the
    strip — every tile lost its bottom line. */
-/* Two columns, not four. At the rail's width a row of four left each tile
-   115px, and every tile's detail wrapped to five lines — a tile 230px tall
-   holding three facts. Two columns give each tile the width its text needs,
-   and the strip grows to fit instead of cutting. */
-.v2 .v2-side-rail__rest > .v2-conditions {
-  flex-shrink: 0;
-  padding: 10px 14px;
-  border-top: 1px solid var(--ax-line);
-  border-bottom: 1px solid var(--ax-line);
-  background: var(--ax-panel);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.v2 .v2-side-rail__rest > .v2-conditions > .v2-conditions__alerts { grid-column: 1 / -1; }
-.v2-side-rail__first > .v2-fleet-panel,
-.v2-side-rail__first > [class*="LiveFleetPanel"],
-.v2-side-rail__first > [class*="OperatorFleetPanel"] {
-  flex-shrink: 0;
-  border-top: 1px solid var(--ax-line);
-}
 
 /* ── What the service did: the plan against the record ─────────────────────
    A block, not a card in the 2×2 story grid: this is a COMPARISON (what the
@@ -6990,25 +6726,6 @@ a { color: var(--amber-text); }
   border-bottom: 1px solid var(--ax-line);
 }
 .v2-equation-block .v2-decision-rail__head { padding: 8px 18px 6px; }
-
-@media (max-width: 1199px) {
-  .v2 .v2-body--operations {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto 1fr;
-  }
-  .v2 .v2-body--operations > .v2-map {
-    grid-row: 3;
-    grid-column: 1;
-    min-height: 420px;
-  }
-  .v2 .v2-body--operations > .v2-side-rail {
-    grid-row: 2;
-    grid-column: 1;
-    border-left: 0;
-    border-top: 1px solid var(--ax-line);
-    max-height: 50vh;
-  }
-}
 .v2-decision-rail {
   min-height: 0;
   overflow-y: auto;
@@ -7030,7 +6747,7 @@ a { color: var(--amber-text); }
 .v2-decision-rail__head > span,
 .v2-decision-rail__source > strong,
 .v2-hour-plan > header span {
-  
+
   font-size: var(--t-micro);
   font-weight: 800;
   letter-spacing: .12em;
@@ -7233,13 +6950,6 @@ a { color: var(--amber-text); }
 .v2 .v2-region-bar__val { font-size: var(--t-micro); font-variant-numeric: tabular-nums; color: var(--ax-ink-3); min-width: 28px; text-align: right; }
 
 /* ── Map column ───────────────────────────────────────────────────────────── */
-.v2 .v2-map {
-  background: var(--ax-panel);
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
 
 .v2 .v2-map__hero {
   display: grid;
@@ -7331,25 +7041,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
      Skipping grayscale and rotating the hue back 180° after inverting
      keeps land/water/road colors distinct, just darkened. */
   filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.92);
-}
-
-/* Map status chips at bottom */
-.v2 .v2-map__overlay {
-  background: var(--ax-panel);
-  border-top: 1px solid var(--ax-line);
-  display: flex;
-  gap: 0;
-  flex-shrink: 0;
-  overflow: hidden;
-}
-.v2 .v2-map__stat,
-.v2 .v2-map__next {
-  font-size: var(--t-micro);
-  color: var(--ax-ink-2);
-  padding: 7px 14px;
-  border-right: 1px solid var(--ax-line);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 /* ── Supply panel ─────────────────────────────────────────────────────────── */
@@ -7483,23 +7174,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   height: 100%;
   width: 0%;
   background: var(--ax-accent); /* green fill = earned share */
-}
-
-/* Map overlay: pull out of absolute float, render as static bar */
-.v2 .v2-map__overlay {
-  position: static !important;
-  background: var(--ax-panel);
-  border-top: 1px solid var(--ax-line);
-  z-index: auto;
-  backdrop-filter: none;
-}
-.v2 .v2-map__stat,
-.v2 .v2-map__next {
-  background: transparent !important;
-  backdrop-filter: none !important;
-  border: none !important;
-  border-right: 1px solid var(--ax-line) !important;
-  color: var(--ax-ink-2) !important;
 }
 
 /* ── Hourly demand chart — the basic missed-money diagram ────────────────── */
@@ -7720,7 +7394,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 
 /* Header story status — small pill echoing the per-hour shortage / surplus */
 .v2-header__story-status {
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -7842,7 +7516,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   font-size: var(--t-figure);
   font-weight: 700;
   color: var(--ax-neg, #ff8a7a);
-  
+
   line-height: 1.1;
 }
 .v2 .v2-insights-card__impact small {
@@ -7870,7 +7544,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   display: block;
   font-size: var(--t-micro);
   color: var(--ax-ink);
-  
+
   line-height: 1.2;
 }
 .v2 .v2-insights-card__metrics .text-neg {
@@ -7929,7 +7603,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   font-weight: 800;
   line-height: 1;
   color: var(--ax-ink);
-  
+
   letter-spacing: -0.03em;
 }
 .v2 .v2-insights-curb-desc span {
@@ -7988,7 +7662,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2 .v2-ledger-item strong {
   font-size: var(--t-micro);
   color: var(--ax-ink);
-  
+
   line-height: 1.2;
 }
 .v2 .v2-ledger-item small {
@@ -8150,7 +7824,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   font-size: var(--t-lead);
   font-weight: 800;
   color: var(--ax-ink);
-  
+
   line-height: 1.1;
 }
 .v2 .v2-insights__kpi-label {
@@ -8203,7 +7877,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2 .v2-priority-summary-badge strong {
   color: var(--ax-accent);
   font-size: var(--t-body);
-  
+
 }
 
 .v2 .v2-priority-grid {
@@ -8267,7 +7941,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2 .v2-priority-rank__time {
   font-size: var(--t-label);
   color: var(--ax-ink);
-  
+
 }
 .v2 .v2-current-tag {
   font-size: var(--t-micro);
@@ -8287,13 +7961,13 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   font-size: var(--t-micro);
   font-weight: 700;
   color: var(--ax-neg, #ff8a7a);
-  
+
 }
 .v2 .v2-priority-cash {
   font-size: var(--t-micro);
   font-weight: 700;
   color: var(--ax-ink);
-  
+
 }
 
 .v2 .v2-priority-bar-wrap {
@@ -8345,13 +8019,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 
 /* Center column: map on top + operator fleet panel below                    */
-.v2-map {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-height: 0;
-}
-.v2-map .v2-map__canvas { flex: 1; min-height: 320px; border-radius: 0; }
 .v2-map__frame {
   position: relative;
   flex: 1;
@@ -8381,7 +8048,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   border-right: 1px solid rgba(255, 255, 255, 0.12);
   background: transparent;
   color: rgba(255, 255, 255, 0.7);
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -8403,7 +8070,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   background: rgba(10, 14, 20, 0.88);
   border: 1px solid rgba(245, 158, 11, 0.45);
   color: var(--amber);
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -8512,13 +8179,10 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 
 /* Layer toolbar: frame chips + a hairline rule before the layer chips. */
 .v2-map__layer-btn--frame { color: rgba(255,255,255,0.86); }
-.v2-map__layer-rule { width: 1px; align-self: stretch; margin: 6px 2px; background: rgba(255,255,255,0.18); }
 
 /* ── Map stage + bus plan panel ────────────────────────────────────────────
    The stage is a positioning context so the plan card can sit ON the map
    (inset, hairline, panel-dark) instead of beside it. */
-.v2-map__stage { position: relative; flex: 1; display: flex; flex-direction: column; min-height: 320px; }
-.v2-map__stage .v2-map__frame { flex: 1; }
 .v2-plan {
   position: absolute; right: 12px; top: 56px; z-index: 1001;
   width: 264px; padding: 14px 16px 12px;
@@ -8583,7 +8247,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
      left a band of dead space under it — a box taller than its text. */
 }
 .v2-conditions__label {
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -8669,7 +8333,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 .v2-fleet__problem-flag {
   display: inline-block;
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -8679,7 +8343,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   border-radius: 0;
 }
 .v2-fleet__sub {
-  
+
   font-size: var(--t-micro);
   color: rgba(255, 255, 255, 0.5);
   letter-spacing: 0.04em;
@@ -8688,7 +8352,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-fleet__tools .v2-fleet__chips { flex: 0 0 auto; }
 .v2-fleet__chips { display: inline-flex; border-radius: 0; overflow: hidden; }
 .v2-fleet__chip {
-  
+
   font-size: var(--t-micro);
   font-weight: 600;
   letter-spacing: 0.06em;
@@ -8710,7 +8374,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 
 .v2-fleet__problems { display: flex; flex-wrap: wrap; gap: 6px; }
 .v2-fleet__problem-pill {
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -8795,7 +8459,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   text-overflow: ellipsis;
 }
 .v2-fleet__row--header {
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -8814,13 +8478,13 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-fleet__empty {
   padding: 18px 12px;
   text-align: center;
-  
+
   font-size: var(--t-micro);
   color: rgba(255, 255, 255, 0.4);
 }
 
 .v2-fleet__plate {
-  
+
   font-weight: 700;
   color: rgba(255, 255, 255, 0.55);
   font-size: var(--t-micro);
@@ -8829,7 +8493,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 .v2-fleet__route { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .v2-fleet__route-tag {
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -8890,7 +8554,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-fleet__full-tag {
   display: inline-block;
   margin-left: 4px;
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -8903,7 +8567,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 .v2-fleet__bar--empty .v2-fleet__bar-fill { width: 0 !important; }
 .v2-fleet__load-num {
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   color: rgba(255, 255, 255, 0.78);
@@ -8912,7 +8576,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   text-align: right;
 }
 .v2-fleet__status {
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -8924,7 +8588,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-fleet__status--idle { color: var(--amber); background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); }
 .v2-fleet__status--layover, .v2-fleet__status--pre_trip { color: rgba(255, 255, 255, 0.48); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.16); }
 .v2-fleet__eta {
-  
+
   font-size: var(--t-micro);
   font-weight: 600;
   color: rgba(255, 255, 255, 0.68);
@@ -8936,7 +8600,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   display: flex;
   align-items: center;
   gap: 8px;
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -8988,7 +8652,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   flex-wrap: wrap;
   gap: 14px;
   padding-top: 8px;
-  
+
   font-size: var(--t-micro);
   color: rgba(255, 255, 255, 0.55);
 }
@@ -9010,14 +8674,14 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 .v2-insights__kpi--alert { border-color: var(--amber); background: rgba(245, 158, 11, 0.06); }
 .v2-insights__kpi-val {
-  
+
   font-size: var(--t-figure);
   font-weight: 700;
   color: #fff;
   font-variant-numeric: tabular-nums;
 }
 .v2-insights__kpi-label {
-  
+
   font-size: var(--t-micro);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -9069,7 +8733,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-driver__identity { flex: 1; min-width: 0; }
 .v2-driver__eyebrow {
   display: block;
-  
+
   font-size: var(--t-micro);
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -9092,7 +8756,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-driver__meta {
   display: block;
   margin-top: 8px;
-  
+
   font-size: var(--t-micro);
   color: rgba(255, 255, 255, 0.5);
 }
@@ -9132,7 +8796,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   min-height: 64px;
 }
 .v2-driver__stat-val {
-  
+
   font-size: var(--t-lead);
   font-weight: 700;
   color: #fff;
@@ -9147,7 +8811,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 .v2-driver__section-title {
   margin: 0 0 8px;
-  
+
   font-size: var(--t-micro);
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -9165,7 +8829,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   gap: 12px;
   padding: 10px 12px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  
+
   font-size: var(--t-micro);
   color: rgba(255, 255, 255, 0.8);
 }
@@ -9480,7 +9144,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2 .tk-hud-meta {
   font-size: var(--t-micro);
   color: var(--ax-ink-2);
-  
+
 }
 
 /* The four pipeline steps are ONE instrument, not four cards. A hairline
@@ -9851,7 +9515,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   font-size: var(--t-micro);
   font-weight: 800;
   color: var(--ax-ink-3);
-  
+
 }
 
 .v2 .tk-persona-name {
@@ -10151,7 +9815,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2 .tk-rec-n {
   font-size: var(--t-micro);
   font-weight: 800;
-  
+
   color: var(--ax-accent);
   background: var(--ax-accent-wash);
   padding: 2px 5px;
@@ -10205,7 +9869,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 
 .v2 .tk-code-tag {
-  
+
   font-size: var(--t-micro);
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--ax-line-2);
@@ -10559,188 +10223,8 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2 .v2-mode-toggle { grid-column: 3; }
 .v2 .v2-header__clock { grid-column: 4; }
 
-/* Compact operations briefing */
-.v2-brief {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-content: start;
-  gap: 1px;
-  padding: 1px;
-  background: var(--ax-line);
-}
-.v2-brief > section { background: var(--ax-panel); }
-.v2-brief > .v2-conditions {
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  align-self: start;
-}
-.v2-brief__map { grid-column: 1 / -1; }
-.v2-brief__evidence { grid-column: 2; }
-.v2-brief__decision {
-  align-self: start;
-  grid-column: 1;
-  padding: 12px 18px;
-  border-left: 4px solid var(--ax-accent);
-}
-.v2-brief__decision.is-warning { border-left-color: var(--ax-warn); }
-.v2-brief__eyebrow {
-  display: block;
-  color: var(--ax-ink-3);
-  font-size: var(--t-micro);
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-}
-.v2-brief h2 {
-  margin: 5px 0 6px;
-  color: var(--ax-ink);
-  font-size: var(--t-figure);
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-}
-.v2-brief p {
-  margin: 0;
-  color: var(--ax-ink-2);
-  font-size: var(--t-body);
-  line-height: 1.5;
-}
-.v2-brief__next {
-  display: block;
-  margin-top: 10px;
-  color: var(--ax-warn);
-  font-size: var(--t-micro);
-  font-weight: 700;
-}
-.v2-brief__map,
-.v2-brief__evidence,
-.v2-brief__priority { min-width: 0; }
-.v2-brief__section-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--ax-line);
-}
-.v2-brief__section-head h2 { font-size: var(--t-lead); margin-bottom: 0; }
-.v2-brief__section-head > strong {
-  color: var(--ax-accent);
-  font-size: var(--t-body);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
 /* The two edge hairlines remove width; give the canvas those pixels back
    so the inset map still occupies about three fifths of the visible screen. */
-.v2-brief__map-frame { height: calc(62svh + 4px); }
-.v2-brief__map-frame > .v2-map__frame,
-.v2-brief__map-frame .v2-map__canvas { height: 100%; min-height: 0; }
-.v2-brief__map-key {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  padding: 6px 18px;
-}
-.v2-brief__map-key h2 { font-size: var(--t-label); margin: 0; }
-.v2-brief__map-key strong { color: var(--ax-accent); font-size: var(--t-label); }
-.v2-brief__map-key strong.is-offline { color: var(--ax-warn); }
-.v2-brief .v2-brief__note {
-  grid-column: 1 / -1;
-  padding: 12px 18px;
-  font-size: var(--t-micro);
-  background: var(--ax-panel);
-}
-.v2-brief__chain {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  counter-reset: brief-step;
-}
-.v2-brief__chain li {
-  display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 54px;
-  padding: 8px 18px;
-  border-bottom: 1px solid var(--ax-line);
-  counter-increment: brief-step;
-}
-.v2-brief__chain li::before {
-  content: counter(brief-step);
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--ax-line-2);
-  color: var(--ax-ink-3);
-  font-size: var(--t-micro);
-  font-weight: 700;
-}
-.v2-brief__chain span { color: var(--ax-ink-2); font-size: var(--t-body); }
-.v2-brief__chain strong {
-  color: var(--ax-ink);
-  font-size: var(--t-title);
-  font-variant-numeric: tabular-nums;
-}
-.v2-brief__chain li:last-child strong { color: var(--ax-warn); }
-.v2-brief__totals {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 1px;
-  background: var(--ax-line) !important;
-}
-.v2-brief__totals > div {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 15px 18px;
-  background: var(--ax-panel);
-}
-.v2-brief__totals span {
-  color: var(--ax-ink-3);
-  font-size: var(--t-micro);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-.v2-brief__totals strong {
-  color: var(--ax-ink);
-  font-size: var(--t-figure);
-  font-variant-numeric: tabular-nums;
-}
-.v2-brief__totals > div:nth-child(3) strong { color: var(--ax-accent); }
-.v2-brief__totals > div:nth-child(2) strong,
-.v2-brief__totals > div:nth-child(4) strong { color: var(--ax-warn); }
-.v2-brief__priority { grid-column: 1 / -1; }
-.v2-brief__hours { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--ax-line); }
-.v2-brief__hours button {
-  display: grid;
-  /* Four tracks for four fields. With three, the affordance arrow fell to a
-     line of its own under the row — the reader's eye landed on "→" with
-     nothing to attach it to. */
-  grid-template-columns: auto 1fr auto auto;
-  align-items: center;
-  gap: 8px;
-  min-height: 54px;
-  padding: 10px 16px;
-  border: 0;
-  background: var(--ax-panel);
-  color: var(--ax-ink-2);
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-}
-.v2-brief__hours button:hover,
-.v2-brief__hours button:focus-visible { background: color-mix(in srgb, var(--ax-panel) 92%, var(--ax-accent)); }
-.v2-brief__hours button > span:first-child { color: var(--ax-ink); font-weight: 700; }
-.v2-brief__hours strong { color: var(--ax-warn); font-size: var(--t-micro); }
 
 @media (max-width: 1359px), (max-height: 819px) {
   .v2 { zoom: 1 !important; }
@@ -10804,15 +10288,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
      here and is already on the ramp, so the fix costs no size. */
   .v2 .v2-header__time { font-size: var(--t-title); }
   .v2 .v2-timebar__day-sweep { padding-inline: 10px; }
-
-  .v2-brief { display: flex; flex-direction: column; }
-  .v2-brief__decision { padding: 10px 16px; }
-  .v2-brief h2 { font-size: var(--t-title); }
-  .v2-brief__totals { grid-template-columns: 1fr 1fr; flex: none; }
-  .v2-brief__totals strong { font-size: var(--t-title); }
-  .v2-brief__hours { grid-template-columns: 1fr; }
-  .v2-brief__hours button { min-height: 58px; }
-  .v2-brief > .v2-conditions { grid-template-columns: 1fr; }
 
   .v2 .v2-body--insights { padding: 0; gap: 1px; }
   .v2 .v2-insights-main { padding: 8px; }
@@ -11048,7 +10523,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   padding: 13px 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.62);
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -11096,7 +10571,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2 .tk-live__chain span,
 .v2 .tk-live__money small {
   color: rgba(255, 255, 255, 0.54);
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -11105,7 +10580,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2 .tk-live__chain strong {
   margin: 11px 0 8px;
   color: #fff;
-  
+
   font-size: var(--t-hero);
   font-variant-numeric: tabular-nums;
   line-height: 1;
@@ -11125,7 +10600,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   margin: 0;
   padding: 13px 16px;
   color: rgba(255, 255, 255, 0.62);
-  
+
   font-size: var(--t-micro);
   line-height: 1.5;
 }
@@ -11499,7 +10974,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-telemetry-hud__stat strong {
   font-size: var(--t-lead);
   font-weight: 800;
-  
+
   color: var(--ax-ink);
 }
 .v2-telemetry-hud__stat small {
@@ -11656,7 +11131,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   padding: 8px 12px;
   font-size: var(--t-micro);
   color: var(--ax-ink);
-  
+
 }
 .v2-telemetry-docs {
   background: var(--ax-panel);
@@ -11673,7 +11148,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   padding: 6px 10px;
   border-radius: 0;
   color: var(--ax-accent);
-  
+
   font-size: var(--t-micro);
 }
 
@@ -11803,31 +11278,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-map__top-controls .v2-map__layer-btn { flex: 0 0 auto; white-space: nowrap; }
 .v2-map__top-controls .v2-map__flight-badge { margin-left: auto; }
 .v2 .v2-map__top-controls .v2-map__maritime-banner { position: static; max-width: 100%; }
-.v2-map__telemetry-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(10, 14, 20, 0.88);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--ax-line-2);
-  border-radius: 0;
-  padding: 5px 10px;
-  font-size: var(--t-micro);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ax-ink-2);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-.v2-map__telemetry-badge:hover {
-  border-color: var(--ax-accent);
-  color: var(--ax-ink);
-}
-.v2-map__telemetry-badge.is-live {
-  color: var(--ax-accent);
-  border-color: rgba(70, 185, 134, 0.5);
-}
 
 .v2-map__maritime-banner {
   position: absolute;
@@ -11895,7 +11345,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 
 /* Map chrome: same floor as the rest of the cockpit */
 .v2--operations .v2-map__layer-btn { min-height: 34px; padding: 0 12px; font-size: var(--t-micro); }
-.v2--operations .v2-map__telemetry-badge { font-size: var(--t-micro); padding: 6px 10px; }
 .v2--operations .v2-map__flight-badge { font-size: var(--t-micro); padding: 7px 11px; }
 .v2--operations .v2-map__legend { font-size: var(--t-micro); gap: 12px; padding: 8px 10px; }
 .v2--operations .v2-map__legend i.is-bus-empty,
@@ -11905,8 +11354,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-bus__hull { width: 14px; height: 24px; border-width: 2px; }
 .v2--operations .v2-bus__wedge { border-left-width: 6px; border-right-width: 6px; border-bottom-width: 6px; }
 .v2--operations .v2-bus-tip.leaflet-tooltip { font-size: var(--t-micro); padding: 6px 9px; }
-.v2--operations .v2-map__stat,
-.v2--operations .v2-map__next { font-size: var(--t-label); padding: 9px 16px; }
 /* The layer toolbar and the telemetry badge were stacked on the same corner
    (both absolute). Let the toolbar flow so the badge sits beside it. */
 .v2--operations .v2-map__top-controls .v2-map__layers { position: static; }
@@ -11946,7 +11393,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-flights__h { font-size: var(--t-figure); }
 .v2--operations .v2-flights__lede { font-size: var(--t-label); }
 .v2--operations .v2-flights__legend-item { font-size: var(--t-micro); }
-.v2--operations .v2-body--operations .v2-flights__hours { height: 150px; }
 .v2--operations .v2-flights__hourlabel { font-size: var(--t-micro); }
 .v2--operations .v2-flights__pax { font-size: var(--t-micro); }
 .v2--operations .v2-flights__flights { font-size: var(--t-micro); }
@@ -11986,7 +11432,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-balance__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .v2-balance__eyebrow {
   display: block;
-  
+
   font-size: var(--t-micro);
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -12002,7 +11448,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-balance__legend i.is-out { background: var(--ax-warn); opacity: 0.45; }
 .v2-balance__plot { position: relative; display: flex; flex-direction: column; gap: 4px; }
 .v2-balance__axis {
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -12026,7 +11472,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   background: transparent;
   color: inherit;
   cursor: pointer;
-  
+
   min-width: 0;
 }
 .v2-balance__col:hover .v2-balance__up,
@@ -12087,7 +11533,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   margin-top: 10px;
   padding-top: 8px;
   border-top: 1px solid var(--ax-line);
-  
+
   font-size: var(--t-micro);
   color: var(--ax-ink-2);
   font-variant-numeric: tabular-nums;
@@ -12182,7 +11628,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-report__table header,
 .v2-report__fleet header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 .v2-report__eyebrow {
-  
+
   font-size: var(--t-micro);
   font-weight: 800;
   letter-spacing: 0.12em;
@@ -12197,7 +11643,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-report__table table { width: 100%; border-collapse: collapse; font-size: var(--t-label); font-variant-numeric: tabular-nums; }
 .v2-report__table th {
   text-align: left;
-  
+
   font-size: var(--t-micro);
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -12230,7 +11676,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   background: var(--ax-panel);
   border: 1px solid var(--ax-line);
   font-size: var(--t-body);
-  
+
   color: var(--ax-ink-2);
 }
 .v2-report__conservation b {
@@ -12313,18 +11759,8 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-flights__head { gap: 8px; }
 .v2--operations .v2-flights__h { margin: 2px 0; }
 .v2--operations .v2-flights__lede { white-space: normal; overflow: visible; text-overflow: clip; max-width: 100%; line-height: 1.35; }
-.v2--operations .v2-body--operations .v2-flights__hours { height: 118px; }
 .v2--operations .v2-flights__col { padding-top: 16px; }
 /* Next-30-min callout: one row of three flights, the rest live in the rail */
-.v2--operations .v2-body--operations .v2-flights__callout { grid-template-columns: 72px minmax(0, 1fr); padding-top: 6px; }
-.v2--operations .v2-body--operations .v2-flights__callout-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.v2--operations .v2-body--operations .v2-flights__callout-item { grid-template-columns: auto auto minmax(0, 1fr) auto; padding: 5px 8px; gap: 2px 6px; }
-.v2--operations .v2-body--operations .v2-flights__callout-item:nth-child(n+4) { display: none; }
-.v2--operations .v2-body--operations .v2-flights__callout-time-rel { grid-column: 1 / 3; }
-.v2--operations .v2-body--operations .v2-flights__callout-route { grid-column: 3 / 5; }
-.v2--operations .v2-body--operations .v2-flights__callout-aircraft { display: none; }
-.v2--operations .v2-body--operations .v2-flights__callout-pax { grid-column: 4 / 5; grid-row: 1; text-align: right; }
-.v2--operations .v2-body--operations .v2-flights__callout-capture { grid-column: 1 / 5; }
 .v2--operations .v2-flights__callout-clock { font-size: var(--t-title); }
 
 /* Decision rail: compact header, the equation reads left-to-right on one row */
@@ -12368,22 +11804,18 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
    strip); map stage and fleet table share the remainder 3:2. */
 .v2 .v2-map__hero { position: static; top: auto; left: auto; right: auto; pointer-events: auto; z-index: auto; }
 .v2 .v2-map__hero-card { backdrop-filter: none; }
-.v2--operations .v2-map { gap: 0; }
 .v2--operations .v2-map__hero-card { padding: 10px 18px 9px; gap: 2px; }
 .v2--operations .v2-map__hero-value { font-size: var(--t-display); }
 .v2--operations .v2-conditions { border-left: 0; border-right: 0; }
 .v2--operations .v2-conditions__item { min-height: 0; padding: 7px 14px; gap: 1px; }
 .v2--operations .v2-conditions__alerts { padding: 5px 14px; }
-.v2--operations .v2-map__stage { flex: 3 1 0; min-height: 240px; }
 .v2--operations .v2-map__frame,
-.v2--operations .v2-map__frame .v2-map__canvas,
-.v2--operations .v2-map .v2-map__canvas { min-height: 0; }
+.v2--operations .v2-map__frame .v2-map__canvas { min-height: 0; }
 .v2--operations .v2-fleet { padding: 10px 18px 8px; gap: 6px; border-left: 0; border-right: 0; border-bottom: 0; }
 .v2--operations .v2-fleet__title { font-size: var(--t-title); }
 .v2--operations .v2-fleet__row { padding: 6px 6px; }
 /* The header carries the LIVE / SIMULATION switch; the map's telemetry
    badge collided with the flight badge. One control, one place. */
-.v2--operations .v2-map__telemetry-badge { display: none; }
 .v2--operations .v2-map__layer-btn { font-size: var(--t-micro); min-height: 32px; padding: 0 11px; }
 .v2--operations .v2-map__maritime-banner { top: auto; bottom: 44px; left: 12px; right: auto; max-width: 60%; font-size: var(--t-micro); padding: 6px 12px; }
 
@@ -12415,24 +11847,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 
 /* Next-30-min callout: one line per flight, three across */
-.v2--operations .v2-body--operations .v2-flights__callout-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.v2--operations .v2-body--operations .v2-flights__callout-item {
-  display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) auto;
-  grid-template-rows: auto auto;
-  align-items: baseline;
-  padding: 5px 8px 4px;
-  gap: 1px 6px;
-  font-size: var(--t-micro);
-}
-.v2--operations .v2-body--operations .v2-flights__callout-fno { grid-column: 1; grid-row: 1; }
-.v2--operations .v2-body--operations .v2-flights__callout-type { grid-column: 2; grid-row: 1; }
-.v2--operations .v2-body--operations .v2-flights__callout-time-rel { grid-column: 3; grid-row: 1; font-size: var(--t-micro); }
-.v2--operations .v2-body--operations .v2-flights__callout-pax { grid-column: 4; grid-row: 1; white-space: nowrap; font-size: var(--t-micro); }
-.v2--operations .v2-body--operations .v2-flights__callout-route { grid-column: 1 / 4; grid-row: 2; font-size: var(--t-micro); }
-.v2--operations .v2-body--operations .v2-flights__callout-capture { grid-column: 4; grid-row: 2; white-space: nowrap; font-size: var(--t-micro); }
-.v2--operations .v2-body--operations .v2-flights__callout-time { min-width: 0; padding-right: 8px; }
-.v2--operations .v2-body--operations .v2-flights__hours { height: 108px; }
 .v2--operations .v2-flights__callout-empty { padding: 4px 0; }
 
 /* Decision rail: equation then the balance chart, both visible */
@@ -12469,17 +11883,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-flights__title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .v2--operations .v2-flights__legend { flex-shrink: 0; gap: 8px; }
 .v2--operations .v2-flights__legend-item { font-size: var(--t-micro); }
-.v2--operations .v2-body--operations .v2-flights__hours { height: 100px; }
-.v2--operations .v2-body--operations .v2-flights__callout-item {
-  grid-template-columns: auto auto minmax(0, 1fr);
-  grid-template-rows: auto auto auto;
-  gap: 1px 6px;
-}
-.v2--operations .v2-body--operations .v2-flights__callout-time-rel { grid-column: 3; grid-row: 1; }
-.v2--operations .v2-body--operations .v2-flights__callout-pax { grid-column: 1 / 4; grid-row: 2; text-align: left; }
-.v2--operations .v2-body--operations .v2-flights__callout-route { grid-column: 1 / 3; grid-row: 3; }
-.v2--operations .v2-body--operations .v2-flights__callout-capture { grid-column: 3; grid-row: 3; text-align: right; }
-.v2--operations .v2-body--operations .v2-flights__callout-time { justify-content: flex-start; padding-top: 2px; }
 
 .v2--operations .v2-decision-rail__head { padding: 8px 18px 6px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .v2--operations .v2-decision-rail__head h2 { font-size: var(--t-lead); margin: 0; }
@@ -12497,8 +11900,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-fleet__sub { font-size: var(--t-micro); }
 .v2--operations .v2-fleet__problems { gap: 4px; }
 .v2--operations .v2-fleet__problem-pill { font-size: var(--t-micro); padding: 2px 7px; }
-
-.v2--operations .v2-map__stage { flex: 2.6 1 0; }
 .v2--operations .v2-map__maritime-banner { max-width: none; width: max-content; }
 
 /* ── Cockpit fit, fourth pass ────────────────────────────────────────────── */
@@ -12508,11 +11909,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-flights__eyebrow { grid-column: 1; grid-row: 1; white-space: nowrap; }
 .v2--operations .v2-flights__legend { grid-column: 2; grid-row: 1; }
 .v2--operations .v2-flights__lede { grid-column: 1 / -1; grid-row: 2; }
-.v2--operations .v2-body--operations .v2-flights__hours { height: 92px; }
-/* Next-30-min: two flights across, three lines each, nothing truncated */
-.v2--operations .v2-body--operations .v2-flights__callout-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.v2--operations .v2-body--operations .v2-flights__callout-item:nth-child(n+3) { display: none; }
-.v2--operations .v2-body--operations .v2-flights__callout-item:nth-child(-n+2) { display: grid; }
 
 /* Balance chart: axis labels live in the legend row; bars 38px a side */
 .v2--operations .v2-balance__axis { display: none; }
@@ -12539,7 +11935,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-fleet__chip { padding: 5px 9px; font-size: var(--t-micro); white-space: nowrap; }
 .v2--operations .v2-fleet__head > div { flex-wrap: nowrap; overflow: hidden; }
 .v2--operations .v2-fleet__sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.v2--operations .v2-map__stage { flex: 2.4 1 0; }
 
 /* ── Cockpit fit, fifth pass: no overlaps, no wraps ─────────────────────── */
 .v2--operations .v2-flights__head { grid-template-columns: max-content minmax(0, 1fr); }
@@ -12560,7 +11955,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-flights__legend { flex-wrap: nowrap; gap: 8px; white-space: nowrap; }
 .v2--operations .v2-flights__legend-item { font-size: var(--t-micro); gap: 3px; }
 .v2--operations .v2-flights__swatch { width: 9px; height: 9px; }
-.v2--operations .v2-body--operations .v2-flights__hours { height: 88px; }
 .v2--operations .v2-decision-rail__head h2 { display: none; }
 .v2--operations .v2-balance__head { flex-direction: column; align-items: flex-start; gap: 3px; margin-bottom: 5px; }
 .v2--operations .v2-balance__legend { font-size: var(--t-micro); gap: 9px; }
@@ -12856,7 +12250,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .study__footer strong { color: var(--ax-ink); font-weight: 700; }
 .study__footer-detail { font: var(--t-label)/1.4 var(--font-body); color: var(--ax-ink-3); }
 
-
 @media (max-width: 720px) {
   .study { padding: 0 12px 32px; }
   /* The ops header grid overlaps three children on a phone: stack them compactly. */
@@ -12962,7 +12355,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 /* The archive ledger's figure follows the live panel's figure: on a briefing
    screen the number is a figure, not a headline. */
 .study--compact .study__kpi-value { font-size: var(--t-figure); }
-
 
 /* ── Capacity Command — modern operations console ──────────────────────────
    The dispatcher command surface. ONE focal story headline. Generous
@@ -13524,22 +12916,11 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
    clipped a destination. Across the full ~960px the eight columns fit with room
    to spare, which is what the section's own JSX comment always claimed. */
 @media (min-width: 900px) {
-  .v2--operations .v2-map {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-  }
   /* overflow: hidden keeps the map's badges and alert banner inside the map.
      The stage stops above the fleet table rather than running 1 / -1, so the
      table can claim the full width of the bottom row. */
-  .v2--operations .v2-map > .v2-map__stage { grid-column: 1; grid-row: 1 / 4; min-height: 0; overflow: hidden; border-right: 1px solid var(--ax-line-2); }
-  .v2--operations .v2-map > :not(.v2-map__stage) { grid-column: 2; min-width: 0; }
-  .v2--operations .v2-map > :last-child { min-height: 0; overflow-y: auto; }
   .v2--operations .v2-map__hero { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .v2--operations .v2-map > .v2-conditions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  /* Full-width bottom row: both columns, below the stage. Declared after the
-     :not(.v2-map__stage) rule above, which would otherwise pin it to column 2. */
-  .v2--operations .v2-map > .v2-fleet { grid-column: 1 / -1; grid-row: 4; max-height: none; }
+
 }
 
 /* ── Human Orientation Landmarks on the Phuket Corridor ─────────────────── */
@@ -13642,7 +13023,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   color: #2dd4bf;
 }
 
-
 /* ── /ops focal pass (2026-10-18) ─────────────────────────────────────────────
    One thing wins. The island map runs the full height of the body; the rail
    beside it leads with one number — baht missed today — and the sum that
@@ -13653,17 +13033,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
    the rail would be too narrow, so the earlier arrangement (fleet table full
    width along the bottom) stays in force there. */
 @media (min-width: 1200px) {
-  .v2--operations .v2-map {
-    grid-template-columns: minmax(340px, 0.7fr) minmax(0, 1fr);
-    grid-template-rows: auto auto auto minmax(0, 1fr);
-  }
-  .v2--operations .v2-map > .v2-map__stage { grid-column: 1; grid-row: 1 / -1; }
-  .v2--operations .v2-map > .v2-map__hero { grid-row: 1; }
-  .v2--operations .v2-map > .v2-conditions { grid-row: 2; }
-  /* The status line repeated the fleet table's own All / Moving counts; its
-     one unique fact (next departure) now sits in the table's subtitle. */
-  .v2--operations .v2-map > .v2-map__overlay { display: none; }
-  .v2--operations .v2-map > .v2-fleet { grid-column: 2; grid-row: 4; min-height: 0; overflow-y: auto; }
+
 
   /* Simulated fleet table: five tracks that fit the rail's list without a
      sideways scroll. The old widths needed 448px of content in a 343px
@@ -13686,32 +13056,8 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   .v2--operations .v2-fleet__row .v2-fleet__load { display: grid; gap: 2px; }
   .v2--operations .v2-fleet__row .v2-fleet__load-num { min-width: 0; text-align: left; }
   .v2--operations .v2-fleet__row .v2-fleet__status { padding-inline: 1px; letter-spacing: 0.03em; overflow-wrap: anywhere; }
-  /* THE FLEET TABLE'S HEIGHT — a decision, in the place the table lives.
-     It used to come from four rules written for the old layout, where the
-     table sat UNDER the map and the two divided a vertical column (map 2.6 :
-     fleet 2). Those rules survived the table's move into the side rail, so
-     the height of the thing the rail exists for was the residue of their
-     source order: 170px, four rows of nineteen, with no sign there was
-     more. Now the table takes a real share of the rail and its rows scroll
-     inside it. */
-  .v2 .v2-side-rail__first > .v2-fleet {
-    flex: 1 1 auto;
-    height: auto;
-    min-height: 140px;
-    max-height: none;
-  }
-  /* Keep enough room to read a complete record at wall zoom. If the source
-     and chart above need more height, the rail can scroll to the fleet. */
-  .v2 .v2-side-rail__first:has(> .v2-fleet--live) {
-    height: auto;
-    min-height: 100%;
-  }
-  .v2 .v2-side-rail__first > .v2-fleet--live {
-    display: grid;
-    grid-template-rows: auto minmax(6lh, 7lh);
-    flex: 0 0 auto;
-    min-height: auto;
-  }
+
+
   /* The narrower map column: the sea-state alert spans the map and wraps. */
   .v2--operations .v2-map__maritime-banner { left: 12px; right: 12px; width: auto; max-width: none; white-space: normal; font-size: 13px; }
   /* Fleet header in the rail: title line, then the subtitle, then the filters.
@@ -13720,21 +13066,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   .v2--operations .v2-fleet__head > div { flex: 1 1 100%; flex-wrap: wrap; overflow: visible; row-gap: 2px; }
   .v2--operations .v2-fleet__sub { flex: 1 1 100%; white-space: normal; font-size: 13px; }
 }
-
-/* The headline: the largest figure on the wall, and the only one in warn. */
-.v2--operations .v2-map__hero.v2-headline {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 20px;
-  background: var(--ax-panel);
-  border-bottom: 1px solid var(--ax-line-2);
-}
-.v2-headline__label { font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-ink-2); }
-.v2-headline__value { font-family: var(--font-display); font-weight: 500;  font-size: var(--t-display); line-height: 1; letter-spacing: -0.02em; color: var(--ax-warn); font-variant-numeric: tabular-nums; }
-.v2-headline__why { font-size: var(--t-label); color: var(--ax-ink-2); }
-.v2-headline__sum { margin: 6px 0 0; gap: 2px 10px; font-size: var(--t-body); color: var(--ax-ink-2); }
-.v2-headline__sum b {  font-weight: 700; color: var(--ax-ink); font-variant-numeric: tabular-nums; }
 
 /* Supporting cast: conditions step back. */
 .v2--operations .v2-conditions__value { font-size: var(--t-body); }
@@ -13748,52 +13079,10 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-accum__val { font-size: var(--t-title); line-height: 1.15; }
 .v2--operations .v2-accum__label { font-size: var(--t-micro); line-height: 1.3; letter-spacing: 0; text-transform: none; font-weight: 600; white-space: nowrap; }
 
-
-/* ── Narrow-width fixes, last in the file so they win on source order ─────
-   A media query that sits BEFORE the rule it overrides loses to it, and
-   the loss is invisible: the declaration is there, it just does nothing. */
-@media (max-width: 920px) {
-  /* The briefing's second column wanted 320px, so a 390px phone had to
-     scroll sideways to read the evidence panel. One column at phone width. */
-  .v2-brief { grid-template-columns: minmax(0, 1fr); }
-  .v2-brief__map, .v2-brief__evidence { grid-column: 1; }
-}
-
 /* Compact briefing chrome: put identity and the clock on the same line.
    Keep the three following control groups in DOM order, with their full
    targets available; only the source strip scrolls sideways as needed. */
-.v2--compact-ops .v2-header {
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto;
-}
-.v2--compact-ops .v2-header > .v2-header__brand { grid-column: 1 !important; grid-row: 1 !important; }
-.v2--compact-ops .v2-header > .v2-header__clock { grid-column: 2 !important; grid-row: 1 !important; }
-.v2--compact-ops .v2-header > :is(.v2-mode-toggle, .v2-source, .v2-timebar) {
-  grid-column: 1 / -1 !important;
-  grid-row: auto !important;
-  min-width: 0;
-}
-.v2--compact-ops .v2-header > .v2-source { margin-left: 0; max-width: 100%; }
-.v2--compact-ops .v2-header > .v2-timebar { padding-block: 0; row-gap: 4px; }
-.v2--compact-ops .v2-timebar__slider:focus-visible {
-  outline: 2px solid var(--ax-warn);
-  outline-offset: 2px;
-}
 @media (max-width: 720px) {
-  .v2--compact-ops .v2-header { padding-inline: 12px; }
-  .v2--compact-ops .v2-header > .v2-timebar:not(.v2-livebar) { column-gap: 4px; }
-  .v2--compact-ops .v2-timebar:not(.v2-livebar) > .v2-timebar__slider {
-    flex: 1 1 80px;
-    height: 44px;
-    margin: 0;
-    /* The thumb needs a touch target; the painted track stays a hairline. */
-    background: transparent;
-  }
-  .v2--compact-ops .v2-timebar__slider::-webkit-slider-runnable-track { height: 4px; background: var(--ax-line-2); }
-  .v2--compact-ops .v2-timebar__slider::-webkit-slider-thumb { margin-top: -5px; }
-  .v2--compact-ops .v2-timebar__slider::-moz-range-track { height: 4px; background: var(--ax-line-2); }
-  .v2--compact-ops .v2-timebar__label { min-width: 0; }
-  .v2--compact-ops .v2-timebar:not(.v2-livebar) > .v2-timebar__speeds { gap: 4px; }
   .v2 .v2-map__top-controls .v2-map__layers { max-width: 100%; }
 }
 @media (max-width: 720px) {
@@ -13952,7 +13241,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
    grid — which treated the symptom. The chips are gone: the strip is one
    line of text now, so it wraps as prose and needs no grid. */
 
-
 /* ── THE CONSOLE HEADER'S BUDGET BELOW THE WALL WIDTH ────────────────────────
    Measured 2026-12-01 on the live site: the header was 186px on /ops and 258px
    on the insights view at 390 (22% and 30% of the screen), and 172–194px at
@@ -14012,7 +13300,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 /* The wall keeps the two control bands and frees canvas height by sizing
    their tracks to the controls. Its fleet list remains bounded by the rail. */
 @media (min-width: 1360px) and (min-height: 820px) {
-  .v2.v2--operations:not(.v2--compact-ops) .v2-header { grid-template-rows: 46px 38px; }
+  .v2.v2--operations .v2-header { grid-template-rows: 46px 38px; }
 }
 
 /* 320px: three tabs and the clock do not fit one 294px line — the clock printed
@@ -14023,7 +13311,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   .v2 .v2-header > .v2-header__clock { padding: 0; border: 0; background: none; }
   .v2 .v2-header > .v2-source { flex-wrap: wrap; }
 }
-
 
 /* ── Geometry Contract (SLOP-FIELD-GUIDE v2026.12-non.3 §11) ─────────────────
    Global guards: Thai/CJK typography (TH-02/03, ZH-03), iOS mobile focus-zoom
@@ -14082,42 +13369,8 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   }
 }
 
-
 /* Keep the compact canvas and dispatch adjacent. Map controls and their key
    sit at the dispatch edge on a tablet and follow dispatch on a phone. */
-.v2--compact-ops .v2-footer { display: none; }
-.v2 .v2-map__tools-dock { min-width: 0; grid-column: 1 / -1; }
-.v2 .v2-map__tools-dock .v2-map__top-controls,
-.v2 .v2-map__tools-dock .v2-map__legend {
-  position: static;
-  z-index: auto;
-  pointer-events: auto;
-  width: auto;
-  padding: 6px 12px;
-}
-.v2 .v2-map__tools-dock .v2-map__layers { flex-wrap: wrap; overflow: visible; }
-.v2 .v2-map__tools-dock .v2-map__layer-btn { min-height: 44px; }
-.v2 .v2-map__tools-dock .v2-map__flight-badge { margin-inline-start: 0; }
-.v2 .v2-map__tools-dock .v2-map__legend {
-  background: transparent;
-  /* Five live keys (six in replay) do not share one line on a phone.
-     flex-wrap left "live aircraft" alone (96px in a 388px row) — the
-     geometry gate's accidental-wrap finding on /ops and /v2 at 390.
-     Three packed columns put two or three keys on the last line.
-     On a 320px row the longest label wraps inside its column.
-     Measured 44px tall at 390, under the map. */
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, max-content));
-  justify-content: start;
-  align-items: center;
-  column-gap: 12px;
-  row-gap: 6px;
-}
-.v2 .v2-map__tools-dock .v2-map__legend span { min-width: 0; }
-@media (min-width: 921px) {
-  .v2 .v2-map__tools-dock { grid-column: 2; grid-row: 2; }
-  .v2-brief__evidence { grid-column: 1 / -1; }
-}
 .v2 .v2-timebar__more { flex: 0 0 auto; min-width: 0; }
 .v2 .v2-timebar__more > summary {
   min-height: 44px;
@@ -14148,26 +13401,6 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 }
 .v2 .v2-timebar__more-panel button.v2-timebar__speed { display: inline-flex; align-items: center; min-height: 36px; }
 .v2 .v2-timebar__more > summary:focus-visible { outline: 2px solid var(--ax-warn); outline-offset: -2px; }
-@media (max-width: 359px) {
-  .v2--compact-ops .v2-header { row-gap: 2px; }
-  .v2--compact-ops .v2-mode-toggle { padding-block: 0; }
-  .v2--compact-ops .v2-header > .v2-source { flex-wrap: nowrap; }
-  .v2--compact-ops .v2-source .v2-source__btn { gap: 3px; padding-inline: 2px; }
-  .v2 .v2-brief__map-key { padding: 4px 12px; gap: 2px 8px; }
-  .v2 .v2-brief__map-key :is(h2, strong) { font-size: var(--t-micro); line-height: 1.5; }
-  .v2 .v2-brief__decision { padding-block: 8px; }
-  .v2 .v2-brief__decision .v2-brief__eyebrow { line-height: 1.15; }
-  .v2 .v2-brief__decision h2 { margin-top: 2px; }
-}
-@media (min-width: 1200px) {
-  .v2 .v2-body--operations .v2-map__legend { right: auto; width: max-content; max-width: calc(100% - 20px); }
-}
-
-/* Phone briefing: the gap open now, one line per direction. Real record only. */
-.v2-brief__gap { margin: 0; padding: 6px 16px; }
-.v2-brief__gap p { margin: 0; padding: 4px 0; font-size: var(--t-label); color: var(--ax-ink-2); font-variant-numeric: tabular-nums; }
-.v2-brief__gap p strong { color: var(--ax-ink); font-weight: 600; margin-right: 6px; }
-.v2-brief__gap p.is-long, .v2-brief__gap p.is-long strong { color: var(--ax-neg); }
 
 /* The street / satellite toggle (src/lib/basemap.ts). A real button at the
    44px tap size, in the map's own corner, naming the map it switches TO. */

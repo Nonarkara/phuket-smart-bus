@@ -179,9 +179,15 @@ test("mocked shell updates copy when switching language", async ({ page }) => {
 test("ops console separates the replay from the live fleet", async ({ page }) => {
   await open(page, "/ops?source=sim");
 
-  await expect(page.locator(".v2-header__eyebrow")).toContainText("Investor");
-  await expect(page.getByRole("button", { name: "SIMULATION", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: /^LIVE/ })).toBeVisible();
+  const source = page.getByRole("group", { name: "Data source" });
+  await expect(source.getByRole("button", { name: "Replay a day" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".now-tile--answer")).toContainText("by estimate");
+  await expect(page.getByText("Striped tiles are modelled.")).toBeVisible();
+  await source.getByRole("button", { name: "Live", exact: true }).click();
+  await expect(source.getByRole("button", { name: "Live", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".now-tile--answer")).not.toContainText("by estimate");
+  // Four places, the same four on every screen size.
+  await expect(page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link")).toHaveText(["Now", "Buses", "Trips", "Plan"]);
 });
 
 test("Insights navigation, data source and tracker remain separate on a phone", async ({ page }) => {
@@ -247,16 +253,12 @@ test("desktop ops gives the map the first screen without losing the flight chart
     return el.getBoundingClientRect().right <= list.getBoundingClientRect().right &&
       row.scrollWidth <= row.clientWidth + 1;
   })).toBe(true);
-  const disclosure = page.getByText("Flight timeline · modelled schedule", { exact: true });
-  await disclosure.press("Enter");
   const chart = page.getByRole("region", { name: "Flight chart by hour" });
   await expect(chart).toBeVisible();
   await page.getByRole("button", { name: "Show current hour" }).click();
   await expect(chart).toBeFocused();
   expect(await chart.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
   expect(await chart.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(4);
-  await disclosure.press("Enter");
-  await expect(chart).not.toBeVisible();
 });
 
 test("the USDOT hostname opens the toolkit and the journey distinguishes service from assumptions", async ({ page, baseURL }) => {
@@ -321,13 +323,17 @@ test("an unavailable service record is not zero trips in desktop Ops", async ({ 
   await page.route("**/api/{live-buses,research/service}*", (route) => route.abort());
   await open(page, "/ops?source=live");
   await expect(page.locator(".v2-livebar__basis")).toContainText("Service: tracker record unavailable");
-  const trips = page.locator(".v2-accum__item").filter({ hasText: "Trips · no record" });
-  await expect(trips.locator(".v2-accum__val")).toHaveText("—");
-  const distance = page.locator(".v2-accum__item").filter({ hasText: "Km · no record" });
-  await expect(distance.locator(".v2-accum__val")).toHaveText("—");
+  for (const label of ["Trips", "Km"]) {
+    const total = page.locator(".now-totals > div").filter({ has: page.getByText(label, { exact: true }) });
+    await expect(total).toContainText("no record");
+    await expect(total.locator("dd").first()).toHaveText("—");
+  }
+  await expect(page.locator(".now-tile--answer")).toContainText("Today’s bus record is not answering");
+  await expect(page.getByRole("region", { name: "Departures to check" })).toContainText("No departure check right now");
+  await expect(page.locator(".now-tiles")).toContainText("No signal");
 });
 
-test("live fleet readings fit the wall rail on both operations entry points", async ({ page }) => {
+test("live fleet readings fit their tile on both operations entry points", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   const now = new Date("2026-12-08T08:40:00Z");
   await page.clock.setFixedTime(now);
@@ -378,60 +384,88 @@ test("a new-day archive outage keeps the last tracker date and uses the timetabl
   await page.clock.fastForward(121_000);
   await expect(evidence).toContainText("Service: last tracker record · 2026-12-07");
   await expect(page.locator(".v2-service__head")).toContainText("2026-12-07");
-  await expect(page.locator(".v2-accum__label").filter({ hasText: "Trips ·" })).toContainText("last tracker record · 2026-12-07");
+  const trips = page.locator(".now-totals > div").filter({ has: page.getByText("Trips", { exact: true }) });
+  await expect(trips).toContainText("last tracker record · 2026-12-07");
+  await expect(page.locator(".now-tile--answer")).toContainText("The last record we hold is from 2026-12-07.");
   await expect(page.locator(".v2-equation__term--supply")).toContainText("published timetable · live record unavailable");
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".v2-brief__totals")).toContainText("Trips · last tracker record · 2026-12-07");
+  await expect(trips).toContainText("last tracker record · 2026-12-07");
 });
 
 for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, height: 768 }]) {
-  test(`compact ops keeps the working map and modelled dispatch together at ${width}px`, async ({ page }) => {
+  test(`stacked ops leads with the working map and the answer at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await open(page, "/ops?source=sim");
-    const briefing = page.getByRole("main", { name: "Mobile operations briefing" });
-    const map = briefing.locator(".leaflet-container");
-    const flightStatus = briefing.locator(".v2-map__flight-badge");
-    const flightToggle = briefing.getByRole("button", { name: "Flights", exact: true });
-    const decision = briefing.locator(".v2-brief__decision h2");
+    const map = page.getByRole("region", { name: "Fleet map", exact: true }).locator(".leaflet-container");
+    const answer = page.locator(".now-tile--answer");
     await expect(map).toBeVisible();
-    await expect(flightStatus).toBeVisible();
     await page.evaluate(async () => { await document.fonts.ready; });
 
+    // What the reader can see of the map: controls and key cover some of it.
     const mapBox = (await map.boundingBox())!;
-    const decisionBox = (await decision.boundingBox())!;
-    expect(mapBox.y, "weather, decision and evidence cannot push down the map").toBeLessThanOrEqual(225);
-    const visibleMapArea = mapBox.width * Math.min(mapBox.height, height - mapBox.y);
-    expect(visibleMapArea / (width * height)).toBeGreaterThanOrEqual(0.61);
-    const mapControls = briefing.getByRole("region", { name: "Map controls and key" });
-    expect((await mapControls.boundingBox())!.y).toBeGreaterThanOrEqual(mapBox.y + mapBox.height);
-    await expect(mapControls.getByRole("button", { name: "Flights", exact: true })).toBeVisible();
-    expect(decisionBox.y - (mapBox.y + mapBox.height)).toBeLessThanOrEqual(80);
-    expect(decisionBox.y + decisionBox.height).toBeLessThanOrEqual(height);
+    let covered = 0;
+    for (const part of await page.locator(".now-mapctl > *, .v2-map__legend").all()) {
+      const box = await part.boundingBox();
+      if (box) covered += box.width * box.height;
+    }
+    const seen = mapBox.width * Math.min(mapBox.height, height - mapBox.y) - covered;
+    expect(seen / (width * height)).toBeGreaterThanOrEqual(0.6);
+    const figure = (await answer.locator(".now-tile__hero").boundingBox())!;
+    expect(figure.y + figure.height).toBeLessThanOrEqual(height);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+
     if (width === 390) {
       const slider = page.getByRole("slider", { name: "Simulation time" });
       expect((await slider.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       const replayTools = page.getByText("Replay tools", { exact: true });
       await replayTools.press("Enter");
-      const dayReport = page.getByRole("button", { name: "DAY REPORT", exact: true });
-      await expect(dayReport).toBeVisible();
+      const dayReport = page.getByRole("button", { name: "Day report", exact: true });
+      await expect(dayReport).toBeInViewport({ ratio: 1 });
       await dayReport.press("Escape");
       await expect(replayTools).toBeFocused();
-      await expect(page.getByRole("button", { name: "DAY REPORT", exact: true })).not.toBeVisible();
+      await expect(dayReport).not.toBeVisible();
     }
 
-    // An overlapping badge used to intercept this pointer action on phones.
-    await flightToggle.click();
-    await expect(flightToggle).toHaveAttribute("aria-pressed", "false");
+    // The map opens on the buses; aircraft are one choice away.
+    const flightStatus = page.locator(".v2-map__flight-badge");
+    const layers = page.getByRole("button", { name: "Map layers", exact: true });
     await expect(flightStatus).toHaveCount(0);
-    await flightToggle.press("Space");
+    await layers.click();
+    const flights = page.getByRole("group", { name: "Map layers", exact: true }).getByRole("button", { name: "Flights", exact: true });
+    await expect(flights).toHaveAttribute("aria-pressed", "false");
+    await flights.click();
+    await expect(flights).toHaveAttribute("aria-pressed", "true");
     await expect(flightStatus).toBeVisible();
-    await expect(briefing.getByRole("region", { name: "Phuket conditions" })).toContainText("MODEL ONLY");
-
-    await page.getByRole("link", { name: "CAPACITY", exact: true }).focus();
-    expect((await page.locator(".v2-header").boundingBox())!.x).toBe(0);
+    await flights.press("Space");
+    await expect(flightStatus).toHaveCount(0);
+    await flights.press("Escape");
+    await expect(layers).toBeFocused();
+    await expect(page.getByRole("region", { name: "Phuket conditions" })).toContainText("Modelled sea and weather");
+    await expect(page.getByRole("link", { name: "Plan", exact: true }).filter({ visible: true })).toHaveAttribute("href", "/capacity");
   });
 }
+
+test("a 320px phone can replay a day and open the card of one bus", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await open(page, "/ops?source=sim");
+  const tools = page.getByText("Replay tools", { exact: true });
+  await expect(tools).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await tools.press("Enter");
+  for (const name of ["Mon", "Sun", "30×"]) {
+    const box = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(320);
+  }
+  await page.getByRole("button", { name: "Mon", exact: true }).click();
+  await expect(page.locator(".now-head__clock")).toContainText("Mon");
+  await tools.press("Escape");
+  const map = page.getByRole("region", { name: "Fleet map", exact: true });
+  await map.locator(".v2-bus-icon[aria-label^='Bus ']:not(.is-clustered)").first().press("Enter");
+  await map.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(map.locator(".v2-plan.is-pinned")).toHaveCount(0);
+});
 
 test("fleet monitor leads with evidence and states its blind spot", async ({ page }) => {
   await open(page, "/fleet");
@@ -446,11 +480,15 @@ test("compact live ops does not turn an unavailable feed into observed zeroes", 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route("**/api/live-buses", (route) => route.fulfill({ status: 503, body: "unavailable" }));
   await open(page, "/ops?source=live");
-  const map = page.getByRole("region", { name: "Fleet map · GPS unavailable" });
-  await expect(map.getByRole("heading", { name: "Fleet map · GPS unavailable" })).toBeVisible();
-  await expect(map.getByText("Tracker unreachable", { exact: true })).toBeVisible();
-  const totals = page.getByRole("region", { name: "Today's live totals" });
-  await expect(totals.getByText("—", { exact: true })).toHaveCount(4);
+  const map = page.getByRole("region", { name: "Fleet map", exact: true });
+  await expect(map.getByText("Bus trackers are not answering. No live positions.")).toBeVisible();
+  await expect(map.locator(".v2-map__legend")).not.toContainText("0");
+  // The service record still answers here, so only the GPS-fed figures go blank.
+  const tiles = page.locator(".now-tiles");
+  await expect(tiles).toContainText("No signal");
+  await expect(tiles).toContainText("Riders: unknown");
+  await expect(tiles).not.toContainText("0 reporting");
+  await expect(page.locator(".now-totals").getByText("—", { exact: true })).toHaveCount(4);
 });
 
 test("capacity monitor keeps modelled demand separate from live telemetry", async ({ page }) => {
@@ -532,16 +570,20 @@ test("the base map defaults to street, offers satellite on request, and remember
   page.on("request", (req) => { const u = req.url(); if (/tile\.openstreetmap|arcgisonline/.test(u)) asked.push(new URL(u).hostname); });
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/ops?source=sim");
-  const toggle = page.getByRole("button", { name: "Switch to satellite imagery" });
-  await expect(toggle).toBeVisible();
-  expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const base = page.getByRole("group", { name: "Base map" });
+  const street = base.getByRole("button", { name: "Street", exact: true });
+  const satellite = base.getByRole("button", { name: "Satellite", exact: true });
+  await expect(street).toHaveAttribute("aria-pressed", "true");
+  expect((await satellite.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await expect.poll(() => asked.some((h) => h.endsWith("tile.openstreetmap.org"))).toBe(true);
   expect(asked.some((h) => h.includes("arcgisonline"))).toBe(false); // nothing goes to Esri until asked
-  await toggle.click();
-  await expect(page.getByRole("button", { name: "Switch to the street map" })).toHaveAttribute("aria-pressed", "true");
+  await satellite.click();
+  await expect(satellite).toHaveAttribute("aria-pressed", "true");
+  await expect(street).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => asked.some((h) => h.includes("arcgisonline"))).toBe(true);
   await page.reload({ waitUntil: "commit" });
-  await expect(page.getByRole("button", { name: "Switch to the street map" })).toBeVisible();
-  await page.getByRole("button", { name: "Switch to the street map" }).click();
-  await expect(page.getByRole("button", { name: "Switch to satellite imagery" })).toBeVisible();
+  await expect(satellite).toHaveAttribute("aria-pressed", "true");
+  await street.click();
+  await expect(street).toHaveAttribute("aria-pressed", "true");
+  await expect(satellite).toHaveAttribute("aria-pressed", "false");
 });

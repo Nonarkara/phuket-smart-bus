@@ -19,30 +19,30 @@ function formatSimTime(minutes: number) {
 const SPEED_OPTIONS = [1, 5, 15, 30];
 // Display order MON..SUN; values are JS getDay() codes.
 const DAY_OPTIONS = [
-  { dow: 1, label: "MON" },
-  { dow: 2, label: "TUE" },
-  { dow: 3, label: "WED" },
-  { dow: 4, label: "THU" },
-  { dow: 5, label: "FRI" },
-  { dow: 6, label: "SAT" },
-  { dow: 0, label: "SUN" },
+  { dow: 1, label: "Mon" },
+  { dow: 2, label: "Tue" },
+  { dow: 3, label: "Wed" },
+  { dow: 4, label: "Thu" },
+  { dow: 5, label: "Fri" },
+  { dow: 6, label: "Sat" },
+  { dow: 0, label: "Sun" },
 ];
 
 interface SimulationControlsProps {
-  compact?: boolean;
+  /** bar = every control in one strip; tile = days on their own line, the rest
+   *  under Replay tools; compact = days under Replay tools too. */
+  layout?: "bar" | "tile" | "compact";
   clockState: { mode: "playing" | "paused"; speed: number };
   onClockStateChange: (state: { mode: "playing" | "paused"; speed: number }) => void;
   simDay: number;
   onDayChange: (dow: number) => void;
   onStartDaySweep: () => void;
   onOpenDayReport?: () => void;
-  /** Which bus supply the simulation runs; null while the record loads. */
-  supplyLabel?: string | null;
-  supplyTitle?: string;
-  onToggleSupply?: () => void;
+  /** Which departures the replay runs; null while the record loads, or on a day it does not hold. */
+  supply?: { recorded: boolean; recordedLabel: string; onChange: (recorded: boolean) => void } | null;
 }
 
-export function SimulationControls({ compact = false, clockState, onClockStateChange, simDay, onDayChange, onStartDaySweep, onOpenDayReport, supplyLabel, supplyTitle, onToggleSupply }: SimulationControlsProps) {
+export function SimulationControls({ layout = "bar", clockState, onClockStateChange, simDay, onDayChange, onStartDaySweep, onOpenDayReport, supply: choice }: SimulationControlsProps) {
   const [sliderValue, setSliderValue] = useState(getSimulatedMinutes());
 
   // Animate slider thumb while playing (polled locally at 100ms)
@@ -53,28 +53,31 @@ export function SimulationControls({ compact = false, clockState, onClockStateCh
     return () => clearInterval(id);
   }, []);
 
-  const calendar = (
-    <>
-      <div className="v2-timebar__days">
-        {DAY_OPTIONS.map((d) => (
-          <button
-            key={d.dow}
-            type="button"
-            className={`v2-timebar__speed ${simDay === d.dow ? "is-active" : ""}`}
-            onClick={() => onDayChange(d.dow)}
-            title={`Replay ${d.label} — deterministic day-of-week schedule`}
-            aria-pressed={simDay === d.dow}
-          >
-            {d.label}
-          </button>
-        ))}
-      </div>
-      {supplyLabel && onToggleSupply && (
-        <button type="button" className="v2-timebar__report" onClick={onToggleSupply} title={supplyTitle}>
-          {supplyLabel}
+  const days = (
+    <div className="v2-timebar__days">
+      {DAY_OPTIONS.map((d) => (
+        <button
+          key={d.dow}
+          type="button"
+          className={`v2-timebar__speed ${simDay === d.dow ? "is-active" : ""}`}
+          onClick={() => onDayChange(d.dow)}
+          title={`Replay a typical ${d.label}`}
+          aria-pressed={simDay === d.dow}
+        >
+          {d.label}
         </button>
-      )}
-    </>
+      ))}
+    </div>
+  );
+  const supply = choice && (
+    <div className="v2-timebar__supply" role="group" aria-label="Departures replayed">
+      <button type="button" className={`v2-timebar__speed ${choice.recorded ? "is-active" : ""}`} aria-pressed={choice.recorded} onClick={() => choice.onChange(true)} title="The departures the bus trackers recorded that day. Complete trips only.">
+        {choice.recordedLabel}
+      </button>
+      <button type="button" className={`v2-timebar__speed ${choice.recorded ? "" : "is-active"}`} aria-pressed={!choice.recorded} onClick={() => choice.onChange(false)} title="The published PKSB timetable, 20 departures each way.">
+        Timetable
+      </button>
+    </div>
   );
   const tools = (
     <div className="v2-timebar__speeds">
@@ -84,7 +87,7 @@ export function SimulationControls({ compact = false, clockState, onClockStateCh
         onClick={onStartDaySweep}
         title="Replay the whole day (05:30 → 24:00) in ~60 seconds"
       >
-        ▶ DAY · 60s
+        Play the day in 60 s
       </button>
       {onOpenDayReport && (
         <button
@@ -93,7 +96,7 @@ export function SimulationControls({ compact = false, clockState, onClockStateCh
           onClick={onOpenDayReport}
           title="End-of-day debrief: where to add buses, where to run lighter, what ±N buses would have earned"
         >
-          DAY REPORT
+          Day report
         </button>
       )}
       {SPEED_OPTIONS.map((s) => (
@@ -115,7 +118,7 @@ export function SimulationControls({ compact = false, clockState, onClockStateCh
 
   return (
     <div className="v2-timebar">
-      {!compact && calendar}
+      {layout === "bar" && <>{days}{supply}</>}
       <button
         type="button"
         className="v2-timebar__play"
@@ -126,7 +129,9 @@ export function SimulationControls({ compact = false, clockState, onClockStateCh
         title={clockState.mode === 'playing' ? 'Pause' : 'Play'}
         aria-label={clockState.mode === 'playing' ? 'Pause simulation' : 'Play simulation'}
       >
-        {clockState.mode === 'playing' ? '⏸' : '▶'}
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
+          {clockState.mode === "playing" ? <path d="M3 2h4v12H3zM9 2h4v12H9z" /> : <path d="M3 1.5 14 8 3 14.5z" />}
+        </svg>
       </button>
       <input
         type="range"
@@ -145,7 +150,7 @@ export function SimulationControls({ compact = false, clockState, onClockStateCh
         }}
       />
       <span className="v2-timebar__label">{formatSimTime(sliderValue)}</span>
-      {compact ? (
+      {layout !== "bar" ? (
         <details
           className="v2-timebar__more"
           onKeyDown={(event) => {
@@ -156,11 +161,13 @@ export function SimulationControls({ compact = false, clockState, onClockStateCh
         >
           <summary>Replay tools</summary>
           <div className="v2-timebar__more-panel">
-            {calendar}
+            {layout === "compact" && days}
+            {supply}
             {tools}
           </div>
         </details>
       ) : tools}
+      {layout === "tile" && days}
     </div>
   );
 }

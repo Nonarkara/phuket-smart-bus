@@ -1,6 +1,5 @@
 import { usePhuketWeather } from "../../engine/weatherFeed";
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
-import { createPortal } from "react-dom";
 import { ISLAND_BOUNDS, CORRIDOR_BOUNDS, CORRIDOR_LANDMARKS } from "./fleetRows";
 import L from "leaflet";
 import { attachBasemap } from "../../lib/basemap";
@@ -20,7 +19,6 @@ import { getOpsFlightSchedule } from "../../engine/opsFlightSchedule";
 import { getSimulatedMinutes } from "../../engine/fleetSimulator";
 import { getEnvironmentSnapshot } from "../../engine/environmentSimulator";
 import { getMaritimeOverview, PHUKET_PIERS } from "../../engine/maritimeData";
-import { isLiveGpsActive, getLiveTelemetryVehicles } from "../../engine/liveGpsReceiver";
 
 /** Imperative handle: the parent's per-frame rAF loop calls syncNow() with the
  *  vehicles it sampled for THIS frame's minute. No prop-driven tweening — the
@@ -56,8 +54,6 @@ type V2LiveMapProps = {
    *  the plan panel; the map only reports focus. */
   onFocusVehicle?: (id: string | null, pinned: boolean) => void;
   focusedVehicleId?: string | null;
-  onOpenTelemetryModal?: () => void;
-  controlsDock?: HTMLElement | null;
   /** Embedded maps own their animation loop. The operations console leaves
    * this false because its single heartbeat drives map, money and clock. */
   autonomous?: boolean;
@@ -65,14 +61,19 @@ type V2LiveMapProps = {
    * operator's aircraft, pier, rain and incident controls competing for it. */
   variant?: "operations" | "passenger";
   /** Real buses on the map. The trackers send motion, not load, so the key
-   * explains the outline (solid or dashed) instead of the fill. */
+   * counts who is moving and who is standing instead of who is full. */
   live?: boolean;
+  /** Moving and standing counts for the key; omitted when they are unknown. */
+  moving?: number;
+  standing?: number;
+  boarding?: number;
 };
 
+/** The map opens on the buses. Every other layer is the reader's choice. */
 const DEFAULT_LAYERS: Record<MapLayerId, boolean> = {
   buses: true,
-  flights: true,
-  piers: true,
+  flights: false,
+  piers: false,
   rain: false,
   incidents: false,
 };
@@ -129,6 +130,12 @@ function buildBusMarkerIcon(vehicle: SimState["vehicles"][number]) {
   });
 }
 
+/** Enter or Space on a focused marker does what a click does. */
+function isPress(e: L.LeafletEvent): boolean {
+  const key = (e as L.LeafletKeyboardEvent).originalEvent.key;
+  return key === "Enter" || key === " ";
+}
+
 /** Leaflet tooltips render strings as HTML; aircraft text comes from a third-party feed. */
 function esc(v: unknown): string {
   return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -136,7 +143,7 @@ function esc(v: unknown): string {
 
 function busTooltip(vehicle: SimState["vehicles"][number]) {
   const isFerry = FERRY_ROUTES.has(vehicle.route);
-  if (isFerry) return `⛴ ${vehicle.plate} · Scheduled ferry`;
+  if (isFerry) return `${vehicle.plate} · Scheduled ferry`;
 
   const isSouthbound = vehicle.heading > 90 && vehicle.heading < 270;
   // null = a real bus whose direction the tracker doesn't give: say nothing.
@@ -156,7 +163,7 @@ function busTooltip(vehicle: SimState["vehicles"][number]) {
         : "Moving"
       : "Standing";
 
-  return [`🚌 ${vehicle.plate}`, dir && esc(dir), motionText, loadText].filter(Boolean).join(" · ");
+  return [vehicle.plate, dir && esc(dir), motionText, loadText].filter(Boolean).join(" · ");
 }
 
 function syncBusMarker(marker: L.Marker, vehicle: SimState["vehicles"][number], focused: boolean) {
@@ -185,6 +192,29 @@ function syncBusMarker(marker: L.Marker, vehicle: SimState["vehicles"][number], 
 // ---------------------------------------------------------------------------
 // Vehicle Layer — imperative Leaflet markers, driven per frame via syncNow().
 // ---------------------------------------------------------------------------
+/** Standing buses closer than this on screen are drawn as one numbered circle. */
+const CLUSTER_PX = 26;
+
+type Cluster = { key: string; lat: number; lng: number; count: number };
+
+/** Groups standing land buses that would sit on top of each other. A moving
+ *  bus is never grouped: its position is the thing the map is for. */
+function clusterStanding(map: L.Map, vehicles: SimState["vehicles"]): { clusters: Cluster[]; hidden: Set<string> } {
+  const groups: { x: number; y: number; members: SimState["vehicles"] }[] = [];
+  for (const vehicle of vehicles) {
+    if (vehicle.status === "moving" || vehicle.isBoarding || FERRY_ROUTES.has(vehicle.route)) continue;
+    const { x, y } = map.latLngToContainerPoint([vehicle.lat, vehicle.lng]);
+    const near = groups.find((g) => Math.hypot(g.x - x, g.y - y) < CLUSTER_PX);
+    if (near) near.members.push(vehicle);
+    else groups.push({ x, y, members: [vehicle] });
+  }
+  const crowded = groups.filter((g) => g.members.length > 1);
+  return {
+    clusters: crowded.map((g) => ({ key: g.members[0]!.id, lat: g.members[0]!.lat, lng: g.members[0]!.lng, count: g.members.length })),
+    hidden: new Set(crowded.flatMap((g) => g.members.map((m) => m.id))),
+  };
+}
+
 const VehicleLayer = forwardRef<
   V2MapHandle,
   { enabled: boolean; autonomous: boolean; passenger: boolean; focusedId: string | null; onFocus?: (id: string | null, pinned: boolean) => void }
@@ -196,8 +226,50 @@ const VehicleLayer = forwardRef<
   const onFocusRef = useRef(onFocus);
   onFocusRef.current = onFocus;
 
+  // Clusters move only when a bus stops or the map zooms, so twice a second is enough.
+  const clusterMarkers = useRef<Map<string, L.Marker>>(new Map());
+  const clustered = useRef<{ at: number; hidden: Set<string> }>({ at: -Infinity, hidden: new Set() });
+  const syncClusters = useCallback((vehicles: SimState["vehicles"]) => {
+    if (performance.now() - clustered.current.at < 500) return;
+    const { clusters, hidden } = clusterStanding(map, vehicles);
+    clustered.current = { at: performance.now(), hidden };
+    const keys = new Set(clusters.map((c) => c.key));
+    for (const [key, marker] of clusterMarkers.current) {
+      if (!keys.has(key)) { map.removeLayer(marker); clusterMarkers.current.delete(key); }
+    }
+    for (const { key, lat, lng, count } of clusters) {
+      let marker = clusterMarkers.current.get(key);
+      if (!marker) {
+        marker = L.marker([lat, lng], {
+          icon: L.divIcon({ className: "v2-bus-icon", iconSize: [32, 32], iconAnchor: [16, 16], html: `<div class="v2-cluster"></div>` }),
+        }).addTo(map);
+        marker.bindTooltip("", { direction: "top", className: "v2-bus-tip" });
+        const zoomIn = () => map.setView(marker!.getLatLng(), map.getZoom() + 2);
+        marker.on("click", zoomIn);
+        marker.on("keypress", (e) => { if (isPress(e)) zoomIn(); });
+        clusterMarkers.current.set(key, marker);
+      }
+      marker.setLatLng([lat, lng]);
+      marker.setTooltipContent(`${count} buses standing here. Select to zoom in.`);
+      const badge = marker.getElement()?.querySelector(".v2-cluster");
+      if (badge) badge.textContent = String(count);
+      marker.getElement()?.setAttribute("aria-label", `${count} buses standing here. Zoom in.`);
+    }
+  }, [map]);
+  const clearClusters = useCallback(() => {
+    clusterMarkers.current.forEach((marker) => map.removeLayer(marker));
+    clusterMarkers.current.clear();
+    clustered.current = { at: -Infinity, hidden: new Set() };
+  }, [map]);
+  useEffect(() => {
+    const recluster = () => { clustered.current.at = -Infinity; };
+    map.on("zoomend", recluster);
+    return () => { map.off("zoomend", recluster); clearClusters(); };
+  }, [map, clearClusters]);
+
   const syncVehicles = useCallback((vehicles: SimState["vehicles"]) => {
     if (!enabled) {
+      clearClusters();
       for (const [, marker] of markers.current) map.removeLayer(marker);
       markers.current.clear();
       return;
@@ -210,6 +282,7 @@ const VehicleLayer = forwardRef<
         markers.current.delete(key);
       }
     }
+    if (!passenger) syncClusters(visibleVehicles);
     for (const vehicle of visibleVehicles) {
       let marker = markers.current.get(vehicle.id);
       if (!marker) {
@@ -220,12 +293,16 @@ const VehicleLayer = forwardRef<
           marker.on("mouseover", () => onFocusRef.current?.(id, false));
           marker.on("mouseout", () => onFocusRef.current?.(null, false));
           marker.on("click", () => onFocusRef.current?.(id, true));
+          marker.on("keypress", (e) => { if (isPress(e)) onFocusRef.current?.(id, true); });
+          marker.getElement()?.setAttribute("aria-label", `Bus ${vehicle.plate}`);
         }
         markers.current.set(vehicle.id, marker);
       }
-      syncBusMarker(marker, vehicle, focusedRef.current === vehicle.id);
+      const focused = focusedRef.current === vehicle.id;
+      syncBusMarker(marker, vehicle, focused);
+      marker.getElement()?.classList.toggle("is-clustered", !passenger && !focused && clustered.current.hidden.has(vehicle.id));
     }
-  }, [enabled, map, passenger]);
+  }, [enabled, map, passenger, syncClusters, clearClusters]);
 
   useImperativeHandle(ref, () => ({
     syncNow(vehicles) {
@@ -417,7 +494,7 @@ function AircraftLayer({
   return null;
 }
 
-function CorridorLandmarksLayer({ frame }: { frame: MapFrame }) {
+function CorridorLandmarksLayer({ frame, under }: { frame: MapFrame; under: boolean }) {
   const map = useMap();
   useEffect(() => {
     const markers: L.Marker[] = [];
@@ -434,7 +511,7 @@ function CorridorLandmarksLayer({ frame }: { frame: MapFrame }) {
       const isAirport = lm.role === "airport";
       const isTerminus = lm.role === "terminus";
       const isTown = lm.role === "town";
-      const cls = `v2-landmark-badge v2-landmark-badge--${lm.role}${wholeIsland ? " is-compact" : ""}`;
+      const cls = `v2-landmark-badge v2-landmark-badge--${lm.role} v2-landmark-badge--${lm.id}${wholeIsland ? " is-compact" : ""}`;
       const icon = L.divIcon({
         className: "v2-landmark-icon",
         iconSize: [0, 0],
@@ -448,14 +525,16 @@ function CorridorLandmarksLayer({ frame }: { frame: MapFrame }) {
       const marker = L.marker([lm.lat, lm.lng], {
         icon,
         interactive: false,
-        zIndexOffset: isAirport ? 800 : isTerminus ? 700 : isTown ? 600 : 500,
+        keyboard: false,
+        // On the console a place name never covers a bus.
+        zIndexOffset: under ? -1000 : isAirport ? 800 : isTerminus ? 700 : isTown ? 600 : 500,
       }).addTo(map);
       markers.push(marker);
     }
     return () => {
       for (const m of markers) map.removeLayer(m);
     };
-  }, [map, frame]);
+  }, [map, frame, under]);
   return null;
 }
 
@@ -546,10 +625,16 @@ function SyncMapView({ frame }: { frame: MapFrame }) {
     // real chrome and fit into what is actually left.
     const chromePadding = () => {
       const host = map.getContainer().parentElement;
-      const h = (sel: string) => host?.querySelector<HTMLElement>(sel)?.offsetHeight ?? 0;
-      const top = h(".v2-map__top-controls") + 14;
-      const legend = host?.querySelector<HTMLElement>(".v2-map__legend");
-      const bottom = h(".v2-map__legend") + (legend ? parseFloat(getComputedStyle(legend).bottom) || 0 : 0) + 4;
+      const tall = host?.clientHeight ?? 0;
+      // Controls and key can sit on either edge; each one pads the edge it is on.
+      let top = 14, bottom = 4;
+      for (const sel of [".v2-map__top-controls", ".v2-map__legend"]) {
+        const el = host?.querySelector<HTMLElement>(sel);
+        if (!el) continue;
+        const middle = el.offsetTop + el.offsetHeight / 2;
+        if (middle < tall / 2) top = Math.max(top, el.offsetTop + el.offsetHeight + 14);
+        else bottom = Math.max(bottom, tall - el.offsetTop + 4);
+      }
       return { paddingTopLeft: [16, top] as [number, number], paddingBottomRight: [16, bottom] as [number, number] };
     };
 
@@ -590,9 +675,13 @@ function RainOverlay({ enabled }: { enabled: boolean }) {
   );
 }
 
-function Basemap() {
+/** `host` undefined = the map's own corner button; null = the control row is still mounting. */
+function Basemap({ host }: { host?: HTMLElement | null }) {
   const map = useMap();
-  useEffect(() => attachBasemap(map, { streetClassName: "v2-basemap-tile" }), [map]);
+  useEffect(
+    () => (host === null ? undefined : attachBasemap(map, { streetClassName: "v2-basemap-tile", host })),
+    [map, host]
+  );
   return null;
 }
 
@@ -607,72 +696,64 @@ function IncidentOverlay({ enabled }: { enabled: boolean }) {
   );
 }
 
-function LayerToggles({
+const FRAME_LABEL: Record<MapFrame, string> = { corridor: "Airport line", island: "Whole island" };
+
+/** Every map choice in one row: what to frame, which base map, what to add. */
+function MapControls({
   layers,
   onChange,
   frame,
   onFrame,
-  variant,
+  basemapHost,
 }: {
   layers: Record<MapLayerId, boolean>;
   onChange: (next: Record<MapLayerId, boolean>) => void;
   frame: MapFrame;
   onFrame: (next: MapFrame) => void;
-  variant: "operations" | "passenger";
+  /** The base map pair is drawn by lib/basemap, which every map shares. */
+  basemapHost: (el: HTMLElement | null) => void;
 }) {
-  const items = ([
+  const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement | null>(null);
+  const items = [
     { id: "buses", label: "Buses" },
     { id: "flights", label: "Flights" },
-    { id: "piers", label: "Piers & Sea" },
+    { id: "piers", label: "Piers and sea" },
     { id: "rain", label: "Rain" },
     // Only offered when the build carries the key the layer needs.
     ...(GISTDA_KEY ? [{ id: "incidents" as MapLayerId, label: "Incidents" }] : []),
-  ] satisfies { id: MapLayerId; label: string }[]).filter(
-    ({ id }) => variant === "operations" || id === "buses",
-  );
+  ] satisfies { id: MapLayerId; label: string }[];
   return (
     <div
-      className="v2-map__layers"
+      className="now-mapctl"
       role="group"
-      aria-label="Map layers and frame"
-      onFocus={(event) => {
-        const strip = event.currentTarget;
-        const button = event.target.getBoundingClientRect();
-        const frame = strip.getBoundingClientRect();
-        if (button.right > frame.right) strip.scrollLeft += button.right - frame.right + 2;
-        if (button.left < frame.left) strip.scrollLeft -= frame.left - button.left + 2;
+      aria-label="Map controls"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !open) return;
+        setOpen(false);
+        toggleRef.current?.focus();
       }}
     >
-      <button
-        type="button"
-        className={`v2-map__layer-btn v2-map__layer-btn--frame ${frame === "corridor" ? "is-active" : ""}`}
-        aria-pressed={frame === "corridor"}
-        onClick={() => onFrame("corridor")}
-        title="Frame the Airport–Rawai corridor the PKSB lines run"
-      >
-        Corridor
-      </button>
-      <button
-        type="button"
-        className={`v2-map__layer-btn v2-map__layer-btn--frame ${frame === "island" ? "is-active" : ""}`}
-        aria-pressed={frame === "island"}
-        onClick={() => onFrame("island")}
-        title="Frame Phuket and nearby piers"
-      >
-        Island
-      </button>
-      <span className="v2-map__layer-rule" aria-hidden="true" />
-      {items.map(({ id, label }) => (
-        <button
-          key={id}
-          type="button"
-          className={`v2-map__layer-btn ${layers[id] ? "is-active" : ""}`}
-          aria-pressed={layers[id]}
-          onClick={() => onChange({ ...layers, [id]: !layers[id] })}
-        >
-          {label}
+      <div className="now-seg now-seg--frame" role="group" aria-label="Area shown">
+        {(["corridor", "island"] as const).map((id) => (
+          <button key={id} type="button" aria-pressed={frame === id} onClick={() => onFrame(id)}>{FRAME_LABEL[id]}</button>
+        ))}
+      </div>
+      <div className="now-seg" role="group" aria-label="Base map" ref={basemapHost} />
+      <div className="now-layers">
+        <button ref={toggleRef} type="button" className="now-layers__toggle" aria-expanded={open} aria-controls="now-layers-list" onClick={() => setOpen((v) => !v)}>
+          Map layers
         </button>
-      ))}
+        {open && (
+          <div className="now-layers__list" id="now-layers-list" role="group" aria-label="Map layers">
+            {items.map(({ id, label }) => (
+              <button key={id} type="button" aria-pressed={layers[id]} onClick={() => onChange({ ...layers, [id]: !layers[id] })}>
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -681,33 +762,21 @@ function LayerToggles({
 // V2LiveMap
 // ---------------------------------------------------------------------------
 export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(function V2LiveMap(
-  { layers: layersProp, onLayersChange, onFocusVehicle, focusedVehicleId = null, onOpenTelemetryModal, autonomous = false, variant = "operations", controlsDock, live = false },
+  { layers: layersProp, onLayersChange, onFocusVehicle, focusedVehicleId = null, autonomous = false, variant = "operations", live = false, moving, standing, boarding },
   ref
 ) {
   const [layers, setLayers] = useState<Record<MapLayerId, boolean>>(() => ({
     ...DEFAULT_LAYERS,
-    ...(variant === "passenger" ? { flights: false, piers: false, rain: false, incidents: false } : {}),
     ...layersProp,
   }));
-  const [frame, setFrame] = useState<MapFrame>(variant === "passenger" ? "corridor" : "island");
+  const [frame, setFrame] = useState<MapFrame>("corridor");
   const [flightInfo, setFlightInfo] = useState<{ liveCount: number; modelCount: number; status: "live" | "stale" | "empty" }>({
     liveCount: 0,
     modelCount: 0,
     status: "empty",
   });
 
-  const [isGpsActive, setIsGpsActive] = useState(() => isLiveGpsActive());
-  const [liveGpsCount, setLiveGpsCount] = useState(0);
-
-  useEffect(() => {
-    const check = () => {
-      setIsGpsActive(isLiveGpsActive());
-      setLiveGpsCount(getLiveTelemetryVehicles().size);
-    };
-    check();
-    const interval = setInterval(check, 1500);
-    return () => clearInterval(interval);
-  }, []);
+  const [basemapHost, setBasemapHost] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     if (layersProp) setLayers((prev) => ({ ...prev, ...layersProp }));
@@ -720,59 +789,56 @@ export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(func
 
   const env = getEnvironmentSnapshot();
 
-  const controls = (
-    <>
-      <div className="v2-map__top-controls">
-        <LayerToggles layers={layers} onChange={setAndNotify} frame={frame} onFrame={setFrame} variant={variant} />
-        {onOpenTelemetryModal && (
-          <button
-            type="button"
-            className={`v2-map__telemetry-badge ${isGpsActive ? "is-live" : "is-sim"}`}
-            onClick={onOpenTelemetryModal}
-            title="Click to view Live GPS Telemetry Console & Ingestion Settings"
-          >
-            <span className="v2-telemetry-dot" />
-            {isGpsActive ? `LIVE GPS (${liveGpsCount} BUSES)` : "TIMETABLE SIMULATION"}
-          </button>
-        )}
-        {layers.flights && (
-          <div className="v2-map__flight-badge">
-            {flightInfo.status === "live"
-              ? `ADS-B · ${flightInfo.liveCount} live`
-              : flightInfo.status === "stale"
-                ? `ADS-B · ${flightInfo.liveCount} last seen`
-                : "No live aircraft"}
-            {" · "}{flightInfo.modelCount} modelled
-          </div>
-        )}
-        {variant === "operations" && env.maritimeFlag === "red" && (
-          <div className="v2-map__maritime-banner is-red">
-            <strong>MODELLED SEA RISK:</strong> Waves {env.waveHeightM} m · Confirm sailings with the operator.
-          </div>
-        )}
-      </div>
-
-      <div className="v2-map__legend" aria-label="Map key">
-        {live ? <>
-          <span><i className="is-bus-empty" /> moving</span>
-          <span><i className="is-bus-empty is-standing" /> standing</span>
-        </> : <>
-          <span><i className="is-bus-empty" /> empty</span>
-          <span><i className="is-bus-full" /> full</span>
-          <span><i className="is-bus-boarding" /> boarding now</span>
-        </>}
-        <span><i className="is-road" /> bus route</span>
-        {variant === "operations" && <>
-          <span><i className="is-pier" /> pier/harbor</span>
-          <span><i className="is-live-plane" /> live aircraft</span>
-        </>}
-      </div>
-    </>
-  );
-
   return (
     <div className={`v2-map__frame ${autonomous ? "v2-map__frame--autonomous" : ""} ${variant === "passenger" ? "v2-map__frame--passenger" : ""}`}>
-      {controlsDock ? createPortal(controls, controlsDock) : controls}
+      {variant === "operations" ? (
+        <>
+          <div className="v2-map__top-controls">
+            <MapControls layers={layers} onChange={setAndNotify} frame={frame} onFrame={setFrame} basemapHost={setBasemapHost} />
+          </div>
+          <div className="v2-map__legend" aria-label="Map key">
+            <span><i className="is-moving" />{moving !== undefined && <b>{moving}</b>} moving</span>
+            <span><i className="is-standing" />{standing !== undefined && <b>{standing}</b>} standing</span>
+            {!live && <span><i className="is-boarding" />{boarding !== undefined && <b>{boarding}</b>} boarding</span>}
+            {layers.flights && (
+              <span className="v2-map__flight-badge">
+                <i className="is-live-plane" />
+                {flightInfo.status === "empty" ? "no live aircraft" : `${flightInfo.liveCount} aircraft ${flightInfo.status === "live" ? "live" : "last seen"}`}, {flightInfo.modelCount} modelled
+              </span>
+            )}
+            {layers.piers && <span><i className="is-pier" /> pier</span>}
+            {layers.piers && env.maritimeFlag === "red" && (
+              <span className="v2-map__maritime-banner">Modelled waves {env.waveHeightM} m. Confirm sailings with the operator.</span>
+            )}
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="v2-map__top-controls">
+            <div className="v2-map__layers" role="group" aria-label="Map layers and frame">
+              {(["corridor", "island"] as const).map((id) => (
+                <button key={id} type="button" className={`v2-map__layer-btn v2-map__layer-btn--frame ${frame === id ? "is-active" : ""}`} aria-pressed={frame === id} onClick={() => setFrame(id)}>
+                  {id === "corridor" ? "Corridor" : "Island"}
+                </button>
+              ))}
+              <button type="button" className={`v2-map__layer-btn ${layers.buses ? "is-active" : ""}`} aria-pressed={layers.buses} onClick={() => setAndNotify({ ...layers, buses: !layers.buses })}>
+                Buses
+              </button>
+            </div>
+          </div>
+          <div className="v2-map__legend" aria-label="Map key">
+            {live ? <>
+              <span><i className="is-bus-empty" /> moving</span>
+              <span><i className="is-bus-empty is-standing" /> standing</span>
+            </> : <>
+              <span><i className="is-bus-empty" /> empty</span>
+              <span><i className="is-bus-full" /> full</span>
+              <span><i className="is-bus-boarding" /> boarding now</span>
+            </>}
+            <span><i className="is-road" /> bus route</span>
+          </div>
+        </>
+      )}
       <MapContainer
         center={FRAMES.island.center}
         zoom={FRAMES.island.zoom}
@@ -789,12 +855,12 @@ export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(func
             toned for the dark room by the .v2-basemap-tile filter in
             styles.css; CARTO's dark_all gated its tiles behind a key and was
             dropped. Satellite is never filtered. */}
-        <Basemap />
+        <Basemap host={variant === "operations" ? basemapHost : undefined} />
         <RainOverlay enabled={layers.rain} />
         <IncidentOverlay enabled={layers.incidents} />
         <RoutePolylines />
         <PiersLayer enabled={layers.piers} />
-        <CorridorLandmarksLayer frame={frame} />
+        <CorridorLandmarksLayer frame={frame} under={variant === "operations"} />
         <VehicleLayer ref={ref} enabled={layers.buses} autonomous={autonomous} passenger={variant === "passenger"} focusedId={focusedVehicleId} onFocus={onFocusVehicle} />
         <AircraftLayer enabled={layers.flights} onStatus={setFlightInfo} />
         <SyncMapView frame={frame} />

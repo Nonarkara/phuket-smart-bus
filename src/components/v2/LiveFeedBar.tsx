@@ -40,10 +40,10 @@ export function LiveFeedBar({ status, detail, feedAgeSec, busesReporting, observ
       <span className="v2-livebar__foot">
         <span className="v2-livebar__basis">
           Fleet &amp; positions: GPS · Service: {serviceBasis} · Demand, queues &amp; dispatch: model · Riders:{" "}
-          {countersOnline ? "counted where available, else modelled" : "modelled — no counter reports"}
+          {countersOnline ? "only where a bus counts them" : "not measured, no counter reports"}
         </span>
         <button type="button" className="v2-timebar__speed" onClick={onOpenDevices} title="Direct GPS device ingest console">
-          DEVICES
+          Devices
         </button>
       </span>
     </div>
