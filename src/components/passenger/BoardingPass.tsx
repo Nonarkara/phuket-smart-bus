@@ -133,7 +133,7 @@ export function BoardingPass({ board, copy, onTickets, chooserOpen, setChooserOp
           <p className="pa-next__aside">
             {h.aside && <strong>{h.aside}</strong>}
             <span>{h.basis}</span>
-            {published && <span>{t.thenTimetable(clock(published.arrivalMin))}</span>}
+            {published && <span>{t.thenTimetable(`${published.arrivalMin >= 1440 ? `${t.tomorrow} ` : ""}${clock(published.arrivalMin)}`)}</span>}
           </p>
         </div>
       )}

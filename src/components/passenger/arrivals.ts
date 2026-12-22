@@ -107,7 +107,7 @@ export function directionOf(bus: LiveBus, line: Line, alongM: number, prevAlongM
     if (lastTerminal === line.from) return "fwd";
     if (lastTerminal === line.to) return "rev";
   }
-  return null;
+  return line.loop ? "rev" : null; // the loop has one published way
 }
 
 // ── arrivals ───────────────────────────────────────────────────────────────
@@ -160,7 +160,11 @@ export function arrivalsAt(placed: BusOnLine[], ref: StopRef, pace: Pace, nowMs:
       && (p.dir === "rev" ? p.alongM <= LAYOVER_M : p.alongM >= line.lengthM - LAYOVER_M);
     const dir: Dir = !layover ? p.dir : p.dir === "fwd" ? "rev" : "fwd";
     let away = dir === "fwd" ? stop.alongM - p.alongM : p.alongM - stop.alongM;
-    if (line.loop) away = ((away % line.lengthM) + line.lengthM) % line.lengthM;
+    if (line.loop) {
+      away = ((away % line.lengthM) + line.lengthM) % line.lengthM;
+      // Just past the stop is just past it, not a whole lap away. A driving bus is on its next lap.
+      if (st === "standing" && line.lengthM - away <= AT_STOP_M) away = 0;
+    }
     // Standing at the end it will leave from: whichever way its sign reads, it is waiting.
     const waiting = layover || (!line.loop && st === "standing" && (dir === "fwd" ? p.alongM <= LAYOVER_M : p.alongM >= line.lengthM - LAYOVER_M));
     if (away < -(waiting ? LAYOVER_M : st === "driving" ? PASSED_M : AT_STOP_M)) continue; // already past the stop

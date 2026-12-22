@@ -90,7 +90,7 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
         <h1 className="sr-only">{t.title}</h1>
         {step === "home"
           ? <BoardingPass board={board} copy={copy} onTickets={() => setStep("tickets")} chooserOpen={chooserOpen} setChooserOpen={setChooserOpen} locating={locating} locate={locate} clearLocating={clearLocating} returning={returning} />
-          : <TicketSteps step={step} setStep={setStep} copy={copy} singleFare={fareOf(board.line)} places={airportLine ? ["Patong Beach", "Karon", "Kata", "Kamala", "Surin", "Rawai"] : ["Old Town", "Kathu", "Patong"]} onHome={() => { setReturning(true); setStep("home"); }} />}
+          : <TicketSteps step={step} setStep={setStep} copy={copy} singleFare={fareOf(board.line)} places={board.line.loop ? ["Old Town", "Limelight Phuket", "Queen Sirikit Park"] : airportLine ? ["Patong Beach", "Karon", "Kata", "Kamala", "Surin", "Rawai"] : ["Old Town", "Kathu", "Patong"]} onHome={() => { setReturning(true); setStep("home"); }} />}
 
         {/* On a phone the ticket steps are one task on one screen; beside a wide rail the map stays. */}
         {(wide || step === "home") && <MapTile board={board} copy={copy} wide={wide} />}

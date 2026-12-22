@@ -1,4 +1,5 @@
 import type { LiveBus } from "@shared/pksbFeed";
+import { projectOnLine } from "@shared/research";
 import { LINES } from "../v2/fleetRows";
 import { arrivalsAt, buildPace, directionOf, minPerKm, nearestStop, placeBuses } from "./arrivals";
 
@@ -70,6 +71,22 @@ describe("rider arrivals", () => {
   it("a bus standing at the airport waits for its departure, whatever its sign says", () => {
     const placed = placeBuses([busAt("A", 0, { destination: "Rawai", speedKph: 0 })], NOW, (b) => b.routeId, new Map(), () => null);
     expect(arrivalsAt(placed, { routeId: "rawai-airport", index: 0 }, buildPace(days), NOW).fwd[0]).toMatchObject({ state: "standing", etaMin: null });
+  });
+
+  it("every stop sits where a bus standing at it is placed", () => {
+    // The loop runs both ways along one street, so a point there has two places on the line.
+    for (const line of LINES.filter((l) => !l.loop)) for (const s of line.stops) {
+      const p = projectOnLine(line, s.lat, s.lng);
+      expect(Math.abs(p.alongM - s.alongM), `${line.routeId} ${s.name}`).toBeLessThan(60);
+    }
+  });
+
+  it("a loop bus is listed standing or driving, before it has moved between polls", () => {
+    const loop = LINES.find((l) => l.loop)!;
+    const s = loop.stops[2]!;
+    const bus = (speedKph: number) => placeBuses([{ ...busAt("D", 0, { speedKph }), routeId: "dragon-line" as const, lat: s.lat, lng: s.lng }], NOW, (b) => b.routeId, new Map(), () => null);
+    for (const kph of [0, 20]) expect(arrivalsAt(bus(kph), { routeId: loop.routeId, index: 2 }, buildPace([]), NOW).rev).toHaveLength(1);
+    expect(arrivalsAt(bus(0), { routeId: loop.routeId, index: 2 }, buildPace([]), NOW).rev[0]!.etaMin).toBe(0);
   });
 
   it("silent buses (no fix for 15 min) never appear", () => {
