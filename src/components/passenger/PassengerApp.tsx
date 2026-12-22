@@ -20,20 +20,14 @@
  */
 
 import { VisitorPrivacyNotice } from "../VisitorPrivacyNotice";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getPublishedAirportDepartures, getPublishedTravelMinutesFromAirport } from "../../engine/fleetSimulator";
 import { getBangkokNowFractionalMinutes } from "../../engine/time";
 import { LiveArrivals } from "./LiveArrivals";
 import { getOpsFlightSchedule } from "../../engine/opsFlightSchedule";
-import { getHeadlineMetrics, type HeadlineMetrics } from "../../engine/headlineMetrics";
 import { ADSB_POLL_MS, fetchAdsbAroundHkt } from "../../engine/adsbFlights";
 import { modelledWaveLabel } from "../../engine/maritimeData";
 import { getEnvironmentSnapshot } from "../../engine/environmentSimulator";
-import { isLiveGpsActive } from "../../engine/liveGpsReceiver";
-
-const PassengerRouteMap = lazy(() =>
-  import("../v2/V2LiveMap").then((module) => ({ default: module.V2LiveMap }))
-);
 
 /* -------------------------------------------------------------------------
  * Ticket options
@@ -81,19 +75,6 @@ function useNextBusCountdown(now: number) {
   }, [now]);
 }
 
-/**
- * Operator metrics — the same SSOT every other surface reads.
- * Tick at 1s; that's the cadence the operator console shows.
- */
-function useOperatorMetrics(): HeadlineMetrics {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setTick((n) => (n + 1) | 0), 1000);
-    return () => clearInterval(id);
-  }, []);
-  return getHeadlineMetrics();
-}
-
 function useMedia(query: string): boolean {
   const [matches, setMatches] = useState(() =>
     typeof window !== "undefined" && !!window.matchMedia?.(query).matches
@@ -112,13 +93,6 @@ function useMedia(query: string): boolean {
 }
 
 const useDesktopPortal = () => useMedia("(min-width: 960px)");
-
-/** ฿4,300 → "฿4,300"  ·  1,247 → "1,247"  ·  28.4 → "28.4"  (no thousands sep) */
-function fmt(n: number): string {
-  if (n >= 1000) return `฿${Math.round(n).toLocaleString("en-US")}`;
-  if (n >= 10) return Math.round(n).toLocaleString("en-US");
-  return n.toFixed(1);
-}
 
 function formatClock(min: number): string {
   const h = Math.floor(min / 60) % 24;
@@ -255,8 +229,6 @@ type RiderEntry = "stops" | "info" | "more" | "pass" | "ride" | "compare";
 export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
   const simMinutes = useBangkokMinute();
   const countdown = useNextBusCountdown(simMinutes);
-  const operator = useOperatorMetrics();
-  const liveGps = isLiveGpsActive();
   const [step, setStep] = useState<Step>(entry === "ride" ? "destination" : entry === "pass" ? "payment" : "home");
   const [passType, setPassType] = useState<"single" | "3day" | null>(entry === "ride" ? "single" : entry === "pass" ? "3day" : null);
   const [destination, setDestination] = useState<string>("");
@@ -264,6 +236,8 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
   const [phonePreview, setPhonePreview] = useState(false);
   const [env, setEnv] = useState(() => getEnvironmentSnapshot());
   const desktopPortal = useDesktopPortal();
+  const [stage, setStage] = useState<HTMLDivElement | null>(null);
+  const beside = desktopPortal && !phonePreview;
 
   useEffect(() => {
     const id = setInterval(() => setEnv(getEnvironmentSnapshot()), 5000);
@@ -329,14 +303,19 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
         </a>
       </header>
 
-      {step === "home" && (
-        <HomeStep
-          countdown={countdown}
-          simMinutes={simMinutes}
-          onPickSingle={startSingle}
-          onPickThreeDay={startThreeDay}
-          compareOpen={entry === "compare"}
-        />
+      {/* On a desktop the board also draws the map column, so it stays mounted
+          while the ticket steps are open. */}
+      {(step === "home" || beside) && (
+        <div hidden={step !== "home"}>
+          <HomeStep
+            countdown={countdown}
+            simMinutes={simMinutes}
+            onPickSingle={startSingle}
+            onPickThreeDay={startThreeDay}
+            compareOpen={entry === "compare"}
+            mapSlot={beside ? stage : undefined}
+          />
+        </div>
       )}
 
       {step === "destination" && (
@@ -418,8 +397,7 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
 
         <div className="pa-portal-header__status">
           <span className="pa-status-chip">
-            <span className="pa-status-chip__dot is-live" />
-            <span>{liveGps ? "Fleet view" : "Model replay"} · {operator.clockLabel} ICT</span>
+            <span>{formatClock(simMinutes)} Bangkok time</span>
           </span>
           {env && (
             <span className={`pa-status-chip pa-status-chip--marine is-${env.maritimeFlag ?? "unknown"}`}>
@@ -453,30 +431,18 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
           {appContent}
         </div>
 
-        {/* Right: Live Interactive Transit Map Stage */}
-        <aside className="pa-stage" aria-label="Phuket Island Live Transit Stage">
-          <div className="pa-stage__map-wrapper">
-            <Suspense fallback={<div className="pa-stage__map-loading">Loading the corridor…</div>}>
-              <PassengerRouteMap autonomous variant="passenger" />
-            </Suspense>
-          </div>
-
+        {/* Right: the real buses, drawn by the board on the left. This column
+            used to show the timetable model, moving simulated buses, beside a
+            board that counted the real ones. */}
+        <aside className="pa-stage" aria-label="Map of the buses reporting now">
+          <div className="pa-stage__map-wrapper" ref={setStage} />
           <div className="pa-stage__footer">
             <div className="pa-stage__stats">
-              <span>
-                {liveGps ? "Live GPS" : "Timetable simulation"} · published duties on 3,944-point road geometry
-              </span>
+              <span>Live GPS from the PKSB trackers</span>
               <span className="pa-sep">·</span>
-              <span>
-                <strong>{operator.fleet.movingBuses}/{operator.fleet.totalBuses}</strong>{" "}
-                {liveGps ? "tracker buses moving" : "timetable buses modelled"}
-              </span>
+              <span><strong>White</strong> buses on your line</span>
               <span className="pa-sep">·</span>
-              <span><strong>{operator.today.paxDelivered.toLocaleString()}</strong> modelled riders</span>
-              <span className="pa-sep">·</span>
-              <span><strong>฿{operator.today.revenueThb.toLocaleString()}</strong> modelled fares</span>
-              <span className="pa-sep">·</span>
-              <span><strong>{Math.round(operator.today.co2SavedKg).toLocaleString()} kg</strong> modelled CO₂ saving</span>
+              <span>Grey: other buses</span>
             </div>
           </div>
         </aside>
@@ -494,19 +460,21 @@ function HomeStep({
   simMinutes,
   onPickSingle,
   onPickThreeDay,
-  compareOpen
+  compareOpen,
+  mapSlot
 }: {
   countdown: ReturnType<typeof useNextBusCountdown>;
   simMinutes: number;
   onPickSingle: () => void;
   onPickThreeDay: () => void;
   compareOpen: boolean;
+  mapSlot?: HTMLElement | null;
 }) {
   const roomy = useMedia("(min-width: 960px) and (min-height: 1000px)");
   return (
     <main className="pa-home">
       <h1 className="sr-only">Phuket Smart Bus — where the buses are and when the next one reaches your stop</h1>
-      <LiveArrivals compareOpen={compareOpen}>
+      <LiveArrivals compareOpen={compareOpen} mapSlot={mapSlot}>
         {/* Two actions, each as big as its words. They were two cards with a
             48px price and a paragraph each, standing between the arrival board
             and everything below it; what each demo does is said on its own step.

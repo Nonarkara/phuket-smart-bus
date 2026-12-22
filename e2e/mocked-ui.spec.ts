@@ -25,8 +25,9 @@ test("rider front door labels modelled figures honestly", async ({ page }) => {
     await expect(page.getByText(/prototype does not charge a card/i)).toBeVisible();
   } else {
     await expect(page.getByRole("link", { name: /Ops Console/i })).toBeVisible();
-    await expect(page.getByText(/modelled riders/i)).toBeVisible();
-    await expect(page.getByText(/published duties on 3,944-point road geometry/i)).toBeVisible();
+    await expect(page.getByText(/buses on your line/i)).toBeVisible();
+    // a board that counts real buses must not sit beside a map of simulated ones
+    await expect(page.getByText(/model replay|timetable buses modelled|modelled riders/i)).toHaveCount(0);
   }
 });
 
@@ -316,6 +317,38 @@ test("rider compares the selected direction at a two-way stop, not the shorter w
   await page.getByLabel("Your stop").selectOption({ label: "Phuket Airport" });
   await expect(direction).toHaveCount(0);
   await expect(verdict).toContainText("Toward Rawai");
+});
+
+const lineBus = (plate: string, lat: number, lng: number, speedKph: number, destination: string) => ({
+  id: plate, plate, vehicleId: plate, lat, lng, heading: 0, speedKph, routeId: "rawai-airport", destination,
+  paxOnBoard: null, updatedAt: new Date().toISOString(), feed: "token",
+});
+
+test("a bus waiting at the airport is on the airport board and on the desktop map, through the ticket steps", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/api/live-buses*", (route) => route.fulfill({ json: {
+    status: "live", source: "pksb-tracker", fetchedAt: new Date().toISOString(), sources: { keyless: true, token: true },
+    vehicles: [lineBus("10-1288", 8.108095, 98.306701, 0, "Phuket Airport"), lineBus("10-1207", 7.976, 98.2867, 32, "Rawai")],
+  } }));
+  await open(page, "/");
+  await expect(page.locator(".pa-live__row")).toContainText("Bus 10-1288");
+  await expect(page.locator(".pa-live__row")).toContainText("Waiting");
+  await expect(page.getByText(/Timetable at this stop: /)).toBeVisible();
+  await expect(page.locator(".pa-stage .pa-map__bus")).toHaveCount(2);
+  await page.getByText(/Try single ride/).click();
+  await expect(page.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
+  await expect(page.locator(".pa-stage .pa-map__bus")).toHaveCount(2);
+});
+
+test("ops never changes itself to the simulation when the trackers fail", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.route("**/api/live-buses*", (route) => route.fulfill({ status: 503, body: "unavailable" }));
+  await open(page, "/ops");
+  await expect(page.locator(".v2-livebar__headline")).toHaveText("Tracker unreachable");
+  await expect(page.locator(".v2[data-source=live]")).toHaveCount(1);
+  await expect(page.getByText(/fares missed/i)).toHaveCount(0);
+  await page.getByRole("button", { name: "Replay a day" }).click();
+  await expect(page.locator(".v2[data-source=sim]")).toHaveCount(1);
 });
 
 test("an unavailable service record is not zero trips in desktop Ops", async ({ page }) => {

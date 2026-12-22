@@ -1,6 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { AppErrorBoundary } from "./components/AppErrorBoundary";
+import { claimChunkReload } from "./lib/chunkReload";
 import "./styles.css";
 import "leaflet/dist/leaflet.css";
 
@@ -25,19 +27,16 @@ import "leaflet/dist/leaflet.css";
 // request to a known collector host, so running the audit cannot itself
 // leak, and it reports any route that tries.
 
-// A deploy replaces the hashed chunks; a tab opened before it 404s on its next
-// lazy import and goes blank. Reload once to pick up the new build.
 window.addEventListener("vite:preloadError", (event) => {
-  try {
-    if (sessionStorage.getItem("pksb-chunk-reload")) return;
-    sessionStorage.setItem("pksb-chunk-reload", "1");
-  } catch { return; }
+  if (!claimChunkReload(() => sessionStorage, Date.now())) return; // AppErrorBoundary takes over
   event.preventDefault();
   window.location.reload();
 });
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <AppErrorBoundary>
+      <App />
+    </AppErrorBoundary>
   </React.StrictMode>
 );

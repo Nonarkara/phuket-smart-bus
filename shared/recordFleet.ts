@@ -24,6 +24,7 @@ export const RECORD_MIN_GAP_MS = 25_000;
 export type FleetKv = {
   get(key: string, type: "json"): Promise<unknown>;
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<unknown>;
+  list?(options: { prefix: string }): Promise<{ keys: Array<{ name: string; expiration?: number }> }>;
 };
 
 export type RecordResult = {
@@ -75,6 +76,17 @@ function totalsOf(day: GpsDay): Pick<RecordResult, "vehicles" | "totalKmTracked"
   };
 }
 
+/** Once a day, take the expiry off every day ledger still carrying one. Never fails the sample. */
+async function keepDayLedgers(kv: FleetKv): Promise<void> {
+  try {
+    const { keys } = (await kv.list?.({ prefix: "day:" })) ?? { keys: [] };
+    await Promise.all(keys.filter((k) => k.expiration).map(async ({ name }) => {
+      const day = await kv.get(name, "json");
+      if (day) await kv.put(name, JSON.stringify(day));
+    }));
+  } catch { /* tried again tomorrow */ }
+}
+
 export async function recordFleetSample(kv: FleetKv, buses: GpsBusPing[], nowMs: number): Promise<RecordResult> {
   const dayKey = gpsDayKey(nowMs);
   const raw = (await kv.get(dayKey, "json")) as GpsDay | null;
@@ -94,6 +106,9 @@ export async function recordFleetSample(kv: FleetKv, buses: GpsBusPing[], nowMs:
   const batch = { fetchedAt: nowMs, storedAt: nowMs, source: "pksb-tracker", buses };
   await kv.put(gpsBatchKey(nowMs), JSON.stringify(batch), { expirationTtl: GPS_HISTORY_TTL_S });
   const next = applyBusesToDay(prev ?? emptyGpsDay(nowMs), buses, nowMs);
-  await kv.put(dayKey, JSON.stringify(next), { expirationTtl: GPS_HISTORY_TTL_S });
+  // The raw samples expire; the day's totals are the study's record and do not.
+  // They carried the same 45 days until 2026-12-22, and October was already gone.
+  await kv.put(dayKey, JSON.stringify(next));
+  if (!prev) await keepDayLedgers(kv);
   return { recorded: true, date: next.date, ...totalsOf(next) };
 }

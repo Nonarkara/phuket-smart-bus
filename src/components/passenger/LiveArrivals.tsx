@@ -5,6 +5,7 @@
  * trips the research record has measured — no simulated bus appears.
  */
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { LiveBus } from "@shared/pksbFeed";
 import type { OperationalRouteId } from "@shared/types";
 import { paceFromJson } from "@shared/pace";
@@ -122,9 +123,12 @@ const kmText = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m
 
 export function LiveArrivals({
   children,
-  compareOpen = false
+  compareOpen = false,
+  mapSlot
 }: {
   children?: React.ReactNode;
+  /** The desktop page's map column. Left out, the map stays in the reading order (phone). */
+  mapSlot?: HTMLElement | null;
   /** Arriving by the old /compare link opens the bus-and-Grab comparison. */
   compareOpen?: boolean;
 }) {
@@ -190,6 +194,16 @@ export function LiveArrivals({
   const onLine = useMemo(() => new Set(placed.filter((p) => p.line.routeId === ref.routeId).map((p) => p.bus.plate)), [placed, ref.routeId]);
   const reporting = buses.filter((b) => isOut(readRow(b, now))).length;
   const live = feed.status === "live" || feed.status === "quiet";
+  // The line buses come from one of the operator's two trackers. When that one
+  // does not answer, "no live bus on the way" would be a claim we cannot make.
+  const lineFeedDown = feed.sources?.token === false;
+  const riderMap = (
+    <div id="rider-map" className="pa-live__map" tabIndex={-1}>
+      <Suspense fallback={<div className="pa-map pa-map--loading">Loading the map…</div>}>
+        <RiderMap buses={buses} onLine={onLine} line={line} stop={stop} now={now} />
+      </Suspense>
+    </div>
+  );
 
   function choose(next: StopRef) { setRef(next); setDirection(null); saveStop(next); }
   function locate() {
@@ -261,7 +275,7 @@ export function LiveArrivals({
                 // so it is the figure; "no live bus" is the qualifier beside it.
                 <p className="pa-live__none">
                   {published && <strong className="pa-live__eta">{clockLabel(published.arrivalMin)}</strong>}
-                  <span>{published ? "Timetable at this stop · no live bus on the way" : "No live bus on the way, and no published time for this stop."}</span>
+                  <span>{published ? `Timetable at this stop · ${lineFeedDown ? "the line buses’ tracker is not answering" : "no live bus on the way"}` : lineFeedDown ? "The line buses’ tracker is not answering, and there is no published time for this stop." : "No live bus on the way, and no published time for this stop."}</span>
                 </p>
               ) : (
                 <ol>
@@ -275,6 +289,10 @@ export function LiveArrivals({
                     </li>
                   ))}
                 </ol>
+              )}
+              {/* A bus is there but nobody can say when it moves: give the timetable too. */}
+              {rows.length > 0 && published && rows.every((a) => a.etaMin === null) && (
+                <p className="pa-live__none"><span>Timetable at this stop: {clockLabel(published.arrivalMin)}</span></p>
               )}
             </div>
           );
@@ -307,11 +325,7 @@ export function LiveArrivals({
         <a className="pa-live__record-link" href={appPath("/research")}>See how the buses ran</a>
       </details>
 
-      <div id="rider-map" tabIndex={-1}>
-        <Suspense fallback={<div className="pa-map pa-map--loading">Loading the map…</div>}>
-          <RiderMap buses={buses} onLine={onLine} line={line} stop={stop} now={now} />
-        </Suspense>
-      </div>
+      {mapSlot === undefined ? riderMap : mapSlot && createPortal(riderMap, mapSlot)}
 
     </section>
   );

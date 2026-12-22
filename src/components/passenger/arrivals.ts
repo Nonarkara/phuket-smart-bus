@@ -34,6 +34,15 @@ export function boardingDirections(line: Pick<Line, "loop" | "stops">, index: nu
 
 /** A bus this close to the stop is "at the stop now". */
 export const AT_STOP_M = 150;
+/**
+ * A bus standing this close to the terminal it was driving to has finished that
+ * trip; its next one goes the other way. The tracker keeps the old destination
+ * until the bus leaves, so on 2026-12-22 a bus stood at the airport kerb while
+ * the airport board said "no live bus on the way". 400 m, not the 1 km terminal
+ * zone: on 2026-12-21 waiting buses stood within 300 m of either end, and a bus
+ * stopped 900 m out was in traffic.
+ */
+export const LAYOVER_M = 400;
 /** Along-line movement between two polls that counts as a direction. */
 export const MOVE_M = 40;
 
@@ -144,22 +153,26 @@ export function arrivalsAt(placed: BusOnLine[], ref: StopRef, pace: Pace, nowMs:
   const hour = bkkHour(nowMs);
   for (const p of placed) {
     if (p.line.routeId !== line.routeId || !p.dir) continue;
-    let away = p.dir === "fwd" ? stop.alongM - p.alongM : p.alongM - stop.alongM;
+    const st = stateOf(p.bus, nowMs);
+    const layover = !line.loop && st === "standing"
+      && (p.dir === "rev" ? p.alongM <= LAYOVER_M : p.alongM >= line.lengthM - LAYOVER_M);
+    const dir: Dir = !layover ? p.dir : p.dir === "fwd" ? "rev" : "fwd";
+    let away = dir === "fwd" ? stop.alongM - p.alongM : p.alongM - stop.alongM;
     if (line.loop) away = ((away % line.lengthM) + line.lengthM) % line.lengthM;
     if (away < -AT_STOP_M) continue; // already past the stop
     away = Math.max(0, away);
-    const perKm = minPerKm(pace, line.routeId, p.dir, hour);
+    const perKm = minPerKm(pace, line.routeId, dir, hour);
     // Pace says nothing about a bus that is not moving. Multiplying road
     // distance by the line's median pace for a bus sitting in traffic — or at
     // a stop, or waiting to turn — produces a confident number we cannot
     // back, and it is optimistic in exactly the case the rider most needs it to
     // be right. Same rule as the missing-pace case: show distance, not minutes.
-    const st = stateOf(p.bus, nowMs);
-    out[p.dir].push({
+    // Nor does it say when a waiting bus will leave, even from this very stop.
+    out[dir].push({
       plate: p.bus.plate,
-      dir: p.dir,
+      dir,
       awayM: away,
-      etaMin: away <= AT_STOP_M ? 0 : perKm === null || st === "standing" ? null : (away / 1000) * perKm,
+      etaMin: layover ? null : away <= AT_STOP_M ? 0 : perKm === null || st === "standing" ? null : (away / 1000) * perKm,
       state: st,
       fixMs: Date.parse(p.bus.updatedAt),
       terminal: st !== "standing" || line.loop ? null : p.alongM <= TERMINAL_ZONE_M ? line.from : p.alongM >= line.lengthM - TERMINAL_ZONE_M ? line.to : null,

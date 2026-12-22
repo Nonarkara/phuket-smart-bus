@@ -70,7 +70,7 @@ export function GovernorDashboard() {
       {/* ── Header ── */}
       <header className="governor__header">
         <div className="governor__header-left">
-          <div className="governor__eyebrow">PHUKET GOVERNOR'S OFFICE · SMART MOBILITY</div>
+          <div className="governor__eyebrow">INDEPENDENT PROTOTYPE · NOT A GOVERNMENT PAGE</div>
           <h1 className="governor__title">Phuket Smart Bus — Impact Dashboard</h1>
           <div className="governor__subtitle">
             Ridership · Road Safety · Environment · Economy · model clock {headline.clockLabel}
@@ -116,18 +116,18 @@ export function GovernorDashboard() {
         </div>
 
         <div className="governor__kpi governor__kpi--red">
-          <div className="governor__kpi-label">INJURY RISK AVOIDED</div>
+          <div className="governor__kpi-label">INJURIES AVOIDED · ASSUMED</div>
           <div className="governor__kpi-value">
             {safety.injuriesPreventedToday >= 1 ? (
               <BigNum value={Math.round(safety.injuriesPreventedToday)} />
             ) : (
-              // Express fractional daily prevention as a frequency the
-              // Governor's office can reason about: "1 injury every N days"
+              // Express fractional daily prevention as a frequency a
+              // reader can reason about: "1 injury every N days"
               <span>1<span style={{ fontSize: "0.5em", fontWeight: 400, color: "rgba(255,255,255,0.6)" }}> per {Math.max(1, Math.round(1 / Math.max(0.001, safety.injuriesPreventedToday)))} days</span></span>
             )}
           </div>
           <div className="governor__kpi-sub">
-            ≈ ฿<BigNum value={safety.economicValueTodayThb} /> protected today
+            ≈ ฿<BigNum value={safety.economicValueTodayThb} /> today, at an assumed cost
           </div>
         </div>
 
@@ -153,11 +153,11 @@ export function GovernorDashboard() {
           <div className="governor__safety-headline">
             <div className="governor__safety-stat">
               <div className="governor__safety-num">{THAIRSC_2026_FOREIGNERS.deaths}</div>
-              <div className="governor__safety-label">FOREIGN TOURIST DEATHS</div>
+              <div className="governor__safety-label">FOREIGNERS KILLED · PHUKET</div>
             </div>
             <div className="governor__safety-stat governor__safety-stat--warn">
               <div className="governor__safety-num">{THAIRSC_2026_FOREIGNERS.injured.toLocaleString()}</div>
-              <div className="governor__safety-label">FOREIGN TOURISTS INJURED</div>
+              <div className="governor__safety-label">FOREIGNERS INJURED · PHUKET</div>
             </div>
             <div className="governor__safety-stat">
               <div className="governor__safety-num">{THAIRSC_2026_FOREIGNERS.byVehicle.motorcyclePct}%</div>
@@ -211,7 +211,7 @@ export function GovernorDashboard() {
             <div className="governor__impact-value">
               <BigNum value={safety.injuriesPreventedToday} decimals={2} />
             </div>
-            <div className="governor__impact-label">INJURIES PREVENTED TODAY</div>
+            <div className="governor__impact-label">INJURIES AVOIDED TODAY · ASSUMED</div>
             <div className="governor__impact-sub">
               {safety.riderShiftedToday.toLocaleString()} riders shifted from personal vehicles
             </div>
@@ -269,7 +269,7 @@ export function GovernorDashboard() {
             Per injury: ฿45k hospital + ฿85k tourism disruption + ฿170k economic multiplier
             = ฿{(ECONOMIC_COST_PER_INJURY_THB / 1000).toFixed(0)}k.
             Modal shift: {Math.round(60)}% of riders estimated to otherwise use personal vehicle.
-            Rate: {(0.00143 * 100).toFixed(3)}% per trip (ThaiRSC Phuket 2024 + WHO tourist-risk adjustment).
+            Rate: {(0.00143 * 100).toFixed(3)}% per trip. The cost, the shift and the rate are this project's own assumptions, not published figures.
           </div>
         </section>
 

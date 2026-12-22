@@ -477,8 +477,7 @@ function lerpPosition(tween: Tween, nowMs: number) {
 
 function ingest(feed: LiveBusFeed, nowMs: number) {
   if (feed.status !== "live") {
-    status = "offline";
-    detail = feed.detail ?? null;
+    feedFailed(feed.detail ?? null, nowMs);
     return;
   }
   okCount += 1;
@@ -514,16 +513,23 @@ async function pollOnce() {
     const isJson = (res.headers.get("content-type") ?? "").includes("json");
     if (!isJson) {
       // A static host with no edge function answers the SPA fallback page.
-      status = "offline";
-      detail = "No /api/live-buses relay on this host";
+      feedFailed("No /api/live-buses relay on this host", Date.now());
     } else {
       ingest((await res.json()) as LiveBusFeed, Date.now());
     }
   } catch (error) {
-    status = "offline";
-    detail = (error as Error).message;
+    feedFailed((error as Error).message, Date.now());
   }
   listeners.forEach((fn) => fn());
+}
+
+/** One lost poll is a hiccup, not an outage: the last answer stands until it is this old. */
+export const OUTAGE_GRACE_MS = 40_000;
+
+function feedFailed(why: string | null, nowMs: number) {
+  if (lastOkMs !== null && nowMs - lastOkMs < OUTAGE_GRACE_MS) return;
+  status = "offline";
+  detail = why;
 }
 
 /** Ref-counted: the first caller starts polling, the last stop ends it. */

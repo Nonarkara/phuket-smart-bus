@@ -72,14 +72,15 @@ type ViewMode = "operations" | "insights" | "toolkit" | "live";
 /** LIVE = real PKSB buses on the real clock; SIMULATION = the replay engine. */
 type OpsSource = "live" | "sim";
 
-/** `?source=live|sim` pins the choice; no param = LIVE whenever real buses are
- *  reporting, SIMULATION otherwise (night, feed down). `?demo=` is always sim. */
-function getInitialSourcePref(): OpsSource | "auto" {
-  if (typeof window === "undefined") return "auto";
+/** LIVE, unless the reader asks for SIMULATION (`?source=sim`, or `?demo=`).
+ *  The console never changes to SIMULATION by itself. It used to when no bus
+ *  was reporting or the feed was down for two minutes: a modelled fleet and
+ *  modelled baht then replaced the real ones on a wall nobody was touching.
+ *  LIVE has its own words for "connecting", "quiet" and "unreachable". */
+function getInitialSource(): OpsSource {
+  if (typeof window === "undefined") return "live";
   const params = new URLSearchParams(window.location.search);
-  if (params.has("demo")) return "sim";
-  const requested = params.get("source");
-  return requested === "live" || requested === "sim" ? requested : "auto";
+  return params.has("demo") || params.get("source") === "sim" ? "sim" : "live";
 }
 
 function hhmm(min: number): string {
@@ -247,7 +248,7 @@ export default function DashboardV2() {
   // ── LIVE ⇄ SIMULATION ──────────────────────────────────────────────────
   // The tracker is polled for as long as the console is open. The week
   // archive is /api/collect/tick (a minute cron), not this screen.
-  const [sourcePref, setSourcePref] = useState(getInitialSourcePref);
+  const [source, setSource] = useState(getInitialSource);
   const [live, setLive] = useState(() => getLiveFeedState());
   useEffect(() => {
     const stop = startLiveFeed();
@@ -268,7 +269,6 @@ export default function DashboardV2() {
     return () => { stop(); unsubscribe(); };
   }, []);
   const liveAvailable = live.summary.busesReporting > 0 && live.feedAgeSec !== null && live.feedAgeSec < 120;
-  const source: OpsSource = sourcePref === "auto" ? (liveAvailable ? "live" : "sim") : sourcePref;
   const sourceRef = useRef(source);
   sourceRef.current = source;
   const liveSummary = live.summary;
@@ -299,7 +299,7 @@ export default function DashboardV2() {
   const kmBasis = recordKm !== null ? recordLabel : observedBasis;
 
   const chooseSource = (next: OpsSource) => {
-    setSourcePref(next);
+    setSource(next);
     const url = new URL(window.location.href);
     url.searchParams.set("source", next);
     window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
@@ -324,10 +324,11 @@ export default function DashboardV2() {
   }, [source]);
 
   // Any "replay this hour" click (hour tables, balance chart, flight board)
-  // made while LIVE switches to SIMULATION at that hour.
+  // made while LIVE switches to SIMULATION at that hour. It is not written to
+  // the address: one stray click must not keep a wall on SIMULATION after a reload.
   useEffect(() => {
     const onScrub = () => {
-      if (sourceRef.current === "live") chooseSource("sim");
+      if (sourceRef.current === "live") setSource("sim");
     };
     window.addEventListener("pksb:scrub-to-hour", onScrub);
     return () => window.removeEventListener("pksb:scrub-to-hour", onScrub);

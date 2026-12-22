@@ -115,6 +115,7 @@ a.now-tile:hover { background-color: #1d2735; }
 .v2.now .v2-timebar__more > summary::-webkit-details-marker { display: none; }
 .v2.now .v2-timebar__more-panel { position: absolute; inset: 50px 0 auto auto; z-index: 1200; width: min(366px, 92vw); padding: 10px; display: grid; gap: 10px; background: var(--now-tile); border: 0; }
 
+.v2.now .v2-timebar__more:not([open]) > .v2-timebar__more-panel { display: none; }
 .v2.now .v2-timebar__supply { display: grid; grid-template-columns: 2fr 1fr; gap: 4px; }
 
 /* The card for the selected bus ------------------------------------------- */

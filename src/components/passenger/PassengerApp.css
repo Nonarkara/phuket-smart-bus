@@ -235,14 +235,14 @@ body.passenger-site-mode #root {
 .pa-map--loading { display: flex; align-items: center; justify-content: center; color: var(--pa-muted); font-size: var(--t-label); }
 .pa-map__bus, .pa-map__stop { position: relative; }
 .pa-map__dot, .pa-map__arrow, .pa-map__stop span { position: absolute; left: 0; top: 0; }
-.pa-map__dot { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #8a9198; border: 2px solid #fff; }
+.pa-map__dot { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #8a9198; border: 2px solid #111820; }
 .pa-map__arrow {
   width: 0; height: 0; margin: -9px 0 0 -7px;
   border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 18px solid #8a9198;
   transform-origin: 7px 9px;
 }
-.pa-map__bus.is-mine .pa-map__dot { background: var(--pa-ink, #111820); }
-.pa-map__bus.is-mine .pa-map__arrow { border-bottom-color: #111820; }
+.pa-map__bus.is-mine .pa-map__dot { background: #fafaf7; }
+.pa-map__bus.is-mine .pa-map__arrow { border-bottom-color: #fafaf7; }
 .pa-map__bus.is-late { opacity: 0.55; }
 .pa-map__stop span { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ef442f; border: 3px solid #fff; }
 .pa-map__tip { font-weight: 700; }
@@ -822,13 +822,6 @@ body.passenger-site-mode #root {
     width: 100%;
   }
 
-  /* On desktop portal, the full-height interactive map stage is already
-     active on the right. Hiding the duplicate 58svh map inside the 440px
-     sidebar eliminates spatial hallucination and prevents unnecessary scrolling. */
-  .pa-portal-layout .pa-app-column .pa-map {
-    display: none;
-  }
-
   /* Right: Live Interactive Transit Stage */
   .pa-stage {
     flex: 1;
@@ -846,45 +839,11 @@ body.passenger-site-mode #root {
     min-height: 0;
   }
 
-  .pa-stage__map-loading {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: #111722;
-    color: rgba(255, 255, 255, 0.62);
-    font: 700 var(--t-micro)/1 var(--font-body); font-variant-numeric: tabular-nums;
-    letter-spacing: 0; }
-
-  .pa-stage__map-wrapper .v2-map__frame {
-    height: 100% !important;
-    position: absolute;
-    inset: 0;
-  }
-
-  /* V2LiveMap normally inherits these from the dark operations root. The
-     passenger portal is deliberately not a nested operations console, so its
-     embedded map declares the same cartographic treatment explicitly. */
-  .pa-stage .v2-map__canvas.leaflet-container {
+  /* The rider's own map, filling the column. */
+  .pa-stage .pa-live__map,
+  .pa-stage .pa-map {
     height: 100%;
-    min-height: 0;
-    background: #111722;
-  }
-  .pa-stage .v2-basemap-tile {
-    filter: invert(1) hue-rotate(180deg) brightness(.86) contrast(.9) saturate(.55);
-  }
-  .pa-stage .v2-map__top-controls {
-    z-index: 1001;
-  }
-  .pa-stage .v2-map__layers {
-    position: static;
-  }
-  .pa-stage .leaflet-control-attribution {
-    font-size: var(--t-micro);
-  }
-
-  .pa-stage .v2-map__frame--passenger .v2-map__layers {
-    max-width: calc(100% - 20px);
+    border: 0;
   }
 
   .pa-stage__footer {
@@ -1178,11 +1137,6 @@ body.passenger-site-mode #root {
   .pa-app-column { width: max(900px, 28vw); }
   .pa-app-column .pa-app { zoom: 1.75; }
 }
-
-/* The passenger map's key is as wide as its four entries, docked bottom-left;
-   the shared rule stretches it across the whole stage. */
-.pa-stage .v2-map__legend { right: auto; width: max-content; max-width: calc(100% - 20px); }
-
 
 @media (prefers-reduced-motion: reduce) {
   .pa-app *,

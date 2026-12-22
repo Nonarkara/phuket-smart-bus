@@ -12,6 +12,9 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
+# It only calls one address; it needs nothing from the repository.
+permissions: {}
+
 jobs:
   tick:
     runs-on: ubuntu-latest

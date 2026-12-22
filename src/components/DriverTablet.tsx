@@ -8,9 +8,8 @@ import { appPath } from "../lib/paths";
  * Per-bus tablet view at /driver/[plate]. The driver sees their trip,
  * next stop, on-time delta, passenger count. Auto-refreshes every 1s.
  *
- * This view exists to signal the system is REAL — not just a marketing
- * dashboard. A buyer can scan the QR on a printed bus poster and see
- * exactly what the driver is looking at right now.
+ * Every figure here is the timetable model: no tracker sends a passenger count
+ * or a lateness. The screen says so at the top, not only in its footer.
  */
 
 export function DriverTablet({ plate }: { plate: string }) {
@@ -69,7 +68,7 @@ export function DriverTablet({ plate }: { plate: string }) {
     <div className="driver-tablet">
       <header className="driver-tablet__head">
         <div className="driver-tablet__brand">
-          <span className="driver-tablet__brand-eyebrow">PKSB DRIVER</span>
+          <span className="driver-tablet__brand-eyebrow">SIMULATED BUS</span>
           <span className="driver-tablet__brand-plate">{vehicle.licensePlate}</span>
         </div>
         <div className="driver-tablet__route">
@@ -78,7 +77,7 @@ export function DriverTablet({ plate }: { plate: string }) {
         </div>
         <div className="driver-tablet__clock">
           <span className="driver-tablet__clock-time">{simClock()}</span>
-          <span className="driver-tablet__clock-zone">BKK</span>
+          <span className="driver-tablet__clock-zone">MODEL CLOCK</span>
         </div>
       </header>
 
@@ -119,7 +118,7 @@ export function DriverTablet({ plate }: { plate: string }) {
           <span className="driver-tablet__indicator-status">{onTimeStatus}</span>
         </div>
         <div className="driver-tablet__indicator">
-          <span className="driver-tablet__indicator-label">PASSENGERS</span>
+          <span className="driver-tablet__indicator-label">PASSENGERS · MODELLED</span>
           <span className="driver-tablet__indicator-value">{paxCount}<span className="driver-tablet__indicator-cap">/{paxCapacity}</span></span>
           <span className="driver-tablet__indicator-status">{occupancy}% full</span>
         </div>

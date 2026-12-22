@@ -448,6 +448,8 @@ export function createApp() {
   );
   app.use(express.json({ limit: REQUEST_BODY_LIMIT }));
   app.use("/api/integrations", requireIngestKey, ingestRateLimit);
+  // Raw rows of the vehicle store. No screen reads them, so they need the same key.
+  app.use(["/api/vehicle-history", "/api/db-snapshot"], requireIngestKey);
 
   /**
    * A device hands over telemetry and gets 202 Accepted. That answer is a
