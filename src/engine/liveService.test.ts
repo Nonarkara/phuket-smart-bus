@@ -391,7 +391,9 @@ describe("polling recorded service", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-28T05:00:00Z"));
     fetchRecord.mockReset();
-    vi.stubGlobal("fetch", fetchRecord);
+    // The baseline is a second endpoint; these tests script the service record only.
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("/api/research/baseline") ? Promise.resolve(new Response("{}", { status: 404 })) : fetchRecord(input, init));
     setClockOverride(() => 720);
   });
 
@@ -495,5 +497,58 @@ describe("the service date", () => {
     expect(bangkokServiceDate(Date.parse("2026-10-27T19:00:00Z"))).toBe("2026-10-27");
     // 2026-10-28 04:00 Bangkok → Wednesday's day has begun.
     expect(bangkokServiceDate(Date.parse("2026-10-27T21:00:00Z"))).toBe("2026-10-28");
+  });
+});
+
+describe("the monitor's readings", () => {
+  const published = (mins: number[]) => mins.map((m) => ({ trip: 1, departMin: m, arriveMin: m + 130, minutes: 130 }));
+  const hours = (list: [number, number | null, number | null][]) => list.map(([hour, perDay, gapMin]) => ({ hour, days: 5, perDay, gapMin }));
+
+  it("opens a gap only while the plan still has a departure to come", () => {
+    const pub = published([480, 540, 600, 660]);
+    const open = directionService(pub, [], [{ plate: "A", dir: "fwd", departMin: 480 }, { plate: "B", dir: "fwd", departMin: 540 }], 600 - 1);
+    expect(open.gapNow).toMatchObject({ sinceMin: 59, lastMin: 540, usualMin: null });
+    // After the last published departure there is nothing the rider is waiting for.
+    expect(directionService(pub, [], [{ plate: "A", dir: "fwd", departMin: 660 }], 700).gapNow).toBeNull();
+    // Before the first departure there is no gap to measure.
+    expect(directionService(pub, [], [], 400).gapNow).toBeNull();
+  });
+
+  it("calls a gap long against the usual gap for that hour, never under an hour", () => {
+    const pub = published([480, 600, 720]);
+    const dep = [{ plate: "A", dir: "fwd" as const, departMin: 480 }];
+    const baseline = { days: 6, runMin: null, hours: hours([[8, 2, 30]]) };
+    // usual 30 → threshold max(60, 45) = 60: 70 minutes is long, 50 is not.
+    expect(directionService(pub, [], dep, 480 + 70, { baseline }).gapNow).toMatchObject({ usualMin: 30, long: true });
+    expect(directionService(pub, [], dep, 480 + 50, { baseline }).gapNow).toMatchObject({ usualMin: 30, long: false });
+  });
+
+  it("compares today with the usual day only over finished hours with three days behind them", () => {
+    const pub = published([480, 540, 600, 660]);
+    const dep = [480, 540, 600].map((m) => ({ plate: "A", dir: "fwd" as const, departMin: m }));
+    const baseline = { days: 6, runMin: null, hours: hours([[8, 1, 60], [9, 1, 60], [10, 1, 60], [11, 1, 60]]) };
+    expect(directionService(pub, [], dep, 11 * 60 + 5, { baseline }).vsUsual).toEqual({ recorded: 3, usual: 3, days: 6, uptoHour: 11 });
+    const thin = { days: 2, runMin: null, hours: hours([[8, null, null], [9, null, null]]) };
+    expect(directionService(pub, [], dep, 11 * 60 + 5, { baseline: thin }).vsUsual).toBeNull();
+    expect(directionService(pub, [], dep, 11 * 60 + 5).vsUsual).toBeNull();
+  });
+
+  it("reads the v4 fields, and an older body without them is simply without them", () => {
+    const body = (extra: object) => ({ ok: true, date: "2026-10-28", finished: false, computedAt: "", fixes: 1, unassigned: 0,
+      lines: [{ routeId: "rawai-airport", name: "A", from: "", to: "", loop: false, lengthM: 1, buses: 1, trips: [], departures: [], ...extra }] });
+    const v4 = parseServiceDay(body({ shortRuns: [{ plate: "A", departMin: 600, maxKm: 45 }], unrecorded: { fwd: [540], rev: [], windowMin: 15 } }))!;
+    expect(v4.lines[0]!.shortRuns).toEqual([{ plate: "A", departMin: 600, maxKm: 45 }]);
+    expect(airportService(v4, 700).southbound.unrecordedMin).toEqual([540]);
+    const old = parseServiceDay(body({}))!;
+    expect(airportService(old, 700).southbound.unrecordedMin).toBeNull();
+    expect(airportService(old, 700).shortRuns).toEqual([]);
+    // A line that reported nothing is null: not "every slot missing".
+    expect(airportService(parseServiceDay(body({ unrecorded: null }))!, 700).southbound.unrecordedMin).toBeNull();
+  });
+
+  it("takes the counter state from the day's ledger, null when there is no ledger", () => {
+    const d = parseServiceDay({ ok: true, date: "2026-10-28", lines: [], fleet: { date: "2026-10-28", countersReporting: 0, vehicles: 24 } })!;
+    expect(airportService(d, 700).counters).toEqual({ reporting: 0, tracked: 24 });
+    expect(airportService(parseServiceDay({ ok: true, date: "2026-10-28", lines: [] })!, 700).counters).toBeNull();
   });
 });

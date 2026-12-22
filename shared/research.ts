@@ -407,6 +407,8 @@ export type ServiceDeparture = {
   departMin: number;
 };
 
+import type { ServiceLineExtras } from "./serviceRecord.js";
+
 export type ServiceLine = {
   routeId: string;
   name: string;
@@ -419,6 +421,10 @@ export type ServiceLine = {
   trips: ServiceTrip[];
   /** Departures, known as the bus goes — the trips above only appear when the bus arrives. */
   departures: ServiceDeparture[];
+  /** Airport line only (service shape v4): runs that stopped short of Rawai. Absent on an older body. */
+  shortRuns?: ServiceLineExtras["shortRuns"];
+  /** Airport line only (v4): published departures with no departure recorded. Null = the line reported nothing. */
+  unrecorded?: ServiceLineExtras["unrecorded"];
 };
 
 export type ServiceDay = {

@@ -34,6 +34,8 @@
  */
 import type { ServiceDay, ServiceDeparture, ServiceLine, ServiceTrip } from "@shared/research";
 import { quantile } from "@shared/insights";
+import { gapOpenAt, longGapThreshold } from "@shared/serviceQuality";
+import type { Baseline, BaselineDir } from "@shared/baseline";
 import {
   getLiveAirportSupply,
   getPublishedAirportTrips,
@@ -102,6 +104,20 @@ export type DirectionService = {
   lastRecordedMin: number | null;
   /** The next departure the plan says. */
   nextPublishedMin: number | null;
+  /**
+   * The gap open now: minutes since the last departure the record holds, while
+   * the plan still has a departure to come. `usualMin` is the usual gap in that
+   * hour from the recorded baseline (null under three days). Null before the
+   * first departure or after the last published one.
+   */
+  gapNow: { sinceMin: number; lastMin: number; usualMin: number | null; long: boolean } | null;
+  /**
+   * Today against the usual weekday, over the hours already over: departures the
+   * record holds against the usual count. Null without a baseline of three days.
+   */
+  vsUsual: { recorded: number; usual: number; days: number; uptoHour: number } | null;
+  /** Published departures with no departure recorded (service minutes); null when the record cannot say. */
+  unrecordedMin: number[] | null;
 };
 
 /** The Airport line's day, plan against record. */
@@ -119,6 +135,10 @@ export type AirportService = {
   fixes: number;
   /** Per line: how many buses reported and how many trips ran. */
   lines: { routeId: string; name: string; buses: number; trips: number }[];
+  /** Runs that went 40 km or more and stopped short of Rawai (v4 body; empty on an older one). */
+  shortRuns: { plate: string; departMin: number; maxKm: number }[];
+  /** The collector's passenger-counter count today: buses whose counter has read above zero, of buses tracked. Null = no ledger. */
+  counters: { reporting: number; tracked: number | null } | null;
 };
 
 const medianGap = (minutes: number[]): number | null => {
@@ -146,6 +166,7 @@ export function directionService(
   recorded: ServiceTrip[],
   departures: ServiceDeparture[],
   nowMin: number,
+  context: { baseline?: BaselineDir | null; unrecordedMin?: number[] | null } = {},
 ): DirectionService {
   const now = toServiceFrame(nowMin);
   const publishedDepartures = published.map((t) => t.departMin).sort((a, b) => a - b);
@@ -161,8 +182,17 @@ export function directionService(
   const recordedTripMinutes = recorded.map((t) => t.minutes);
   const stillDue = publishedDepartures.filter((d) => toServiceFrame(d) > now).length;
   const nextPublished = publishedDepartures.find((d) => toServiceFrame(d) > now) ?? null;
+  const publishedGap = round1(medianGap(publishedDepartures));
+  const open = nextPublished !== null ? gapOpenAt(departed, now) : null;
+  const usualHour = open ? context.baseline?.hours.find((h) => h.hour === Math.floor(open.lastMin / 60))?.gapMin ?? null : null;
+  const gapNow = open
+    ? { sinceMin: Math.round(open.sinceMin), lastMin: open.lastMin, usualMin: usualHour, long: open.sinceMin > longGapThreshold(usualHour ?? publishedGap ?? 60) }
+    : null;
   return {
     published: publishedDepartures,
+    gapNow,
+    vsUsual: vsUsualOf(departed, now, context.baseline ?? null),
+    unrecordedMin: context.unrecordedMin ?? null,
     departed,
     arrived,
     publishedTripMin: round1(quantile(publishedTripMinutes, 0.5)),
@@ -173,6 +203,29 @@ export function directionService(
     lastRecordedMin: departed.length ? departed[departed.length - 1]! : null,
     nextPublishedMin: nextPublished,
   };
+}
+
+/** Departures recorded in the hours already over, against the usual count for those hours. Null unless every hour has 3+ days behind it. */
+function vsUsualOf(departed: number[], now: number, baseline: BaselineDir | null): DirectionService["vsUsual"] {
+  if (!baseline) return null;
+  const upto = Math.floor(now / 60);
+  const past = baseline.hours.filter((h) => h.hour < upto);
+  if (past.length === 0 || past.some((h) => h.perDay === null)) return null;
+  const first = past[0]!.hour;
+  return {
+    recorded: departed.filter((m) => Math.floor(m / 60) >= first && Math.floor(m / 60) < upto).length,
+    usual: past.reduce((sum, h) => sum + (h.perDay ?? 0), 0),
+    days: baseline.days,
+    uptoHour: upto,
+  };
+}
+
+/** Parse the baseline endpoint's body. Anything unexpected is null, never a guess. */
+export function parseBaseline(raw: unknown): Baseline | null {
+  if (!raw || typeof raw !== "object") return null;
+  const b = raw as Partial<Baseline> & { ok?: boolean };
+  if (b.ok === false || typeof b.dow !== "number" || !Array.isArray(b.lines)) return null;
+  return b as Baseline;
 }
 
 /** Parse the service endpoint's body. Anything unexpected is null, never a guess. */
@@ -216,6 +269,13 @@ export function parseServiceDay(raw: unknown): LiveServiceDay | null {
         }
       }
     }
+    const shortRuns = Array.isArray(line.shortRuns)
+      ? line.shortRuns.filter((r: { plate?: unknown; departMin?: unknown; maxKm?: unknown }) => typeof r?.plate === "string" && Number.isFinite(r.departMin) && Number.isFinite(r.maxKm))
+      : undefined;
+    const un = line.unrecorded;
+    const unrecorded = un && Array.isArray(un.fwd) && Array.isArray(un.rev)
+      ? { fwd: un.fwd.filter(Number.isFinite), rev: un.rev.filter(Number.isFinite), windowMin: typeof un.windowMin === "number" ? un.windowMin : 15 }
+      : un === null ? null : undefined;
     lines.push({
       routeId: line.routeId,
       name: typeof line.name === "string" ? line.name : line.routeId,
@@ -226,6 +286,8 @@ export function parseServiceDay(raw: unknown): LiveServiceDay | null {
       buses: typeof line.buses === "number" ? line.buses : 0,
       trips,
       departures,
+      ...(shortRuns ? { shortRuns } : {}),
+      ...(unrecorded !== undefined ? { unrecorded } : {}),
     });
   }
   return {
@@ -261,8 +323,11 @@ export function parseFleetTotals(raw: unknown): FleetTotals | null {
   };
 }
 
+const baselineDir = (baseline: Baseline | null, dir: "fwd" | "rev"): BaselineDir | null =>
+  baseline?.lines.find((l) => l.routeId === "rawai-airport")?.dirs[dir] ?? null;
+
 /** The Airport line's day: the plan against the record, and the day in numbers. */
-export function airportService(day: LiveServiceDay, nowMin: number): AirportService {
+export function airportService(day: LiveServiceDay, nowMin: number, baseline: Baseline | null = null): AirportService {
   const published = getPublishedAirportTrips();
   const airport = day.lines.find((l) => l.routeId === "rawai-airport");
   const southbound = airport?.trips.filter((t) => t.dir === "fwd") ?? [];
@@ -273,8 +338,16 @@ export function airportService(day: LiveServiceDay, nowMin: number): AirportServ
     date: day.date,
     finished: day.finished,
     computedAt: day.computedAt,
-    southbound: directionService(published.southbound, southbound, southDepartures, nowMin),
-    northbound: directionService(published.northbound, northbound, northDepartures, nowMin),
+    southbound: directionService(published.southbound, southbound, southDepartures, nowMin, {
+      baseline: baselineDir(baseline, "fwd"),
+      unrecordedMin: airport?.unrecorded ? airport.unrecorded.fwd : null,
+    }),
+    northbound: directionService(published.northbound, northbound, northDepartures, nowMin, {
+      baseline: baselineDir(baseline, "rev"),
+      unrecordedMin: airport?.unrecorded ? airport.unrecorded.rev : null,
+    }),
+    shortRuns: airport?.shortRuns ?? [],
+    counters: day.fleet && day.fleet.countersReporting !== null ? { reporting: day.fleet.countersReporting, tracked: day.fleet.vehicles } : null,
     busesSeen: day.lines.reduce((sum, l) => sum + l.buses, 0) + day.unassigned,
     tripsRecorded: day.lines.reduce((sum, l) => sum + l.trips.length, 0),
     fixes: day.fixes,
@@ -357,6 +430,23 @@ export type LiveServiceState = {
   error: string | null;
 };
 
+/** The usual day for today's weekday, read once per service date. Null until it answers, and when it cannot. */
+let baseline: Baseline | null = null;
+let baselineDate: string | null = null;
+
+async function loadBaseline(date: string): Promise<void> {
+  if (baselineDate === date) return;
+  const dow = new Date(`${date}T12:00:00Z`).getUTCDay();
+  try {
+    const res = await fetch(researchPath(`/api/research/baseline?dow=${dow}`), { signal: AbortSignal.timeout(15_000) });
+    const parsed = res.ok ? parseBaseline(await res.json()) : null;
+    baseline = parsed;
+    if (parsed) baselineDate = date;
+  } catch {
+    baseline = null; // the monitor works without it; "usual" simply is not shown
+  }
+}
+
 let state: LiveServiceState = { status: "idle", day: null, service: null, fetchedAtMs: null, error: null };
 let timer: ReturnType<typeof setInterval> | null = null;
 let subscribers = 0;
@@ -422,7 +512,8 @@ async function pollOnce() {
       return;
     }
     installSupply(supply);
-    publish({ status: "live", day, service: airportService(day, nowMin), fetchedAtMs: receivedAt, error: null });
+    await loadBaseline(date);
+    publish({ status: "live", day, service: airportService(day, nowMin, baseline), fetchedAtMs: receivedAt, error: null });
   } catch (error) {
     publish({ status: "offline", error: (error as Error).message });
   }
@@ -456,5 +547,7 @@ export function getLiveServiceState(): LiveServiceState {
 
 /** Test hook: forget the polled state. */
 export function __resetLiveService(): void {
+  baseline = null;
+  baselineDate = null;
   state = { status: "idle", day: null, service: null, fetchedAtMs: null, error: null };
 }

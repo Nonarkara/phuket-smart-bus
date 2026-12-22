@@ -15,6 +15,9 @@ const direction = (over: Partial<AirportService["southbound"]> = {}) => ({
   stillDue: 1,
   lastRecordedMin: 602,
   nextPublishedMin: 700,
+  gapNow: null,
+  vsUsual: null,
+  unrecordedMin: null,
   ...over,
 });
 
@@ -28,6 +31,8 @@ const service: AirportService = {
   tripsRecorded: 50,
   fixes: 26_022,
   lines: [],
+  shortRuns: [],
+  counters: { reporting: 0, tracked: 24 },
 };
 
 describe("LiveServiceBlock", () => {
@@ -72,5 +77,29 @@ describe("LiveServiceBlock", () => {
     const { container } = render(<LiveServiceBlock service={null} status="offline" error="403" />);
     expect(screen.getByText(/did not answer/i)).toBeInTheDocument();
     expect(container.querySelector(".v2-service__ran")).toBeNull();
+  });
+
+  it("shows the gap open now, today against usual, and absences as 'no departure recorded'", () => {
+    const withMonitor: AirportService = {
+      ...service,
+      southbound: direction({
+        gapNow: { sinceMin: 80, lastMin: 602, usualMin: 45, long: true },
+        vsUsual: { recorded: 2, usual: 4, days: 6, uptoHour: 11 },
+        unrecordedMin: [495],
+      }),
+      shortRuns: [{ plate: "10-1204", departMin: 573, maxKm: 45 }],
+    };
+    const { container } = render(<LiveServiceBlock service={withMonitor} status="live" error={null} />);
+    expect(container.querySelector(".v2-service__gap")?.textContent).toBe("80 min since last · usual 45 · long2 so far, usual 4");
+    expect(container.querySelector(".v2-service__gap .is-long")).not.toBeNull();
+    expect(container.querySelector(".v2-service__unrecorded")?.textContent).toBe("No departure recorded for 1 published departure · 1 run stopped short of Rawai");
+    expect(screen.getByText(/1 published departure has no departure recorded: 08:15/)).toBeInTheDocument();
+    expect(screen.queryByText(/did not run/i)).toBeNull();
+  });
+
+  it("says no counter, not zero riders, and hides live-only readings on a last record", () => {
+    const { container } = render(<LiveServiceBlock service={{ ...service, southbound: direction({ gapNow: { sinceMin: 80, lastMin: 602, usualMin: null, long: true } }) }} status="offline" error="503" />);
+    expect(container.querySelector(".v2-service__gap")).toBeNull();
+    expect(screen.getByText(/No counter, so riders stay unknown/)).toBeInTheDocument();
   });
 });

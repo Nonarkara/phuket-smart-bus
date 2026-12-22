@@ -48,7 +48,7 @@ describe("compact service cache", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-11T20:09:30Z"));
     const date = "2026-12-11";
-    const key = `research:service:${RESEARCH_RULES}:v3:${date}`;
+    const key = `research:service:${RESEARCH_RULES}:v4:${date}`;
     const partial = JSON.stringify({
       ok: true, rules: RESEARCH_RULES, date, lines: [], finished: false,
       fixes: 1, computedAt: new Date().toISOString(),

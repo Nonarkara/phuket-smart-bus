@@ -493,3 +493,36 @@ test("capacity counts only fresh fixes and rolls over at Bangkok midnight", asyn
   await expect(page.getByRole("heading", { name: "Capacity at 00:00" })).toBeVisible();
   await expect(page.locator(".capacity__meta")).toContainText(/wed/i);
 });
+
+test("live ops shows the gap open now and absences as no departure recorded, with the map still the first screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.install({ time: new Date("2026-12-08T05:30:00Z") }); // 12:30 Bangkok
+  await page.route("**/api/live-buses*", (route) => route.fulfill({ status: 503, body: "unavailable" }));
+  await page.route("**/api/research/baseline*", (route) => route.fulfill({ json: {
+    ok: true, dow: 2, days: 6, basis: "recorded complete trips", lines: [{ routeId: "rawai-airport", dirs: {
+      fwd: { days: 6, runMin: { median: 128, p85: 140, trips: 80 }, hours: [8, 9, 10, 11].map((hour) => ({ hour, days: 6, perDay: 1, gapMin: 60 })) },
+      rev: { days: 6, runMin: null, hours: [] },
+    } }],
+  } }));
+  await page.route("**/api/research/service*", (route) => route.fulfill({ json: {
+    ok: true, date: "2026-12-08", finished: false, computedAt: new Date().toISOString(), fixes: 9000, unassigned: 0,
+    lines: [{
+      routeId: "rawai-airport", name: "Airport – Rawai", from: "Airport", to: "Rawai", loop: false, lengthM: 54252, buses: 2, trips: [],
+      departures: [{ plate: "10-1204", dir: "fwd", departMin: 495 }, { plate: "10-1204", dir: "fwd", departMin: 540 }],
+      shortRuns: [{ plate: "10-1204", departMin: 495, maxKm: 45 }],
+      unrecorded: { fwd: [600, 660], rev: [], windowMin: 15 },
+    }],
+    fleet: { date: "2026-12-08", countersReporting: 0, vehicles: 24 },
+  } }));
+  await open(page, "/ops?source=live");
+  const block = page.locator(".v2-service");
+  await expect(block.locator(".v2-service__gap").first()).toContainText("since last");
+  await expect(block).toContainText("No departure recorded for 2 published departures");
+  await expect(block).toContainText("stopped short of Rawai");
+  await block.getByText("Record note: departed vs arrived").click();
+  await expect(block).toContainText("No counter, so riders stay unknown");
+  await expect(block).not.toContainText(/did not run/i);
+  const map = page.getByRole("region", { name: "Fleet map", exact: true }).locator(".leaflet-container");
+  const box = (await map.boundingBox())!;
+  expect(box.width * Math.min(box.height, 900 - box.y) / (1440 * 900)).toBeGreaterThanOrEqual(0.62);
+});

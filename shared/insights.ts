@@ -22,6 +22,9 @@ export type LineNames = {
  *  Patong and Dragon run hourly by design, so "over an hour" alone would flag every gap. */
 export const LONG_GAP_MIN = 60;
 export const LONG_GAP_FACTOR = 1.5;
+/** The long-gap threshold for a line and direction whose usual gap is `usualGapMin`. */
+export const longGapThreshold = (usualGapMin: number): number =>
+  Math.max(LONG_GAP_MIN, Math.round(usualGapMin * LONG_GAP_FACTOR));
 /** Hours need this many trips before their percentile is shown. */
 export const MIN_TRIPS_PER_HOUR = 3;
 
@@ -108,7 +111,7 @@ export function lineInsight(days: SlimDay[], routeId: string, names: LineNames):
     const firsts: number[] = [], lasts: number[] = [];
     const depsByDay = perDay.map((d) => ({ date: d.date, deps: d.trips.filter((t) => t.dir === dir).map((t) => minuteOfDay(t.departMs, d.date)).sort((a, b) => a - b) }));
     const usualGap = quantile(depsByDay.flatMap(({ deps }) => deps.slice(1).map((m, i) => m - deps[i]!)), 0.5) ?? 0;
-    const threshold = Math.max(LONG_GAP_MIN, Math.round(usualGap * LONG_GAP_FACTOR));
+    const threshold = longGapThreshold(usualGap);
     for (const { date, deps } of depsByDay) {
       if (deps.length === 0) continue;
       firsts.push(deps[0]!); lasts.push(deps[deps.length - 1]!);

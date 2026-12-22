@@ -23,6 +23,7 @@
  */
 import { analyzeDay, serviceDayFrom, serviceDayWindow, type ResearchDay } from "../../../shared/research";
 import { JSON_HEADERS, readFixes, RESEARCH_RULES as RULES, toResearchFix, type D1Read } from "../../../shared/researchStore";
+import { serviceExtras } from "../../../shared/serviceRecord";
 import { bangkokDate, summarizeGpsDay, type GpsDay } from "../../../shared/gpsBatch";
 
 type Env = {
@@ -38,9 +39,10 @@ type FinalDay = ResearchDay & { rules: string; finished: boolean; computedAt?: s
 /**
  * The cached body's SHAPE. v3 (2026-10-29) adds `departures` to every line;
  * a v2 body — finished days are cached for good — has none, and the wall
- * would read "no bus has left" from it. Bump when the projection changes.
+ * would read "no bus has left" from it. v4 adds `shortRuns` and `unrecorded`
+ * to the Airport line. Bump when the projection changes.
  */
-const SHAPE = "v3";
+const SHAPE = "v4";
 /** A day that is still running changes; it is re-analysed at most this often. */
 const RUNNING_TTL_MS = 120_000;
 
@@ -120,10 +122,13 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
       ? finalDay
       : null;
     const analysed = recorded ?? analyzeDay(date, (await readFixes(env.FIXES, window)).map(toResearchFix));
+    const projected = serviceDayFrom(analysed, finished, recorded?.computedAt ?? new Date(now).toISOString());
+    const extras = serviceExtras(analysed, finished, now);
     const body = JSON.stringify({
       ok: true,
       rules: RULES,
-      ...serviceDayFrom(analysed, finished, recorded?.computedAt ?? new Date(now).toISOString()),
+      ...projected,
+      lines: projected.lines.map((line) => ({ ...line, ...extras[line.routeId] })),
       fleet: await fleetTotals(env, date, now),
     });
     if (env.GPS_HISTORY && analysed.fixes > 0) {

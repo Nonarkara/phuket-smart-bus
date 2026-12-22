@@ -5,6 +5,8 @@ import { scrubToHour } from "./DemandPanel";
 import { directionLabel } from "./DemandSupplyGapRail";
 import { V2LiveMap, type V2MapHandle } from "./V2LiveMap";
 import { PhuketConditionsStrip } from "./PhuketConditionsStrip";
+import type { AirportService } from "../../engine/liveService";
+import { gapText } from "../../engine/serviceReadout";
 
 interface OpsBriefingProps {
   mapRef: RefObject<V2MapHandle | null>;
@@ -21,6 +23,9 @@ interface OpsBriefingProps {
   hourNow?: HourlyBalance;
   nextDeparture: number | null;
   hourlyBalance: HourlyBalance[];
+  /** The recorded service (LIVE only) and whether it is current. */
+  service?: AirportService | null;
+  serviceStatus?: "idle" | "live" | "offline";
   live?: {
     gps: "current" | "last-seen" | "unavailable";
     feedStatus: LiveFeedStatus;
@@ -61,6 +66,8 @@ export function OpsBriefing({
   hourNow,
   nextDeparture,
   hourlyBalance,
+  service = null,
+  serviceStatus = "idle",
   live = null,
 }: OpsBriefingProps) {
   const [controlsDock, setControlsDock] = useState<HTMLElement | null>(null);
@@ -111,6 +118,15 @@ export function OpsBriefing({
       </section>
 
       <section className="v2-map__tools-dock" aria-label="Map controls and key" ref={setControlsDock} />
+
+      {live && service && serviceStatus === "live" && (
+        <section className="v2-brief__gap" aria-label="Gap now, from the tracker record">
+          {([["Airport → Rawai", service.southbound], ["Rawai → Airport", service.northbound]] as const).map(([label, dir]) => {
+            const text = gapText(dir);
+            return text ? <p key={label} className={dir.gapNow?.long ? "is-long" : undefined}><strong>{label}</strong> {text}</p> : null;
+          })}
+        </section>
+      )}
 
       <section className="v2-brief__evidence" aria-labelledby="brief-evidence-title">
         <header className="v2-brief__section-head">
