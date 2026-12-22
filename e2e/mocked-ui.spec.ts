@@ -310,12 +310,13 @@ test("a two-way stop gives no time until a direction is chosen, then that direct
   const next = page.locator(".pa-next");
   const verdict = page.locator(".pa-compare__verdict");
   await expect(next).toHaveCount(0);
-  await expect(verdict).toContainText("Choose your direction");
+  await expect(verdict).toHaveCount(0);
   await page.getByRole("button", { name: "To Rawai Beach" }).click();
   await expect(next).toContainText("in 5 min");
-  await expect(verdict).toContainText("Take the bus. It comes in 5 min");
+  await expect(verdict).toHaveCount(0); // the taxi figure is the airport road's
   await page.getByRole("button", { name: "To Phuket Airport" }).click();
   await expect(next).toContainText("in 47 min");
+  await expect(verdict).toContainText("47 min");
   await expect(verdict).not.toContainText("Take the bus");
   await page.getByLabel("Your stop").selectOption({ label: "Phuket Airport" });
   await expect(page.getByText("Which way are you going?")).toHaveCount(0);

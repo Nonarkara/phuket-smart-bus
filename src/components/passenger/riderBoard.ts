@@ -89,21 +89,28 @@ export function bangkokMinute(ms: number): number {
 /** The next bus, from the best source there is. */
 export type NextBus =
   | { kind: "live"; min: number; plate: string }
+  /** A moving bus with no recorded pace to turn its distance into minutes. */
+  | { kind: "distance"; awayM: number; plate: string }
   | { kind: "timetable"; min: number; atMin: number }
   | { kind: "none" };
 
-const timed = (a: Arrival | undefined): a is Arrival & { etaMin: number } => !!a && a.etaMin !== null && a.state !== "late";
-
 /**
- * The headline follows the nearest bus. If that one has a fresh signal and is
- * moving, its minutes are the answer. If it is standing or its signal is late,
- * nobody can say when it comes, and the minutes of the bus behind it would be
- * the wrong answer: the timetable speaks, and that second bus only when there
- * is no timetable for this stop. `rows` arrive nearest first.
+ * Which time the pass may state. `rows` arrive nearest first.
+ *
+ * 1. The nearest bus is moving with a fresh signal: its minutes, even if the
+ *    timetable says sooner. That is what a late bus looks like.
+ * 2. The nearest bus is standing or its signal is late, so nobody can say when
+ *    it comes: the sooner of the timetable and the first bus that can be timed.
+ * 3. No recorded pace: the distance of a moving bus, unless the published time
+ *    is sooner than that bus could cover the road at 60 km/h.
+ * 4. The timetable, or nothing.
  */
 export function pickNext(rows: Arrival[], published: { arrivalMin: number; waitMin: number } | null): NextBus {
-  const bus = timed(rows[0]) ? rows[0] : published ? undefined : rows.find(timed);
-  if (timed(bus)) return { kind: "live", min: bus.etaMin, plate: bus.plate };
+  const fresh = (a: Arrival) => a.state !== "late";
+  const timed = rows.find((a) => fresh(a) && a.etaMin !== null);
+  if (timed && (timed === rows[0] || !published || timed.etaMin! <= published.waitMin)) return { kind: "live", min: timed.etaMin!, plate: timed.plate };
+  const moving = rows.find((a) => a.state === "driving" && a.etaMin === null);
+  if (moving && (!published || moving.awayM / 1000 <= published.waitMin)) return { kind: "distance", awayM: moving.awayM, plate: moving.plate };
   return published ? { kind: "timetable", min: published.waitMin, atMin: published.arrivalMin } : { kind: "none" };
 }
 
@@ -117,7 +124,7 @@ function rideFrom(line: Line, stop: Stop, dir: Dir, atMin: number): { place: str
   return leg && { place: toPatong ? "Patong" : end, min: leg.arrivalMin - leg.departureMin };
 }
 
-export type Locating = null | { kind: "finding" } | { kind: "failed" } | { kind: "found"; km: number };
+export type Locating = null | ({ from: "pass" | "tile" } & ({ kind: "finding" } | { kind: "failed" } | { kind: "found"; km: number }));
 
 export function useRiderBoard() {
   const { buses, feed } = useLiveBuses();

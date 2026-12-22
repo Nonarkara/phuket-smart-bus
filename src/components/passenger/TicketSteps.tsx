@@ -6,7 +6,6 @@ import { useEffect, useRef, useState } from "react";
 import type { Copy } from "./BoardingPass";
 
 export const PASS_FARE_THB = 250;
-const QUICK_DESTINATIONS = ["Patong Beach", "Old Town", "Karon", "Kata", "Kamala", "Surin", "Rawai"];
 const TEST_CARD = "4242 4242 4242 4242"; // the public test number, shown and never sent
 
 export type TicketStep = "tickets" | "destination" | "payment" | "ticket";
@@ -29,11 +28,13 @@ function SampleCode({ payload }: { payload: string }) {
   return <svg viewBox="0 0 21 21" className="pa-code" aria-hidden="true"><path d={cells.join("")} fill="currentColor" /></svg>;
 }
 
-export function TicketSteps({ step, setStep, copy: { t }, singleFare, onHome }: {
+export function TicketSteps({ step, setStep, copy: { t }, singleFare, places, onHome }: {
   step: TicketStep;
   setStep: (step: TicketStep) => void;
   copy: Copy;
   singleFare: number;
+  /** Places the rider's line serves. */
+  places: string[];
   onHome: () => void;
 }) {
   const [kind, setKind] = useState<Kind>("single");
@@ -80,7 +81,7 @@ export function TicketSteps({ step, setStep, copy: { t }, singleFare, onHome }: 
           </label>
           <fieldset className="pa-places">
             <legend className="pa-label">{t.popular}</legend>
-            {QUICK_DESTINATIONS.map((d) => (
+            {places.map((d) => (
               <button key={d} type="button" className="pa-button" aria-pressed={destination === d} onClick={() => setDestination(d)}>{d}</button>
             ))}
           </fieldset>

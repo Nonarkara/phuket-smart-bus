@@ -38,7 +38,7 @@
     "path": "/",
     "maxWidth": 959,
     "reason": "Passenger home prioritizes the stop, direction and next bus. A first-screen Open live map button must sit on the rendered corridor.",
-    "styleAnchor": "STYLE.md#passenger-phone-home",
+    "styleAnchor": "STYLE.md#the-riders-boarding-pass",
     "owner": "Non",
     "expires": "2027-06-01"
   }

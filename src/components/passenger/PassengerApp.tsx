@@ -9,7 +9,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { getOpsFlightSchedule } from "../../engine/opsFlightSchedule";
 import { appPath } from "../../lib/paths";
 import { VisitorPrivacyNotice } from "../VisitorPrivacyNotice";
-import { BoardingPass, clock, FareCompare, fareOf, MinutesGuide, OnTheWay, useLocate, useScrollTo, type Copy } from "./BoardingPass";
+import { BoardingPass, clock, FareCompare, fareOf, LocatingNote, MinutesGuide, OnTheWay, useLocate, useScrollTo, type Copy } from "./BoardingPass";
 import { useRiderBoard, type RiderBoard } from "./riderBoard";
 import { agoText, readRiderLang, RIDER_LANGS, RIDER_TEXT, saveRiderLang, type RiderLang } from "./riderText";
 import { TicketSteps, type TicketStep } from "./TicketSteps";
@@ -65,6 +65,9 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
   const { locating, locate, clearLocating } = useLocate(board);
   const wide = useMedia("(min-width: 960px)");
   const airportLine = board.line.routeId === "rawai-airport";
+  const atAirport = airportLine && board.stopRef.index === 0;
+  const airportTrip = atAirport || (airportLine && board.dir === "rev");
+  const [returning, setReturning] = useState(false);
   usePageChrome(t.title, html);
   useScrollTo(entry === "compare" ? "pa-compare" : null);
 
@@ -86,21 +89,22 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
       <main className="pa-tray">
         <h1 className="sr-only">{t.title}</h1>
         {step === "home"
-          ? <BoardingPass board={board} copy={copy} onTickets={() => setStep("tickets")} chooserOpen={chooserOpen} setChooserOpen={setChooserOpen} locating={locating} locate={locate} clearLocating={clearLocating} />
-          : <TicketSteps step={step} setStep={setStep} copy={copy} singleFare={fareOf(board.line)} onHome={() => setStep("home")} />}
+          ? <BoardingPass board={board} copy={copy} onTickets={() => setStep("tickets")} chooserOpen={chooserOpen} setChooserOpen={setChooserOpen} locating={locating} locate={locate} clearLocating={clearLocating} returning={returning} />
+          : <TicketSteps step={step} setStep={setStep} copy={copy} singleFare={fareOf(board.line)} places={airportLine ? ["Patong Beach", "Karon", "Kata", "Kamala", "Surin", "Rawai"] : ["Old Town", "Kathu", "Patong"]} onHome={() => { setReturning(true); setStep("home"); }} />}
 
         {/* On a phone the ticket steps are one task on one screen; beside a wide rail the map stays. */}
         {(wide || step === "home") && <MapTile board={board} copy={copy} wide={wide} />}
 
         {step === "home" && (
           <div className="pa-more">
-            {airportLine && <FareCompare next={board.next} dir={board.dir} copy={copy} />}
+            {airportTrip && <FareCompare next={board.next} copy={copy} />}
             {board.dir && <OnTheWay board={board} copy={copy} />}
-            {airportLine && board.stopRef.index === 0 && (
+            {atAirport && (
               <section className="pa-tile pa-elsewhere" aria-labelledby="pa-elsewhere-title">
                 <h2 id="pa-elsewhere-title">{t.notAirport}</h2>
                 <p>{t.notAirportText}</p>
-                <button type="button" className="pa-button pa-button--dark" onClick={locate}>{t.findNearest}</button>
+                <button type="button" className="pa-button pa-button--dark" onClick={() => locate("tile")}>{t.findNearest}</button>
+                {locating?.from === "tile" && <LocatingNote locating={locating} t={t} />}
               </section>
             )}
             <MinutesGuide board={board} copy={copy} open={entry === "info"} />

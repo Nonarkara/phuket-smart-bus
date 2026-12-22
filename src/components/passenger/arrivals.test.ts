@@ -42,7 +42,7 @@ describe("rider arrivals", () => {
     expect(a.fwd).toHaveLength(1);
     expect(a.fwd[0]!.awayM).toBeGreaterThan(4_700);
     expect(a.fwd[0]!.awayM).toBeLessThan(5_300);
-    expect(a.fwd[0]!.etaMin!).toBeCloseTo((a.fwd[0]!.awayM / 1000) * 2, 5);
+    expect(a.fwd[0]!.etaMin!).toBeCloseTo((a.fwd[0]!.awayM / 1000) * 2 - 0.5, 5); // seen 30 s ago, driving since
     expect(a.rev).toHaveLength(0);
   });
 
@@ -55,6 +55,21 @@ describe("rider arrivals", () => {
     const a = arrivalsAt(placed, { routeId: "rawai-airport", index: stopIdx }, buildPace([]), NOW);
     expect(a.fwd.map((x) => x.plate)).toEqual(["C"]);
     expect(a.fwd[0]!.etaMin).toBeNull();
+  });
+
+  it("a moving bus just past the stop has gone; one standing there is here", () => {
+    const stopIdx = airport.stops.findIndex((s) => s.alongM > 20_000);
+    const at = airport.stops[stopIdx]!.alongM + 110;
+    const ref = { routeId: "rawai-airport", index: stopIdx };
+    const seen = (speedKph: number) => arrivalsAt(
+      placeBuses([busAt("A", at, { destination: "Rawai", speedKph })], NOW, (b) => b.routeId, new Map(), () => null), ref, buildPace(days), NOW).fwd;
+    expect(seen(40)).toHaveLength(0);
+    expect(seen(0)[0]!.etaMin).toBe(0);
+  });
+
+  it("a bus standing at the airport waits for its departure, whatever its sign says", () => {
+    const placed = placeBuses([busAt("A", 0, { destination: "Rawai", speedKph: 0 })], NOW, (b) => b.routeId, new Map(), () => null);
+    expect(arrivalsAt(placed, { routeId: "rawai-airport", index: 0 }, buildPace(days), NOW).fwd[0]).toMatchObject({ state: "standing", etaMin: null });
   });
 
   it("silent buses (no fix for 15 min) never appear", () => {

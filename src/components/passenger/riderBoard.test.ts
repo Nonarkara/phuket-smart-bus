@@ -16,6 +16,18 @@ describe("the pass never states a time it does not have", () => {
     expect(pickNext(rows, null)).toMatchObject({ kind: "live", plate: "B" });
   });
 
+  it("quotes the second bus when it beats the timetable", () => {
+    const rows = [bus("A", { state: "standing", etaMin: null }), bus("B", { etaMin: 24 })];
+    expect(pickNext(rows, published)).toEqual({ kind: "live", min: 24, plate: "B" });
+  });
+
+  it("without a recorded pace gives the distance of a moving bus, never minutes", () => {
+    const rows = [bus("A", { awayM: 4_700, etaMin: null })];
+    expect(pickNext(rows, { arrivalMin: 1785, waitMin: 426 })).toEqual({ kind: "distance", awayM: 4_700, plate: "A" });
+    // 40 km away cannot be the bus the timetable has in 2 minutes
+    expect(pickNext([bus("A", { awayM: 40_000, etaMin: null })], { arrivalMin: 960, waitMin: 2 }).kind).toBe("timetable");
+  });
+
   it("a late signal does not set the time", () => {
     expect(pickNext([bus("A", { state: "late" })], published).kind).toBe("timetable");
     expect(pickNext([bus("A", { state: "late" })], null)).toEqual({ kind: "none" });

@@ -41,10 +41,14 @@ describe("PassengerApp", () => {
     stopAt(5); // Surin Beach
     render(<PassengerApp />);
     expect(screen.queryByText("by the timetable")).toBeNull();
-    expect(screen.getByText("Choose your direction to compare the wait.")).toBeInTheDocument();
+    expect(screen.queryByText(/฿750/)).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "To Rawai Beach" }));
     expect(screen.getByRole("button", { name: "To Rawai Beach" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("by the timetable")).toBeInTheDocument();
+    // ฿750 is the airport road's average, and this trip does not touch the airport.
+    expect(screen.queryByText(/฿750/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "To Phuket Airport" }));
+    expect(screen.getByText(/฿750/)).toBeInTheDocument();
   });
 
   it("says there is no time where the timetable names no such stop", async () => {
@@ -60,6 +64,20 @@ describe("PassengerApp", () => {
     render(<PassengerApp />);
     expect(screen.getByText("฿50")).toBeInTheDocument();
     expect(screen.queryByText(/฿750/)).toBeNull();
+  });
+
+  it("sends the Dragon Line the one way it is published", () => {
+    stopAt(0, "dragon-line");
+    render(<PassengerApp />);
+    expect(screen.queryByText("Which way are you going?")).toBeNull();
+    expect(screen.getByText("Old Town loop")).toBeInTheDocument();
+  });
+
+  it("puts focus back on the button that opened the ticket steps", async () => {
+    render(<PassengerApp />);
+    await userEvent.click(screen.getByRole("button", { name: "See ticket options" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back to next buses" }));
+    expect(screen.getByRole("button", { name: "See ticket options" })).toHaveFocus();
   });
 
   it("changes every word with the language and remembers it", async () => {

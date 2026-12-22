@@ -344,9 +344,10 @@ Owner's decision, 2026-12-22. `bus.nonarkara.org/` answers one question: when is
 
 - **The pass is the light tile and the next bus is the largest thing on it.** Minutes when the bus's GPS gives them, a clock time when the timetable does, and the words beside it say which. No time is stated for a two-way stop until the rider picks a direction.
 - **The page ground is `#dcdcd3`, tiles are `#e9e9e1`, the pass is white.** On this surface that replaces the `#fafaf7` ground, so the one light tile can win. Red is the operator's line on the map and the one main action.
-- **The nearest bus decides.** If it is standing or its signal is late, the timetable speaks. The minutes of the bus behind it are never passed off as the next bus.
+- **What the pass may say about time** (`pickNext`). A moving bus with a fresh signal gives minutes, and the timetable's earlier time stands beside it when that bus is running late. If the nearest bus is standing or silent, the sooner of the timetable and the next bus that can be timed. With no recorded pace, the distance. Otherwise the timetable, or no time.
+- **The taxi comparison appears only for trips that start or end at the airport**, because its figure is that road's average.
 - **The map is the light street map**, with the same marker key as Now: arrow moving, hollow square standing, number for several standing. Buses on other lines are faint.
-- **Wide:** the pass and its support in a rail (440px, 304px below 1200px), the map in the rest and at least 60% of the first screen. **Below 960px** the pass comes first and the map under it, so the 60% rule is waived there while a visible **Open live map** button sits on that map. Embedded, the map does not take a thumb's scroll; opened, it fills the screen, and Close map or Escape gives the page back.
+- **Wide:** the pass and its support in a rail (440px, 288px below 1200px), the map in the rest and at least 60% of the first screen. **Below 960px** the pass comes first and the map under it, so the 60% rule is waived there while a visible **Open live map** button sits on that map. Embedded, the map does not take a thumb's scroll; opened, it fills the screen, and Close map or Escape gives the page back.
 - **Three languages, one set of words** (`riderText.ts`). The Thai and Chinese have not been read by a fluent speaker yet.
 - The Dr Non open-hand pose leads into "Where these minutes come from". Its gesture belongs to that control.
 
