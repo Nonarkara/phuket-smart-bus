@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePhuketFlood, parsePhuketGauges, parsePhuketWarnings, parseRadar } from "./weather";
+import { GAUGE_FRESH_MIN, gaugeAgeMin, isGaugeFresh, parsePhuketFlood, parsePhuketGauges, parsePhuketWarnings, parseRadar } from "./weather";
 
 describe("phuket weather parsing", () => {
   it("reads Phuket's band from the twin and nothing else", () => {
@@ -30,5 +30,17 @@ describe("phuket weather parsing", () => {
   it("filters warnings to Phuket and reports an unreadable feed as null", () => {
     expect(parsePhuketWarnings({ warnings: [{ title: "Flood Phuket" }, { title: "Chiang Mai" }] })).toHaveLength(1);
     expect(parsePhuketWarnings({})).toBeNull();
+  });
+  it("ages a gauge against the clock now, in Bangkok time", () => {
+    const now = Date.parse("2026-12-22T11:08:00Z"); // 18:08 Bangkok
+    expect(gaugeAgeMin({ obsTime: "2026-12-22T16:00" }, now)).toBe(128);
+    expect(gaugeAgeMin({ obsTime: "bad" }, now)).toBeNull();
+  });
+  it("a stalled gauge is stale however fresh the snapshot is", () => {
+    const now = Date.parse("2026-12-22T11:08:00Z");
+    const g = (obsTime: string) => ({ key: "k", nameTh: "", nameEn: "", lat: 0, lng: 0, rain1hMm: 0, rain24hMm: 1, obsTime, ageMin: 5, stale: false, confidence: "ok" });
+    expect(isGaugeFresh(g("2026-12-22T16:00"), now)).toBe(false);
+    expect(isGaugeFresh(g("2026-12-22T16:50"), now)).toBe(true);
+    expect(GAUGE_FRESH_MIN).toBe(90);
   });
 });
