@@ -163,7 +163,7 @@
 
 .fc-attn h2 { margin: 0 0 0.4em; font-size: var(--t-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-warn); }
 .fc-attn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4em; }
-.fc-attn li { border-left: 3px solid var(--ax-warn); padding-left: 0.7em; }
+.fc-attn li { font-size: var(--t-body); border-left: 3px solid var(--ax-warn); padding-left: 0.7em; }
 .fc-attn li.is-neg { border-left-color: var(--ax-neg); }
 .fc-attn button { min-height: 2.75em; color: var(--ax-ink); }
 
