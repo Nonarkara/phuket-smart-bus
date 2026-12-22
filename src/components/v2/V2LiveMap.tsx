@@ -1,3 +1,4 @@
+import { usePhuketWeather } from "../../engine/weatherFeed";
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import { createPortal } from "react-dom";
 import { ISLAND_BOUNDS, CORRIDOR_BOUNDS, CORRIDOR_LANDMARKS } from "./fleetRows";
@@ -574,31 +575,19 @@ function SyncMapView({ frame }: { frame: MapFrame }) {
 }
 
 function RainOverlay({ enabled }: { enabled: boolean }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    if (!enabled) {
-      setUrl(null);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      try {
-        const res = await fetch("https://api.rainviewer.com/public/weather-maps.json");
-        if (!res.ok) return;
-        const data = (await res.json()) as { radar?: { past?: { path: string }[] } };
-        const past = data.radar?.past;
-        const last = past?.[past.length - 1];
-        if (!cancelled && last?.path) {
-          setUrl(`https://tilecache.rainviewer.com${last.path}/256/{z}/{x}/{y}/2/1_1.png`);
-        }
-      } catch {
-        /* keep clear */
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [enabled]);
-  if (!enabled || !url) return null;
-  return <TileLayer url={url} opacity={0.55} attribution="RainViewer" />;
+  // Frames come from our own relay (/api/weather), so the browser does not
+  // call RainViewer's API itself. Only the tiles themselves load from them.
+  const live = usePhuketWeather();
+  const radar = live?.radar ?? null;
+  const last = radar?.frames[radar.frames.length - 1];
+  if (!enabled || !radar || !last) return null;
+  return (
+    <TileLayer
+      url={`${radar.host}${last.path}/256/{z}/{x}/{y}/2/1_1.png`}
+      opacity={0.55}
+      attribution="RainViewer"
+    />
+  );
 }
 
 function Basemap() {

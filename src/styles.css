@@ -8608,9 +8608,14 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-conditions__item--aqi-good .v2-conditions__value { color: var(--gain); }
 .v2-conditions__item--aqi-moderate .v2-conditions__value { color: var(--amber); }
 .v2-conditions__item--aqi-poor .v2-conditions__value { color: #ff8a7a; }
-.v2-conditions__item--flood-low .v2-conditions__value { color: var(--gain); }
-.v2-conditions__item--flood-elevated .v2-conditions__value { color: var(--amber); }
-.v2-conditions__item--flood-watch .v2-conditions__value { color: #ff8a7a; }
+/* The real FloodDash reading leads its row: full width, so the reason, the
+   gauges and the as-of time read as one line of evidence, not a fourth tile. */
+.v2-conditions__item--flood-wide { grid-column: 1 / -1; }
+.v2-conditions__item--flood-normal .v2-conditions__value { color: var(--gain); }
+.v2-conditions__item--flood-watch .v2-conditions__value { color: var(--amber); }
+.v2-conditions__item--flood-warning .v2-conditions__value,
+.v2-conditions__item--flood-alert .v2-conditions__value { color: #ff8a7a; }
+.v2-conditions__item--flood-unknown .v2-conditions__value { color: rgba(255, 255, 255, 0.7); }
 .v2-conditions__alerts {
   grid-column: 1 / -1;
   padding: 8px 12px;

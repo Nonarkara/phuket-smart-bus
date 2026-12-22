@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { getEnvironmentSnapshot, getWeatherIntelligence } from "../../engine/environmentSimulator";
+import { usePhuketWeather } from "../../engine/weatherFeed";
 
 /**
  * Compact Phuket living & operational conditions:
@@ -13,16 +14,18 @@ export function PhuketConditionsStrip() {
   const env = useMemo(() => getEnvironmentSnapshot(), []);
   const wx = useMemo(() => getWeatherIntelligence(), []);
 
-  const aqiTone = env.aqi <= 50 ? "good" : env.aqi <= 100 ? "moderate" : "poor";
-  const floodTone =
-    env.precipMm >= 3 || env.rainProb >= 75
-      ? "watch"
-      : env.precipMm >= 1 || env.rainProb >= 55
-        ? "elevated"
-        : "low";
-  const floodLabel =
-    floodTone === "watch" ? "Flood watch" : floodTone === "elevated" ? "Elevated runoff" : "Flood risk low";
+  const live = usePhuketWeather();
+  const flood = live?.flood ?? null;
+  const gauges = (live?.gauges ?? []).filter((g) => !g.stale && g.rain24hMm !== null);
+  const wettest = gauges.reduce<(typeof gauges)[number] | null>(
+    (best, g) => (best === null || (g.rain24hMm ?? 0) > (best.rain24hMm ?? 0) ? g : best),
+    null,
+  );
+  const asOfTime = flood?.asOf
+    ? new Date(flood.asOf).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" })
+    : null;
 
+  const aqiTone = env.aqi <= 50 ? "good" : env.aqi <= 100 ? "moderate" : "poor";
   const maritimeTone = env.maritimeFlag ?? "unknown";
   const seaLabel =
     maritimeTone === "red"
@@ -63,20 +66,32 @@ export function PhuketConditionsStrip() {
         <span className="v2-conditions__detail">PM2.5 {env.pm25} µg/m³ · seasonal model</span>
       </div>
 
-      {/* 4. Flood Risk */}
-      <div className={`v2-conditions__item v2-conditions__item--flood-${floodTone}`}>
-        <span className="v2-conditions__label">Flood · FloodDash</span>
-        <strong className="v2-conditions__value">{floodLabel}</strong>
+      {/* 4. Flood — real FloodDash reading. Never the rain model: unavailable says so. */}
+      <div className={`v2-conditions__item v2-conditions__item--flood-wide v2-conditions__item--flood-${flood?.band ?? "unknown"}`}>
+        <span className="v2-conditions__label">Flood · FloodDash · measured</span>
+        <strong className="v2-conditions__value">
+          {flood ? `${flood.headEn || flood.band}${flood.score !== null ? ` · score ${flood.score}` : ""}` : "Flood reading unavailable"}
+        </strong>
         <span className="v2-conditions__detail">
-          From rain model ·{" "}
+          {flood ? (
+            <>
+              {flood.reasonEn}
+              {wettest ? ` · gauges ${gauges.length}, wettest ${wettest.rain24hMm} mm/24 h` : ""}
+              {asOfTime ? ` · as of ${asOfTime}` : ""}
+              {" · "}
+            </>
+          ) : (
+            "No answer from FloodDash. "
+          )}
           <a
             href="https://flood.nonarkara.org/"
             target="_blank"
             rel="noopener noreferrer"
             className="v2-conditions__link"
           >
-            Open FloodDash ↗
+            FloodDash ↗
           </a>
+          {flood ? " · CC BY 4.0 · not an official warning" : null}
         </span>
       </div>
 
