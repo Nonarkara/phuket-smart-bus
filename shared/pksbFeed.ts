@@ -170,7 +170,8 @@ export function parsePksbRecord(record: PksbRawRecord, nowMs = Date.now()): Live
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || !inPhuket(lat, lng)) return null;
 
   const direction = record.data.determineBusDirection;
-  const destination = cleanText((Array.isArray(direction) ? direction[2] : "") || record.data.buffer || record.buffer || "", 60);
+  // "-" is the operator's placeholder for a bus with no line set: no destination, not a place called "-".
+  const destination = cleanText((Array.isArray(direction) ? direction[2] : "") || record.data.buffer || record.buffer || "", 60).replace(/^-+$/, "");
   const rawPlate = record.data.vhc?.lc || record.licence || String(record.id);
   // `time` is when the server polled, so an offline bus parked 13 days ago
   // carries a fresh `time`. The fix is `gpstime`, Bangkok wall time

@@ -166,7 +166,7 @@ describe("App", () => {
       )).toBeInTheDocument();
       expect(screen.getByRole("button", { name: /Preview phone/i })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /Next buses/i })).toBeInTheDocument();
-      expect(screen.getByRole("complementary", { name: /Phuket Island Live Transit Stage/i })).toBeInTheDocument();
+      expect(screen.getByRole("complementary", { name: /Map of the buses reporting now/i })).toBeInTheDocument();
       // Toolkit hub heading must NOT appear at / on the rider domain.
       expect(
         screen.queryByRole("heading", { name: "Can you find the airport bus in one minute?" })

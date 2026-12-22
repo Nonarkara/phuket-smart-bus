@@ -12,10 +12,12 @@
  * onto another day's batches. A missing day is zeros.
  */
 
+import { withEdgeCache } from "../../../shared/edgeCache";
 import { bangkokDate, emptyGpsDay, foldBatches, gpsDayKey, parseStudyDate, summarizeGpsDay, type GpsBatch, type GpsDay } from "../../../shared/gpsBatch";
 
 interface PagesEventContext {
   request: Request;
+  waitUntil?: (p: Promise<unknown>) => void;
   env: Record<string, string> & {
     GPS_HISTORY?: any;
   };
@@ -41,9 +43,14 @@ export async function onRequestGet(context: PagesEventContext): Promise<Response
     );
   }
 
+  const requested = new URL(context.request.url).searchParams.get("date");
+  const day = requested && parseStudyDate(requested) !== null ? requested : requested ? "bad" : "today";
+  return withEdgeCache(context, `collect-revenue/${day}`, 20, () => readRevenue(kv, requested));
+}
+
+async function readRevenue(kv: any, requested: string | null): Promise<Response> {
   try {
     const now = Date.now();
-    const requested = new URL(context.request.url).searchParams.get("date");
     if (requested && parseStudyDate(requested) === null) {
       return new Response(JSON.stringify({ ok: false, error: "date must be YYYY-MM-DD" }), {
         status: 400,
@@ -81,11 +88,10 @@ export async function onRequestGet(context: PagesEventContext): Promise<Response
       }),
       { status: 200, headers: { "Content-Type": "application/json", ...CORS } }
     );
-  } catch (err) {
+  } catch {
     return new Response(
       JSON.stringify({
         error: "Failed to compute revenue from KV batches",
-        details: err instanceof Error ? err.message : String(err),
       }),
       { status: 500, headers: { "Content-Type": "application/json", ...CORS } }
     );

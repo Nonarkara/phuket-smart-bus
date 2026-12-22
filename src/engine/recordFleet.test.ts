@@ -54,8 +54,23 @@ describe("fleet archive", () => {
     expect(next.totalPaxServed).toBe(5);
     expect(next.totalRevenueThb).toBe(500);
     expect(next.totalKmTracked).toBeGreaterThan(0);
-    expect(kv.puts.every((put) => put.ttl === GPS_HISTORY_TTL_S)).toBe(true);
+    // raw samples expire; the day's totals are the record and never do
+    expect(kv.puts.every((put) => put.ttl === (put.key.startsWith("gps:") ? GPS_HISTORY_TTL_S : undefined))).toBe(true);
     expect(kv.puts.filter((put) => put.key.startsWith("gps:"))).toHaveLength(2);
+  });
+
+  it("on the first sample of a day, takes the expiry off older day ledgers", async () => {
+    const kv = memoryKv();
+    await kv.put("day:2026-09-01", JSON.stringify({ date: "2026-09-01" }), { expirationTtl: 60 });
+    await kv.put("day:2026-09-02", JSON.stringify({ date: "2026-09-02" }));
+    kv.puts.length = 0;
+    const list = async () => ({ keys: [{ name: "day:2026-09-01", expiration: 1 }, { name: "day:2026-09-02" }] });
+    const t0 = Date.parse("2026-09-30T01:00:00.000Z");
+    await recordFleetSample({ ...kv, list }, [ping()], t0);
+    expect(kv.puts.filter((p) => p.key.startsWith("day:2026-09-0"))).toEqual([{ key: "day:2026-09-01", ttl: undefined }]);
+    // a failing list never costs the sample
+    const next = await recordFleetSample({ ...memoryKv(), list: async () => { throw new Error("quota"); } }, [ping()], t0);
+    expect(next.recorded).toBe(true);
   });
 
   it("does not invent a sample when the tracker returns no buses", async () => {

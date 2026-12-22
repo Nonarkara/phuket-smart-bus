@@ -124,6 +124,18 @@ describe("a standing bus at a terminal is waiting there, not stuck", () => {
     expect(a.etaMin).toBeNull();
   });
 
+  it("a bus that finished its trip at the airport is the next bus out, not a bus that is not coming", () => {
+    // 2026-12-22 18:06, bus 10-1288: standing 2 m from the airport terminal, destination still "Phuket Airport"
+    const bus = busAt("10-1288", 0, { destination: "Phuket Airport", speedKph: 0 });
+    const at = (index: number, b = bus) => arrivalsAt(placeBuses([b], NOW, (x) => x.routeId, new Map(), () => null), { routeId: "rawai-airport", index }, buildPace(days), NOW);
+    expect(at(0).rev).toHaveLength(0);
+    expect(at(0).fwd[0]).toMatchObject({ plate: "10-1288", etaMin: null, terminal: airport.from }); // there, but no departure time is known
+    expect(at(3).fwd[0]).toMatchObject({ plate: "10-1288", etaMin: null });
+    // still rolling in, or stopped in traffic 900 m out: not turned round yet
+    expect(at(3, busAt("M", 0, { destination: "Phuket Airport", speedKph: 20 })).fwd).toHaveLength(0);
+    expect(at(3, busAt("T", 900, { destination: "Phuket Airport", speedKph: 0 })).fwd).toHaveLength(0);
+  });
+
   it("a bus standing mid-route is just standing, and a moving bus at a terminal is not waiting", () => {
     const pace = buildPace(days);
     const mid = busAt("m1", 20_000, { speedKph: 0 });

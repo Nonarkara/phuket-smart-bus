@@ -8,10 +8,12 @@
  * fares are null unless a counter did. Default is the 7 days ending
  * today; a study week is `?from=2026-09-30&days=7`.
  */
+import { withEdgeCache } from "../../../shared/edgeCache";
 import { bangkokDate, parseStudyDate, studyDates, summarizeGpsDay, type GpsDay } from "../../../shared/gpsBatch";
 
 interface PagesEventContext {
   request: Request;
+  waitUntil?: (p: Promise<unknown>) => void;
   env: { GPS_HISTORY?: { get(key: string, type: "json"): Promise<unknown> } };
 }
 
@@ -48,10 +50,16 @@ export async function onRequestGet(context: PagesEventContext): Promise<Response
     return new Response(JSON.stringify({ ok: false, error: "from must be YYYY-MM-DD" }), { status: 400, headers: HEADERS });
   }
 
+  // The collector writes twice a minute; half a minute of cache hides nothing.
+  return withEdgeCache(context, `collect-week/${dates[0]}/${days}/${includeVehicles}`, 30, () => readWeek(kv, dates, includeVehicles, today));
+}
+
+async function readWeek(kv: NonNullable<PagesEventContext["env"]["GPS_HISTORY"]>, dates: string[], includeVehicles: boolean, today: string): Promise<Response> {
   const now = Date.now();
   const rows = [];
-  for (const date of dates) {
-    const stored = (await kv.get(`day:${date}`, "json")) as GpsDay | null;
+  const ledgers = await Promise.all(dates.map((date) => kv.get(`day:${date}`, "json") as Promise<GpsDay | null>));
+  for (const [i, date] of dates.entries()) {
+    const stored = ledgers[i];
     if (!stored?.vehicles) {
       rows.push({
         date, missing: true, future: date > today, updatedAt: null, coverage: null,

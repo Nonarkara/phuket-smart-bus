@@ -1,13 +1,15 @@
 /**
  * Where the real buses are, for a rider: every line, the rider's stop, and
- * every bus that reported in the last 15 minutes. Buses on the rider's line
- * are drawn in ink with their heading; the rest are grey.
+ * every bus that reported in the last 15 minutes. The rider's line and the
+ * buses on it are white; the rest are grey. They were ink, which is right on a
+ * light map and nearly invisible on this one.
  */
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import type { LiveBus } from "@shared/pksbFeed";
 import { LINES, stateOf, type Line } from "../v2/fleetRows";
 import type { Stop } from "./arrivals";
+import { attachBasemap } from "../../lib/basemap";
 
 export function RiderMap({ buses, onLine, line, stop, now }: {
   buses: readonly LiveBus[];
@@ -26,13 +28,8 @@ export function RiderMap({ buses, onLine, line, stop, now }: {
   useEffect(() => {
     if (!el.current || map.current) return;
     const m = L.map(el.current, { center: [7.93, 98.33], zoom: 11, minZoom: 9, maxZoom: 18, zoomSnap: 0.25, worldCopyJump: false });
-    // Same tile layer as the operations wall, and the same `v2-basemap-tile`
-    // class — without it the phone rendered raw light OpenStreetMap while
-    // /ops rendered the dark treatment. The rider looked like a different
-    // product on the screen where the product is actually used.
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "© OpenStreetMap contributors", maxZoom: 19, className: "v2-basemap-tile",
-    }).addTo(m);
+    // The same street map and satellite toggle as the operations wall.
+    const detachBasemap = attachBasemap(m, { streetClassName: "v2-basemap-tile" });
     for (const l of LINES) {
       routes.current.set(l.routeId, L.polyline(l.poly.map((p) => [p[0]!, p[1]!] as [number, number]), { color: "#8a9198", weight: 3, opacity: 0.55, interactive: false }).addTo(m));
     }
@@ -40,7 +37,7 @@ export function RiderMap({ buses, onLine, line, stop, now }: {
     map.current = m;
     const ro = new ResizeObserver(() => m.invalidateSize());
     ro.observe(el.current);
-    return () => { ro.disconnect(); m.remove(); map.current = null; routes.current.clear(); stopMarker.current = null; };
+    return () => { ro.disconnect(); detachBasemap(); m.remove(); map.current = null; routes.current.clear(); stopMarker.current = null; };
   }, []);
 
   // The rider's line and stop: highlight, and frame line + stop.
@@ -49,7 +46,7 @@ export function RiderMap({ buses, onLine, line, stop, now }: {
     if (!m) return;
     for (const [id, pl] of routes.current) {
       const mine = id === line.routeId;
-      pl.setStyle(mine ? { color: "#111820", weight: 5, opacity: 1 } : { color: "#8a9198", weight: 3, opacity: 0.55 });
+      pl.setStyle(mine ? { color: "#fafaf7", weight: 5, opacity: 1 } : { color: "#8a9198", weight: 3, opacity: 0.55 });
       if (mine) pl.bringToFront();
     }
     stopMarker.current?.remove();
