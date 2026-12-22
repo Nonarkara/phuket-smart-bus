@@ -1,1151 +1,251 @@
-/* ===========================================================================
- * PassengerApp — the front door of bus.nonarkara.org.
- *
- * Phone-first. The whole experience fits one screen. Big tap targets, big
- * typography, the same hairline / signal-red palette as the rest of the
- * system but on a near-white app background so the phone feels native.
- * ========================================================================= */
+/* The rider's front door. Bento rules (STYLE.md): size is rank, one light tile
+ * holds the answer, space separates and lines do not, striped means modelled. */
 
 html.passenger-site-mode,
 body.passenger-site-mode,
 body.passenger-site-mode #root {
   height: auto;
   min-height: 100%;
-  overflow-x: hidden;
-  overflow-y: auto;
+  overflow-x: clip;
+  overflow-y: visible;
 }
+html.passenger-site-mode { background: #dcdcd3; }
 
 .pa-shell {
-  min-height: 100vh;
+  /* Eight names, this surface's values. 13px is the floor: a phone in sunlight. */
+  --t-display: 5rem;       /* 80, the next bus */
+  --t-hero:    1.75rem;    /* 28, how long that is */
+  --t-figure:  1.5rem;     /* 24, a step's title */
+  --t-title:   1.25rem;    /* 20, a place, a plate, a fare */
+  --t-lead:    1.125rem;   /* 18, a tile's title */
+  --t-body:    1.0625rem;  /* 17 */
+  --t-label:   0.875rem;   /* 14 */
+  --t-micro:   0.8125rem;  /* 13 */
+
+  --pa-ground: #dcdcd3;
+  --pa-tile: #e9e9e1;
+  --pa-light: #fff;
+  --pa-ink: #131312;
+  --pa-muted: #55554e;
+  --pa-red: #a23a26;       /* the operator's livery red: the line and the one main action */
+  --pa-green: #0f7a47;     /* a bus that is moving */
+  --pa-gap: 10px;
+  --pa-pad: 16px;
+
   min-height: 100dvh;
-  background: #1c252e;
-}
-
-.pa-app,
-.pa-shell {
-  /* ── The rider's phone: the type scale ─────────────────────────────────
-     Eight names, eight values. The names are the vocabulary; the values are
-     this surface's. The reading band is ONE step on purpose: a standfirst
-     and a paragraph are the same size on a phone in sunlight, and a 1px
-     step between them would be a fake hierarchy. Everything below 13px was
-     microcopy that a rider in daylight could not read — it now sits at 13
-     or 11. */
-  --t-display: clamp(2.2rem, 9vw, 3rem);  /* 35.2 @390 · 48 @1440 — the one number that matters */
-  --t-hero:    1.6rem;                     /* 25.6 — the statement heading, the fare, the ETA */
-  --t-figure:  1.25rem;                    /* 20   — the big data numbers */
-  --t-title:   1.125rem;                   /* 18   — a heading */
-  --t-lead:    1.0625rem;                  /* 17   — a standfirst */
-  --t-body:    1.0625rem;                  /* 17   — body copy */
-  --t-label:   0.8125rem;                  /* 13   — a label */
-  --t-micro:   0.8125rem;                  /* 13   — the rider's floor: a phone in sunlight (was 11) */
-}
-
-.pa-app {
-  --pa-pad: clamp(16px, 5vw, 28px);
-  --pa-bg: #fafaf7;
-  --pa-ink: #111820;
-  --pa-muted: #5f666d;
-  --pa-line: rgba(17, 24, 32, 0.14);
-  /* PKSB's livery red (STYLE.md). #ef442f, the toolkit's signal red, read 3.6:1
-     as text on this paper; this reads 6.9:1, and white on it 7.3:1. */
-  --pa-red: #a23a26;
-  --pa-blue: #12304b;
-  --pa-green: #16a574;
-  min-height: 100vh;
-  background: var(--pa-bg);
+  padding: 0 var(--pa-gap);
+  background: var(--pa-ground);
   color: var(--pa-ink);
-  font-family: var(--font-body);
-  font-size: var(--t-body);
-  line-height: 1.41;
-  display: flex;
-  flex-direction: column;
+  font: 400 var(--t-body)/1.41 var(--font-body);
+}
+.pa-shell:lang(th) { font-family: var(--font-thai); line-height: 1.55; }
+.pa-shell *, .pa-shell *::before, .pa-shell *::after { box-sizing: border-box; }
+.pa-shell :where(h2, h3, p, dl, dd, ul, ol, fieldset) { margin: 0; padding: 0; border: 0; }
+.pa-shell :where(ul, ol) { list-style: none; }
+.pa-shell :where(button, select, input) { font: inherit; color: inherit; border-radius: 0; }
+.pa-shell :where(button) { cursor: pointer; }
+.pa-shell [hidden] { display: none; }
+.pa-shell :focus-visible { outline: 3px solid var(--pa-ink); outline-offset: 2px; }
+.pa-shell :is(h2[tabindex]):focus { outline: none; }
+.pa-shell .sr-only { font-size: var(--t-body); }
+.pa-shell small { font-size: var(--t-label); color: var(--pa-muted); }
+
+/* Words -------------------------------------------------------------------- */
+.pa-label, .pa-shell dt { display: block; font-size: var(--t-label); font-weight: 400; color: var(--pa-muted); }
+.pa-note { color: var(--pa-muted); }
+.pa-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--pa-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+
+/* Buttons ------------------------------------------------------------------ */
+.pa-button { min-height: 44px; padding: 8px 14px; border: 2px solid var(--pa-ink); background: transparent; font-weight: 600; line-height: 1.2; }
+.pa-button--main { min-height: 48px; padding-inline: 20px; border-color: var(--pa-red); background: var(--pa-red); color: #fff; }
+.pa-button--dark { background: var(--pa-ink); color: #fff; }
+.pa-button:disabled { opacity: .5; cursor: default; }
+.pa-button[aria-pressed="true"] { background: var(--pa-ink); color: #fff; }
+@media (hover: hover) {
+  .pa-button:not(:disabled):hover { background: var(--pa-ink); color: #fff; }
+  .pa-button--main:not(:disabled):hover { background: #7f2c1c; border-color: #7f2c1c; }
 }
 
-.pa-app * { box-sizing: border-box; }
-.pa-app button {
-  font-family: inherit;
-  cursor: pointer;
-}
-.pa-app a { color: var(--pa-red); text-decoration: none; }
-.pa-app a:hover { text-decoration: underline; }
+/* Header ------------------------------------------------------------------- */
+.pa-top { display: flex; align-items: center; gap: 18px; min-height: 56px; }
+.pa-top > strong { margin-right: auto; font-size: var(--t-body); font-weight: 700; }
+.pa-top time { display: none; font-variant-numeric: tabular-nums; }
+.pa-top > div { display: flex; }
+.pa-top button { min-width: 44px; min-height: 44px; padding: 0 9px; border: 0; background: transparent; font-size: var(--t-label); font-weight: 600; }
+.pa-top button[aria-pressed="true"] { background: var(--pa-ink); color: #fff; }
 
-/* HEADER ------------------------------------------------------ */
-.pa-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 2px var(--pa-pad);
-  border-bottom: 1px solid var(--pa-line);
-  background: var(--pa-bg);
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-.pa-header__brand { display: flex; align-items: center; gap: 10px; }
-.pa-header__logo {
-  background: var(--pa-red);
-  color: #fff;
-  font-family: var(--font-body);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  font-size: var(--t-label);
-  padding: 4px 8px;
-}
-.pa-header__name {
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: var(--t-body);
-  letter-spacing: -0.01em;
-}
-.pa-header__link {
-  font-size: var(--t-label);
-  color: var(--pa-muted);
-  font-weight: 700;
-  /* It measured 66x18 — a link you have to aim at with a thumb. Give it the
-     44px touch target every other control on this screen already has. */
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
+/* The tray ----------------------------------------------------------------- */
+.pa-tray, .pa-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--pa-gap); }
+.pa-tile { padding: var(--pa-pad); background: var(--pa-tile); }
+.pa-tile > h2 { font-size: var(--t-lead); font-weight: 700; line-height: 1.25; }
+.pa-tile p { max-width: 65ch; }
+.is-modelled { background: repeating-linear-gradient(135deg, var(--pa-tile) 0 8px, #e1e1d7 8px 10px); }
 
-/* HOME — countdown -------------------------------------------- */
-.pa-home {
-  flex: 1;
-  padding: 0 var(--pa-pad) var(--pa-pad);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
+/* The boarding pass -------------------------------------------------------- */
+.pa-pass { display: grid; gap: 14px; align-content: start; padding: var(--pa-pad); background: var(--pa-light); }
+.pa-pass__from { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pa-pass__from h2 { font-size: var(--t-title); font-weight: 700; line-height: 1.2; }
+.pa-pass__from .pa-button { flex: none; }
+.pa-chooser { display: grid; gap: 10px; }
+.pa-chooser select { width: 100%; min-height: 48px; padding: 0 10px; border: 2px solid var(--pa-ink); background: #fff; }
+.pa-ways legend { padding: 0; margin-bottom: 6px; font-weight: 700; }
+.pa-ways > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pa-ways button { min-height: 52px; padding: 8px 10px; border: 2px solid var(--pa-ink); background: transparent; font-weight: 600; line-height: 1.2; }
+.pa-ways button[aria-pressed="true"] { background: var(--pa-ink); color: #fff; }
 
-/* The airport countdown is one line and the summary of the flight fold: the
-   ticking figure is the only thing in it that is heavier than body text. */
-.pa-countdown { font-size: var(--t-body); color: var(--pa-muted); }
-.pa-countdown__time { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--pa-ink); }
+.pa-next { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: end; }
+.pa-next > .pa-label { grid-column: 1 / -1; }
+.pa-shell .pa-next__figure { display: flex; align-items: baseline; gap: 8px; font: 500 var(--t-display)/.95 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; white-space: nowrap; }
+.pa-shell .pa-next__figure span { font: 600 var(--t-hero)/1 var(--font-body); letter-spacing: 0; }
+.pa-shell:lang(th) .pa-next__figure span { font-family: var(--font-thai); }
+.pa-next__words { font-size: var(--t-hero); font-weight: 700; line-height: 1.2; padding: 6px 0; }
+.pa-next__aside { display: grid; justify-items: end; text-align: right; padding-bottom: 8px; }
+.pa-next__aside strong { color: var(--pa-red); font-size: var(--t-title); font-weight: 700; line-height: 1.2; }
+.pa-next__aside span { font-size: var(--t-label); color: var(--pa-muted); }
+.pa-next.is-none { grid-template-columns: minmax(0, 1fr); }
+.pa-next.is-none .pa-next__aside { justify-items: start; text-align: left; }
 
-/* FOLDS — supporting reading, one hairline row each ------------ */
-.pa-fold { border-top: 1px solid var(--pa-line); }
-.pa-fold > summary {
-  min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  font-size: var(--t-body); font-weight: 700; color: var(--pa-ink); cursor: pointer; list-style: none;
-}
+.pa-pass__facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; }
+.pa-pass__facts dd { font-size: var(--t-title); font-weight: 700; line-height: 1.25; }
+.pa-pass__stub { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 calc(-1 * var(--pa-pad)); padding: 14px var(--pa-pad) 0; border-top: 2px dashed #b9b9ae; }
+.pa-pass__stub strong { font-size: var(--t-title); font-weight: 700; line-height: 1.25; }
+
+/* The map ------------------------------------------------------------------ */
+.pa-maptile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; background: var(--pa-tile); }
+#rider-map { scroll-margin-top: 10px; }
+.pa-map { grid-column: 1 / -1; height: 300px; background: #e3e7e6; }
+.pa-map.leaflet-container { background: #e3e7e6; font: inherit; }
+.pa-street { filter: saturate(.45) brightness(1.03); }
+.pa-maptile__live { padding: 8px 12px; font-size: var(--t-label); line-height: 1.3; }
+.pa-maptile__open { margin-left: auto; }
+.pa-maptile__key { display: none; font-size: var(--t-label); }
+.pa-maptile__key li { display: flex; align-items: center; gap: 6px; }
+.pa-maptile__key .is-faint { color: var(--pa-muted); }
+.pa-map__base { display: none; }
+.pa-map__base button { min-height: 44px; padding: 0 14px; border: 0; background: #fff; font-size: var(--t-label); font-weight: 600; }
+.pa-map__base button[aria-pressed="true"] { background: var(--pa-ink); color: #fff; }
+.pa-shell .pa-maptile:not(.is-open) .leaflet-control-zoom { display: none; }
+.pa-shell .pa-map .leaflet-control-zoom { border: 0; }
+.pa-shell .pa-map .leaflet-control-zoom a { width: 44px; height: 44px; border: 0; border-radius: 0; color: var(--pa-ink); font-size: var(--t-title); line-height: 44px; }
+.pa-map .leaflet-control-attribution { background: rgba(255, 255, 255, .85); color: var(--pa-muted); font-size: var(--t-micro); }
+.pa-map .leaflet-control-attribution a { color: var(--pa-ink); }
+
+/* One marker key, the same as the operations map. */
+.pa-bus, .pa-stop { position: relative; }
+.pa-bus i, .pa-stop i, .pa-maptile__key i { display: block; flex: none; }
+.pa-bus i, .pa-stop i { position: absolute; }
+.pa-bus.is-faint { opacity: .5; }
+.pa-bus.is-moving { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.is-moving > i { width: 18px; height: 22px; background: var(--pa-green); clip-path: polygon(50% 0, 96% 100%, 50% 76%, 4% 100%); }
+.pa-bus.is-moving i { left: -9px; top: -11px; }
+.is-standing > i { width: 14px; height: 14px; border: 3px solid var(--pa-ink); background: #fff; }
+.pa-bus.is-standing i { left: -7px; top: -7px; outline: 2px solid #fff; }
+.is-many > i { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--pa-ink); color: #fff; font: 700 var(--t-label)/1 var(--font-body); }
+.pa-bus.is-many i { left: -13px; top: -13px; border: 2px solid #fff; width: 30px; height: 30px; }
+.pa-maptile__key .is-moving i { width: 13px; height: 16px; }
+.pa-maptile__key .is-many i { width: 22px; height: 22px; font-size: var(--t-micro); }
+.pa-stop i { left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--pa-red); background: #fff; }
+.pa-stop.is-mine i { left: -10px; top: -10px; width: 20px; height: 20px; border: 5px solid #fff; background: var(--pa-red); box-shadow: 0 0 0 2px var(--pa-red); }
+.pa-shell .pa-map__name { padding: 0; border: 0; background: none; box-shadow: none; color: var(--pa-ink); font-size: var(--t-label); font-weight: 600; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 4px #fff, 0 0 4px #fff; }
+.pa-shell .pa-map__name.is-mine { font-weight: 700; }
+.pa-shell .pa-map__name::before { display: none; }
+.pa-shell .pa-map__tip { border: 0; border-radius: 0; box-shadow: none; background: var(--pa-ink); color: #fff; font-size: var(--t-label); font-weight: 600; white-space: normal; width: max-content; max-width: 200px; }
+.pa-shell .pa-map__tip::before { border-top-color: var(--pa-ink); }
+
+.pa-map-open, .pa-map-open body { overflow: hidden; }
+.pa-map-open #rider-map { height: 350px; } /* holds the map's place in the page while it fills the screen */
+.pa-maptile.is-open { position: fixed; inset: 0; z-index: 1000; grid-template-rows: minmax(0, 1fr) auto auto; }
+.pa-maptile.is-open .pa-map { height: 100%; }
+.pa-maptile.is-open .pa-map__base { position: absolute; top: 12px; right: 12px; z-index: 1000; display: flex; }
+.pa-maptile.is-open .pa-maptile__key { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 10px 12px 0; }
+
+/* Bus or taxi -------------------------------------------------------------- */
+.pa-compare, .pa-way, .pa-elsewhere, .pa-steps form { display: grid; gap: 10px; }
+.pa-compare { scroll-margin-top: 10px; }
+.pa-compare dl { display: grid; gap: 6px; }
+.pa-compare dl > div { display: grid; grid-template-columns: 5em minmax(0, 1fr); align-items: center; }
+.pa-compare dt { font-size: var(--t-body); color: var(--pa-ink); }
+.pa-compare dd { display: flex; align-items: center; gap: 8px; font-weight: 700; white-space: nowrap; }
+.pa-compare dd i { height: 14px; background: #8a8a80; }
+.pa-compare dl > div:first-child i { background: var(--pa-red); }
+.pa-compare__verdict { font-weight: 600; }
+
+/* Buses on the way --------------------------------------------------------- */
+.pa-way ol { display: grid; gap: 10px; }
+.pa-way li { display: grid; grid-template-columns: 6em minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.pa-way li > strong { font-size: var(--t-title); line-height: 1.2; }
+.pa-way li small { display: block; }
+
+.pa-elsewhere .pa-button { justify-self: start; }
+
+/* Folds -------------------------------------------------------------------- */
+.pa-fold { padding-block: 0; }
+.pa-fold > summary { display: flex; align-items: center; gap: 10px; min-height: 56px; font-weight: 700; cursor: pointer; list-style: none; }
 .pa-fold > summary::-webkit-details-marker { display: none; }
-.pa-fold > summary::after { content: "+"; color: var(--pa-red); }
+.pa-fold > summary span:not(.dr-non-pose) { flex: 1; }
+.pa-fold > summary::after { content: "+"; font-size: var(--t-title); }
 .pa-fold[open] > summary::after { content: "−"; }
-.pa-fold > summary .pa-countdown { font-weight: 400; }
-.pa-fold > :not(summary) { margin-bottom: 12px; }
-.pa-live__guide > summary {
-  display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  gap: 9px;
-  min-height: 54px;
-  align-items: center;
-}
-.pa-live__record-link {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  color: var(--pa-red);
-  font-weight: 700;
-  text-underline-offset: 0.16em;
-}
-.pa-airport-context { display: flex; flex-direction: column; }
+.pa-fold > :last-child:not(summary) { margin-bottom: 8px; }
+.pa-guide .dr-non-pose { flex: none; inline-size: 48px; }
+.pa-flights ul { display: grid; gap: 6px; padding: 10px 0; }
+.pa-flights li { display: grid; grid-template-columns: 3.4em 5em minmax(0, 1fr); gap: 10px; font-variant-numeric: tabular-nums; }
+.pa-seg { display: flex; margin-top: 10px; }
+.pa-seg button { min-height: 44px; padding: 0 14px; border: 0; background: var(--pa-light); font-weight: 600; }
+.pa-seg button[aria-pressed="true"] { background: var(--pa-ink); color: #fff; }
 
-/* LIVE BOARD — real buses, real minutes ----------------------- */
-.pa-live { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; }
-.pa-live__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; }
-.pa-live__map-link { display: inline-flex; align-items: center; min-height: 44px; margin-left: auto; color: var(--pa-ink); font-size: var(--t-label); font-weight: 700; }
-.pa-live__feed { flex-basis: 100%; }
-#rider-map { scroll-margin-top: 12px; }
-.pa-live__map-link:focus-visible, #rider-map:focus-visible { outline: 2px solid var(--pa-ink); outline-offset: 2px; }
+/* Ticket steps ------------------------------------------------------------- */
+.pa-steps h2 { font-size: var(--t-figure); font-weight: 700; line-height: 1.2; }
+.pa-steps > .pa-button, .pa-steps form > .pa-button { justify-self: start; }
+.pa-steps form { gap: 14px; }
+.pa-options { display: grid; gap: 20px; }
+.pa-options li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; }
+.pa-options li .pa-button { grid-column: 1 / -1; justify-self: start; }
+.pa-options h3 { font-size: var(--t-lead); font-weight: 700; }
+.pa-options strong { font-size: var(--t-figure); line-height: 1.2; }
+.pa-field input { width: 100%; min-height: 48px; padding: 0 12px; border: 2px solid var(--pa-ink); background: #fff; }
+.pa-field input::placeholder { color: var(--pa-muted); opacity: 1; }
+.pa-places { display: flex; flex-wrap: wrap; gap: 8px; }
+.pa-places legend { padding: 0; margin-bottom: 6px; }
+.pa-places .pa-button { border-width: 1px; }
+.pa-sample { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 20px; align-items: start; }
+.pa-sample .pa-pass__facts { display: grid; }
+.pa-sample dd { overflow-wrap: anywhere; }
+.pa-code { width: 120px; opacity: .55; }
+
+/* Footer ------------------------------------------------------------------- */
+.pa-foot { padding: 14px 6px 24px; font-size: var(--t-label); color: var(--pa-muted); }
+.pa-foot nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.pa-foot p { max-width: 65ch; }
+/* The research site's footer uses this notice too, on its own colours. */
+.pa-privacy { margin: 0; max-width: 68ch; font-size: var(--t-micro); line-height: 1.5; }
+
+/* Tablet: the rail's tiles pair up under the map --------------------------- */
+@media (min-width: 700px) and (max-width: 959px) {
+  .pa-map { height: 420px; }
+}
+@media (min-width: 700px) { .pa-top time { display: block; } }
+
+/* Wide: the pass and its support in a rail, the map in the rest ------------ */
 @media (min-width: 960px) {
-  .pa-portal-layout .pa-live__map-link { display: none; }
-  .pa-portal-layout .pa-live__feed { flex-basis: auto; }
+  .pa-shell { --t-display: 4rem; }
+  .pa-tray { grid-template-columns: 304px minmax(0, 1fr); grid-template-rows: auto 1fr; align-items: start; }
+  #rider-map { grid-column: 2; grid-row: 1 / 3; align-self: stretch; }
+  .pa-maptile { position: sticky; top: var(--pa-gap); display: block; height: calc(100dvh - 56px - var(--pa-gap)); }
+  .pa-map { height: 100%; }
+  .pa-shell .pa-maptile:not(.is-open) .leaflet-control-zoom { display: block; }
+  .pa-map__base { position: absolute; left: 12px; bottom: 12px; z-index: 1000; display: flex; }
+  .pa-maptile__live, .pa-maptile__key { position: absolute; right: 0; z-index: 1000; background: #fff; }
+  .pa-maptile__live { top: 0; }
+  .pa-maptile__key { right: 0; bottom: 22px; display: flex; gap: 16px; padding: 8px 12px; }
 }
-.pa-live__head h2 { font-weight: 500; margin: 0; font-family: var(--font-display); font-size: var(--t-hero); line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
-.pa-live__feed { font-size: var(--t-label); color: var(--pa-muted); }
-.pa-live__feed.is-live::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--pa-green); vertical-align: 1px; }
-.pa-live__pick { display: grid; grid-template-columns: 1fr; gap: 8px; }
-.pa-live__select { display: flex; flex-direction: column; gap: 4px; font-size: var(--t-label); color: var(--pa-muted); }
-.pa-live__select select {
-  min-height: 44px; width: 100%; padding: 0 12px;
-  font: inherit; font-size: var(--t-body); color: var(--pa-ink);
-  background: #fff; border: 1px solid var(--pa-ink); border-radius: 0;
+@media (min-width: 1200px) {
+  .pa-shell { --t-display: 6.5rem; --pa-pad: 24px; }
+  .pa-tray { grid-template-columns: 440px minmax(0, 1fr); }
+  .pa-pass { gap: 24px; }
+  .pa-next__aside strong { font-size: var(--t-hero); }
 }
-.pa-live__locate {
-  min-height: 44px; padding: 0 14px; font-size: var(--t-body); font-weight: 700;
-  color: var(--pa-ink); background: #fff; border: 1px solid var(--pa-ink); border-radius: 0;
-}
-.pa-live__locate:active { transform: scale(0.97); }
-.pa-live__note { margin: 0; font-size: var(--t-body); color: var(--pa-muted); }
-.pa-live__board { display: grid; grid-template-columns: 1fr; border: 1px solid var(--pa-ink); background: #fff; }
-.pa-live__dir { padding: 10px 14px; }
-.pa-live__dir + .pa-live__dir { border-top: 1px solid var(--pa-line); }
-/* A real group heading, in sentence case. It was tracked all-caps microcopy —
-   template chrome. "Toward Rawai" is information, so it stays and reads as a
-   heading; what goes is the 0.08em tracking and the shout. */
-.pa-live__dir h3 {
-  margin: 0 0 4px;
-  font-size: var(--t-title);
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--pa-ink);
-}
-.pa-live__dir ol { margin: 0; padding: 0; list-style: none; }
-.pa-live__row { display: grid; grid-template-columns: 5.5em 1fr; align-items: baseline; gap: 10px; padding: 8px 0; }
-.pa-live__row + .pa-live__row { border-top: 1px solid var(--pa-line); }
-.pa-live__eta {  font-size: var(--t-hero); line-height: 1; font-variant-numeric: tabular-nums; color: var(--pa-ink); }
-.pa-live__row:first-child .pa-live__eta:not(.is-none) { color: var(--pa-red); }
-/* No minutes is a fact about the bus, not a headline: it stays in the row, quiet. */
-.pa-live__eta.is-none { font-weight: 400; color: var(--pa-muted); }
-.pa-live__bus { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.pa-live__bus small { font-size: var(--t-label); color: var(--pa-muted); }
-.pa-live__none { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; color: var(--pa-muted); }
-.pa-live__truth { margin: 0; font-size: var(--t-body); line-height: 1.45; color: var(--pa-muted); }
+@media (max-width: 379px) { .pa-shell { --t-display: 4rem; } }
 
-.pa-map { height: 58svh; min-height: 320px; border: 1px solid var(--pa-ink); background: #0f151d; }
-/* Leaflet's own stylesheet sets `.leaflet-container { background: #ddd }` and
-   loads after this file, so a bare `.pa-map` lost on source order. Two classes
-   puts the panel colour back — otherwise the map flashes light grey before the
-   first tiles arrive. */
-.pa-map.leaflet-container { background: #0f151d; }
-/* The rider map is its own Leaflet instance, not the wall's V2LiveMap, so it
-   never inherited the dark cartographic treatment and rendered raw light OSM
-   on the one screen a real rider actually looks at. Same class, same filter
-   the operations wall uses. */
-.pa-map .v2-basemap-tile {
-  filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.92);
-}
-.pa-map .leaflet-control-attribution {
-  background: rgba(10, 14, 20, 0.78);
-  color: rgba(255, 255, 255, 0.66);
-}
-.pa-map .leaflet-control-attribution a { color: #e6edf3; }
-/* Leaflet ships its own 18px zoom glyph and its own 12px attribution and
-   tooltip. Those are the two sizes on this screen the scale does not own, so
-   they are named here rather than left to arrive from a third party. */
-/* Isolated map controls on a phone: a real 44px target (Leaflet ships 30). */
-.pa-map .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; font-size: var(--t-title); }
-.pa-map .leaflet-tooltip,
-.pa-map .leaflet-control-attribution { font-size: var(--t-micro); }
-/* The rider's own heading for the screen reader. The global h1 rule sets
-   34px; the scale owns this surface, so the surface says so. */
-.pa-app .sr-only { font-size: var(--t-body); }
-
-.pa-map--loading { display: flex; align-items: center; justify-content: center; color: var(--pa-muted); font-size: var(--t-label); }
-.pa-map__bus, .pa-map__stop { position: relative; }
-.pa-map__dot, .pa-map__arrow, .pa-map__stop span { position: absolute; left: 0; top: 0; }
-.pa-map__dot { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #8a9198; border: 2px solid #111820; }
-.pa-map__arrow {
-  width: 0; height: 0; margin: -9px 0 0 -7px;
-  border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 18px solid #8a9198;
-  transform-origin: 7px 9px;
-}
-.pa-map__bus.is-mine .pa-map__dot { background: #fafaf7; }
-.pa-map__bus.is-mine .pa-map__arrow { border-bottom-color: #fafaf7; }
-.pa-map__bus.is-late { opacity: 0.55; }
-.pa-map__stop span { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ef442f; border: 3px solid #fff; }
-.pa-map__tip { font-weight: 700; }
-@media (min-width: 360px) {
-  .pa-live__pick { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
-  .pa-live__select { min-width: 0; }
-}
-
-/* FLIGHT WATCH ------------------------------------------------ */
-.pa-flights {
-  border: 1px solid var(--pa-line);
-  background: #fff;
-}
-.pa-flights__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--pa-line);
-}
-/* A kicker is a label, not a shout. It was 0.7rem uppercase with 0.12em of
-   tracking — template chrome, and under the legibility floor on a phone. */
-.pa-flights__kicker {
-  display: block;
-  color: var(--pa-red);
-  font-size: var(--t-label);
-  font-weight: 700;
-  letter-spacing: 0;
-}
-.pa-flights h2 { font-weight: 500;
-  margin: 4px 0 0;
-  font-family: var(--font-display);
-  font-size: var(--t-title);
-  line-height: 1.15;
-}
-.pa-flights__radar {
-  flex: 0 0 auto;
-  padding: 5px 7px;
-  border: 1px solid var(--pa-line);
-  color: var(--pa-muted);
-  
-  font-size: var(--t-micro);
-  font-weight: 700;
-  }
-.pa-flights__radar--live { color: #9a5d00; border-color: #e4b55a; background: #fff8e8; }
-/* Tabs are as wide as their words; equal half-width tracks made each box four times its label. */
-.pa-flights__tabs { display: flex; border-bottom: 1px solid var(--pa-line); }
-.pa-flights__tabs button {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-right: 1px solid var(--pa-line);
-  background: #f5f5f1;
-  color: var(--pa-muted);
-  font-size: var(--t-label);
-  font-weight: 800;
-  letter-spacing: 0; }
-.pa-flights__tabs button.is-active { color: #fff; background: var(--pa-blue); }
-.pa-flights__board { padding: 0 14px; }
-.pa-flights__row {
-  display: grid;
-  grid-template-columns: 52px 64px minmax(0, 1fr) auto;
-  gap: 8px;
-  align-items: baseline;
-  padding: 7px 0;
-  border-bottom: 1px solid var(--pa-line);
-  font-size: var(--t-label);
-}
-.pa-flights__row time,
-.pa-flights__row strong {  font-weight: 800; }
-.pa-flights__row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pa-flights__row small { color: var(--pa-muted); font-size: var(--t-micro); }
-.pa-flights__truth { margin: 10px 14px 4px; color: var(--pa-muted); font-size: var(--t-body); line-height: 1.45; }
-.pa-flights__official {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  margin: 0 14px 4px;
-  font-size: var(--t-label);
-  font-weight: 800;
-}
-
-/* TICKET ACTIONS — a box is its label plus padding --------------- */
-.pa-cards { display: flex; flex-direction: column; gap: 6px; }
-.pa-cards__row { display: flex; flex-wrap: wrap; gap: 8px; }
-.pa-card {
-  appearance: none; min-height: 44px; padding: 0 14px;
-  display: inline-flex; align-items: center;
-  background: #fff; color: var(--pa-ink); border: 1px solid var(--pa-ink); border-radius: 0;
-}
-.pa-card:active { transform: scale(0.97); }
-.pa-card--featured { background: var(--pa-blue); color: #fff; border-color: var(--pa-blue); }
-.pa-card__cta { font-size: var(--t-body); font-weight: 700; }
-.pa-cards__note { margin: 0; font-size: var(--t-label); color: var(--pa-muted); }
-.pa-cards__note strong { color: var(--pa-ink); font-variant-numeric: tabular-nums; }
-
-.pa-promise ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.pa-promise li {
-  font-size: var(--t-body);
-  line-height: 1.4;
-  color: var(--pa-muted);
-  padding-left: 18px;
-  position: relative;
-}
-.pa-promise li::before {
-  content: "—";
-  position: absolute;
-  left: 0;
-  color: var(--pa-red);
-  font-weight: 700;
-}
-
-/* FORM (Destination + Payment) ------------------------------- */
-.pa-form {
-  flex: 1;
-  padding: 0 var(--pa-pad) var(--pa-pad);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-.pa-back {
-  appearance: none;
-  background: transparent;
-  border: none;
-  color: var(--pa-red);
-  font-weight: 700;
-  font-size: var(--t-label);
-  padding: 8px 0;
-  text-align: left;
-  width: fit-content;
-}
-.pa-form__title { font-weight: 500;
-  font-family: var(--font-display);
-  font-size: var(--t-hero);
-  letter-spacing: -0.025em;
-  line-height: 1.05;
-  margin: 0;
-}
-.pa-form__sub {
-  font-size: var(--t-body);
-  line-height: 1.5;
-  color: var(--pa-muted);
-  margin: 0;
-  max-width: 50ch;
-}
-.pa-form__field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.pa-form__field span {
-  font-size: var(--t-label);
-  font-weight: 700;
-  letter-spacing: 0; color: var(--pa-muted);
-}
-.pa-form__input {
-  appearance: none;
-  width: 100%;
-  font-family: inherit;
-  font-size: var(--t-body);
-  padding: 16px 14px;
-  background: #fff;
-  border: 1px solid var(--pa-ink);
-  border-radius: 0;
-  color: var(--pa-ink);
-}
-.pa-form__input:focus {
-  outline: 2px solid var(--pa-red);
-  outline-offset: -2px;
-}
-.pa-form__input--mono {
-  
-  letter-spacing: 0.04em;
-}
-.pa-form__row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.pa-form__note {
-  font-size: var(--t-body);
-  color: var(--pa-muted);
-  line-height: 1.5;
-}
-
-.pa-suggestions { display: flex; flex-direction: column; gap: 8px; }
-.pa-suggestions__label {
-  font-size: var(--t-label);
-  font-weight: 700;
-  letter-spacing: 0; color: var(--pa-muted);
-}
-.pa-suggestions ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.pa-suggestions button {
-  appearance: none;
-  background: #fff;
-  border: 1px solid var(--pa-ink);
-  padding: 10px 14px;
-  font-size: var(--t-label);
-  font-weight: 700;
-  color: var(--pa-ink);
-  border-radius: 0;
-}
-.pa-suggestions button:hover { background: var(--pa-ink); color: #fff; }
-
-.pa-stripe {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px;
-  background: #fff;
-  border: 1px solid var(--pa-ink);
-}
-.pa-stripe__brand {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--pa-line);
-  margin-bottom: 4px;
-}
-.pa-stripe__brand span {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--t-figure);
-  color: var(--pa-ink);
-}
-.pa-stripe__brand small {
-  
-  font-size: var(--t-micro);
-  letter-spacing: 0.1em;
-  color: var(--pa-muted);
-}
-
-.pa-pay {
-  appearance: none;
-  background: var(--pa-red);
-  border: none;
-  color: #fff;
-  font-weight: 700;
-  font-size: var(--t-body);
-  padding: 18px 16px;
-  width: 100%;
-  margin-top: 8px;
-  letter-spacing: 0.01em;
-  transition: opacity 0.15s;
-}
-.pa-pay:disabled { opacity: 0.4; cursor: not-allowed; }
-.pa-pay--ghost {
-  background: transparent;
-  color: var(--pa-red);
-  border: 2px solid var(--pa-red);
-}
-
-/* TICKET (success) -------------------------------------------- */
-.pa-ticket {
-  flex: 1;
-  padding: 0 var(--pa-pad) var(--pa-pad);
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  align-items: stretch;
-}
-.pa-ticket__head { display: flex; flex-direction: column; gap: 8px; }
-.pa-ticket__success {
-  font-size: var(--t-label);
-  letter-spacing: 0; color: var(--pa-green);
-  font-weight: 700;
-}
-.pa-ticket__title { font-weight: 500;
-  font-family: var(--font-display);
-  font-size: var(--t-hero);
-  letter-spacing: -0.025em;
-  line-height: 1.05;
-  margin: 0;
-}
-.pa-ticket__sub {
-  font-size: var(--t-body);
-  color: var(--pa-muted);
-  line-height: 1.5;
-}
-.pa-ticket__sub strong {
-  
-  color: var(--pa-ink);
-}
-.pa-ticket__card {
-  background: #fff;
-  border: 1px solid var(--pa-ink);
-  padding: 20px 20px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  align-items: center;
-}
-.pa-ticket__card header,
-.pa-ticket__card footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  width: 100%;
-  font-size: var(--t-label);
-  font-weight: 700;
-  letter-spacing: 0; color: var(--pa-muted);
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--pa-line);
-}
-.pa-ticket__card footer {
-  padding-bottom: 0;
-  padding-top: 12px;
-  border-bottom: none;
-  border-top: 1px solid var(--pa-line);
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  text-transform: none;
-  letter-spacing: 0;
-  font-weight: 400;
-  color: var(--pa-muted);
-  font-size: var(--t-label);
-}
-.pa-qr {
-  width: 200px;
-  height: 200px;
-  display: block;
-  border: 1px solid var(--pa-line);
-  padding: 8px;
-  background: #fff;
-}
-.pa-ticket__card dl {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-}
-.pa-ticket__card dl > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  font-size: var(--t-body);
-}
-.pa-ticket__card dt {
-  font-size: var(--t-label);
-  font-weight: 700;
-  letter-spacing: 0; color: var(--pa-muted);
-}
-.pa-ticket__card dd {
-  margin: 0;
-  font-weight: 700;
-  text-align: right;
-}
-.pa-mono {  letter-spacing: 0.04em; }
-
-/* FOOTER ----------------------------------------------------- */
-.pa-footer {
-  border-top: 1px solid var(--pa-line);
-  padding: 8px var(--pa-pad);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  font-size: var(--t-micro);
-  color: var(--pa-muted);
-  background: var(--pa-bg);
-}
-/* Inline links in a run of prose are exempt from the 44px target, but these
-   two stand alone, so they get one. */
-.pa-footer__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-weight: 700;
-  color: var(--pa-red);
-}
-
-/* The visitor-tracker disclosure. It is a paragraph of prose, so it gets a
-   readable measure rather than the footer's centred run-on. */
-.pa-privacy {
-  margin: 0;
-  font-size: var(--t-body);
-  line-height: 1.5;
-  color: var(--pa-muted);
-  max-width: 68ch;
-  text-align: left;
-}
-.pa-privacy strong { color: var(--pa-ink); }
-.pa-privacy--compact {
-  margin: 4px 0 0;
-  max-width: 46ch;
-  font-size: var(--t-micro);
-}
-
-/* ===========================================================================
- * TRANSIT PORTAL HEADER (Desktop ≥ 960px)
- * ========================================================================= */
-.pa-portal-header {
-  display: none;
-}
-
-.pa-stage {
-  display: none;
-}
-
-@media (min-width: 960px) {
-  .pa-shell {
-    /* The desktop portal is still a rider surface, not an operations wall.
-       Its status rail and embedded map used the 11px phone micro token,
-       which falls below the portal's 13px reading floor. */
-    --t-micro: 0.8125rem;
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
-    background: #0a0e14;
-  }
-
-  .pa-app-column .pa-header {
-    display: none;
-  }
-
-  /* Sticky Top Portal Bar */
-  .pa-portal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 20px;
-    background: #0d121b;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    color: #fff;
-    flex-shrink: 0;
-    z-index: 30;
-  }
-
-  .pa-portal-header__brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .pa-portal-header__name {
-    font-size: var(--t-body);
-    font-weight: 700;
-    font-family: var(--font-body);
-    letter-spacing: -0.02em;
-    color: #fff;
-  }
-
-  .pa-portal-header__status {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .pa-status-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    font-size: var(--t-micro);
-    color: rgba(255, 255, 255, 0.85);
-  }
-
-  .pa-status-chip__dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #10b981;
-  }
-
-  .pa-status-chip--marine.is-red {
-    background: rgba(239, 68, 68, 0.15);
-    border-color: rgba(239, 68, 68, 0.4);
-    color: #fca5a5;
-    font-weight: 600;
-  }
-
-  .pa-status-chip--marine.is-yellow {
-    background: rgba(245, 158, 11, 0.15);
-    border-color: rgba(245, 158, 11, 0.4);
-    color: #fcd34d;
-  }
-
-  .pa-portal-header__actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .pa-portal-btn {
-    padding: 6px 12px;
-    font-size: var(--t-label);
-    font-weight: 700;
-    cursor: pointer;
-    text-decoration: none;
-  }
-
-  .pa-portal-btn--phone {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    color: #fff;
-  }
-  .pa-portal-btn--phone:hover {
-    background: rgba(255, 255, 255, 0.15);
-  }
-
-  .pa-portal-btn--ops {
-    background: var(--pa-red);
-    border: 1px solid var(--pa-red);
-    color: #fff;
-  }
-  .pa-portal-btn--ops:hover {
-    background: #d63824;
-    text-decoration: none;
-  }
-
-  .pa-portal-link {
-    font-size: var(--t-label);
-    color: rgba(255, 255, 255, 0.7);
-    text-decoration: none;
-  }
-  .pa-portal-link:hover {
-    color: #fff;
-    text-decoration: underline;
-  }
-
-  /* Two-column Layout */
-  .pa-portal-layout {
-    display: flex;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .pa-app-column {
-    /* Sized for the rider's column of text, not as a share of the screen:
-       36vw made a 720px rail of 460px content on a wide monitor. */
-    width: clamp(380px, 30vw, 460px);
-    height: 100%;
-    overflow-y: auto;
-    background: var(--pa-bg);
-    border-right: 1px solid rgba(255, 255, 255, 0.12);
-    z-index: 10;
-    flex-shrink: 0;
-  }
-
-  .pa-app-column .pa-app {
-    /* This nested app is a complete token scope: its desktop micro step rises
-       to the label floor while the rest of the rider scale stays unchanged. */
-    --t-display: clamp(2.2rem, 9vw, 3rem);
-    --t-hero: 1.6rem;
-    --t-figure: 1.25rem;
-    --t-title: 1.125rem;
-    --t-lead: 1.0625rem;
-    --t-body: 1.0625rem;
-    --t-label: 0.8125rem;
-    --t-micro: 0.8125rem;
-    --pa-pad: 20px;
-    min-height: 100%;
-    width: 100%;
-  }
-
-  /* Right: Live Interactive Transit Stage */
-  .pa-stage {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    position: relative;
-    background: #0a0e14;
-    height: 100%;
-    overflow: hidden;
-  }
-
-  .pa-stage__map-wrapper {
-    flex: 1;
-    position: relative;
-    min-height: 0;
-  }
-
-  /* The rider's own map, filling the column. */
-  .pa-stage .pa-live__map,
-  .pa-stage .pa-map {
-    height: 100%;
-    border: 0;
-  }
-
-  .pa-stage__footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 20px;
-    background: #0d121b;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.7);
-    font-size: var(--t-micro);
-    
-    z-index: 5;
-  }
-
-  /* One line, always: the model's figures drop off the end before it wraps. */
-  .pa-stage__stats {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-    overflow: hidden;
-  }
-  .pa-stage__stats strong {
-    color: #fff;
-  }
-  .pa-sep {
-    color: rgba(255, 255, 255, 0.25);
-  }
-
-}
-
-/* ===========================================================================
- * PHONE FRAME PREVIEW MODE (when user clicks 'Phone View' on desktop)
- * ========================================================================= */
-.pa-preview-shell {
-  min-height: 100vh;
-  min-height: 100dvh;
-  background: #0a0e14;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-bottom: 30px;
-}
-
-@media (min-width: 960px) and (max-width: 1199px) {
-  .pa-app-column { width: 304px; }
-  .pa-app-column .pa-app { --pa-pad: 12px; }
-  .pa-portal-header { padding-inline: 14px; gap: 10px; }
-  .pa-portal-link { display: none; }
-  .pa-portal-header__status { margin-left: auto; }
-  .pa-status-chip { padding-inline: 7px; }
-  /* An ellipsis means the box lost: the sea state leaves the bar here and stays on /ops. */
-  .pa-status-chip--marine { display: none; }
-  .pa-stage__stats > :nth-child(n+4) { display: none; }
-}
-
-.pa-preview-topbar {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 24px;
-  background: rgba(10, 14, 20, 0.9);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-  color: #fff;
-}
-
-.pa-preview-topbar__brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.pa-preview-topbar__brand strong {
-  font-size: var(--t-label);
-  font-weight: 700;
-}
-
-.pa-preview-toggle-btn {
-  padding: 6px 14px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #fff;
-  border-radius: 4px;
-  font-size: var(--t-label);
-  font-weight: 700;
-  cursor: pointer;
-}
-.pa-preview-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.pa-phone-frame {
-  width: 390px;
-  height: 844px;
-  max-height: calc(100vh - 90px);
-  margin: 18px auto;
-  border: 12px solid #1a222e;
-  border-radius: 44px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.12);
-  position: relative;
-  overflow: hidden;
-  background: #fafaf7;
-  display: flex;
-  flex-direction: column;
-}
-
-.pa-phone-frame__notch {
-  width: 120px;
-  height: 22px;
-  background: #1a222e;
-  border-radius: 0 0 14px 14px;
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 50;
-}
-
-.pa-phone-frame__screen {
-  flex: 1;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.pa-phone-frame__screen::-webkit-scrollbar {
-  display: none;
-}
-
-.pa-phone-frame__home {
-  width: 120px;
-  height: 4px;
-  background: rgba(0, 0, 0, 0.35);
-  border-radius: 2px;
-  position: absolute;
-  bottom: 6px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 50;
-}
-
-/* RIDER DECISION & SIMULATION BRIDGE ----------------------- */
-.pa-decision {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 0;
-}
-.pa-decision__head {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.pa-decision__kicker {
-  font-size: var(--t-label);
-  font-weight: 700;
-  color: var(--pa-red);
-}
-.pa-decision__head h2 {
-  font-family: var(--font-display);
-  font-size: var(--t-title);
-  font-weight: 500;
-  margin: 0;
-  line-height: 1.2;
-}
-
-.pa-decision__grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-}
-.pa-decision__detail {
-  border-top: 1px solid var(--pa-line);
-}
-.pa-decision__detail summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: var(--t-body);
-  font-weight: 700;
-  color: var(--pa-ink);
-  cursor: pointer;
-  list-style: none;
-}
-.pa-decision__detail summary::-webkit-details-marker { display: none; }
-.pa-decision__detail summary::after { content: "+"; color: var(--pa-red); }
-.pa-decision__detail[open] summary::after { content: "−"; }
-.pa-decision__detail[open] .pa-decision__grid { margin-top: 12px; }
-.pa-decision__option {
-  border: 1px solid var(--pa-ink);
-  background: #fff;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.pa-decision__option--bus {
-  border: 2px solid var(--pa-green);
-}
-.pa-decision__badge {
-  font-size: var(--t-label);
-  font-weight: 700;
-  color: #0f7a47;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.pa-decision__badge--muted {
-  color: var(--pa-muted);
-}
-.pa-decision__cost {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-.pa-decision__amount {
-  font-size: var(--t-hero);
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  color: var(--pa-ink);
-}
-.pa-decision__unit {
-  font-size: var(--t-label);
-  color: var(--pa-muted);
-}
-.pa-decision__wait {
-  display: flex;
-  flex-direction: column;
-}
-.pa-decision__metric {
-  font-size: var(--t-figure);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--pa-ink);
-}
-.pa-decision__caption {
-  font-size: var(--t-label);
-  color: var(--pa-muted);
-}
-.pa-decision__perks {
-  margin: 4px 0 0;
-  padding-left: 16px;
-  font-size: var(--t-label);
-  color: var(--pa-muted);
-  line-height: 1.4;
-}
-
-.pa-decision__verdict {
-  padding: 10px 14px;
-  border-left: 4px solid var(--pa-ink);
-  background: #fff;
-  border: 1px solid var(--pa-line);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.pa-decision__verdict.is-recommended {
-  border-left: 4px solid var(--pa-green);
-  background: #f0faf5;
-}
-.pa-decision__verdict.is-neutral {
-  border-left: 4px solid var(--pa-blue);
-  background: #f4f7fb;
-}
-.pa-decision__verdict.is-warning {
-  border-left: 4px solid var(--pa-red);
-  background: #fef5f4;
-}
-.pa-decision__verdict-title {
-  font-size: var(--t-lead);
-  color: var(--pa-ink);
-}
-.pa-decision__verdict-text {
-  margin: 0;
-  font-size: var(--t-body);
-  line-height: 1.45;
-  color: var(--pa-ink);
-}
-
-/* The rider's pointer to the operations simulator: one line, not a panel. */
-.pa-decision__ops { margin: 0; font-size: var(--t-label); color: var(--pa-muted); }
-
-/* Between 1200 and 1500 the stage is about 1000px wide: the provenance and the
-   bus count fit on the footer's one line, the three modelled totals do not. */
-@media (min-width: 1200px) and (max-width: 1599px) {
-  .pa-stage__stats > :nth-child(n+6) { display: none; }
-}
-
-/* Keep the rider rail readable on the large display without letting it displace the map. */
-@media (min-width: 3200px) and (min-height: 1600px) {
-  .pa-app-column { width: max(900px, 28vw); }
-  .pa-app-column .pa-app { zoom: 1.75; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pa-app *,
-  .pa-app *::before,
-  .pa-app *::after,
-  .pa-shell *,
-  .pa-shell *::before,
-  .pa-shell *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+@media (prefers-reduced-motion: no-preference) {
+  .pa-button { transition: background-color .15s, color .15s; }
 }

@@ -7,7 +7,7 @@ await p.goto(BASE + "/", { waitUntil: "load", timeout: 40000 });
 await p.waitForTimeout(7000);
 await p.screenshot({ path: "non-slop-shots/rider-390.png" });
 const info = await p.evaluate(() => {
-  const h = document.querySelector("#pa-live-title");
+  const h = document.querySelector("#pa-pass-title");
   const cs = h ? getComputedStyle(h) : null;
   return {
     heading: h?.textContent?.trim(),

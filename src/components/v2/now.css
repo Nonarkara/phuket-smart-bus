@@ -169,6 +169,10 @@ a.now-tile:hover { background-color: #1d2735; }
 .now-evidence { padding: 0 var(--now-gap) var(--now-gap); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--now-gap); }
 .now-evidence__tile { justify-content: flex-start; gap: 12px; scroll-margin-top: 10px; }
 .now-evidence__tile.is-wide { grid-column: 1 / -1; }
+/* Late in the day fewer hours are left to list, so the hour chart takes the height they give up. */
+.v2.now .now-evidence__tile.is-tall :is(.v2-decision-rail, .v2-balance--rail, .v2-balance__plot) { flex: 1 0 auto; display: flex; flex-direction: column; }
+.v2.now .now-evidence__tile.is-tall .v2-balance__cols { flex: 1 0 auto; }
+.v2.now .now-evidence__tile.is-tall :is(.v2-balance__up, .v2-balance__down) { flex: var(--share) 0 calc(80px * var(--share)); }
 .now-evidence__tile.is-tall { grid-row: span 3; }
 .is-live .now-evidence__tile.is-tall { grid-row: span 2; }
 .now-evidence__tile > h2 { font: 500 var(--t-hero)/1.15 var(--font-display); padding-top: 4px; }

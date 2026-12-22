@@ -91,6 +91,14 @@ describe("the published ARRIVAL at the rider's own stop", () => {
     expect(getNextPublishedArrival("rawai-airport", "Cafe De Mar", "fwd", 7 * 60)).toBeNull();
   });
 
+  it("on the Patong line, each direction reads its own run", () => {
+    // Malin Plaza is listed twice: 12:53 going to Patong, 12:19 coming back to town.
+    expect(getNextPublishedArrival("patong-old-bus-station", "Malin Plaza", "fwd", 720)?.arrivalMin).toBe(773);
+    expect(getNextPublishedArrival("patong-old-bus-station", "Malin Plaza", "rev", 720)?.arrivalMin).toBe(739);
+    // The Terminal 1 to Terminal 2 shuttle does not go to Patong.
+    expect(getNextPublishedArrival("patong-old-bus-station", "Soi Thachin", "fwd", 720)).toBeNull();
+  });
+
   it("falls back to null for a route it does not know", () => {
     expect(getNextPublishedArrival(null, "Phuket Airport", "fwd", 7 * 60)).toBeNull();
   });

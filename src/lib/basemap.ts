@@ -56,6 +56,8 @@ export type BasemapOptions = {
   /** Put the choice in this element as a Street / Satellite pair, beside the
    *  map's other controls, instead of a Leaflet corner button. */
   host?: HTMLElement;
+  /** The pair's words, when the page is not in English. */
+  labels?: Record<BasemapId, string>;
 };
 
 /**
@@ -90,7 +92,7 @@ export function attachBasemap(map: L.Map, options: BasemapOptions = {}): () => v
     pair = (["street", "satellite"] as const).map((id) => {
       const el = L.DomUtil.create("button", "", options.host) as HTMLButtonElement;
       el.type = "button";
-      el.textContent = id === "street" ? "Street" : "Satellite";
+      el.textContent = options.labels?.[id] ?? (id === "street" ? "Street" : "Satellite");
       el.addEventListener("click", () => {
         if (current === id) return;
         current = id;

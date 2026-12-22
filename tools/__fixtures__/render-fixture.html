@@ -10,8 +10,8 @@
     .cover { display: none; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: #fff; }
     .obscured .cover, .transparent .cover { display: block; }
     .transparent .cover { background: rgb(255 255 255 / 20%); }
-    .pa-live__map-link { display: inline-flex; align-items: center; min-height: 44px; }
-    [data-step] #rider-map { margin-top: 90vh; }
+    .pa-maptile__open { display: inline-flex; align-items: center; min-height: 44px; }
+    [data-step] #rider-map { margin-top: 60vh; }
     .hub-nav { height: 196px; }
     @media (min-width: 960px) { .hub-nav { height: 96px; } }
     @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
@@ -28,12 +28,14 @@
     </main>
   </template>
   <template id="rider">
-    <div class="pa-app" data-step="home">
-      <main class="pa-home">
-        <h1>Next buses</h1>
-        <div class="pa-live__board">Select your stop and direction</div>
-        <a class="pa-live__map-link" href="#rider-map">View map</a>
-        <div id="rider-map" data-map></div>
+    <div class="pa-shell" data-step="home">
+      <main class="pa-tray">
+        <h1>Next bus</h1>
+        <section class="pa-pass">From, to and fare</section>
+        <section id="rider-map">
+          <button type="button" class="pa-maptile__open">Open live map</button>
+          <div data-map></div>
+        </section>
       </main>
     </div>
   </template>

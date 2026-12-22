@@ -31,7 +31,7 @@ const toolkitTab = /^#(overview|phuket|evidence|build|fieldnotes|paper)$/.test(t
 const ops = route === "/ops" || route === "/v2";
 const mode = target?.searchParams.get("source");
 const opsSource = mode === "live" || mode === "sim" ? `[data-source="${mode}"]` : "";
-const expected = argVal("--expect", riderHome ? ".pa-home .pa-live__board" :
+const expected = argVal("--expect", riderHome ? ".pa-tray .pa-pass" :
   toolkit ? `.toolkit-hub ${toolkitTab ? `#panel-${toolkitTab}` : ".hub-panel"} > *` :
     ops ? `.v2${opsSource} > main` : null);
 const MAP_SELECTOR = "#map,[data-map],.leaflet-container,.maplibregl-map";
@@ -407,8 +407,8 @@ const PAGE_FN = function (opts) {
       }
 
       const pct = Math.round((exposed / samples) * 100);
-      const taskMode = ".pa-app[data-step='home']";
-      const mapLink = document.querySelector(`${taskMode} .pa-live__map-link[href="#rider-map"]`);
+      const taskMode = ".pa-shell[data-step='home']";
+      const mapLink = document.querySelector(`${taskMode} #rider-map .pa-maptile__open`);
       const link = mapLink?.getBoundingClientRect();
       const mapLinkReachable = Boolean(coveredExternally === 0 && link && rendered(mapLink)
         && link.left >= 0 && link.right <= vw && link.top >= 0 && link.bottom <= vh
