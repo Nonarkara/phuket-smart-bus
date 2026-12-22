@@ -1,0 +1,109 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { applyEdit, baseScenario, busesForGap, CAPTURE_SCALES, gapMidpoint, tierOne, tierTwo, type Scenario } from "./planner";
+import { getFleetScenario, runDayScenario } from "./demandSupplyEngine";
+import { getSimulationDay, setSimulationDay } from "./opsFlightSchedule";
+
+const original = getSimulationDay();
+afterEach(() => setSimulationDay(original));
+
+const tiny = (over: Partial<Scenario> = {}): Scenario => ({
+  dow: 1, source: "published",
+  southbound: [480, 540, 660],
+  northbound: [{ originDepMin: 500, airportArriveMin: 640 }, { originDepMin: 600, airportArriveMin: 740 }],
+  runMin: { fwd: 130, rev: 140 },
+  ...over,
+});
+
+describe("planner edits", () => {
+  it("adds, removes and moves a departure without changing the scenario it was given", () => {
+    const s = tiny();
+    const added = applyEdit(s, { kind: "add", dir: "fwd", atMin: 600 });
+    expect(added.scenario.southbound).toEqual([480, 540, 600, 660]);
+    expect(s.southbound).toEqual([480, 540, 660]);
+    expect(applyEdit(added.scenario, { kind: "remove", dir: "fwd", atMin: 540 }).scenario.southbound).toEqual([480, 600, 660]);
+    expect(applyEdit(s, { kind: "move", dir: "fwd", fromMin: 660, toMin: 600 }).scenario.southbound).toEqual([480, 540, 600]);
+  });
+
+  it("a new northbound trip runs the direction's time; a moved one keeps its own", () => {
+    const s = tiny();
+    const add = applyEdit(s, { kind: "add", dir: "rev", atMin: 700 }).scenario;
+    expect(add.northbound.at(-1)).toEqual({ originDepMin: 700, airportArriveMin: 840 });
+    const move = applyEdit(s, { kind: "move", dir: "rev", fromMin: 500, toMin: 520 }).scenario;
+    expect(move.northbound[0]).toEqual({ originDepMin: 520, airportArriveMin: 660 });
+  });
+
+  it("fill-gap puts a departure in the middle of the longest gap, or of the named one", () => {
+    const s = tiny(); // gaps: 60, 120
+    expect(gapMidpoint(s, "fwd")).toBe(600);
+    expect(applyEdit(s, { kind: "fill-gap", dir: "fwd" }).scenario.southbound).toEqual([480, 540, 600, 660]);
+    expect(applyEdit(s, { kind: "fill-gap", dir: "fwd", afterMin: 480 }).scenario.southbound).toEqual([480, 510, 540, 660]);
+  });
+
+  it("refuses an edit it cannot make, and says why", () => {
+    const s = tiny();
+    expect(applyEdit(s, { kind: "add", dir: "fwd", atMin: 540 }).error).toMatch(/already a departure/);
+    expect(applyEdit(s, { kind: "add", dir: "fwd", atMin: 2000 }).error).toMatch(/outside the day/);
+    expect(applyEdit(s, { kind: "remove", dir: "fwd", atMin: 999 }).error).toMatch(/no departure/);
+    expect(applyEdit(tiny({ southbound: [480] }), { kind: "remove", dir: "fwd", atMin: 480 }).error).toMatch(/last departure/);
+    expect(applyEdit(s, { kind: "move", dir: "fwd", fromMin: 480, toMin: 540 }).error).toMatch(/already a departure/);
+    for (const edit of [{ kind: "add", dir: "fwd", atMin: 540 }, { kind: "remove", dir: "fwd", atMin: 999 }] as const) {
+      expect(applyEdit(s, edit).scenario).toBe(s);
+    }
+  });
+});
+
+describe("tier one: the timetable's own properties", () => {
+  it("average wait follows the gaps; filling the longest gap shortens it", () => {
+    const s = tiny(); // fwd gaps 60, 120 → (3600 + 14400) / (2 × 180) = 50
+    expect(tierOne(s).fwd).toMatchObject({ departures: 3, gapsMin: [60, 120], longestGapMin: 120 });
+    expect(tierOne(s).fwd.averageWaitMin).toBeCloseTo(50, 6);
+    const filled = applyEdit(s, { kind: "fill-gap", dir: "fwd" }).scenario; // gaps 60, 60, 60
+    expect(tierOne(filled).fwd.averageWaitMin).toBeCloseTo(30, 6);
+  });
+
+  it("buses needed for a target gap is the round-trip cycle over the gap", () => {
+    expect(busesForGap(tiny({ runMin: { fwd: 130, rev: 147 } }), 30)).toBe(10); // 297 / 30
+  });
+});
+
+describe("tier two: the engine's demand, as a range", () => {
+  it("the published timetable at central capture is the engine's own baseline day", () => {
+    for (const dow of [1, 6]) {
+      setSimulationDay(dow);
+      const s = baseScenario(dow, "published");
+      const central = tierTwo(s).central;
+      const engine = getFleetScenario(0);
+      expect([central.boarded, central.lost]).toEqual([engine.boarded, engine.lost]);
+    }
+  });
+
+  it("conserves every passenger, direction by direction, at every capture scale and after edits", () => {
+    for (const dow of [0, 3, 6]) {
+      setSimulationDay(dow);
+      let s = baseScenario(dow, "published");
+      s = applyEdit(s, { kind: "fill-gap", dir: "fwd" }).scenario;
+      s = applyEdit(s, { kind: "remove", dir: "rev", atMin: s.northbound[3]!.originDepMin }).scenario;
+      for (const scale of [0, 0.25, 0.5, 1, 1.5, 2, 3]) {
+        const r = runDayScenario(dow, { southbound: s.southbound, northbound: s.northbound, captureScale: scale });
+        expect(r.inbound.demand, `dow ${dow} ×${scale} inbound`).toBe(r.inbound.boarded + r.inbound.abandoned + r.inbound.waiting);
+        expect(r.outbound.demand, `dow ${dow} ×${scale} outbound`).toBe(r.outbound.boarded + r.outbound.lost);
+        expect(r.boarded + r.lost).toBe(r.demand);
+      }
+    }
+  });
+
+  it("demand rises with the capture scale, so the band is ordered low ≤ central ≤ high", () => {
+    const t = tierTwo(baseScenario(1, "published"));
+    expect(t.low.demand).toBeLessThanOrEqual(t.central.demand);
+    expect(t.central.demand).toBeLessThanOrEqual(t.high.demand);
+    expect(t.low.boarded).toBeLessThanOrEqual(t.high.boarded);
+    expect(CAPTURE_SCALES).toEqual({ low: 0.5, central: 1, high: 2 });
+  });
+
+  it("a timetable edit moves the result the way the edit says", () => {
+    setSimulationDay(1);
+    const base = baseScenario(1, "published");
+    const fewer = applyEdit(base, { kind: "remove", dir: "fwd", atMin: base.southbound[5]! }).scenario;
+    expect(tierTwo(fewer).central.boarded).toBeLessThanOrEqual(tierTwo(base).central.boarded);
+  });
+});

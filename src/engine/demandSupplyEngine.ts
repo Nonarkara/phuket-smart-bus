@@ -149,11 +149,11 @@ export type DayModel = {
 // Demand inflow: flights → per-minute queue arrivals (integer-conserving)
 // ---------------------------------------------------------------------------
 
-function buildInflow(arrivals: OpsFlight[]): number[] {
+function buildInflow(arrivals: OpsFlight[], captureScale = 1): number[] {
   const inflow = new Array<number>(DAY_MIN).fill(0);
   const ramp = CUSTOMS_MAX - CUSTOMS_MIN; // 25 minutes
   for (const f of arrivals) {
-    const demand = Math.round(f.pax * captureRateFor(f.city));
+    const demand = Math.round(f.pax * captureRateFor(f.city) * captureScale);
     if (demand <= 0) continue;
     // Spread integer demand evenly across the customs ramp using
     // cumulative rounding so the per-flight total is conserved exactly.
@@ -270,7 +270,7 @@ function buildDelivered(trips: AirportTrip[]): number[] {
 // aggregated) — same simplification, same direction of error on both legs.
 // ---------------------------------------------------------------------------
 
-function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[]): OutboundModel {
+function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[], captureScale = 1): OutboundModel {
   const returnTrips: ReturnTrip[] = schedule.map((t) => ({ ...t, boarded: 0 }));
   const boardEvents = new Array<number>(DAY_MIN).fill(0);
   const lostEvents = new Array<number>(DAY_MIN).fill(0);
@@ -282,7 +282,7 @@ function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[]): O
   // fairness as the inbound FIFO queue.
   const cohorts = departures
     .map((f) => ({
-      count: Math.round(f.pax * captureRateFor(f.city)),
+      count: Math.round(f.pax * captureRateFor(f.city) * captureScale),
       deadline: f.schedMin - CHECK_IN_LEAD_MIN
     }))
     .filter((c) => c.count > 0)
@@ -350,7 +350,9 @@ function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[]): O
  *  timetable; with a 20 min turnaround the same vehicle is back at the
  *  airport curb every ~297 min. (This was 210 — built on 95-min trips, which
  *  is the taxi-comparison figure — and overstated what an added bus could carry by 40%.) */
-const DUTY_CYCLE_MIN = AIRPORT_PUBLISHED.fwd + AIRPORT_PUBLISHED.rev + 20;
+/** Minutes a bus waits at the airport curb between its northbound arrival and its next southbound departure. */
+export const TURNAROUND_MIN = 20;
+const DUTY_CYCLE_MIN = AIRPORT_PUBLISHED.fwd + AIRPORT_PUBLISHED.rev + TURNAROUND_MIN;
 
 function dutyCycleDepartures(startMin: number): number[] {
   const deps: number[] = [];
@@ -703,7 +705,7 @@ export type FleetScenario = {
 
 /** First-fit partition of departure times into per-bus duty chains: a bus
  *  can take the next trip if ≥ DUTY_CYCLE_MIN after its previous one. */
-function partitionDutyChains(times: number[]): number[][] {
+export function partitionDutyChains(times: number[]): number[][] {
   const chains: number[][] = [];
   for (const t of [...times].sort((a, b) => a - b)) {
     const free = chains.find((ch) => t - ch[ch.length - 1] >= DUTY_CYCLE_MIN);
@@ -726,6 +728,67 @@ function withdrawChains(
   return times.filter((t) => !removed.has(t));
 }
 
+// ---------------------------------------------------------------------------
+// Run a day for ANY list of departures, in both directions.
+//
+// The core of getFleetScenario, extracted so the planner (src/engine/planner.ts)
+// can run a timetable it has edited, not only a fleet with buses added or
+// withdrawn. `captureScale` multiplies every flight's capture rate (1 = the
+// engine's own assumption, 0.5 = half of it, 2 = double): the demand side is
+// modelled, so the planner shows its answer as a range over this scale rather
+// than as one number.
+//
+// Conservation, direction by direction, at any scale:
+//   inbound   demand = boarded + abandoned + waiting
+//   outbound  demand = boarded + lost
+// ---------------------------------------------------------------------------
+
+export type DayScenarioInput = {
+  /** Airport → Rawai departure minutes. */
+  southbound: number[];
+  /** Rawai → Airport trips: the minute each leaves and the minute it reaches the airport. */
+  northbound: AirportboundTrip[];
+  /** Multiplier on the capture rates. Default 1. */
+  captureScale?: number;
+};
+
+export type DayScenarioResult = {
+  captureScale: number;
+  inbound: { demand: number; boarded: number; abandoned: number; waiting: number };
+  outbound: { demand: number; boarded: number; lost: number };
+  /** Both directions. `lost` counts abandoned and still-waiting at close of day, plus the return leg's lost. */
+  boarded: number;
+  lost: number;
+  demand: number;
+};
+
+export function runDayScenario(dow: number, input: DayScenarioInput): DayScenarioResult {
+  const scale = input.captureScale ?? 1;
+  const schedule = getOpsFlightScheduleFor(dow);
+  const arrivals = schedule.filter((f) => f.type === "arr" && f.mode === "flight");
+  const departingFlights = schedule.filter((f) => f.type === "dep" && f.mode === "flight");
+  const inRun = simulateDay(buildInflow(arrivals, scale), input.southbound);
+  const outRun = buildOutbound(departingFlights, input.northbound, scale);
+  const last = DAY_MIN - 1;
+  const inbound = {
+    demand: inRun.demandCum[last],
+    boarded: inRun.boardedCum[last],
+    abandoned: inRun.abandonedCum[last],
+    waiting: inRun.waiting[last],
+  };
+  const outbound = { demand: outRun.totals.demand, boarded: outRun.totals.boarded, lost: outRun.totals.lost };
+  return {
+    captureScale: scale,
+    inbound,
+    outbound,
+    boarded: inbound.boarded + outbound.boarded,
+    // Inbound "lost" counts abandoned + still-waiting at close of day so demand
+    // conservation holds exactly regardless of fleet size.
+    lost: inbound.abandoned + inbound.waiting + outbound.lost,
+    demand: inbound.demand + outbound.demand,
+  };
+}
+
 const scenarioCache = new Map<string, FleetScenario>();
 
 export function getFleetScenario(deltaBuses: number): FleetScenario {
@@ -739,7 +802,6 @@ export function getFleetScenario(deltaBuses: number): FleetScenario {
   const baseline = getDayModelFor(dow);
   const schedule = getOpsFlightScheduleFor(dow);
   const arrivals = schedule.filter((f) => f.type === "arr" && f.mode === "flight");
-  const departingFlights = schedule.filter((f) => f.type === "dep" && f.mode === "flight");
   const inflow = buildInflow(arrivals);
 
   let southbound = getAirportDepartures(dow);
@@ -770,15 +832,10 @@ export function getFleetScenario(deltaBuses: number): FleetScenario {
     northbound = northbound.filter((x) => keptNb.has(x.originDepMin));
   }
 
-  const inRun = simulateDay(inflow, southbound);
-  const outRun = buildOutbound(departingFlights, northbound);
+  const run = runDayScenario(dow, { southbound, northbound });
   const last = DAY_MIN - 1;
-
-  const boarded = inRun.boardedCum[last] + outRun.totals.boarded;
-  // Inbound "lost" for the scenario counts abandoned + still-waiting at close
-  // of day so demand conservation holds exactly regardless of fleet size.
-  const inUnserved = inRun.abandonedCum[last] + inRun.waiting[last];
-  const lost = inUnserved + outRun.totals.lost;
+  const boarded = run.boarded;
+  const lost = run.lost;
 
   // Baseline "unserved" uses the same definition as the scenario (abandoned +
   // still-waiting + return-leg lost) so deltas compare like with like.

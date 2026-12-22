@@ -1,0 +1,187 @@
+/**
+ * The planner: edit a day's timetable, then ask two different questions of it.
+ *
+ *   Tier one — from the timetable alone, no demand data: how many departures,
+ *   the gaps between them, the average wait of a rider arriving at random, the
+ *   longest gap, how many buses the timetable needs. These are properties of
+ *   the TIMETABLE. They do not say riders will come.
+ *
+ *   Tier two — modelled demand: the same edited timetable run through the
+ *   demand engine (runDayScenario) at a low, central and high capture scale.
+ *   Demand is modelled, so the answer is a range, never one number.
+ *
+ * Nothing here touches a real plate and nothing here reads GPS fixes. The
+ * starting timetable is either the published one or the day as the buses ran
+ * it (the measured supply the simulation already uses).
+ *
+ * Wording: a gap in the record is "no departure recorded"; this module only
+ * ever speaks about a timetable the user is editing, never about what ran.
+ */
+import { busesNeeded, averageWait, gaps, longestGap } from "@shared/serviceQuality";
+import {
+  getAirportDepartures,
+  getAirportboundTrips,
+  getPublishedAirportDepartures,
+  getPublishedAirportboundTrips,
+  type AirportboundTrip,
+} from "./fleetSimulator";
+import { AIRPORT_PUBLISHED } from "./publishedRunning";
+import { partitionDutyChains, runDayScenario, TURNAROUND_MIN, type DayScenarioResult } from "./demandSupplyEngine";
+
+export type PlanDir = "fwd" | "rev";
+export type PlanSource = "published" | "as-ran";
+
+/** The capture scales behind low / central / high: half the engine's assumption, it, and double. */
+export const CAPTURE_SCALES = { low: 0.5, central: 1, high: 2 } as const;
+
+/** A day's Airport-line timetable, both directions, ready to edit. */
+export type Scenario = {
+  dow: number;
+  source: PlanSource;
+  /** Airport → Rawai departure minutes (service minutes, sorted). */
+  southbound: number[];
+  /** Rawai → Airport trips, sorted by departure. */
+  northbound: AirportboundTrip[];
+  /** Minutes a trip takes in each direction. Added and moved trips run this long. */
+  runMin: Record<PlanDir, number>;
+};
+
+/** Start from the published timetable, or from the day as the buses ran it. */
+export function baseScenario(dow: number, source: PlanSource): Scenario {
+  const southbound = source === "published" ? getPublishedAirportDepartures() : getAirportDepartures(dow);
+  const northbound = source === "published" ? getPublishedAirportboundTrips() : getAirportboundTrips(dow);
+  const medianOf = (xs: number[], fallback: number) => {
+    const s = [...xs].sort((a, b) => a - b);
+    return s.length ? Math.round(s[s.length >> 1]!) : fallback;
+  };
+  return {
+    dow,
+    source,
+    southbound: [...southbound].sort((a, b) => a - b),
+    northbound: [...northbound].sort((a, b) => a.originDepMin - b.originDepMin),
+    runMin: {
+      fwd: AIRPORT_PUBLISHED.fwd,
+      // The northbound run time of THIS timetable: what its own trips take.
+      rev: medianOf(northbound.map((t) => t.airportArriveMin - t.originDepMin).filter((m) => m > 0), AIRPORT_PUBLISHED.rev),
+    },
+  };
+}
+
+/** The four edits. Each returns a new scenario; none changes its input. */
+export type Edit =
+  | { kind: "add"; dir: PlanDir; atMin: number }
+  | { kind: "remove"; dir: PlanDir; atMin: number }
+  | { kind: "move"; dir: PlanDir; fromMin: number; toMin: number }
+  /** Put a departure in the middle of the longest gap, or of the gap that opens at `afterMin`. */
+  | { kind: "fill-gap"; dir: PlanDir; afterMin?: number };
+
+const DAY_END = 1440;
+const inDay = (m: number) => Number.isFinite(m) && m >= 0 && m < DAY_END;
+
+const times = (s: Scenario, dir: PlanDir): number[] => (dir === "fwd" ? s.southbound : s.northbound.map((t) => t.originDepMin));
+
+function withTimes(s: Scenario, dir: PlanDir, next: number[]): Scenario {
+  const sorted = [...next].sort((a, b) => a - b);
+  if (dir === "fwd") return { ...s, southbound: sorted };
+  // Keep a northbound trip's own arrival when it did not move; a new or moved one runs the direction's run time.
+  const byDep = new Map(s.northbound.map((t) => [t.originDepMin, t.airportArriveMin]));
+  return {
+    ...s,
+    northbound: sorted.map((dep) => ({ originDepMin: dep, airportArriveMin: byDep.get(dep) ?? dep + s.runMin.rev })),
+  };
+}
+
+/** Where `fill-gap` puts its departure: the middle of the chosen gap. Null when there is no gap to fill. */
+export function gapMidpoint(s: Scenario, dir: PlanDir, afterMin?: number): number | null {
+  const t = times(s, dir);
+  let best: { from: number; len: number } | null = null;
+  for (let i = 1; i < t.length; i++) {
+    const len = t[i]! - t[i - 1]!;
+    if (afterMin !== undefined ? t[i - 1] === afterMin : !best || len > best.len) best = { from: t[i - 1]!, len };
+  }
+  return best && best.len >= 2 ? best.from + Math.round(best.len / 2) : null;
+}
+
+/**
+ * Apply one edit. An edit that cannot be made (a minute outside the day, a
+ * departure that is not there, a second departure at the same minute) returns
+ * the scenario unchanged and says why in `error`.
+ */
+export function applyEdit(s: Scenario, edit: Edit): { scenario: Scenario; error: string | null } {
+  const t = times(s, edit.dir);
+  const refuse = (error: string) => ({ scenario: s, error });
+  switch (edit.kind) {
+    case "add":
+      if (!inDay(edit.atMin)) return refuse("That minute is outside the day.");
+      if (t.includes(edit.atMin)) return refuse("There is already a departure at that minute.");
+      return { scenario: withTimes(s, edit.dir, [...t, edit.atMin]), error: null };
+    case "remove":
+      if (!t.includes(edit.atMin)) return refuse("There is no departure at that minute.");
+      if (t.length <= 1) return refuse("The last departure of a direction cannot be removed.");
+      return { scenario: withTimes(s, edit.dir, t.filter((m) => m !== edit.atMin)), error: null };
+    case "move": {
+      if (!t.includes(edit.fromMin)) return refuse("There is no departure at that minute.");
+      if (!inDay(edit.toMin)) return refuse("That minute is outside the day.");
+      if (edit.toMin !== edit.fromMin && t.includes(edit.toMin)) return refuse("There is already a departure at that minute.");
+      // A moved northbound trip keeps its running time: its arrival moves with it.
+      const moved = withTimes(s, edit.dir, t.map((m) => (m === edit.fromMin ? edit.toMin : m)));
+      if (edit.dir === "rev") {
+        const old = s.northbound.find((x) => x.originDepMin === edit.fromMin)!;
+        const trip = moved.northbound.find((x) => x.originDepMin === edit.toMin)!;
+        trip.airportArriveMin = edit.toMin + (old.airportArriveMin - old.originDepMin);
+      }
+      return { scenario: moved, error: null };
+    }
+    case "fill-gap": {
+      const at = gapMidpoint(s, edit.dir, edit.afterMin);
+      if (at === null) return refuse("There is no gap to fill.");
+      return applyEdit(s, { kind: "add", dir: edit.dir, atMin: at });
+    }
+  }
+}
+
+// ── tier one: the timetable's own properties ──────────────────────────────
+
+export type DirectionQuality = {
+  departures: number;
+  gapsMin: number[];
+  /** Average wait of a rider arriving at random, minutes. Null under two departures. */
+  averageWaitMin: number | null;
+  longestGapMin: number | null;
+};
+
+export type TierOne = {
+  fwd: DirectionQuality;
+  rev: DirectionQuality;
+  /** Buses the timetable needs to run: duty chains of the southbound departures (a bus is back at the curb every ~297 min). */
+  busesRequired: number;
+};
+
+const quality = (departures: number[]): DirectionQuality => {
+  const g = gaps(departures);
+  return { departures: departures.length, gapsMin: g, averageWaitMin: averageWait(g), longestGapMin: longestGap(g) };
+};
+
+/** What the timetable gives a rider, from the timetable alone. No demand is used. */
+export function tierOne(s: Scenario): TierOne {
+  return {
+    fwd: quality(times(s, "fwd")),
+    rev: quality(times(s, "rev")),
+    busesRequired: partitionDutyChains(s.southbound).length,
+  };
+}
+
+/** Buses needed to hold a target gap in both legs of the round trip. */
+export function busesForGap(s: Scenario, targetGapMin: number): number | null {
+  return busesNeeded(targetGapMin, s.runMin.fwd + s.runMin.rev + TURNAROUND_MIN);
+}
+
+// ── tier two: modelled demand, as a range ─────────────────────────────────
+
+export type TierTwo = Record<keyof typeof CAPTURE_SCALES, DayScenarioResult>;
+
+/** The edited timetable through the demand engine at low, central and high capture. Modelled. */
+export function tierTwo(s: Scenario): TierTwo {
+  const run = (captureScale: number) => runDayScenario(s.dow, { southbound: s.southbound, northbound: s.northbound, captureScale });
+  return { low: run(CAPTURE_SCALES.low), central: run(CAPTURE_SCALES.central), high: run(CAPTURE_SCALES.high) };
+}
