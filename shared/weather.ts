@@ -40,6 +40,27 @@ export interface PhuketGauge {
   obsTime: string;
   ageMin: number;
   stale: boolean;
+  /** FloodDash's own confidence in the reading ("ok", "stale", "absent"…). */
+  confidence: string;
+}
+
+/** A rain gauge reports about hourly. Older than this is not a current reading. */
+export const GAUGE_FRESH_MIN = 90;
+
+/**
+ * Age of a gauge reading against the CURRENT time. `obsTime` is Bangkok wall
+ * time without a zone ("2026-12-22T16:00"). The age is never taken from the
+ * snapshot's own clock: a stalled source would then always look fresh.
+ */
+export function gaugeAgeMin(g: Pick<PhuketGauge, "obsTime">, nowMs: number): number | null {
+  const wall = g.obsTime.length === 16 ? `${g.obsTime}:00` : g.obsTime;
+  const t = Date.parse(`${wall}+07:00`);
+  return Number.isFinite(t) ? Math.max(0, Math.round((nowMs - t) / 60_000)) : null;
+}
+
+export function isGaugeFresh(g: PhuketGauge, nowMs: number): boolean {
+  const age = gaugeAgeMin(g, nowMs);
+  return age !== null && age <= GAUGE_FRESH_MIN && g.confidence !== "absent";
 }
 
 export interface RadarFrame {
@@ -115,6 +136,7 @@ export function parsePhuketGauges(snapshot: unknown): PhuketGauge[] {
       obsTime: str(r.obs_time),
       ageMin: num(r.age_min) ?? 0,
       stale: r.stale === true,
+      confidence: str(r.data_confidence),
     });
   }
   return out;
