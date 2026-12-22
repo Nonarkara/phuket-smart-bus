@@ -28,6 +28,7 @@ import {
   type LiveBus,
   type LiveBusFeed,
 } from "../../shared/pksbFeed";
+import { edgeCache } from "../../shared/edgeCache";
 
 export type LiveBusEnv = {
   SMARTBUS_BEARER_TOKEN?: string;
@@ -44,6 +45,19 @@ type PagesContext = {
 
 const EDGE_TTL_S = 10;
 const UPSTREAM_TIMEOUT_MS = 6_000;
+/** How long one tracker's last answer may stand in while that tracker is silent. */
+const LAST_GOOD_TTL_S = 600;
+
+/**
+ * The two trackers are two halves of the fleet. When one missed a request, its
+ * half vanished from every map until the next one: 30 line buses, or 24 town
+ * buses. Its last answer now stands in. Each fix keeps its own time, so every
+ * screen still shows it ageing, and `sources` still says which tracker is down.
+ */
+export type LastGood = {
+  get(feed: "keyless" | "token"): Promise<LiveBus[] | null>;
+  put(feed: "keyless" | "token", buses: LiveBus[]): void;
+};
 
 function reply(body: Omit<LiveBusFeed, "fetchedAt" | "source">, httpStatus: number, maxAgeS: number): Response {
   const full: LiveBusFeed = { fetchedAt: new Date().toISOString(), source: "pksb-tracker", ...body };
@@ -65,7 +79,7 @@ async function fetchJson(fetchImpl: typeof fetch, url: string, headers: Record<s
   return JSON.parse(text);
 }
 
-export async function buildLiveBusResponse(env: LiveBusEnv, fetchImpl: typeof fetch = fetch): Promise<Response> {
+export async function buildLiveBusResponse(env: LiveBusEnv, fetchImpl: typeof fetch = fetch, lastGood?: LastGood): Promise<Response> {
   const token = env.SMARTBUS_BEARER_TOKEN?.trim();
   const now = Date.now();
 
@@ -86,25 +100,38 @@ export async function buildLiveBusResponse(env: LiveBusEnv, fetchImpl: typeof fe
     return reply({ status: "upstream_error", vehicles: [], detail: `Tracker unreachable (${why})`, sources: { keyless: false, token: false } }, 502, 5);
   }
 
+  if (keylessBuses) lastGood?.put("keyless", keylessBuses);
+  if (tokenBuses) lastGood?.put("token", tokenBuses);
+  const [keylessHalf, tokenHalf] = await Promise.all([
+    keylessBuses ?? lastGood?.get("keyless").catch(() => null),
+    tokenBuses ?? (token ? lastGood?.get("token").catch(() => null) : null),
+  ]);
+
   return reply({
     status: "live",
-    vehicles: mergeLiveFeeds(keylessBuses ?? [], tokenBuses ?? []),
+    vehicles: mergeLiveFeeds(keylessHalf ?? [], tokenHalf ?? []),
     sources: { keyless: keylessBuses !== null, token: tokenBuses !== null },
   }, 200, EDGE_TTL_S);
 }
 
 export async function onRequestGet(context: PagesContext): Promise<Response> {
-  const edgeCache = (globalThis as { caches?: { default?: Cache } }).caches?.default;
+  const cache = edgeCache();
   const key = new Request(new URL("/api/live-buses", context.request.url).toString());
 
-  if (edgeCache) {
-    const hit = await edgeCache.match(key);
+  if (cache) {
+    const hit = await cache.match(key);
     if (hit) return hit;
   }
 
-  const response = await buildLiveBusResponse(context.env);
-  if (response.status === 200 && edgeCache) {
-    context.waitUntil(edgeCache.put(key, response.clone()));
+  const halfKey = (feed: string) => new Request(new URL(`/__edge/last-good/${feed}`, context.request.url).toString());
+  const response = await buildLiveBusResponse(context.env, fetch, cache && {
+    get: async (feed) => (await cache.match(halfKey(feed)))?.json() as Promise<LiveBus[]> ?? null,
+    put: (feed, buses) => context.waitUntil(cache.put(halfKey(feed), new Response(JSON.stringify(buses), {
+      headers: { "content-type": "application/json", "cache-control": `public, max-age=${LAST_GOOD_TTL_S}` },
+    }))),
+  });
+  if (response.status === 200 && cache) {
+    context.waitUntil(cache.put(key, response.clone()));
   }
   // No archive write here. /api/collect/tick is the one writer; a second
   // writer in another edge location overwrote the day key it couldn't see.

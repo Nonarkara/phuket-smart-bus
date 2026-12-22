@@ -141,7 +141,9 @@ export function HeroSection({ routeId, stops, lang, comparisons, vehicles }: Her
         <div className="hero-section__safety">
           <span className="hero-section__safety-icon">⚠</span>
           <span className="hero-section__safety-text">
-            {safetyInfo.injured.toLocaleString()} {safetyInfo.nation} tourists injured in Thai traffic this year
+            {safetyInfo.nation === "Other"
+              ? `${THAIRSC_2026_FOREIGNERS.phuket.injured.toLocaleString()} foreigners`
+              : `${safetyInfo.injured.toLocaleString()} people from ${safetyInfo.nation}`} injured on Phuket roads, January to May 2026
             ({motorcyclePct}% involving motorcycles). Choose the bus instead of renting a scooter.
           </span>
         </div>

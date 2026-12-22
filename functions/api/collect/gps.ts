@@ -13,10 +13,12 @@
 
 import { hasSecret } from "../../../shared/secret";
 import { gpsBatchKey, gpsDayKey, GPS_HISTORY_TTL_S, applyBusesToDay, emptyGpsDay, type GpsBatch, type GpsDay } from "../../../shared/gpsBatch";
+import { withEdgeCache } from "../../../shared/edgeCache";
 import { computeRevenueFromBatches } from "./revenue";
 
 interface PagesEventContext {
   request: Request;
+  waitUntil?: (p: Promise<unknown>) => void;
   env: Record<string, string> & {
     /** Cloudflare KV namespace bound as `GPS_HISTORY` in wrangler.toml.
      * Typed via `any` so this file compiles under both Pages' tsconfig
@@ -53,8 +55,9 @@ const CORS = {
 
 const MAX_BUSES_PER_BATCH = 200;
 const MAX_BATCH_BYTES = 90_000; // stay well under KV's 25 MB hard cap
-const RECENT_DEFAULT_LIMIT = 20;
-const RECENT_MAX_LIMIT = 100;
+/** Open to anyone, and each batch is a KV read: 100 took 9 s and 1.2 MB (2026-12-22). */
+const RECENT_MAX_LIMIT = 20;
+const RECENT_TTL_S = 30;
 
 /**
  * Reject obviously-bogus batches early so KV doesn't fill with
@@ -148,7 +151,7 @@ export async function onRequestPost(context: PagesEventContext): Promise<Respons
     const dayKey = gpsDayKey(payload.fetchedAt);
     const prev = (await kv.get(dayKey, "json")) as GpsDay | null;
     const next = applyBusesToDay(prev?.vehicles ? prev : emptyGpsDay(payload.fetchedAt), payload.buses, payload.fetchedAt);
-    await kv.put(dayKey, JSON.stringify(next), { expirationTtl: GPS_HISTORY_TTL_S });
+    await kv.put(dayKey, JSON.stringify(next)); // the study's record: no expiry
   } catch (err) {
     return new Response(
       JSON.stringify({ error: "KV write failed", details: err instanceof Error ? err.message : String(err) }),
@@ -180,8 +183,7 @@ export async function onRequestPost(context: PagesEventContext): Promise<Respons
 /**
  * GET /api/collect/gps?limit=20
  *
- * Returns the last N batches (most-recent first by storedAt). Uses
- * KV's `list` prefix scan + the optional `limit` to bound the work.
+ * The last N batches, newest first; at most 20, read once per half minute.
  */
 export async function onRequestGet(context: PagesEventContext): Promise<Response> {
   const kv = context.env.GPS_HISTORY;
@@ -196,23 +198,16 @@ export async function onRequestGet(context: PagesEventContext): Promise<Response
   const requestedLimit = Number.parseInt(url.searchParams.get("limit") ?? "", 10);
   const limit = Number.isFinite(requestedLimit) && requestedLimit > 0
     ? Math.min(requestedLimit, RECENT_MAX_LIMIT)
-    : RECENT_DEFAULT_LIMIT;
-  const sourceFilter = url.searchParams.get("source")?.trim() || null;
+    : RECENT_MAX_LIMIT;
 
+  return withEdgeCache(context, `collect-gps/${limit}`, RECENT_TTL_S, () => readRecent(kv, limit));
+}
+
+async function readRecent(kv: any, limit: number): Promise<Response> {
   try {
-    const listed = await kv.list({
-      prefix: "gps:",
-      limit: Math.min(limit * 4, RECENT_MAX_LIMIT * 4),
-    });
-
-    const records: Array<{ key: string; value: CollectPayload & { storedAt: number } }> = [];
-    for (const entry of listed.keys) {
-      const value = await kv.get(entry.name, "json");
-      if (!value) continue;
-      if (sourceFilter && value.source !== sourceFilter) continue;
-      records.push({ key: entry.name, value });
-      if (records.length >= limit) break;
-    }
+    const listed = await kv.list({ prefix: "gps:", limit });
+    const read = await Promise.all(listed.keys.map(async (entry: { name: string }) => ({ key: entry.name, value: await kv.get(entry.name, "json") })));
+    const records = read.filter((r) => r.value) as Array<{ key: string; value: CollectPayload & { storedAt: number } }>;
 
     // Sort by storedAt descending (newest first)
     records.sort((a, b) => b.value.storedAt - a.value.storedAt);
@@ -232,7 +227,6 @@ export async function onRequestGet(context: PagesEventContext): Promise<Response
         ok: true,
         count: records.length,
         limit,
-        sourceFilter,
         revenue,
         batches: records.map((r) => ({ key: r.key, ...r.value })),
         counters: counterSummary,
@@ -240,9 +234,9 @@ export async function onRequestGet(context: PagesEventContext): Promise<Response
       }),
       { status: 200, headers: { "Content-Type": "application/json", ...CORS } }
     );
-  } catch (err) {
+  } catch {
     return new Response(
-      JSON.stringify({ error: "KV read failed", details: err instanceof Error ? err.message : String(err) }),
+      JSON.stringify({ error: "KV read failed" }),
       { status: 500, headers: { "Content-Type": "application/json", ...CORS } }
     );
   }

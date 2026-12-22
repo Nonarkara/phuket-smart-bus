@@ -67,6 +67,22 @@ describe("/api/live-buses edge relay", () => {
     expect(body).toMatchObject({ status: "live", sources: { keyless: false, token: true } });
   });
 
+  it("when one tracker misses a request, its last answer stands in and `sources` still says it is down", async () => {
+    const kept = new Map<string, unknown>();
+    const lastGood = { get: async (f: string) => (kept.get(f) ?? null) as never, put: (f: string, b: unknown) => { kept.set(f, b); } };
+    const env = { SMARTBUS_BEARER_TOKEN: "t" };
+    const town = { ...keylessRow, licence: "10-1231" };
+    const ok = router({ "po-smartbus": () => Response.json([town]), "bus-news-2": () => Response.json([tokenRow]) });
+    await buildLiveBusResponse(env, ok as unknown as typeof fetch, lastGood);
+    const half = router({ "po-smartbus": () => Response.json([town]), "bus-news-2": () => new Response("no", { status: 500 }) });
+    const body = await (await buildLiveBusResponse(env, half as unknown as typeof fetch, lastGood)).json();
+    expect(body.sources).toEqual({ keyless: true, token: false });
+    expect(body.vehicles.map((v: { plate: string }) => v.plate).sort()).toEqual(["10-1230", "10-1231"]);
+    // both down is an outage, whatever is remembered
+    const none = await buildLiveBusResponse(env, (async () => { throw new Error("x"); }) as unknown as typeof fetch, lastGood);
+    expect(none.status).toBe(502);
+  });
+
   it("reports upstream_error (not cached) when nothing answers", async () => {
     const res = await buildLiveBusResponse({}, (async () => { throw new Error("ECONNRESET"); }) as typeof fetch);
     expect(res.status).toBe(502);
