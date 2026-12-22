@@ -14163,3 +14163,18 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2-brief__gap p { margin: 0; padding: 4px 0; font-size: var(--t-label); color: var(--ax-ink-2); font-variant-numeric: tabular-nums; }
 .v2-brief__gap p strong { color: var(--ax-ink); font-weight: 600; margin-right: 6px; }
 .v2-brief__gap p.is-long, .v2-brief__gap p.is-long strong { color: var(--ax-neg); }
+
+/* The street / satellite toggle (src/lib/basemap.ts). A real button at the
+   44px tap size, in the map's own corner, naming the map it switches TO. */
+.pksb-basemap { border: 0; background: transparent; box-shadow: none; }
+.pksb-basemap__button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--ax-line, #cfcfc8);
+  background: var(--ax-panel, #fafaf7);
+  color: var(--ax-ink, #131312);
+  font: 600 var(--t-label, 13px) var(--font-body, inherit);
+  cursor: pointer;
+}
+.pksb-basemap__button:hover { border-color: var(--ax-ink-3, #666); }
+.pksb-basemap__button:focus-visible { outline: 2px solid var(--ax-ink, #131312); outline-offset: 2px; }

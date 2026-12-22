@@ -526,3 +526,22 @@ test("live ops shows the gap open now and absences as no departure recorded, wit
   const box = (await map.boundingBox())!;
   expect(box.width * Math.min(box.height, 900 - box.y) / (1440 * 900)).toBeGreaterThanOrEqual(0.62);
 });
+
+test("the base map defaults to street, offers satellite on request, and remembers the choice", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (req) => { const u = req.url(); if (/tile\.openstreetmap|arcgisonline/.test(u)) asked.push(new URL(u).hostname); });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "/ops?source=sim");
+  const toggle = page.getByRole("button", { name: "Switch to satellite imagery" });
+  await expect(toggle).toBeVisible();
+  expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect.poll(() => asked.some((h) => h.endsWith("tile.openstreetmap.org"))).toBe(true);
+  expect(asked.some((h) => h.includes("arcgisonline"))).toBe(false); // nothing goes to Esri until asked
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Switch to the street map" })).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => asked.some((h) => h.includes("arcgisonline"))).toBe(true);
+  await page.reload({ waitUntil: "commit" });
+  await expect(page.getByRole("button", { name: "Switch to the street map" })).toBeVisible();
+  await page.getByRole("button", { name: "Switch to the street map" }).click();
+  await expect(page.getByRole("button", { name: "Switch to satellite imagery" })).toBeVisible();
+});
