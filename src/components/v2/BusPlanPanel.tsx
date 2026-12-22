@@ -72,10 +72,10 @@ export function BusPlanPanel({ row, pinned, onClose }: Props) {
           <strong className="v2-plan__plate">{row.plate}</strong>
         </div>
         <span className={`v2-plan__status v2-plan__status--${row.status.toLowerCase()}`}>
-          {isBoarding ? "BOARDING" : row.status.replace("_", " ")}
+          {isBoarding ? "Boarding" : row.status === "IDLE" ? "Standing" : row.status.charAt(0) + row.status.slice(1).toLowerCase().replace("_", " ")}
         </span>
         {pinned && (
-          <button type="button" className="v2-plan__close" onClick={onClose} aria-label="Unpin">×</button>
+          <button type="button" className="v2-plan__close" onClick={onClose} aria-label="Close">×</button>
         )}
       </header>
 
@@ -129,7 +129,7 @@ export function BusPlanPanel({ row, pinned, onClose }: Props) {
       {row.problem != null && row.problem !== "FULL" && (
         <p className="v2-plan__flag">{row.problemDetail}</p>
       )}
-      {!pinned && <p className="v2-plan__hint">click the bus to pin</p>}
+      {!pinned && <p className="v2-plan__hint">Select the bus to keep this open</p>}
     </aside>
   );
 }

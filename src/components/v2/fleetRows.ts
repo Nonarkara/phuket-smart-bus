@@ -171,10 +171,10 @@ export type CorridorLandmark = {
 /**
  * Key visual landmarks along Phuket island from North to South.
  * Gives human observers instant mental orientation:
- * ✈ HKT Airport at the top, Patong on the west, Old Town on the east, Rawai at the bottom.
+ * HKT Airport at the top, Patong on the west, Old Town on the east, Rawai at the bottom.
  */
 export const CORRIDOR_LANDMARKS: readonly CorridorLandmark[] = [
-  { id: "hkt", name: "✈ HKT Airport", sub: "Arrival Curb", lat: 8.1132, lng: 98.3169, role: "airport" },
+  { id: "hkt", name: "HKT Airport", sub: "Arrival Curb", lat: 8.1132, lng: 98.3169, role: "airport" },
   { id: "bangtao", name: "Bang Tao", sub: "Cherngtalay", lat: 7.9950, lng: 98.3000, role: "hub" },
   { id: "kamala", name: "Kamala", sub: "Beach", lat: 7.9520, lng: 98.2830, role: "hub" },
   { id: "patong", name: "Patong", sub: "Beach & Nightlife", lat: 7.8960, lng: 98.2970, role: "hub" },

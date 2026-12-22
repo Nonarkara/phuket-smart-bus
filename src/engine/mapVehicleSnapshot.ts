@@ -62,3 +62,18 @@ function isBoardingAtCurb(vehicle: VehiclePosition, nowMin: number): boolean {
   const age = nowMin - vehicle.tripStartMin;
   return vehicle.status !== "moving" && age >= -3 && age <= 3;
 }
+
+/** This fleet's vehicles. The competitor's Orange Line 8411 shares the road but is not ours. */
+export function getOwnMapVehicles(nowMin: number): SimState["vehicles"] {
+  return getMapVehicles(nowMin).filter((v) => !v.id.startsWith("orange-"));
+}
+
+const BUS_LINES = new Set(["rawai-airport", "patong-old-bus-station", "dragon-line"]);
+
+/** What the map key counts: every land bus drawn, once. */
+export function countOnMap(vehicles: SimState["vehicles"]): { moving: number; boarding: number; standing: number } {
+  const buses = vehicles.filter((v) => BUS_LINES.has(v.route));
+  const boarding = buses.filter((v) => v.isBoarding).length;
+  const moving = buses.filter((v) => !v.isBoarding && v.status === "moving").length;
+  return { moving, boarding, standing: buses.length - boarding - moving };
+}

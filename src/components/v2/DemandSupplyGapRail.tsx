@@ -68,25 +68,25 @@ export function OperatingEquation({ rows, simMinutes, flights, supplyBasis }: Pr
   return (
     <section className="v2-equation-block" aria-label={`Model: ${demand} riders, ${seats} seats. Shortfall by direction: ${now.busesToAdd} departures to add`}>
       <header className="v2-decision-rail__head">
-        <span>Operating equation · {hourLabel(hour)}</span>
+        <span>Riders against seats, {hourLabel(hour)}</span>
       </header>
       <div className="v2-equation">
         <section className="v2-equation__term v2-equation__term--demand">
-          <span className="v2-equation__step">01 · Demand</span>
+          <span className="v2-equation__step">Riders</span>
           <strong>{demand}</strong>
           <p>{now.busEligiblePax} from arrivals<br />{now.outEligiblePax} going to flights</p>
           <small>{arrivals} arr · {departures} dep today</small>
         </section>
         <span className="v2-equation__operator" aria-hidden="true">−</span>
         <section className="v2-equation__term v2-equation__term--supply">
-          <span className="v2-equation__step">02 · Supply</span>
+          <span className="v2-equation__step">Seats</span>
           <strong>{seats}</strong>
           <p>{now.busSeats} seats out<br />{now.outSeats} seats back</p>
           <small>{supplyBasis ? `${scheduledBuses} bus departures · ${supplyBasis}` : `${scheduledBuses} scheduled bus departures`}</small>
         </section>
         <span className="v2-equation__operator" aria-hidden="true">=</span>
         <section className={`v2-equation__term v2-equation__term--gap ${now.busesToAdd > 0 ? "is-short" : "is-covered"}`}>
-          <span className="v2-equation__step">03 · Gap</span>
+          <span className="v2-equation__step">Short by</span>
           <strong>{now.busesToAdd}</strong>
           <p>{now.busesToAdd === 1 ? "bus" : "buses"} to add</p>
           <small>{directionLabel(now)}</small>
@@ -144,7 +144,7 @@ export function HourAnalysis({ rows, simMinutes }: Props) {
       </section>
 
       <footer className="v2-decision-rail__source">
-        <strong>Investor read</strong>
+        <strong>How to read this</strong>
         <p>
           Test extra departures only where seats are short in that direction. A boarding is not proof
           that a taxi trip was avoided. The CO₂ scenario assumes a shift from private rides;

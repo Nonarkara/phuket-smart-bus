@@ -1,5 +1,5 @@
 import type { AirportService } from "../../engine/liveService";
-import { absenceSummary, counterText, gapText, unrecordedText, vsUsualText } from "../../engine/serviceReadout";
+import { absenceSummary, counterText, gapText, hhmm, unrecordedText, vsUsualText } from "../../engine/serviceReadout";
 
 type Props = {
   service: AirportService | null;
@@ -84,13 +84,19 @@ export function LiveServiceBlock({ service, status, error }: Props) {
       </div>
 
       {status === "live" && absenceSummary(service) && <p className="v2-service__unrecorded">{absenceSummary(service)}</p>}
+      {/* The full list, in the open: the Now screen's check tile links here. */}
+      {status === "live" && rows.map((row) => {
+        const text = unrecordedText(row.dir, Infinity);
+        return text ? <p className="v2-service__foot" key={row.label}>{row.label}: {text}. A tracker that went quiet looks the same.</p> : null;
+      })}
+      {status === "live" && service.shortRuns.map((run) => (
+        <p className="v2-service__foot" key={`${run.plate}-${run.departMin}`}>
+          {run.plate} left the airport at {hhmm(run.departMin)} and was last recorded {Math.round(run.maxKm)} km along the line, short of Rawai.
+        </p>
+      ))}
 
       <details className="v2-service__note">
         <summary>Record note: departed vs arrived</summary>
-        {status === "live" && rows.map((row) => {
-          const text = unrecordedText(row.dir);
-          return text ? <p className="v2-service__foot" key={row.label}>{row.label}: {text}. A tracker that went quiet looks the same.</p> : null;
-        })}
         <p className="v2-service__foot">{counterText(service.counters)}</p>
         <p className="v2-service__foot">
           A count of what the record holds, not a verdict on what ran. A departure is recorded as the bus

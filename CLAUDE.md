@@ -23,7 +23,7 @@ A **simulation that will become a production system**. Today it's a static site 
 - Every number on screen traces back to the demand-supply chain: flights land → passengers arrive → buses collect them → revenue earned → CO₂ saved
 
 ### Phase 2: NOW (supply side) — LIVE mode on /ops
-`/ops` has a **LIVE ⇄ SIMULATION** switch (header, top-right; `?source=sim` opens the simulation, anything else opens LIVE). **LIVE never turns into SIMULATION by itself** (2026-12-22): it used to at night and after two minutes without a feed, and modelled baht replaced real buses on a wall nobody had touched. "Replay this hour" switches to SIMULATION for that visit only; it is not written to the address:
+`/ops` has a **Live ⇄ Replay a day** switch (header, top-right; `?source=sim` opens the replay, anything else opens LIVE). **LIVE never turns into SIMULATION by itself** (2026-12-22): it used to at night and after two minutes without a feed, and modelled baht replaced real buses on a wall nobody had touched. "Replay this hour" switches to the replay for that visit only; it is not written to the address:
 - **ONE live path. Don't build a second.** `functions/api/live-buses.ts` (Cloudflare Pages Function) → `src/engine/liveOps.ts` (polls it every 15 s, ref-counted) → LIVE UI. A parallel producer that injected real buses into the SIMULATION map (next to simulated ghosts, on a replay clock) was removed for exactly that reason.
 - **Feeds** (`shared/pksbFeed.ts`): primary is the **keyless** tracker `po-smartbus.phuket.cloud/vehicles/last` (needs a `smartbus.phuket.cloud` Referer, no token; rows = plate, lat/lon strings, speed, JSON-string `data` with `HangXiang` heading, `GPSTime`, `PeopleCur` on-board count). Optional enrichment: `smartbus-pk-api …/bus-news-2/` with `SMARTBUS_BEARER_TOKEN` (Pages secret) adds line + destination. Joined on `plateKey()` ("10-1230ภูเก็ต" → "10-1230"). Edge-cached 10 s. (The old open CORS proxy `functions/api/vehicles/last.ts` was deleted 2026-10-16; `/api/vehicles/last` is a 404.)
 - **Keyless tracker clock lies about its zone** (verified 2026-09-29): `GPSTime`/`RecvTime` are Bangkok wall time stamped `Z`; `UpdateTime` is real UTC (server receive). `resolveKeylessFixTime` takes the reading of GPSTime nearest UpdateTime that isn't after it — "nearest now" picks the wrong one for any fix >3.5 h stale. Trusting the `Z` put every fix 7 h in the future, so every bus looked fresh. `Speed` is tenths of a km/h (529 = 52.9). `LiCheng` is an odometer in metres. `Online` is the device-connected flag. Token feed still uses `normalizeTrackerTime`.
@@ -102,6 +102,8 @@ src/
 │   │   ├── DayReportModal.tsx  # End-of-day debrief: add/pull buses per hour, ±N fleet re-runs net of opex
 │   │   ├── OperatorFleetPanel.tsx # One row per in-service bus
 │   │   ├── InsightsTimeline.tsx
+│   │   ├── NowScreen.tsx       # /ops first screen and its evidence tiles (now.css)
+│   │   ├── MainNav.tsx         # The four places: Now, Buses, Trips, Plan
 │   │   ├── V2LiveMap.tsx       # Wall-screen map (imperative markers)
 │   │   ├── V2Shared.tsx        # Counter, InsightCard, helpers
 │   │   └── SimulationControls.tsx # Speed, DAY·60s, day picker
@@ -275,19 +277,19 @@ Tuk-tuk range is intentionally wide — they're unmetered, unregulated, and the 
 ### The Operations Wall (50"+ Screen First)
 
 - Dark theme (#0a0e14 background) — reduces eye strain in ops rooms
-- Three-column grid: left (demand/flights), center (map), right (supply/impact)
-- Bottom accumulator bar: Buses, Trips, Km, Pax, Revenue, CO₂ — all climbing in real time
+- One bento tray (`NowScreen.tsx`, `now.css`): the map has the largest tile, one light tile holds the answer, the evidence sits below the first screen
 - `zoom: clamp(1, calc(100vw / 1920), 3)` on `html.ops-mode` — auto-scales for any display size
-- Flight ticker with animated pop-in as planes "land"
-- Regional origin bar chart (SE Asia, China, Russia/CIS, Europe, India, Middle East)
 - Every metric derived from the demand-supply chain, not hardcoded
 
 ### The Operations Wall — what is on screen and why
 
-- Left column, top to bottom: **flight board** (24-h rail + next-30-min callout), the **operating equation** (demand − seats = buses to add, right now), the **demand-vs-supply balance chart** (24 columns, IN/OUT bars ABOVE the axis = riders without a seat → add a bus, BELOW = seats without a rider → run lighter, verdict row in whole buses), then the seven-hour table (scrolls).
-- Map section (≥1200 px, 2026-10-18 focal pass): the **island map runs the full body height** on the left; the rail on the right leads with **one headline — ฿ missed today (modelled)** and its sum, `wanted = collected + took a Grab + waiting`, all from one `atMinute()` frame; then conditions, then the fleet table (with real height). The duplicate status line is hidden (its next-departure fact is in the fleet subtitle). Footer is one slim row. LIVE keeps four cards (buses reporting · trips · riders · fares) — GPS cannot see who walked away, so LIVE has no missed figure. Below 1200 px `/ops` serves the briefing view. One PKSB bus count everywhere: the fleet table excludes the Orange Line 8411 competitor (it shares the airport route id). Footer trips/km are bus figures: both directions, full 54 km line, measured trip length when AS RAN.
-- **DAY REPORT** (timebar button, and auto-opens when DAY·60s freezes on 24:00): `getDayDebrief()` — 3-term conservation `collected + lost + waiting = couldHave` at midnight (the 22:30 curb queue is a different, larger number), hours to add buses (฿ missed there), hours to run lighter (whole empty trips × ฿217 opex), and −2…+8 whole-day fleet re-runs netted against ฿2,192/bus-day (฿800k/yr ÷ 365 ÷ 16 h, same constant as /roi).
-- **LIVE mode** swaps the hero cards (buses reporting · trips completed · riders est. · fares est.), the fleet table (`LiveFleetPanel`: plate · heading to · speed · seen · trips · km · ฿ est.), the footer, and the timebar (`LiveFeedBar`: feed age, observed-since, pricing basis, DEVICES → telemetry console). LIVE and SIM containers carry distinct React `key`s — the SIM cells are ref-written per frame, and reused DOM froze a stale ฿ once.
+- **First screen** (the bento redesign, 2026-12-22): the map tile (≥62% of the wall at 1440; ≥60% exposed when stacked) and the tiles beside it. The light tile holds the answer. LIVE: minutes since the last airport bus each way against the usual gap, then departures nobody saw, departed, reporting, flood, riders. REPLAY: ฿ missed, by estimate, with its sum `wanted = boarded + not served + waiting`, all from one `atMinute()` frame. Both end on the hour tile (buses to add). LIVE has no missed figure, because GPS cannot see who walked away. The words on the live answer come from `src/engine/nowReadout.ts`.
+- **Evidence below it**: airport line plan against record (Live only), seats by hour (equation, balance chart, hour table), flights, weather/sea/flood, every bus, where the numbers come from. Each first-screen tile links to its evidence.
+- **A striped tile is modelled, a plain tile is measured.** Never put a modelled figure on a plain tile.
+- One PKSB bus count everywhere: the fleet table excludes the Orange Line 8411 competitor (it shares the airport route id). Trips/km are bus figures: both directions, full 54 km line, measured trip length when AS RAN.
+- Below 1200 px the same screen stacks: map, then tiles, then evidence. There is no separate briefing view.
+- **Day report** (in the replay controls, and auto-opens when DAY·60s freezes on 24:00): `getDayDebrief()` — 3-term conservation `collected + lost + waiting = couldHave` at midnight (the 22:30 curb queue is a different, larger number), hours to add buses (฿ missed there), hours to run lighter (whole empty trips × ฿217 opex), and −2…+8 whole-day fleet re-runs netted against ฿2,192/bus-day (฿800k/yr ÷ 365 ÷ 16 h, same constant as /roi).
+- LIVE and REPLAY tiles carry distinct React `key`s — the replay cells are ref-written per frame, and reused DOM froze a stale ฿ once.
 - Basemap is plain OpenStreetMap + a "smart invert" CSS filter (`invert(1) hue-rotate(180deg)`, never `grayscale` first). **Not CARTO** — CARTO's raster tiles started demanding an API key and watermarked the whole map. The design reference is 1440×900 css px scaled by `zoom`; every ops surface must fit above the fold at that size — the left column may scroll, the map column never does.
 - Type floor in `.v2--operations`: 13 px labels, 14–15 px data, 17 px body, 30 px+ hero figures. Do not reintroduce 9–11 px microcopy on the wall.
 

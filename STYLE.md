@@ -325,7 +325,19 @@ These read as hits but are not. Each is recorded so a reviewer can test the reas
 
 ## Operations map layout
 
-The wall puts the map and dispatch rail in two columns. The compact briefing keeps the map and dispatch next to one another, with map controls and key docked at the edge of the dispatch row on tablets or immediately after dispatch on phones. The replay scrubber and play/pause remain visible. Replay tools holds day, speed and report actions. At entry the exposed map must cover 60% of the viewport in both live and replay, after subtracting opaque overlays.
+The wall puts the map and the tiles in two columns. Below 1200px the same screen stacks: map, tiles, evidence. Map controls sit in one row at the bottom left and the key at the top right, both on the map. The replay scrubber and play/pause remain visible. Replay tools holds day, speed and report actions. At entry the exposed map must cover 60% of the viewport in both live and replay, after subtracting the controls and the key.
+
+## The bento language
+
+Owner's decision, 2026-12-22. It applies to **Now** (`/ops`) today, and reaches the rider home and Buses (`/fleet`) in their own changes.
+
+- **Size is rank.** The map has the largest tile. One light tile (`#f3f6f8`, ink `#0a0e14`) per screen holds the answer, and nothing else is light except a pressed control. Everything else recedes.
+- **Space, not lines.** Tiles are separated by a 10px gap. No borders, no shadows, square corners.
+- **A striped tile is modelled; a plain tile is measured.** The words say so too. A modelled figure never sits on a plain tile unless its own label says "model".
+- **Sentence case.** On Now the tracked all-caps labels and the coloured left rules are gone. The `eyebrow-caps` and `accent-border-card` allowances below still cover the surfaces that have not been rebuilt.
+- **One marker key.** A green arrow is moving, a hollow square is standing, a numbered circle is several standing buses. The map opens on buses only; other layers are the reader's choice.
+- **Four places: Now, Buses, Trips, Plan.** Live and Replay a day are two modes of Now, not places.
+- **A button says what it does** in plain words, 44px or taller. A tile links to its own evidence.
 
 ## Passenger phone home
 

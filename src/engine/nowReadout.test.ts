@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import type { AirportService, DirectionService } from "./liveService";
+import { airportVerdict, hourAdvice, unseenDepartures } from "./nowReadout";
+
+const dir = (over: Partial<DirectionService> = {}): DirectionService => ({
+  published: [], departed: [500], arrived: [], publishedTripMin: null, recordedTripMin: null, publishedGapMin: null,
+  recordedGapMin: null, stillDue: 3, lastRecordedMin: 500, nextPublishedMin: 540,
+  gapNow: { sinceMin: 10, lastMin: 500, usualMin: 40, long: false }, vsUsual: null, unrecordedMin: [], ...over,
+});
+const service = (south: Partial<DirectionService> = {}, north: Partial<DirectionService> = {}): AirportService => ({
+  date: "2026-12-22", finished: false, computedAt: "", southbound: dir(south), northbound: dir(north), busesSeen: 1,
+  tripsRecorded: 1, fixes: 1, lines: [], shortRuns: [], counters: null,
+});
+
+describe("airportVerdict", () => {
+  it("judges the pace only against a usual gap", () => {
+    expect(airportVerdict(service(), "live").headline).toBe("Airport buses are leaving at their usual pace");
+    const g = { gapNow: { sinceMin: 10, lastMin: 500, usualMin: null, long: false } };
+    const bare = airportVerdict(service(g, g), "live");
+    expect(bare.headline).toBe("2 airport buses have left today");
+    expect(bare.rhythms[0]).toMatchObject({ figure: "10", detail: "min since the last bus", share: null });
+  });
+
+  it("names the direction with the long gap, and says when it is both", () => {
+    const long = { gapNow: { sinceMin: 90, lastMin: 420, usualMin: 40, long: true } };
+    const one = airportVerdict(service({}, long), "live");
+    expect(one.headline).toBe("Long wait: Rawai to Airport");
+    expect(one.rhythms[1]!.share).toBe(100);
+    expect(airportVerdict(service(long, long), "live").headline).toContain("both directions");
+  });
+
+  it("before the first bus and after the last one", () => {
+    const before = { departed: [], gapNow: null, nextPublishedMin: 495 };
+    const v = airportVerdict(service(before, before), "live");
+    expect(v.headline).toBe("No airport bus has left yet today");
+    expect(v.rhythms[0]!.figure).toBe("08:15");
+    const after = { gapNow: null, nextPublishedMin: null, stillDue: 0 };
+    expect(airportVerdict(service(after, after), "live").rhythms[0]!.figure).toBe("Done");
+  });
+
+  it("a record that is not answering gives no minutes, only the date it holds", () => {
+    const v = airportVerdict(service(), "offline");
+    expect(v.rhythms).toEqual([]);
+    expect(v.note).toContain("2026-12-22");
+    expect(airportVerdict(null, "offline").headline).toContain("not answering");
+    expect(airportVerdict(null, "idle").headline).toContain("Reading");
+  });
+});
+
+describe("unseenDepartures", () => {
+  it("counts both directions, shows four times and the rest as a number", () => {
+    const u = unseenDepartures(service({ unrecordedMin: [600, 660, 700, 720, 750] }, { unrecordedMin: [585] }), "live");
+    expect(u.total).toBe(6);
+    expect(u.rows[0]).toEqual({ label: "From the airport", times: ["10:00", "11:00", "11:40", "12:00"], more: 1 });
+  });
+
+  it("null, not zero, when the record cannot say", () => {
+    expect(unseenDepartures(service({ unrecordedMin: null }, { unrecordedMin: null }), "live").total).toBeNull();
+    expect(unseenDepartures(service(), "offline").total).toBeNull();
+    expect(unseenDepartures(service(), "live").total).toBe(0);
+  });
+});
+
+it("hourAdvice says buses to add, or enough seats", () => {
+  expect(hourAdvice(1)).toBe("Add 1 bus this hour, by estimate");
+  expect(hourAdvice(3)).toContain("Add 3 buses");
+  expect(hourAdvice(0)).toContain("Enough seats");
+});

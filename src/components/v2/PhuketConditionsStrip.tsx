@@ -96,7 +96,7 @@ export function PhuketConditionsStrip() {
       </div>
 
       <div className={`v2-conditions__alerts ${maritimeTone === "red" ? "is-red-alert" : ""}`}>
-        <div><span className="v2-conditions__alert-tag">MODEL ONLY:</span> Confirm sea conditions and departure restrictions with the operator.</div>
+        <div><span className="v2-conditions__alert-tag">Modelled sea and weather:</span> Confirm sea conditions and departure restrictions with the operator.</div>
         {wx.driverAlerts.map((alert) => <div key={alert}>{alert}</div>)}
       </div>
     </div>
