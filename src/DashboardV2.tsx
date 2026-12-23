@@ -36,7 +36,8 @@ import { measuredSupplyByDow } from "./engine/measuredSupply";
 import type { SlimDay } from "@shared/insights";
 import { bangkokDow, getLiveFeedState, getLiveMapVehicles, startLiveFeed, subscribeLiveFeed } from "./engine/liveOps";
 import { getLiveAirportSupply } from "./engine/fleetSimulator";
-import { getLiveServiceState, startLiveService, subscribeLiveService } from "./engine/liveService";
+import { getLiveServiceState, startLiveService, subscribeLiveService, toServiceFrame } from "./engine/liveService";
+import { getReplayRuns, loadTodayRuns, type BusRun } from "./engine/dayLines";
 import { bangkokServiceDate, getBangkokNowFractionalMinutes } from "./engine/time";
 import {
   buildFlightHourBuckets,
@@ -45,7 +46,7 @@ import {
   setSimulationDay
 } from "./engine/opsFlightSchedule";
 import { getHeadlineMetrics } from "./engine/headlineMetrics";
-import { countOnMap, getOwnMapVehicles } from "./engine/mapVehicleSnapshot";
+import { BUS_LINES, countOnMap, getOwnMapVehicles } from "./engine/mapVehicleSnapshot";
 import { getHourlyBalance, getOperatorFleet, getQueueTimeline, getHourPeaks } from "./engine/v2OpsPanel";
 import { Counter } from "./components/v2/V2Shared";
 import { AlsoHere, Evidence, LiveBusCard, LiveTotals, NowScreen, type NowLive } from "./components/v2/NowScreen";
@@ -235,8 +236,6 @@ export default function DashboardV2() {
   // Axiom block are fixed px, so zoom is the single scale mechanism.
   const [{ width, height }, setOpsViewport] = useState(getOpsViewport);
   const opsScale = Math.min(2.5, Math.max(1, Math.min(width / 1440, height / 900)));
-  // Below the wall layout's working area, give the map a full-width briefing.
-  const isCompact = width < 1440 || height < 880;
   useEffect(() => {
     const onResize = () => setOpsViewport(getOpsViewport());
     window.addEventListener("resize", onResize);
@@ -268,6 +267,21 @@ export default function DashboardV2() {
     const unsubscribe = subscribeLiveService(refresh);
     return () => { stop(); unsubscribe(); };
   }, []);
+  // Today's runs along the airport road, from the same record. An answer that
+  // fails keeps the last lines of the same day; a new day starts without any.
+  const [today, setToday] = useState<{ date: string; runs: BusRun[] | null; readAt: number; failed: boolean } | null>(null);
+  useEffect(() => {
+    if (source !== "live") return;
+    let alive = true;
+    const read = async () => {
+      const date = bangkokServiceDate(Date.now());
+      const runs = await loadTodayRuns();
+      if (alive) setToday((had) => (runs ? { date, runs, readAt: Date.now(), failed: false } : had?.date === date ? { ...had, failed: true } : { date, runs: null, readAt: 0, failed: true }));
+    };
+    void read();
+    const timer = setInterval(read, 120_000);
+    return () => { alive = false; clearInterval(timer); };
+  }, [source]);
   const liveAvailable = live.summary.busesReporting > 0 && live.feedAgeSec !== null && live.feedAgeSec < 120;
   const sourceRef = useRef(source);
   sourceRef.current = source;
@@ -299,6 +313,12 @@ export default function DashboardV2() {
   const kmBasis = recordKm !== null ? recordLabel : observedBasis;
 
   const chooseSource = (next: OpsSource) => {
+    clearFocus(); // a bus of one source is not a bus of the other
+    // The replay opens at this hour of the day, not on the empty road of 05:30.
+    if (next === "sim" && source === "live") {
+      const now = getBangkokNowFractionalMinutes();
+      setSimulatedMinutes(now < 480 ? 720 : now);
+    }
     setSource(next);
     const url = new URL(window.location.href);
     url.searchParams.set("source", next);
@@ -328,7 +348,9 @@ export default function DashboardV2() {
   // the address: one stray click must not keep a wall on SIMULATION after a reload.
   useEffect(() => {
     const onScrub = () => {
-      if (sourceRef.current === "live") setSource("sim");
+      if (sourceRef.current !== "live") return;
+      setFocus({ id: null, pinned: false });
+      setSource("sim");
     };
     window.addEventListener("pksb:scrub-to-hour", onScrub);
     return () => window.removeEventListener("pksb:scrub-to-hour", onScrub);
@@ -495,17 +517,32 @@ export default function DashboardV2() {
     );
     // Counted from the frame the map painted, so the key and the map agree.
     const { moving: replayMoving, boarding: replayBoarding, standing: replayStanding } = mapCounts.current ?? countOnMap(getOwnMapVehicles(state.simMinutes));
+    // The same buses the key counts: heard in the last three minutes, or replayed.
+    const drawn = (isLive ? getLiveMapVehicles() : getOwnMapVehicles(state.simMinutes).filter((v) => BUS_LINES.has(v.route)))
+      .map((v) => ({ id: v.id, plate: v.plate ?? "", lat: v.lat, lng: v.lng, heading: v.heading, moving: v.status === "moving", airportLine: v.route === "rawai-airport" }));
     return (
       <div className="v2 v2--operations now" style={{ zoom: opsScale }} data-source={source}>
         <NowScreen
-          stacked={isCompact}
+          width={width / opsScale}
+          height={height / opsScale}
           dateLabel={isLive
             ? new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Bangkok" })
-            : <>{ranOn ? recordedDate : `Typical ${DAY_NAMES[simDay]}`}<span className="now-head__basis">{ranOn ? ", recorded buses" : ", timetable"}</span></>}
+            : ranOn ? <>{recordedDate}<i>, recorded departures</i></> : <>Typical {DAY_NAMES[simDay]}<i>, timetable</i></>}
           clock={<span ref={clockRef}>{initFrame.clock}</span>}
+          minute={isLive ? toServiceFrame(state.simMinutes) : state.simMinutes}
+          runs={isLive ? (today?.date === currentServiceDate ? today.runs : null) : getReplayRuns()}
+          runsFailed={isLive && today?.date === currentServiceDate && today.failed}
+          runsUpTo={isLive && today?.date === currentServiceDate && today.runs && Date.now() - today.readAt > 6 * 60_000
+            ? toServiceFrame(state.simMinutes) - (Date.now() - today.readAt) / 60_000 : null}
+          buses={drawn}
+          focusedId={focus.id}
+          onBus={(id) => handleFocusVehicle(id, true)}
+          onBackground={clearFocus}
+          busCard={!focus.id ? null : isLive
+            ? <LiveBusCard row={liveSummary.rows.find((r) => `live-${r.plate}` === focus.id) ?? null} pinned={focus.pinned} onClose={clearFocus} />
+            : <BusPlanPanel row={focusedRow} pinned={focus.pinned} onClose={clearFocus} />}
           onSource={chooseSource}
           hour={currentBalance}
-          nextDepartureMin={state.nextDeparture}
           live={nowLive}
           replay={isLive ? null : {
             opening: {
@@ -525,11 +562,9 @@ export default function DashboardV2() {
               delivered: paxRef, fares: revEarnedRef, trips: tripsRef, km: kmRef, co2: co2Ref,
             },
             busesOut: operatorRows.length,
-            busesMoving: replayMoving,
-            loadPct: metrics.now.avgLoadPct,
           }}
-          replayControls={isLive ? null : replayControls(isCompact ? "compact" : "tile")}
-          map={
+          replayControls={isLive ? null : replayControls("compact")}
+          streetMap={
             <>
               <V2LiveMap
                 ref={mapRef}
@@ -547,9 +582,6 @@ export default function DashboardV2() {
                       : "No bus has sent a position in the last 3 minutes."}
                 </p>
               )}
-              {isLive
-                ? <LiveBusCard row={focus.id ? liveSummary.rows.find((r) => `live-${r.plate}` === focus.id) ?? null : null} pinned={focus.pinned} onClose={clearFocus} />
-                : <BusPlanPanel row={focusedRow} pinned={focus.pinned} onClose={clearFocus} />}
             </>
           }
         >

@@ -78,6 +78,7 @@ src/
 │   ├── aircraftData.ts        # Airline→aircraft assignments, seat counts, load factor
 │   ├── fleetSimulator.ts      # Bus positions, sim clock, DAY·60s sweep, polyline math
 │   ├── v2OpsPanel.ts          # Hourly balance rows, operator fleet panel, peaks, getDayDebrief()
+│   ├── dayLines.ts            # The day's airport runs: recorded (LIVE) or simulated (REPLAY)
 │   ├── headlineMetrics.ts     # Hero-strip math
 │   ├── dataProvider.ts        # Thin adapter; legacy tourist-app chain (kept for /)
 │   ├── routes.ts              # GeoJSON route/stop loader
@@ -102,7 +103,8 @@ src/
 │   │   ├── DayReportModal.tsx  # End-of-day debrief: add/pull buses per hour, ±N fleet re-runs net of opex
 │   │   ├── OperatorFleetPanel.tsx # One row per in-service bus
 │   │   ├── InsightsTimeline.tsx
-│   │   ├── NowScreen.tsx       # /ops first screen and its evidence tiles (now.css)
+│   │   ├── NowScreen.tsx       # /ops first screen and its evidence (now.css)
+│   │   ├── NowDrawing.tsx      # The island, the airport road and the day's runs, one SVG
 │   │   ├── MainNav.tsx         # The four places: Now, Buses, Trips, Plan
 │   │   ├── V2LiveMap.tsx       # Wall-screen map (imperative markers)
 │   │   ├── V2Shared.tsx        # Counter, InsightCard, helpers
@@ -269,25 +271,26 @@ Tuk-tuk range is intentionally wide — they're unmetered, unregulated, and the 
 ### The Tourist App (Mobile First)
 
 - `bus.nonarkara.org/` is the drawn island and the next bus (`src/components/passenger/`), in EN, TH and ZH. Its rules are in STYLE.md, "The rider's island".
-- That page is set in Kanit, one family for Thai and Latin. Every other surface keeps Source Sans 3, IBM Plex Sans Thai and Josefin Sans. **Not Inter** — see the anti-slop rules below and the ban at the top of `src/styles.css`.
+- That page and Now (`/ops`) are set in Kanit, one family for Thai and Latin. Every other surface keeps Source Sans 3, IBM Plex Sans Thai and Josefin Sans. **Not Inter** — see the anti-slop rules below and the ban at the top of `src/styles.css`.
 - The older tourist shell (bottom sheet, route pills, six languages in `src/lib/i18n.ts`) still serves other hosts.
 
 ### The Operations Wall (50"+ Screen First)
 
-- Dark theme (#0a0e14 background) — reduces eye strain in ops rooms
-- One bento tray (`NowScreen.tsx`, `now.css`): the map has the largest tile, one light tile holds the answer, the evidence sits below the first screen
+- Dark theme (night sea `#0a2630` on Now) — reduces eye strain in ops rooms
+- One drawing (`NowDrawing.tsx`, `NowScreen.tsx`, `now.css`): the airport road on the island above, the day's runs along the same road below, the evidence under the first screen. Rules: STYLE.md, "The Now drawing"
 - `zoom: clamp(1, calc(100vw / 1920), 3)` on `html.ops-mode` — auto-scales for any display size
 - Every metric derived from the demand-supply chain, not hardcoded
 
 ### The Operations Wall — what is on screen and why
 
-- **First screen** (the bento redesign, 2026-12-22): the map tile (≥62% of the wall at 1440; ≥60% exposed when stacked) and the tiles beside it. The light tile holds the answer. LIVE: minutes since the last airport bus each way against the usual gap, then departures nobody saw, departed, reporting, flood, riders. REPLAY: ฿ missed, by estimate, with its sum `wanted = boarded + not served + waiting`, all from one `atMinute()` frame. Both end on the hour tile (buses to add). LIVE has no missed figure, because GPS cannot see who walked away. The words on the live answer come from `src/engine/nowReadout.ts`.
-- **Evidence below it**: airport line plan against record (Live only), seats by hour (equation, balance chart, hour table), flights, weather/sea/flood, every bus, where the numbers come from. Each first-screen tile links to its evidence.
-- **A striped tile is modelled, a plain tile is measured.** Never put a modelled figure on a plain tile.
+- **First screen** (the drawing, 2026-12-23): the figure at each end of the road, the island, the runs. LIVE: minutes since the last airport bus left each end against the usual gap, how many left and are still due, departures nobody saw, buses heard, flood, riders. REPLAY: ฿ missed at the airport's end and buses to add at Rawai's, both by estimate, with `wanted = boarded + not served + waiting`, all from one `atMinute()` frame. LIVE has no missed figure, because GPS cannot see who walked away. The words come from `src/engine/nowReadout.ts`.
+- **The runs** (`src/engine/dayLines.ts`): LIVE reads `/api/research/day` every two minutes, so each line is positions a bus sent and a hole stays a dotted hole (a silent tracker, or a bus off the line's road: the archive drops fixes >250 m from it, which hits every airport-bound bus at Patong). REPLAY samples `getVehiclesNow()`, the same buses the drawing shows. The simulated airport line runs to its terminals (`withTerminal` in `fleetSimulator.ts`): the stop file ends at Thalang and Sai Yuan, and until 2026-12-23 the buses stood there until their trip was over.
+- **Evidence below it**: airport line plan against record (Live only), seats by hour (equation, balance chart, hour table), flights, weather/sea/flood, every bus, where the numbers come from. Words on the first screen link to it.
+- **Below the first screen a striped panel is modelled, a plain one is measured.** On the first screen a modelled figure says "by estimate".
 - One PKSB bus count everywhere: the fleet table excludes the Orange Line 8411 competitor (it shares the airport route id). Trips/km are bus figures: both directions, full 54 km line, measured trip length when AS RAN.
-- Below 1200 px the same screen stacks: map, then tiles, then evidence. There is no separate briefing view.
+- Below 960 px, or on a tall page, the drawing stands up: north up, time to the left. The Leaflet map (`V2LiveMap`) opens full screen from "Street map".
 - **Day report** (in the replay controls, and auto-opens when DAY·60s freezes on 24:00): `getDayDebrief()` — 3-term conservation `collected + lost + waiting = couldHave` at midnight (the 22:30 curb queue is a different, larger number), hours to add buses (฿ missed there), hours to run lighter (whole empty trips × ฿217 opex), and −2…+8 whole-day fleet re-runs netted against ฿2,192/bus-day (฿800k/yr ÷ 365 ÷ 16 h, same constant as /roi).
-- LIVE and REPLAY tiles carry distinct React `key`s — the replay cells are ref-written per frame, and reused DOM froze a stale ฿ once.
+- LIVE and REPLAY words carry distinct React `key`s — the replay cells are ref-written per frame, and reused DOM froze a stale ฿ once.
 - Basemap is plain OpenStreetMap + a "smart invert" CSS filter (`invert(1) hue-rotate(180deg)`, never `grayscale` first). **Not CARTO** — CARTO's raster tiles started demanding an API key and watermarked the whole map. The design reference is 1440×900 css px scaled by `zoom`; every ops surface must fit above the fold at that size — the left column may scroll, the map column never does.
 - Type floor in `.v2--operations`: 13 px labels, 14–15 px data, 17 px body, 30 px+ hero figures. Do not reintroduce 9–11 px microcopy on the wall.
 
