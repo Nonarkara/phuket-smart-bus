@@ -161,12 +161,12 @@ describe("App", () => {
 
       expect(await screen.findByRole(
         "link",
-        { name: /Ops Console/i },
+        { name: "For operators" },
         { timeout: 15_000 }
       )).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /Preview phone/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: /Next buses/i })).toBeInTheDocument();
-      expect(screen.getByRole("complementary", { name: /Map of the buses reporting now/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Phuket Airport" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Change stop" })).toBeInTheDocument();
+      expect(screen.getByRole("region", { name: "Map of the buses" })).toBeInTheDocument();
       // Toolkit hub heading must NOT appear at / on the rider domain.
       expect(
         screen.queryByRole("heading", { name: "Can you find the airport bus in one minute?" })
@@ -178,8 +178,8 @@ describe("App", () => {
   });
 
   it.each([
-    ["/compare", /Compare bus and Grab/i],
-    ["/stops", /Next buses/i],
+    ["/compare", /Bus or taxi on this route/i],
+    ["/stops", /Find my nearest stop/i],
     ["/ride", /Where are you going\?/i],
     ["/pass", /three-day pass/i],
   ])("opens the rider front door, not the legacy shell, for the old link %s on the rider domain", async (path, text) => {
@@ -188,12 +188,14 @@ describe("App", () => {
       configurable: true,
       value: { ...originalLocation, hostname: "bus.nonarkara.org", pathname: path }
     });
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled; // jsdom has none
     try {
       render(<App />);
       expect((await screen.findAllByText(text, undefined, { timeout: 15_000 })).length).toBeGreaterThan(0);
       // The legacy shell's bottom nav must not be here.
       expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
-      if (path === "/compare") expect(screen.getByText("Compare bus and Grab").closest("details")).toHaveAttribute("open");
+      if (path === "/compare") expect(scrolled).toHaveBeenCalled();
     } finally {
       Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
     }

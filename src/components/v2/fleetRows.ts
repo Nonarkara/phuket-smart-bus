@@ -50,7 +50,10 @@ export const LINES: Line[] = geometry.map((g) => {
     const kx = 111_320 * Math.cos((a[0]! * Math.PI) / 180);
     cum.push(cum[i - 1]! + Math.hypot((b[1]! - a[1]!) * kx, (b[0]! - a[0]!) * 110_540));
   }
-  return { ...g, cum };
+  // The file measured the line on a sphere, `cum` and every bus on a plane: 0.3% apart, 173 m by
+  // Rawai. Put the stops on the same ruler as the buses.
+  const lengthM = cum[cum.length - 1]!;
+  return { ...g, cum, lengthM, stops: g.stops.map((s) => ({ ...s, alongM: s.alongM * (lengthM / g.lengthM) })) };
 });
 export const ALL_STOPS = LINES.flatMap((l) => l.stops);
 

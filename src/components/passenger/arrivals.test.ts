@@ -1,6 +1,7 @@
 import type { LiveBus } from "@shared/pksbFeed";
+import { projectOnLine } from "@shared/research";
 import { LINES } from "../v2/fleetRows";
-import { arrivalsAt, buildPace, directionOf, feedFreshness, minPerKm, nearestStop, placeBuses } from "./arrivals";
+import { arrivalsAt, buildPace, directionOf, minPerKm, nearestStop, placeBuses } from "./arrivals";
 
 const airport = LINES.find((l) => l.routeId === "rawai-airport")!;
 const NOW = Date.parse("2026-10-16T05:00:00Z"); // 12:00 Bangkok
@@ -42,7 +43,7 @@ describe("rider arrivals", () => {
     expect(a.fwd).toHaveLength(1);
     expect(a.fwd[0]!.awayM).toBeGreaterThan(4_700);
     expect(a.fwd[0]!.awayM).toBeLessThan(5_300);
-    expect(a.fwd[0]!.etaMin!).toBeCloseTo((a.fwd[0]!.awayM / 1000) * 2, 5);
+    expect(a.fwd[0]!.etaMin!).toBeCloseTo((a.fwd[0]!.awayM / 1000) * 2 - 0.5, 5); // seen 30 s ago, driving since
     expect(a.rev).toHaveLength(0);
   });
 
@@ -55,6 +56,37 @@ describe("rider arrivals", () => {
     const a = arrivalsAt(placed, { routeId: "rawai-airport", index: stopIdx }, buildPace([]), NOW);
     expect(a.fwd.map((x) => x.plate)).toEqual(["C"]);
     expect(a.fwd[0]!.etaMin).toBeNull();
+  });
+
+  it("a moving bus just past the stop has gone; one standing there is here", () => {
+    const stopIdx = airport.stops.findIndex((s) => s.alongM > 20_000);
+    const at = airport.stops[stopIdx]!.alongM + 110;
+    const ref = { routeId: "rawai-airport", index: stopIdx };
+    const seen = (speedKph: number) => arrivalsAt(
+      placeBuses([busAt("A", at, { destination: "Rawai", speedKph })], NOW, (b) => b.routeId, new Map(), () => null), ref, buildPace(days), NOW).fwd;
+    expect(seen(40)).toHaveLength(0);
+    expect(seen(0)[0]!.etaMin).toBe(0);
+  });
+
+  it("a bus standing at the airport waits for its departure, whatever its sign says", () => {
+    const placed = placeBuses([busAt("A", 0, { destination: "Rawai", speedKph: 0 })], NOW, (b) => b.routeId, new Map(), () => null);
+    expect(arrivalsAt(placed, { routeId: "rawai-airport", index: 0 }, buildPace(days), NOW).fwd[0]).toMatchObject({ state: "standing", etaMin: null });
+  });
+
+  it("every stop sits where a bus standing at it is placed", () => {
+    // The loop runs both ways along one street, so a point there has two places on the line.
+    for (const line of LINES.filter((l) => !l.loop)) for (const s of line.stops) {
+      const p = projectOnLine(line, s.lat, s.lng);
+      expect(Math.abs(p.alongM - s.alongM), `${line.routeId} ${s.name}`).toBeLessThan(60);
+    }
+  });
+
+  it("a loop bus is listed standing or driving, before it has moved between polls", () => {
+    const loop = LINES.find((l) => l.loop)!;
+    const s = loop.stops[2]!;
+    const bus = (speedKph: number) => placeBuses([{ ...busAt("D", 0, { speedKph }), routeId: "dragon-line" as const, lat: s.lat, lng: s.lng }], NOW, (b) => b.routeId, new Map(), () => null);
+    for (const kph of [0, 20]) expect(arrivalsAt(bus(kph), { routeId: loop.routeId, index: 2 }, buildPace([]), NOW).rev).toHaveLength(1);
+    expect(arrivalsAt(bus(0), { routeId: loop.routeId, index: 2 }, buildPace([]), NOW).rev[0]!.etaMin).toBe(0);
   });
 
   it("silent buses (no fix for 15 min) never appear", () => {
@@ -146,27 +178,5 @@ describe("a standing bus at a terminal is waiting there, not stuck", () => {
     ], stop, pace, NOW).rev;
     expect(out.find((r) => r.plate === "m1")!.terminal).toBeNull();
     expect(out.find((r) => r.plate === "m2")!.terminal).toBeNull();
-  });
-});
-
-describe("the board says how current the DATA is, not how current the relay is", () => {
-  const NOW = Date.parse("2026-10-29T03:00:00Z");
-
-  it("counts the buses that are reporting and says how old the freshest fix is", () => {
-    const s = feedFreshness(6, NOW - 12_000, NOW);
-    expect(s).toContain("6 buses reporting");
-    expect(s).toContain("last fix just now");
-  });
-
-  it("when no bus is reporting, it says the trackers have gone quiet — and when", () => {
-    // The relay can answer in a second while every bus on it has stopped
-    // reporting. "updated just now" there would be a claim about the server.
-    const s = feedFreshness(0, NOW - 57 * 60_000, NOW);
-    expect(s).toBe("No bus reporting · trackers last spoke 57 min ago");
-    expect(s).not.toMatch(/updated just now/);
-  });
-
-  it("says so when there has been no fix at all", () => {
-    expect(feedFreshness(0, null, NOW)).toBe("No bus reporting · no tracker fix yet");
   });
 });

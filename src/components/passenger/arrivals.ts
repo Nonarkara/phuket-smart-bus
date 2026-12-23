@@ -17,7 +17,7 @@ import type { LiveBus } from "@shared/pksbFeed";
 import type { SlimDay } from "@shared/insights";
 import { quantile } from "@shared/insights";
 import { projectOnLine } from "@shared/research";
-import { LINES, ON_LINE_M, TERMINAL_ZONE_M, ago, stateOf, type Line, type State } from "../v2/fleetRows";
+import { LINES, ON_LINE_M, TERMINAL_ZONE_M, stateOf, type Line, type State } from "../v2/fleetRows";
 import { buildPace as buildPaceShared, minPerKm as minPerKmShared, type Pace, type PaceDay } from "@shared/pace";
 
 export type Dir = "fwd" | "rev";
@@ -26,7 +26,7 @@ export type StopRef = { routeId: string; index: number };
 
 /** The inbound bus at a terminal is finishing its run, not a boarding ETA. */
 export function boardingDirections(line: Pick<Line, "loop" | "stops">, index: number): Dir[] {
-  if (line.loop) return ["fwd", "rev"];
+  if (line.loop) return ["rev"]; // the published loop runs one way: PKCD Parking, Queen Sirikit Park, … Limelight
   if (index === 0) return ["fwd"];
   if (index === line.stops.length - 1) return ["rev"];
   return ["fwd", "rev"];
@@ -43,6 +43,8 @@ export const AT_STOP_M = 150;
  * stopped 900 m out was in traffic.
  */
 export const LAYOVER_M = 400;
+/** GPS error: a moving bus further past the stop than this has gone. */
+export const PASSED_M = 30;
 /** Along-line movement between two polls that counts as a direction. */
 export const MOVE_M = 40;
 
@@ -105,7 +107,7 @@ export function directionOf(bus: LiveBus, line: Line, alongM: number, prevAlongM
     if (lastTerminal === line.from) return "fwd";
     if (lastTerminal === line.to) return "rev";
   }
-  return null;
+  return line.loop ? "rev" : null; // the loop has one published way
 }
 
 // ── arrivals ───────────────────────────────────────────────────────────────
@@ -158,9 +160,16 @@ export function arrivalsAt(placed: BusOnLine[], ref: StopRef, pace: Pace, nowMs:
       && (p.dir === "rev" ? p.alongM <= LAYOVER_M : p.alongM >= line.lengthM - LAYOVER_M);
     const dir: Dir = !layover ? p.dir : p.dir === "fwd" ? "rev" : "fwd";
     let away = dir === "fwd" ? stop.alongM - p.alongM : p.alongM - stop.alongM;
-    if (line.loop) away = ((away % line.lengthM) + line.lengthM) % line.lengthM;
-    if (away < -AT_STOP_M) continue; // already past the stop
+    if (line.loop) {
+      away = ((away % line.lengthM) + line.lengthM) % line.lengthM;
+      // Just past the stop is just past it, not a whole lap away. A driving bus is on its next lap.
+      if (st === "standing" && line.lengthM - away <= AT_STOP_M) away = 0;
+    }
+    // Standing at the end it will leave from: whichever way its sign reads, it is waiting.
+    const waiting = layover || (!line.loop && st === "standing" && (dir === "fwd" ? p.alongM <= LAYOVER_M : p.alongM >= line.lengthM - LAYOVER_M));
+    if (away < -(waiting ? LAYOVER_M : st === "driving" ? PASSED_M : AT_STOP_M)) continue; // already past the stop
     away = Math.max(0, away);
+    const fixMs = Date.parse(p.bus.updatedAt);
     const perKm = minPerKm(pace, line.routeId, dir, hour);
     // Pace says nothing about a bus that is not moving. Multiplying road
     // distance by the line's median pace for a bus sitting in traffic — or at
@@ -172,39 +181,16 @@ export function arrivalsAt(placed: BusOnLine[], ref: StopRef, pace: Pace, nowMs:
       plate: p.bus.plate,
       dir,
       awayM: away,
-      etaMin: layover ? null : away <= AT_STOP_M ? 0 : perKm === null || st === "standing" ? null : (away / 1000) * perKm,
+      // The bus has been driving since its last fix, so that time is already spent.
+      etaMin: waiting ? null : away <= AT_STOP_M ? 0 : perKm === null || st === "standing" ? null
+        : Math.max(0.5, (away / 1000) * perKm - Math.max(0, nowMs - fixMs) / 60_000),
       state: st,
-      fixMs: Date.parse(p.bus.updatedAt),
+      fixMs,
       terminal: st !== "standing" || line.loop ? null : p.alongM <= TERMINAL_ZONE_M ? line.from : p.alongM >= line.lengthM - TERMINAL_ZONE_M ? line.to : null,
     });
   }
   for (const d of ["fwd", "rev"] as const) out[d].sort((a, b) => a.awayM - b.awayM);
   return out;
-}
-
-/** "Toward Rawai" / "Toward Airport"; the loop has one direction word per way round. */
-export function towardLabel(line: Line, dir: Dir): string {
-  if (line.loop) return dir === "fwd" ? "Loop, one way" : "Loop, other way";
-  return `Toward ${dir === "fwd" ? line.to : line.from}`;
-}
-
-/**
- * What the board says about how current the information is.
- *
- * The relay can answer perfectly while every bus on it has gone quiet: at
- * 03:00 the feed was fetched in a second and the freshest fix it carried was
- * an hour old. The count of buses reporting is already honest about that on
- * its own — a bus that has gone quiet is not counted — and this is the other
- * half of the same sentence: the age of the freshest fix we hold.
- *
- * "updated just now" has to mean the BUSES, not the server that fetched them.
- */
-export function feedFreshness(reporting: number, newestFixMs: number | null, nowMs: number): string {
-  const age = newestFixMs !== null ? ago(newestFixMs, nowMs) : null;
-  if (reporting > 0) {
-    return `${reporting} bus${reporting === 1 ? "" : "es"} reporting${age ? ` · last fix ${age}` : ""}`;
-  }
-  return age ? `No bus reporting · trackers last spoke ${age}` : "No bus reporting · no tracker fix yet";
 }
 
 export function nearestStop(lat: number, lng: number): StopRef & { km: number } {

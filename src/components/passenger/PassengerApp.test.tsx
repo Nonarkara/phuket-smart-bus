@@ -1,41 +1,9 @@
 // @vitest-environment jsdom
 
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PassengerApp } from "./PassengerApp";
-import * as environment from "../../engine/environmentSimulator";
-
-vi.mock("../../engine/fleetSimulator", () => ({
-  getAirportDepartures: () => [780],
-  getPublishedAirportDepartures: () => [780],
-  getSupplyVersion: () => 0,
-  getMeasuredAirportSupply: () => null,
-  getPublishedTravelMinutesFromAirport: () => 70,
-  // headlineMetrics reads getVehiclesNow + getSimulatedMinutes; the test
-  // doesn't exercise the operator pane, so empty values are fine.
-  getVehiclesNow: () => [],
-  getSimulatedMinutes: () => 750,
-  // simulation.computeSimState pulls these; empty array keeps the engine
-  // a no-op for the chrome-only assertions this file makes.
-  getAirportboundTrips: () => [],
-  SERVICE_START: 330,
-  SERVICE_END: 1440,
-  DAY_TARGET_END: 1440,
-  DAY_SPEED: 1110,
-}));
-
-vi.mock("../../engine/time", () => ({
-  getBangkokNowFractionalMinutes: () => 750,
-  // The headline-metrics engine pulls in fleetSimulator → which loads
-  // parseScheduleEntries from this module. The PassengerApp test only
-  // checks the chrome (countdown, decision panel, ticket copy), not the
-  // engine's internal math, so the timetable parser can be a no-op stub.
-  parseScheduleEntries: () => [],
-  buildTimetableSummary: () => ({}),
-  getBangkokNowMinutes: () => 750,
-  formatClockLabel: (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`,
-  parseClockMinutes: () => 0
-}));
+import { RIDER_TEXT } from "./riderText";
 
 vi.mock("../../engine/liveOps", () => ({
   getLiveBusesRaw: () => [],
@@ -45,88 +13,100 @@ vi.mock("../../engine/liveOps", () => ({
   subscribeLiveFeed: () => () => {},
 }));
 vi.mock("./RiderMap", () => ({ RiderMap: () => null }));
-vi.mock("../v2/V2LiveMap", () => ({ V2LiveMap: () => null }));
-globalThis.fetch = vi.fn(() => new Promise(() => {})) as unknown as typeof fetch;
 
-vi.mock("../../engine/adsbFlights", () => ({
-  ADSB_POLL_MS: 45_000,
-  fetchAdsbAroundHkt: () => new Promise(() => {}),
-  buildScheduleFlightBeads: () => []
-}));
+const stopAt = (index: number, routeId = "rawai-airport") => localStorage.setItem("pksb-rider-stop", JSON.stringify({ routeId, index }));
 
 describe("PassengerApp", () => {
-  it.each([
-    [0, "Modelled waves 0 m"],
-    [undefined, "Modelled waves —"],
-    [2.7, "Modelled waves 2.7 m"],
-  ] as const)("shows the source of a %s m estimate in the desktop portal", async (height, label) => {
-    const snapshot = environment.getEnvironmentSnapshot();
-    const source = vi.spyOn(environment, "getEnvironmentSnapshot")
-      .mockReturnValue({ ...snapshot, waveHeightM: height });
-    vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query === "(min-width: 960px)",
-      addEventListener() {},
-      removeEventListener() {},
-    }));
-    try {
-      render(<PassengerApp />);
-      expect(await screen.findByText(label)).toBeInTheDocument();
-      expect(screen.queryByText(/boats (cleared|barred)/i)).toBeNull();
-    } finally {
-      source.mockRestore();
-      vi.unstubAllGlobals();
-    }
+  beforeEach(() => {
+    globalThis.fetch = vi.fn(() => new Promise(() => {})) as unknown as typeof fetch;
+    localStorage.clear();
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T05:30:00Z") }); // 12:30 in Bangkok
   });
+  afterEach(() => { vi.useRealTimers(); });
 
-  it("shows the timetable-based passenger decision before the ticket choices", () => {
+  it("opens on the airport pass with the next published bus and says it is the timetable", () => {
     render(<PassengerApp />);
-
-    expect(screen.getByRole("heading", { name: "Next buses" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Toward Rawai" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Should you wait for the bus?" })).toBeInTheDocument();
-    expect(screen.getByText("Smart Bus")).toBeInTheDocument();
-    expect(screen.getByText("Grab / Taxi")).toBeInTheDocument();
-    // the fleet-size what-if is the console's, not a toggle over made-up figures on the phone
-    expect(screen.getByRole("link", { name: /See what more buses would carry/ })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Buses \(1[24] buses\)/ })).toBeNull();
-    expect(screen.getByText("Connecting to live trackers…")).toBeInTheDocument();
-    expect(screen.getByText("Next scheduled bus leaves in")).toBeInTheDocument();
-    expect(screen.getByText("30:00")).toBeInTheDocument();
-    expect(screen.getByText(/70 min to Patong/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Try single ride/i })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Try 3-day pass/i })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Will the terminal get busy?" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /official AOT live flight status/i })).toHaveAttribute(
-      "href",
-      "https://phuket.airportthai.co.th/flight"
-    );
+    const pass = within(screen.getByRole("region", { name: "Phuket Airport" }));
+    expect(pass.getByText("13:00")).toBeInTheDocument();
+    expect(pass.getByText("in 30 min")).toBeInTheDocument();
+    expect(pass.getByText("by the timetable")).toBeInTheDocument();
+    expect(pass.getByText("Rawai Beach", { selector: "dd" })).toBeInTheDocument();
+    expect(pass.getByText("Terminal 2")).toBeInTheDocument();
+    expect(pass.getByText("฿100")).toBeInTheDocument();
+    expect(screen.getByText("The bus saves about ฿650 if you can wait 30 min.")).toBeInTheDocument();
     expect(document.documentElement).toHaveClass("passenger-site-mode");
   });
 
-  it("turns a destination request into a single-ride boarding token", async () => {
-    const user = userEvent.setup();
+  it("gives no time and no advice at a two-way stop until a direction is chosen", async () => {
+    stopAt(5); // Surin Beach
     render(<PassengerApp />);
-
-    await user.click(screen.getByRole("button", { name: /Try single ride/i }));
-    await user.click(screen.getByRole("button", { name: "Patong Beach" }));
-    await user.click(screen.getByRole("button", { name: /Preview ticket/i }));
-
-    expect(screen.getByRole("heading", { name: /not valid for boarding/i })).toBeInTheDocument();
-    expect(screen.getByText("Patong Beach")).toBeInTheDocument();
-    expect(screen.getByText(/no request sent/i)).toBeInTheDocument();
+    expect(screen.queryByText("by the timetable")).toBeNull();
+    expect(screen.queryByText(/฿750/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "To Rawai Beach" }));
+    expect(screen.getByRole("button", { name: "To Rawai Beach" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("by the timetable")).toBeInTheDocument();
+    // ฿750 is the airport road's average, and this trip does not touch the airport.
+    expect(screen.queryByText(/฿750/)).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "To Phuket Airport" }));
+    expect(screen.getByText(/฿750/)).toBeInTheDocument();
   });
 
-  it("keeps the 3-day checkout explicitly in test mode", async () => {
-    const user = userEvent.setup();
+  it("says there is no time where the timetable names no such stop", async () => {
+    stopAt(7); // Cafe De Mar
     render(<PassengerApp />);
+    await userEvent.click(screen.getByRole("button", { name: "To Phuket Airport" }));
+    expect(screen.getByText("No time to show")).toBeInTheDocument();
+    expect(screen.getByText(/we have no time for the next one/)).toBeInTheDocument();
+  });
 
-    await user.click(screen.getByRole("button", { name: /Try 3-day pass/i }));
+  it("leaves the airport taxi comparison off the local lines", () => {
+    stopAt(0, "patong-old-bus-station");
+    render(<PassengerApp />);
+    expect(screen.getByText("฿50")).toBeInTheDocument();
+    expect(screen.queryByText(/฿750/)).toBeNull();
+  });
+
+  it("sends the Dragon Line the one way it is published", () => {
+    stopAt(0, "dragon-line");
+    render(<PassengerApp />);
+    expect(screen.queryByText("Which way are you going?")).toBeNull();
+    expect(screen.getByText("Old Town loop")).toBeInTheDocument();
+  });
+
+  it("puts focus back on the button that opened the ticket steps", async () => {
+    render(<PassengerApp />);
+    await userEvent.click(screen.getByRole("button", { name: "See ticket options" }));
+    await userEvent.click(screen.getByRole("button", { name: "Back to next buses" }));
+    expect(screen.getByRole("button", { name: "See ticket options" })).toHaveFocus();
+  });
+
+  it("changes every word with the language and remembers it", async () => {
+    const { unmount } = render(<PassengerApp />);
+    await userEvent.click(screen.getByRole("button", { name: "ไทย" }));
+    expect(screen.getByRole("button", { name: RIDER_TEXT.th.seeTickets })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("th");
+    unmount();
+    render(<PassengerApp />);
+    expect(screen.getByRole("button", { name: RIDER_TEXT.th.changeStop })).toBeInTheDocument();
+  });
+
+  it("turns a place into an example ticket that is not valid for boarding", async () => {
+    render(<PassengerApp />);
+    await userEvent.click(screen.getByRole("button", { name: "See ticket options" }));
+    await userEvent.click(screen.getByRole("button", { name: "Try a single ride" }));
+    expect(screen.getByRole("button", { name: /Preview the ticket/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "Patong Beach" }));
+    await userEvent.click(screen.getByRole("button", { name: /Preview the ticket/ }));
+    expect(screen.getByRole("heading", { name: /not valid for boarding/i })).toBeInTheDocument();
+    expect(screen.getByText("Patong Beach")).toBeInTheDocument();
+    expect(screen.getByText(/Nothing has been booked or paid/)).toBeInTheDocument();
+  });
+
+  it("shows a test card on the pass preview and takes no card details", async () => {
+    render(<PassengerApp entry="pass" />);
     expect(screen.getByRole("group", { name: "Example test card" })).toBeInTheDocument();
-    expect(screen.getByText("test mode")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /Generate demo pass/i }));
-
-    expect(screen.getByText("72 hours from first scan")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Make an example pass" }));
+    expect(screen.getByText("72 hours from the first scan")).toBeInTheDocument();
   });
 });

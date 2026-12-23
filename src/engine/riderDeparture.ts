@@ -103,6 +103,26 @@ export function getPublishedCorridorLeg(
 }
 
 /**
+ * Whether a published stop record is for a bus going the rider's way.
+ *
+ * Old Town ↔ Patong lists each stop once per run, in running order, and each
+ * record names only the next stop ("Malin Plaza --> Patong"). Reading the first
+ * record for a name gave a rider going to town the time of the bus to Patong.
+ * So follow the run to its end: it finishes at Patong, at Terminal 1 (Old Town),
+ * or at Terminal 2, which is neither end of this line. The loop has one list.
+ */
+function servesDirection(stops: ReturnType<typeof getStopsForRoute>, index: number, direction: "fwd" | "rev"): boolean {
+  if (stops[index]!.routeId !== "patong-old-bus-station") return true;
+  for (const stop of stops.slice(index)) {
+    const next = stop.routeDirection.en.split("-->")[1]?.trim();
+    if (next === "Patong") return direction === "fwd";
+    if (next === "Phuket Bus Terminal 1") return direction === "rev";
+    if (next === "Phuket Bus Terminal 2") return false;
+  }
+  return false;
+}
+
+/**
  * The next published bus AT a stop, in the direction the rider is going.
  *
  * The live ETA is measured: road metres still to drive ÷ the pace the line
@@ -138,10 +158,10 @@ export function getNextPublishedArrival(
       arrivals.push(at);
     }
   } else {
-    const stop = getStopsForRoute(routeId).find((s) => sameStop(s.name.en, stopName));
-    if (!stop) return null;
-    const { departures } = parseScheduleEntries(stop.scheduleText);
-    arrivals.push(...departures);
+    const stops = getStopsForRoute(routeId);
+    const at = stops.findIndex((s, i) => sameStop(s.name.en, stopName) && servesDirection(stops, i, direction));
+    if (at < 0) return null;
+    arrivals.push(...parseScheduleEntries(stops[at]!.scheduleText).departures);
   }
   if (arrivals.length === 0) return null;
 

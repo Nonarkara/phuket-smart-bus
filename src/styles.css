@@ -11485,7 +11485,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   display: flex;
   gap: 1px;
   align-items: flex-end;
-  height: 72px;
+  --half: 72px;
   background: rgba(255, 255, 255, 0.025);
 }
 .v2-balance__up { border-bottom: 2px solid var(--ax-line-2); }
@@ -11797,7 +11797,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 /* Balance chart bars: 56px each side at the reference size */
 .v2--operations .v2-balance { padding: 12px 18px 10px; }
 .v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { height: 56px; }
+.v2--operations .v2-balance__down { --half: 56px; }
 .v2--operations .v2-balance__title { font-size: var(--t-body); }
 
 /* Map column: hero cards sit in flow (not floating over the conditions
@@ -11857,7 +11857,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-balance__head { margin-bottom: 6px; align-items: center; }
 .v2--operations .v2-balance__title { display: none; }
 .v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { height: 46px; }
+.v2--operations .v2-balance__down { --half: 46px; }
 .v2--operations .v2-balance__axis { font-size: var(--t-micro); }
 .v2--operations .v2-balance__foot {
   margin-top: 6px;
@@ -11890,7 +11890,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-equation__term { padding: 7px 12px 7px 10px; }
 .v2--operations .v2-equation__term strong { font-size: var(--t-hero); }
 .v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { height: 42px; }
+.v2--operations .v2-balance__down { --half: 42px; }
 .v2--operations .v2-balance__hour { margin-top: 4px; }
 
 /* Fleet head on two lines, not five */
@@ -11925,7 +11925,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   gap: 4px 10px;
 }
 .v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { height: 38px; }
+.v2--operations .v2-balance__down { --half: 38px; }
 .v2--operations .v2-balance { padding: 8px 18px 8px; }
 .v2--operations .v2-balance__foot { margin-top: 5px; padding-top: 5px; }
 .v2--operations .v2-decision-rail__head { padding: 6px 18px 4px; }
@@ -11959,7 +11959,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-balance__head { flex-direction: column; align-items: flex-start; gap: 3px; margin-bottom: 5px; }
 .v2--operations .v2-balance__legend { font-size: var(--t-micro); gap: 9px; }
 .v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { height: 36px; }
+.v2--operations .v2-balance__down { --half: 36px; }
 .v2--operations .v2-balance__foot { font-size: var(--t-micro); }
 
 /* ── Cockpit fit, seventh pass: legends get their own line ──────────────── */
@@ -11969,7 +11969,7 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-flights__legend { grid-column: 1; grid-row: 3; justify-content: flex-start; }
 .v2--operations .v2-balance__legend { flex-wrap: wrap; row-gap: 2px; }
 .v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { height: 40px; }
+.v2--operations .v2-balance__down { --half: 40px; }
 .v2--operations .v2-balance__verdict { font-size: var(--t-micro); }
 
 /* ── LIVE ⇄ SIMULATION ───────────────────────────────────────────────────────
