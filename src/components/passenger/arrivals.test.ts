@@ -141,6 +141,12 @@ describe("a bus that is not moving gets no minutes", () => {
     const placed = [{ bus: atStop, line: airport, alongM: s.alongM, dir: "fwd" as const }];
     expect(arrivalsAt(placed, stop, pace, NOW).fwd[0]!.etaMin).toBe(0);
   });
+
+  it("does not call a bus on the parallel beach road in Patong \"at the stop\"", () => {
+    const placed = (offM: number) => [{ bus: busAt("p4", 5_000), line: airport, alongM: airport.stops[stop.index]!.alongM, offM, dir: "fwd" as const }];
+    expect(arrivalsAt(placed(20), stop, buildPace(days), NOW).fwd[0]!.etaMin).toBe(0);
+    expect(arrivalsAt(placed(373), stop, buildPace(days), NOW).fwd[0]!.etaMin).toBeGreaterThan(0);
+  });
 });
 
 describe("a standing bus at a terminal is waiting there, not stuck", () => {

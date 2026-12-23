@@ -124,7 +124,9 @@ export type Arrival = {
   terminal: string | null;
 };
 
-export type BusOnLine = { bus: LiveBus; line: Line; alongM: number; dir: Dir | null };
+export type BusOnLine = { bus: LiveBus; line: Line; alongM: number;
+  /** Metres from the drawn line. A bus on a parallel road is near a stop, not at it. */
+  offM?: number; dir: Dir | null };
 
 /** Every bus reporting in the last 15 min that sits on a line (within ON_LINE_M of it). */
 export function placeBuses(
@@ -142,7 +144,7 @@ export function placeBuses(
     if (!line) continue;
     const p = projectOnLine(line, bus.lat, bus.lng);
     if (p.offM > ON_LINE_M) continue;
-    out.push({ bus, line, alongM: p.alongM, dir: directionOf(bus, line, p.alongM, prevAlong.get(bus.plate), lastTerminalOf(bus.plate)) });
+    out.push({ bus, line, alongM: p.alongM, offM: p.offM, dir: directionOf(bus, line, p.alongM, prevAlong.get(bus.plate), lastTerminalOf(bus.plate)) });
   }
   return out;
 }
@@ -182,7 +184,7 @@ export function arrivalsAt(placed: BusOnLine[], ref: StopRef, pace: Pace, nowMs:
       dir,
       awayM: away,
       // The bus has been driving since its last fix, so that time is already spent.
-      etaMin: waiting ? null : away <= AT_STOP_M ? 0 : perKm === null || st === "standing" ? null
+      etaMin: waiting ? null : away <= AT_STOP_M && (p.offM ?? 0) <= AT_STOP_M ? 0 : perKm === null || st === "standing" ? null
         : Math.max(0.5, (away / 1000) * perKm - Math.max(0, nowMs - fixMs) / 60_000),
       state: st,
       fixMs,

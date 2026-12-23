@@ -524,7 +524,7 @@ const liveBus = (plate: string, over: Record<string, unknown> = {}) => ({
   destination: "Rawai", paxOnBoard: 0, feed: "token", updatedAt: new Date().toISOString(), ...over,
 });
 const answerWith = (page: Page, vehicles: unknown[]) => page.route("**/api/live-buses*", (route) =>
-  route.fulfill({ json: { status: "live", source: "pksb-tracker", fetchedAt: new Date().toISOString(), vehicles } }));
+  route.fulfill({ json: { status: "live", source: "pksb-tracker", fetchedAt: new Date().toISOString(), sources: { keyless: true, token: true }, vehicles } }));
 
 test("buses: find one by plate, follow it, and go back to the silent ones", async ({ page }) => {
   await answerWith(page, [
@@ -566,6 +566,19 @@ test("buses: a link can name the bus, and a dead feed is not an empty fleet", as
   // Our outage must not read as an empty fleet, or as something the buses did.
   await expect(page.getByText(/0 of 0|0 buses|every bus has a signal|is sending a position right now|stopped reporting/i)).toHaveCount(0);
   await expect(page.locator(".bz-town dd")).toHaveCount(0);
+});
+
+test("buses: one tracker down is not a fleet that went silent", async ({ page }) => {
+  const old = new Date(Date.now() - 5 * 60_000).toISOString();
+  await page.route("**/api/live-buses*", (route) => route.fulfill({ json: {
+    status: "live", source: "pksb-tracker", fetchedAt: new Date().toISOString(), sources: { keyless: true, token: false },
+    vehicles: [liveBus("10-1212", { updatedAt: old }), liveBus("10-1230", { feed: "keyless", routeId: null, destination: "" })],
+  } }));
+  await open(page, "/fleet");
+  await expect(page.getByRole("region", { name: "Airport and Rawai line" })).toContainText("The line buses' tracker is not answering.");
+  await expect(page.getByRole("region", { name: "Town buses" }).locator("dd").first()).toHaveText("1");
+  await expect(page.getByText(/silent for|have no signal|has no signal|every bus has a signal|stopped reporting/i)).toHaveCount(0);
+  await expect(page.getByRole("row", { name: /10-1212/ })).toContainText("Tracker not answering");
 });
 
 test("buses: a destination that names neither end is not placed on the strip", async ({ page }) => {
