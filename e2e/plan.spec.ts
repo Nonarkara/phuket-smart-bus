@@ -21,7 +21,11 @@ test("plan answers the three questions and labels riders as modelled", async ({ 
   await expect(page.getByText(/regular buses/i).first()).toBeVisible();
   await expect(page.getByText(/riders missed on a Monday/i)).toBeVisible();
   await expect(page.getByText(/Buses as they ran on Monday 14 December/i)).toBeVisible();
-  await expect(page.getByText(/Modelled\. About/i).first()).toBeVisible();
+  await expect(page.getByText(/Modelled: half to double/i).first()).toBeVisible();
+  await expect(page.getByText(/Only trips the trackers recorded in full/i)).toBeVisible();
+  await page.getByText("Hour-by-hour figures").click();
+  await expect(page.getByRole("row", { name: /^14:00/ })).toBeVisible();
+  await page.getByText("Hour-by-hour figures").click();
   await expect(page.getByRole("button", { name: "As ran" })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Timetable" }).click();
   await expect(page.getByText(/The published PKSB timetable/i)).toBeVisible();

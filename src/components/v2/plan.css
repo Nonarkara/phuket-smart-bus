@@ -42,6 +42,7 @@
 
 .plan__controls { display: flex; flex-wrap: wrap; gap: 12px 40px; align-items: center; }
 .plan__seg { display: flex; }
+.plan__seg:first-child { margin-left: -14px; }
 .plan__seg button { min-height: 44px; min-width: 44px; padding: 0 14px; font-size: var(--t-label); color: var(--plan-dim); border-bottom: 2px solid transparent; }
 .plan__seg button[aria-pressed="true"] { color: var(--plan-ink); border-bottom-color: var(--plan-yellow); }
 .plan__seg button:disabled { opacity: 0.4; cursor: default; }
@@ -54,7 +55,7 @@
 .plan__answer + .plan__answer { padding-left: 28px; border-left: 1px solid var(--plan-line); }
 .plan__figure { display: block; white-space: nowrap; font-family: "Josefin Sans", sans-serif; font-weight: 500; font-size: var(--t-display); line-height: 1; letter-spacing: -0.02em; color: var(--plan-yellow); font-variant-numeric: tabular-nums; }
 .plan__figure--plain { color: var(--plan-ink); }
-.plan__q { margin: 12px 0 4px; font-size: var(--t-title); font-weight: 700; line-height: 1.2; }
+.plan__q { margin: 12px 0 4px; font-family: "Josefin Sans", sans-serif; font-size: var(--t-title); font-weight: 500; line-height: 1.2; }
 .plan__note { margin: 4px 0 0; color: var(--plan-dim); font-size: var(--t-label); max-width: 48ch; }
 .plan__note--lead { font-size: var(--t-body); max-width: 65ch; }
 
@@ -67,16 +68,18 @@
 .plan__plot { position: relative; display: block; height: clamp(180px, 26vh, 300px); border-bottom: 1px solid var(--plan-dim); }
 .plan__col, .plan__after, .plan__range { position: absolute; display: block; }
 .plan__col { left: 18%; right: 18%; bottom: 0; background: var(--plan-yellow); }
-.plan__after { left: 18%; right: 18%; bottom: 0; border-top: 3px solid var(--plan-salmon); background: rgba(244, 165, 132, 0.35); }
+.plan__after { left: 18%; right: 18%; bottom: 0; background: var(--plan-salmon); }
 .plan__range { left: calc(50% - 1px); width: 2px; background: var(--plan-dim); }
 .plan__od { text-align: center; font-size: var(--t-micro); color: var(--plan-dim); padding-top: 6px; font-variant-numeric: tabular-nums; }
 .plan__od--on { color: var(--plan-salmon); font-weight: 700; }
 .plan__tick { text-align: center; font-size: var(--t-micro); color: var(--plan-dim); font-variant-numeric: tabular-nums; }
-.plan__key { margin: 14px 0 0; font-size: var(--t-label); color: var(--plan-dim); display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: center; }
-.plan__swatch { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; }
+.plan__key { margin: 14px 0 0; font-size: var(--t-label); color: var(--plan-dim); display: flex; flex-wrap: wrap; gap: 6px 28px; align-items: baseline; }
+.plan__keyitem { display: inline-flex; align-items: baseline; }
+.plan__od-key { margin-right: 8px; }
+.plan__swatch { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; flex: none; }
 .plan__swatch--bar { background: var(--plan-yellow); }
 .plan__swatch--range { width: 2px; background: var(--plan-dim); margin-right: 10px; margin-left: 6px; }
-.plan__swatch--after { background: rgba(244, 165, 132, 0.35); border-top: 3px solid var(--plan-salmon); }
+.plan__swatch--after { background: var(--plan-salmon); }
 .plan__od-key { color: var(--plan-salmon); font-weight: 700; }
 
 /* Ledger and assumptions side by side on the wide screen; one column on a phone. */
@@ -110,3 +113,15 @@
   .plan__assume code { white-space: normal; }
 }
 @media (prefers-reduced-motion: no-preference) { .plan__col, .plan__after { transition: height 0.25s ease-out; } }
+
+.plan__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.plan__table { margin-top: 18px; }
+.plan__table summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-size: var(--t-label); color: var(--plan-dim); }
+.plan__table table { border-collapse: collapse; width: 100%; max-width: 640px; font-variant-numeric: tabular-nums; }
+.plan__table th, .plan__table td { padding: 7px 0; border-bottom: 1px solid var(--plan-line); text-align: right; font-size: var(--t-label); font-weight: 400; }
+.plan__table th:first-child { text-align: left; color: var(--plan-dim); }
+.plan__table thead th { color: var(--plan-dim); }
+@media (max-width: 600px) {
+  /* 24 columns are 13px wide on a phone: the on-demand figures live in the table, not under the bars. */
+  .plan__od, .plan__keyitem--od { display: none; }
+}
