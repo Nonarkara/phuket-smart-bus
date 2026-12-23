@@ -9,11 +9,12 @@ import type { LiveBus } from "@shared/pksbFeed";
 import type { OperationalRouteId } from "@shared/types";
 import type { SlimDay } from "@shared/insights";
 import { paceFromJson } from "@shared/pace";
-import { getNextPublishedArrival, getPublishedCorridorLeg } from "../../engine/riderDeparture";
+import { getNextPublishedArrival } from "../../engine/riderDeparture";
 import { getLiveBusesRaw, getLiveFeedState, getLiveLedgerSnapshot, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
 import { researchPath } from "../../lib/paths";
-import { LINES, isOut, readRow, type Line } from "../v2/fleetRows";
-import { arrivalsAt, boardingDirections, buildPace, placeBuses, type Arrival, type Dir, type Pace, type Stop, type StopRef } from "./arrivals";
+import { LINES, isOut, readRow } from "../v2/fleetRows";
+import { arrivalsAt, boardingDirections, buildPace, placeBuses, type Arrival, type Dir, type Pace, type StopRef } from "./arrivals";
+import { publishedName } from "./places";
 
 const STOP_KEY = "pksb-rider-stop";
 const DEFAULT_STOP: StopRef = { routeId: "rawai-airport", index: 0 };
@@ -86,6 +87,10 @@ export function bangkokMinute(ms: number): number {
   return (part("hour") % 24) * 60 + part("minute");
 }
 
+export type Published = { arrivalMin: number; waitMin: number };
+/** One way out of the rider's stop: the buses coming, the timetable, and the next bus of the two. */
+export type Way = { dir: Dir; rows: Arrival[]; timetable: Published[]; next: NextBus };
+
 /** The next bus, from the best source there is. */
 export type NextBus =
   | { kind: "live"; min: number; plate: string }
@@ -105,7 +110,7 @@ export type NextBus =
  *    is sooner than that bus could cover the road at 60 km/h.
  * 4. The timetable, or nothing.
  */
-export function pickNext(rows: Arrival[], published: { arrivalMin: number; waitMin: number } | null): NextBus {
+export function pickNext(rows: Arrival[], published: Published | null): NextBus {
   const fresh = (a: Arrival) => a.state !== "late";
   const timed = rows.find((a) => fresh(a) && a.etaMin !== null);
   if (timed && (timed === rows[0] || !published || timed.etaMin! <= published.waitMin)) return { kind: "live", min: timed.etaMin!, plate: timed.plate };
@@ -113,18 +118,6 @@ export function pickNext(rows: Arrival[], published: { arrivalMin: number; waitM
   if (moving && (!published || moving.awayM / 1000 <= published.waitMin)) return { kind: "distance", awayM: moving.awayM, plate: moving.plate };
   return published ? { kind: "timetable", min: published.waitMin, atMin: published.arrivalMin } : { kind: "none" };
 }
-
-/** Where the ride-time field points: Patong while it is still ahead, then the end of the line. */
-function rideFrom(line: Line, stop: Stop, dir: Dir, atMin: number): { place: string; min: number } | null {
-  if (line.routeId !== "rawai-airport") return null;
-  const patong = dir === "fwd" ? "PEA Patong" : "Bangla Police Box Patong";
-  const end = dir === "fwd" ? line.stops[line.stops.length - 1]!.name : line.stops[0]!.name;
-  const toPatong = getPublishedCorridorLeg(stop.name, patong, dir, atMin);
-  const leg = toPatong ?? getPublishedCorridorLeg(stop.name, end, dir, atMin);
-  return leg && { place: toPatong ? "Patong" : end, min: leg.arrivalMin - leg.departureMin };
-}
-
-export type Locating = null | ({ from: "pass" | "tile" } & ({ kind: "finding" } | { kind: "failed" } | { kind: "found"; km: number }));
 
 export function useRiderBoard() {
   const { buses, feed } = useLiveBuses();
@@ -150,24 +143,22 @@ export function useRiderBoard() {
     return out;
   }, [buses]);
 
-  const dirs = boardingDirections(line, ref.index);
+  const dirs = useMemo(() => boardingDirections(line, ref.index), [line, ref.index]);
   const dir = dirs.length === 1 ? dirs[0]! : chosen;
   const board = useMemo(() => arrivalsAt(placed, ref, pace, now), [placed, ref, pace, now]);
-  const rows = dir ? board[dir] : [];
-  const timetable = useMemo(() => {
-    const out: { arrivalMin: number; waitMin: number }[] = [];
-    if (!dir) return out;
+  // Both ways are read, so a rider at a two-way stop sees each time beside where it goes.
+  const ways = useMemo(() => dirs.map((d): Way => {
+    const timetable: Published[] = [];
     let from = nowMin;
-    while (out.length < 3) {
-      const next = getNextPublishedArrival(ref.routeId as OperationalRouteId, stop.name, dir, from);
-      if (!next) break;
-      from += next.waitMin;
-      out.push({ arrivalMin: from, waitMin: from - nowMin });
+    while (timetable.length < 3) {
+      const at = getNextPublishedArrival(ref.routeId as OperationalRouteId, publishedName(stop, d), d, from);
+      if (!at) break;
+      from += at.waitMin;
+      timetable.push({ arrivalMin: from, waitMin: from - nowMin });
     }
-    return out;
-  }, [dir, ref.routeId, stop.name, nowMin]);
-  const next = pickNext(rows, timetable[0] ?? null);
-  const ride = dir ? rideFrom(line, stop, dir, next.kind === "timetable" ? next.atMin : nowMin) : null;
+    return { dir: d, rows: board[d], timetable, next: pickNext(board[d], timetable[0] ?? null) };
+  }), [dirs, board, ref.routeId, stop, nowMin]);
+  const way = ways.find((w) => w.dir === dir) ?? null;
 
   // The age of the DATA, not of the relay. The relay can answer in a second
   // while every bus on it has been silent for an hour.
@@ -184,7 +175,7 @@ export function useRiderBoard() {
   function choose(nextRef: StopRef) { setRef(nextRef); setChosen(null); saveStop(nextRef); }
 
   return {
-    buses, onLine, now, nowMin, line, stop, stopRef: ref, dirs, dir, rows, next, timetable, ride, trips, since, newestFixMs,
+    buses, onLine, now, nowMin, line, stop, stopRef: ref, dirs, dir, ways, way, trips, since, newestFixMs,
     reporting: buses.filter((b) => isOut(readRow(b, now))).length,
     feed: feed.status === "live" || feed.status === "quiet" ? "live" as const : feed.status === "connecting" ? "connecting" as const : "down" as const,
     // The line buses come from one of the operator's two trackers. When that

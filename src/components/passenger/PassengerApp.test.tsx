@@ -24,81 +24,98 @@ describe("PassengerApp", () => {
   });
   afterEach(() => { vi.useRealTimers(); });
 
-  it("opens on the airport pass with the next published bus and says it is the timetable", () => {
+  const board = (name: string | RegExp) => within(screen.getByRole("region", { name }));
+
+  it("opens at the airport with the next published bus and says it is the timetable", () => {
     render(<PassengerApp />);
-    const pass = within(screen.getByRole("region", { name: "Phuket Airport" }));
-    expect(pass.getByText("13:00")).toBeInTheDocument();
-    expect(pass.getByText("in 30 min")).toBeInTheDocument();
-    expect(pass.getByText("by the timetable")).toBeInTheDocument();
-    expect(pass.getByText("Rawai Beach", { selector: "dd" })).toBeInTheDocument();
-    expect(pass.getByText("Terminal 2")).toBeInTheDocument();
-    expect(pass.getByText("฿100")).toBeInTheDocument();
-    expect(screen.getByText("The bus saves about ฿650 if you can wait 30 min.")).toBeInTheDocument();
+    const page = board("Phuket Airport");
+    expect(page.getByRole("heading", { name: /^Phuket Airport ?, Terminal 2$/ })).toBeInTheDocument();
+    expect(page.getByText("13:00")).toBeInTheDocument();
+    expect(page.getByText("in 30 min")).toBeInTheDocument();
+    expect(page.getByText("by the timetable")).toBeInTheDocument();
+    expect(page.getByText("฿100 to any beach.")).toBeInTheDocument();
+    expect(page.getByText("A taxi is about ฿750.")).toBeInTheDocument();
+    // Each beach has its own time, in the order the bus reaches it.
+    const road = page.getByRole("list", { name: "to Rawai Beach" });
+    const said = within(road).getAllByRole("listitem").map((li) => li.textContent!);
+    expect(said.map((x) => x.slice(5))).toEqual(["Surin", "Kamala", "Patong", "Karon", "Kata", "Rawai"]);
+    expect([...said].sort()).toEqual(said);
     expect(document.documentElement).toHaveClass("passenger-site-mode");
   });
 
-  it("gives no time and no advice at a two-way stop until a direction is chosen", async () => {
+  it("shows both ways at a two-way stop, then the one that is chosen, and moves focus to it", async () => {
     stopAt(5); // Surin Beach
     render(<PassengerApp />);
-    expect(screen.queryByText("by the timetable")).toBeNull();
+    const ways = within(screen.getByRole("group", { name: "Which way are you going?" })).getAllByRole("button");
+    expect(ways).toHaveLength(2);
+    for (const way of ways) expect(way).toHaveTextContent(/by the timetable/);
     expect(screen.queryByText(/฿750/)).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "To Rawai Beach" }));
-    expect(screen.getByRole("button", { name: "To Rawai Beach" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("by the timetable")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /^To Rawai Beach/ }));
+    expect(screen.getByRole("heading", { name: "Surin Beach" })).toHaveFocus();
     // ฿750 is the airport road's average, and this trip does not touch the airport.
     expect(screen.queryByText(/฿750/)).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "To Phuket Airport" }));
+    await userEvent.click(screen.getByRole("button", { name: "To Phuket Airport instead" }));
     expect(screen.getByText(/฿750/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "To Rawai Beach instead" })).toHaveFocus();
   });
 
   it("says there is no time where the timetable names no such stop", async () => {
     stopAt(7); // Cafe De Mar
     render(<PassengerApp />);
-    await userEvent.click(screen.getByRole("button", { name: "To Phuket Airport" }));
+    await userEvent.click(screen.getByRole("button", { name: /^To Phuket Airport/ }));
     expect(screen.getByText("No time to show")).toBeInTheDocument();
-    expect(screen.getByText(/we have no time for the next one/)).toBeInTheDocument();
   });
 
-  it("leaves the airport taxi comparison off the local lines", () => {
+  it("leaves the airport taxi fare off the local lines", () => {
     stopAt(0, "patong-old-bus-station");
     render(<PassengerApp />);
-    expect(screen.getByText("฿50")).toBeInTheDocument();
+    expect(screen.getByText("฿50 for any distance.")).toBeInTheDocument();
     expect(screen.queryByText(/฿750/)).toBeNull();
   });
 
   it("sends the Dragon Line the one way it is published", () => {
     stopAt(0, "dragon-line");
     render(<PassengerApp />);
-    expect(screen.queryByText("Which way are you going?")).toBeNull();
-    expect(screen.getByText("Old Town loop")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Which way are you going?" })).toBeNull();
+    expect(screen.getAllByText(/Old Town loop/).length).toBeGreaterThan(0);
+  });
+
+  it("changes the stop from a list of every line and gives focus back", async () => {
+    render(<PassengerApp />);
+    await userEvent.click(screen.getByRole("button", { name: "I am at another stop" }));
+    expect(screen.getByRole("button", { name: "Phuket Airport" })).toHaveAttribute("aria-current", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Karon Circle" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Karon Circle" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "I am at another stop" })).toHaveFocus();
   });
 
   it("puts focus back on the button that opened the ticket steps", async () => {
     render(<PassengerApp />);
-    await userEvent.click(screen.getByRole("button", { name: "See ticket options" }));
-    await userEvent.click(screen.getByRole("button", { name: "Back to next buses" }));
-    expect(screen.getByRole("button", { name: "See ticket options" })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "How to pay" }));
+    await userEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("button", { name: "How to pay" })).toHaveFocus();
   });
 
   it("changes every word with the language and remembers it", async () => {
     const { unmount } = render(<PassengerApp />);
     await userEvent.click(screen.getByRole("button", { name: "ไทย" }));
-    expect(screen.getByRole("button", { name: RIDER_TEXT.th.seeTickets })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: RIDER_TEXT.th.howToPay })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe("th");
     unmount();
     render(<PassengerApp />);
-    expect(screen.getByRole("button", { name: RIDER_TEXT.th.changeStop })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: RIDER_TEXT.th.anotherStop })).toBeInTheDocument();
   });
 
   it("turns a place into an example ticket that is not valid for boarding", async () => {
     render(<PassengerApp />);
-    await userEvent.click(screen.getByRole("button", { name: "See ticket options" }));
+    await userEvent.click(screen.getByRole("button", { name: "How to pay" }));
     await userEvent.click(screen.getByRole("button", { name: "Try a single ride" }));
     expect(screen.getByRole("button", { name: /Preview the ticket/ })).toBeDisabled();
     await userEvent.click(screen.getByRole("button", { name: "Patong Beach" }));
     await userEvent.click(screen.getByRole("button", { name: /Preview the ticket/ }));
     expect(screen.getByRole("heading", { name: /not valid for boarding/i })).toBeInTheDocument();
-    expect(screen.getByText("Patong Beach")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getByText("Patong Beach")).toBeInTheDocument();
     expect(screen.getByText(/Nothing has been booked or paid/)).toBeInTheDocument();
   });
 

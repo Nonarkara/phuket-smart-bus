@@ -164,9 +164,9 @@ describe("App", () => {
         { name: "For operators" },
         { timeout: 15_000 }
       )).toBeInTheDocument();
-      expect(screen.getByRole("heading", { name: "Phuket Airport" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Change stop" })).toBeInTheDocument();
-      expect(screen.getByRole("region", { name: "Map of the buses" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: /^Phuket Airport/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "I am at another stop" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Street map" })).toBeInTheDocument();
       // Toolkit hub heading must NOT appear at / on the rider domain.
       expect(
         screen.queryByRole("heading", { name: "Can you find the airport bus in one minute?" })
@@ -178,7 +178,7 @@ describe("App", () => {
   });
 
   it.each([
-    ["/compare", /Bus or taxi on this route/i],
+    ["/compare", /A taxi is about/i],
     ["/stops", /Find my nearest stop/i],
     ["/ride", /Where are you going\?/i],
     ["/pass", /three-day pass/i],

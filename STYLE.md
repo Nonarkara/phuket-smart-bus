@@ -10,6 +10,7 @@ The reference is Braun's control surfaces and civil-aviation operations boards �
 
 - Display: **Josefin Sans**. Geometric, high x-height, drawn-on-a-device feel. Used for the few display moments only.
 - **Exception — the research hub (`/toolkit`, `.toolkit-site`):** its display face is **Source Serif 4** at weight 500, by the owner's decision of 2026-11-05 (see "The depa · USDOT toolkit" below). It replaces Josefin there, so the hub still carries two families. Source Serif 4 anywhere outside the hub is a leak, and the audits fail it.
+- **Exception — the rider's page (`.pa-shell`):** one family, **Kanit**, by the owner's decision of 2026-12-23 (see "The rider's island"). Kanit anywhere else is a leak.
 - Body: **Source Sans 3**. Humanist, warm, legible at 17px on a phone in sunlight. Thai: **IBM Plex Sans Thai** (non-looped — Sarabun is banned). Chinese: Simplified, falls back to the system CJK face.
 - **No third family. There is no monospace UI face.** JetBrains Mono was removed 2026-10-19: it set "4 min" in a code-editor face at 44px on the rider's phone and read as a developer console, which is what it is. Figures that must line up use `font-variant-numeric: tabular-nums` in the body face. Do not reintroduce a monospace as a typographic voice — weight and colour do that job.
 - A monospace is allowed in exactly one place, via `--font-code` (the platform's face, never a download): `<pre>`/`<code>`, raw tracker JSON, ticket numbers. Braces and indentation have to line up there and nowhere else.
@@ -267,16 +268,18 @@ node scripts/design/space.mjs "/v2?view=toolkit" /ops --base http://127.0.0.1:41
 
 - rule cream-terracotta in src/styles.css: warm paper is the Braun/Vignelli ground; the brick red is PKSB's actual livery red, not a taste default
 - rule cream-terracotta in src/components/v2/fleetDetail.css: same PKSB house — the cream is the alert band's text on a dark ground, the brick red is the livery red. The scanner's rule is project-scoped and reports the FIRST cream it finds, so it names whichever file the scan reaches first.
-- rule cream-terracotta in src/components/passenger/PassengerApp.css: warm paper is the Braun/Vignelli ground; the brick red is PKSB's actual livery red, not a taste default
 - rule cream-terracotta in src/components/toolkit/toolkit-showcase.css: the toolkit is the same PKSB house — paper #f5f5f2 against the PKSB livery red #a23a26, the same two colours the rider app uses. The scanner's rule is project-scoped and reports the FIRST cream it finds, so it only names this file when the toolkit stylesheet is scanned alone.
 - rule cream-terracotta in src/components/toolkit/toolkit-hub.css: the toolkit is the same PKSB house — paper #f5f5f2 against the PKSB livery red #a23a26, the same two colours the rider app uses. The scanner's rule is project-scoped and reports the FIRST cream it finds, so it only names this file when the toolkit stylesheet is scanned alone.
 - rule cream-terracotta in src/components/toolkit/toolkit-study.css: the toolkit is the same PKSB house — paper #f5f5f2 against the PKSB livery red #a23a26, the same two colours the rider app uses. The scanner's rule is project-scoped and reports the FIRST cream it finds, so it only names this file when the toolkit stylesheet is scanned alone.
 - rule cream-terracotta in scripts/design/fixtures/gutter.html: the measuring fixture is the same warm paper as the other two fixtures, against the same PKSB livery red. The scanner's rule is project-scoped and reports the FIRST cream it finds, so it names whichever file the scan reaches first.
-- colour #fafaf7: warm paper ground, deliberately not #fff (the rider's front door uses #dcdcd3, see "The rider's boarding pass")
+- colour #fafaf7: warm paper ground, deliberately not #fff (the rider's page is drawn on sea #8fd4cd, see "The rider's island")
 - colour #f59e0b: the one amber, modelled on the Braun ET66's orange key
 - font "Josefin Sans": display face, geometric, chosen
 - font "Source Sans 3": body face, humanist, chosen
 - font "IBM Plex Sans Thai": non-looped Thai, required — Sarabun is banned
+- font "Kanit": the rider's page, Thai and Latin in one family — owner's decision 2026-12-23; scoped to `.pa-shell`
+- colour #8fd4cd: the sea, ground of the rider's page
+- colour #ffdf2b: the bus on the rider's page: its road and its line of time
 - font "Source Serif 4": the research hub's display face and the preprint's text face — owner's decision 2026-11-05; scoped to `.toolkit-site`
 - font "--font-code": monospace is correct for code and ticket identifiers; never a UI voice
 - colour #a23a26: PKSB operator livery red, brand not accent
@@ -328,7 +331,7 @@ The wall puts the map and the tiles in two columns. Below 1200px the same screen
 
 ## The bento language
 
-Owner's decision, 2026-12-22. It applies to **Now** (`/ops`) and the rider's front door, and reaches Buses (`/fleet`) in its own change.
+Owner's decision, 2026-12-22. It applies to **Now** (`/ops`). The owner turned the look down on 2026-12-23; the rider's page has already left it ("The rider's island") and Now follows.
 
 - **Size is rank.** The map has the largest tile. One light tile (`#f3f6f8`, ink `#0a0e14`) per screen holds the answer, and nothing else is light except a pressed control. Everything else recedes.
 - **Space, not lines.** Tiles are separated by a 10px gap. No borders, no shadows, square corners.
@@ -338,18 +341,22 @@ Owner's decision, 2026-12-22. It applies to **Now** (`/ops`) and the rider's fro
 - **Four places: Now, Buses, Trips, Plan.** Live and Replay a day are two modes of Now, not places.
 - **A button says what it does** in plain words, 44px or taller. A tile links to its own evidence.
 
-## The rider's boarding pass
+## The rider's island
 
-Owner's decision, 2026-12-22. `bus.nonarkara.org/` answers one question: when is my bus, from where, to where, for how much.
+Owner's decision, 2026-12-23, replacing the boarding pass and the bento tiles on this page. `bus.nonarkara.org/` answers one question: when is my bus, and when does it reach my beach.
 
-- **The pass is the light tile and the next bus is the largest thing on it.** Minutes when the bus's GPS gives them, a clock time when the timetable does, and the words beside it say which. No time is stated for a two-way stop until the rider picks a direction.
-- **The page ground is `#dcdcd3`, tiles are `#e9e9e1`, the pass is white.** On this surface that replaces the `#fafaf7` ground, so the one light tile can win. Red is the operator's line on the map and the one main action.
-- **What the pass may say about time** (`pickNext`). A moving bus with a fresh signal gives minutes, and the timetable's earlier time stands beside it when that bus is running late. If the nearest bus is standing or silent, the sooner of the timetable and the next bus that can be timed. With no recorded pace, the distance. Otherwise the timetable, or no time.
-- **The taxi comparison appears only for trips that start or end at the airport**, because its figure is that road's average.
-- **The map is the light street map**, with the same marker key as Now: arrow moving, hollow square standing, number for several standing. Buses on other lines are faint.
-- **Wide:** the pass and its support in a rail (440px, 288px below 1200px), the map in the rest and at least 60% of the first screen. **Below 960px** the pass comes first and the map under it, so the 60% rule is waived there while a visible **Open live map** button sits on that map. Embedded, the map does not take a thumb's scroll; opened, it fills the screen, and Close map or Escape gives the page back.
-- **Three languages, one set of words** (`riderText.ts`). The Thai and Chinese have not been read by a fluent speaker yet.
-- The Dr Non open-hand pose leads into "Where these minutes come from". Its gesture belongs to that control.
+- **The page is a drawing of Phuket.** The island is drawn from real terrain (`scripts/build-island.py`), with the sea as the ground for the words. There are no tiles, cards or panels on the first screen.
+- **Wide, north is on the left**, so the airport road runs along the page like a line of text. An arrow says so. The page is five equal strips: three of island and sea, one yellow line for the next bus, one for what follows it. **Tall, north is up**: the yellow part with the time comes first and the places are listed in the sea, level with their beach.
+- **The next bus is the largest thing, and it stands at the rider's stop.** Each arrival time stands under its own place, joined to it by a thin line. `placeNext` keeps them apart: when the space is short the nearest place gives way, never the size.
+- **Yellow is the bus**: its road, its line of time and, on a phone, its button. Nothing else is yellow. Colours: sea `#8fd4cd`, ink `#07262e`, yellow `#ffdf2b`, land from `#175f50` to `#b2d6b4` by height.
+- **One family, Kanit**, for Thai and Latin; Chinese uses the system face. Self-hosted. It belongs to this page only.
+- **What the page may say about time** (`pickNext`). A moving bus with a fresh signal gives minutes. If the nearest bus is standing or silent, the sooner of the timetable and the next bus that can be timed. With no recorded pace, the distance. Otherwise the timetable, or no time. The words beside the figure always say which.
+- **A stop with two ways out shows both times**, and each half of the yellow line is a button. Nothing is chosen for the rider.
+- **A time the timetable gets wrong is left out**, such as the last run's repeated minute at Rawai.
+- **The taxi fare appears only for trips that start or end at the airport**, because its figure is that road's average.
+- **Buses are drawn as buses**: a white bus is moving and its windscreen points the way it goes, a dark square is standing. Buses on other lines are greyer.
+- **The street map is one tap away**, full screen, for the reader who needs street names. It replaces the 60% map rule here, because the drawing is itself the map.
+- **The Thai and Chinese have not been read by a fluent speaker yet.**
 
 ## The depa · USDOT toolkit (this branch)
 

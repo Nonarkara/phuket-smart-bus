@@ -1,25 +1,37 @@
 /**
  * The front door of bus.nonarkara.org, for the person at the stop.
  *
- * One boarding pass answers when, from where, to where and how much. The live
- * map stands beside it on a wide screen and under it on a phone. Everything
- * else is support. Layout rules: STYLE.md, "The bento language".
+ * The first screen is the island and the next bus (NextBoard). Everything else
+ * is one tap away over it, or below it for the reader who wants to know more.
+ * Layout rules: STYLE.md, "The rider's island".
  */
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import "@fontsource/kanit/latin-400.css";
+import "@fontsource/kanit/latin-500.css";
+import "@fontsource/kanit/latin-600.css";
+import "@fontsource/kanit/thai-400.css";
+import "@fontsource/kanit/thai-500.css";
+import "@fontsource/kanit/thai-600.css";
 import { getOpsFlightSchedule } from "../../engine/opsFlightSchedule";
 import { appPath } from "../../lib/paths";
 import { VisitorPrivacyNotice } from "../VisitorPrivacyNotice";
-import { BoardingPass, clock, FareCompare, fareOf, LocatingNote, MinutesGuide, OnTheWay, useLocate, useScrollTo, type Copy } from "./BoardingPass";
+import { bkkClock } from "../v2/fleetRows";
+import type { Arrival } from "./arrivals";
+import { clock, fareOf, kmText, NextBoard, type Copy } from "./NextBoard";
 import { useRiderBoard, type RiderBoard } from "./riderBoard";
-import { agoText, readRiderLang, RIDER_LANGS, RIDER_TEXT, saveRiderLang, type RiderLang } from "./riderText";
+import { agoText, placeName, readRiderLang, RIDER_LANGS, RIDER_TEXT, saveRiderLang, waitText, type RiderLang, type RiderText } from "./riderText";
+import { Sheet } from "./Sheet";
+import { StopPicker } from "./StopPicker";
 import { TicketSteps, type TicketStep } from "./TicketSteps";
 
 const RiderMap = lazy(() => import("./RiderMap").then((m) => ({ default: m.RiderMap })));
 
 /** The old rider link the visitor arrived by, if any: it picks where the page opens. */
 type RiderEntry = "stops" | "info" | "more" | "pass" | "ride" | "compare";
-type Step = "home" | TicketStep;
-const STEP_OF: Partial<Record<RiderEntry, Step>> = { ride: "destination", pass: "payment" };
+type Open = null | "stops" | "street" | TicketStep;
+const OPEN_OF: Partial<Record<RiderEntry, Open>> = { stops: "stops", ride: "destination", pass: "payment" };
+/** Wide enough, and wider than tall, for the island to lie on its side. */
+const WIDE = "(min-width: 900px) and (min-aspect-ratio: 23/20)";
 
 function useMedia(query: string): boolean {
   const [matches, setMatches] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
@@ -59,58 +71,45 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
   const copy = useMemo<Copy>(() => ({ t: RIDER_TEXT[lang], lang }), [lang]);
   const { t } = copy;
   const html = RIDER_LANGS.find((l) => l.id === lang)!.html;
-  const [step, setStep] = useState<Step>((entry && STEP_OF[entry]) ?? "home");
-  const [chooserOpen, setChooserOpen] = useState(entry === "stops");
+  const [open, setOpen] = useState<Open>((entry && OPEN_OF[entry]) ?? null);
+  const [note, setNote] = useState("");
   const board = useRiderBoard();
-  const { locating, locate, clearLocating } = useLocate(board);
-  const wide = useMedia("(min-width: 960px)");
+  const wide = useMedia(WIDE);
   const airportLine = board.line.routeId === "rawai-airport";
-  const atAirport = airportLine && board.stopRef.index === 0;
-  const airportTrip = atAirport || (airportLine && board.dir === "rev");
-  const [returning, setReturning] = useState(false);
   usePageChrome(t.title, html);
-  useScrollTo(entry === "compare" ? "pa-compare" : null);
+  // Visitors who came by the old /info and /compare links land on what those pages said.
+  useEffect(() => {
+    const id = entry === "info" ? "pa-minutes" : entry === "compare" ? "pa-fare" : null;
+    if (id) document.getElementById(id)?.scrollIntoView({ block: "center" });
+  }, [entry]);
+
+  const header = (
+    <header className="pa-top">
+      <h1>Phuket Smart Bus<span className="sr-only">. {t.title}</span></h1>
+      <time>{clock(board.nowMin)}</time>
+      <div role="group" aria-label={t.language}>
+        {RIDER_LANGS.map((l) => (
+          <button key={l.id} type="button" lang={l.html} aria-pressed={l.id === lang} onClick={() => { setLang(l.id); saveRiderLang(l.id); }}>{l.label}</button>
+        ))}
+      </div>
+    </header>
+  );
+  const close = () => setOpen(null);
 
   return (
-    <div className="pa-shell" data-step={step} lang={html}>
-      <header className="pa-top">
-        <strong>Phuket Smart Bus</strong>
-        <time>
-          {new Intl.DateTimeFormat(lang === "en" ? "en-GB" : lang === "th" ? "th-TH" : "zh-CN", { timeZone: "Asia/Bangkok", weekday: "short", day: "numeric", month: "short" }).format(board.now)}{" "}
-          <b>{clock(board.nowMin)}</b>
-        </time>
-        <div role="group" aria-label={t.language}>
-          {RIDER_LANGS.map((l) => (
-            <button key={l.id} type="button" lang={l.html} aria-pressed={l.id === lang} onClick={() => { setLang(l.id); saveRiderLang(l.id); }}>{l.label}</button>
-          ))}
-        </div>
-      </header>
-
-      <main className="pa-tray">
-        <h1 className="sr-only">{t.title}</h1>
-        {step === "home"
-          ? <BoardingPass board={board} copy={copy} onTickets={() => setStep("tickets")} chooserOpen={chooserOpen} setChooserOpen={setChooserOpen} locating={locating} locate={locate} clearLocating={clearLocating} returning={returning} />
-          : <TicketSteps step={step} setStep={setStep} copy={copy} singleFare={fareOf(board.line)} places={board.line.loop ? ["Old Town", "Limelight Phuket", "Queen Sirikit Park"] : airportLine ? ["Patong Beach", "Karon", "Kata", "Kamala", "Surin", "Rawai"] : ["Old Town", "Kathu", "Patong"]} onHome={() => { setReturning(true); setStep("home"); }} />}
-
-        {/* On a phone the ticket steps are one task on one screen; beside a wide rail the map stays. */}
-        {(wide || step === "home") && <MapTile board={board} copy={copy} wide={wide} />}
-
-        {step === "home" && (
-          <div className="pa-more">
-            {airportTrip && <FareCompare next={board.next} copy={copy} />}
-            {board.dir && <OnTheWay board={board} copy={copy} />}
-            {atAirport && (
-              <section className="pa-tile pa-elsewhere" aria-labelledby="pa-elsewhere-title">
-                <h2 id="pa-elsewhere-title">{t.notAirport}</h2>
-                <p>{t.notAirportText}</p>
-                <button type="button" className="pa-button pa-button--dark" onClick={() => locate("tile")}>{t.findNearest}</button>
-                {locating?.from === "tile" && <LocatingNote locating={locating} t={t} />}
-              </section>
-            )}
-            <MinutesGuide board={board} copy={copy} open={entry === "info"} />
-            {airportLine && <Flights nowMin={board.nowMin} copy={copy} />}
-          </div>
-        )}
+    <div className="pa-shell" lang={html}>
+      <main>
+        <NextBoard board={board} copy={copy} wide={wide} header={header} onStop={() => setOpen("stops")} onPay={() => setOpen("tickets")} onStreet={() => setOpen("street")} />
+        <section className="pa-more" aria-label={t.moreTitle}>
+          {note && <p className="pa-note" role="status">{note}</p>}
+          <OnTheWay board={board} copy={copy} />
+          <section id="pa-minutes">
+            <h2>{t.whereFrom}</h2>
+            <p>{t.whereFromText(board.trips > 0 ? board.trips.toLocaleString("en-US") : "", board.since ? new Date(`${board.since}T12:00:00Z`).toLocaleDateString({ en: "en-GB", th: "th-TH", zh: "zh-CN" }[lang], { day: "numeric", month: "long", year: "numeric" }) : "")}</p>
+            <a className="pa-link" href={appPath("/research")}>{t.howRan}</a>
+          </section>
+          {airportLine && <Flights nowMin={board.nowMin} copy={copy} />}
+        </section>
       </main>
 
       <footer className="pa-foot">
@@ -121,70 +120,73 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
         </nav>
         <div lang="en"><VisitorPrivacyNotice compact /></div>
       </footer>
+
+      {open === "stops" && (
+        <Sheet title={t.whereAreYou} close={t.close} onClose={close}>
+          <StopPicker board={board} copy={copy} onPicked={(said) => { setNote(said); close(); }} />
+        </Sheet>
+      )}
+      {open === "street" && (
+        <Sheet title={t.streetMap} close={t.close} onClose={close} bleed>
+          <Suspense fallback={<p>{t.loading}</p>}>
+            <RiderMap buses={board.buses} onLine={board.onLine} line={board.line} stop={board.stop} now={board.now} lang={lang} t={t} />
+          </Suspense>
+        </Sheet>
+      )}
+      {open && open !== "stops" && open !== "street" && (
+        <Sheet title={t.howToPay} close={t.close} onClose={close}>
+          <TicketSteps step={open} setStep={setOpen} copy={copy} singleFare={fareOf(board.line)}
+            places={board.line.loop ? ["Old Town", "Limelight Phuket", "Queen Sirikit Park"] : airportLine ? ["Patong Beach", "Karon", "Kata", "Kamala", "Surin", "Rawai"] : ["Old Town", "Kathu", "Patong"]} />
+        </Sheet>
+      )}
     </div>
   );
 }
 
-function MapTile({ board, copy: { t, lang }, wide }: { board: RiderBoard; copy: Copy; wide: boolean }) {
-  const [open, setOpen] = useState(false);
-  const tile = useRef<HTMLElement>(null);
-  const full = open && !wide;
+/** Why a row has no minutes is known, so it is said: waiting, standing, or a signal too old to trust. */
+function rowWord(a: Arrival, t: RiderText): string {
+  if (a.state === "late") return t.noEta;
+  if (a.etaMin === 0) return t.hereNow;
+  if (a.etaMin === null) return a.terminal ? t.waiting : a.state === "standing" ? t.standing : t.noEta;
+  return waitText(t, a.etaMin);
+}
 
-  // Full screen on a phone: the page behind it is out of reach until it closes.
-  useEffect(() => {
-    if (!full) return;
-    const shell = tile.current?.closest(".pa-shell");
-    const behind = shell ? [...shell.querySelectorAll<HTMLElement>(".pa-top, .pa-foot, .pa-tray > :not(#rider-map)")] : [];
-    behind.forEach((e) => { e.inert = true; });
-    const close = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
-    document.documentElement.classList.add("pa-map-open");
-    window.addEventListener("keydown", close);
-    return () => {
-      behind.forEach((e) => { e.inert = false; });
-      document.documentElement.classList.remove("pa-map-open");
-      window.removeEventListener("keydown", close);
-    };
-  }, [full]);
-
-  const age = board.newestFixMs ? agoText(t, board.newestFixMs, board.now) : null;
+/** The real buses heading for this stop, nearest first. */
+function OnTheWay({ board, copy: { t, lang } }: { board: RiderBoard; copy: Copy }) {
+  const { way, now, lineFeedDown, feed } = board;
+  if (!way) return null;
   return (
-    <section ref={tile} id="rider-map" aria-label={t.map}>
-      <div className={`pa-maptile${full ? " is-open" : ""}`}>
-        <Suspense fallback={<div className="pa-map" />}>
-          <RiderMap buses={board.buses} onLine={board.onLine} line={board.line} stop={board.stop} now={board.now} roaming={wide || full} lang={lang} t={t} />
-        </Suspense>
-        <p className="pa-maptile__live" role="status">
-          {board.feed === "connecting" ? t.liveConnecting
-            : board.feed === "down" ? t.liveDown
-            : board.reporting > 0 ? <><b>{t.live(board.reporting)}</b> {t.liveTail(age ?? "")}</>
-            : <>{t.liveNone}{age && <>. {t.liveNoneAge(age)}</>}</>}
-        </p>
-        <ul className="pa-maptile__key">
-          <li className="is-moving"><i />{t.keyMoving}</li>
-          <li className="is-standing"><i />{t.keyStanding}</li>
-          <li className="is-many"><i>3</i>{t.keyMany}</li>
-          <li className="is-faint">{t.keyFaint}</li>
-        </ul>
-        {!wide && (
-          <button type="button" className="pa-button pa-button--dark pa-maptile__open" aria-expanded={full} onClick={() => setOpen(!open)}>
-            {full ? t.closeMap : t.openMap}
-          </button>
+    <section className="pa-way">
+      <h2>{t.onTheWay}</h2>
+      {way.rows.length === 0
+        ? <p>{feed === "connecting" ? t.liveConnecting : lineFeedDown || feed === "down" ? t.trackerDown : t.noneOnWay}</p>
+        : (
+          <ol>
+            {way.rows.slice(0, 3).map((a) => (
+              <li key={a.plate}>
+                <strong>{rowWord(a, t)}</strong>
+                <span>
+                  {t.bus} {a.plate}, {a.terminal ? t.atTerminal(placeName(a.terminal, lang)) : t.away(kmText(a.awayM))},{" "}
+                  {a.state === "late" ? t.lateSeen(bkkClock(a.fixMs)) : t.seen(agoText(t, a.fixMs, now))}
+                </span>
+              </li>
+            ))}
+          </ol>
         )}
-      </div>
     </section>
   );
 }
 
-/** A typical day's flights. Modelled, so it is striped and says so. */
+/** A typical day's flights. Modelled, and it says so before the first flight. */
 function Flights({ nowMin, copy: { t } }: { nowMin: number; copy: Copy }) {
   const [kind, setKind] = useState<"arr" | "dep">("arr");
   const flights = useMemo(
-    () => getOpsFlightSchedule().filter((f) => f.mode === "flight" && f.type === kind && f.schedMin >= nowMin - 15).slice(0, 4),
+    () => getOpsFlightSchedule().filter((f) => f.mode === "flight" && f.type === kind && f.schedMin >= nowMin - 15).slice(0, 3),
     [kind, nowMin],
   );
   return (
-    <details className="pa-tile pa-fold pa-flights is-modelled">
-      <summary><span>{t.flights}</span></summary>
+    <section className="pa-flights">
+      <h2>{t.flights}</h2>
       <p>{t.flightsNote}</p>
       <div className="pa-seg">
         <button type="button" aria-pressed={kind === "arr"} onClick={() => setKind("arr")}>{t.arrivals}</button>
@@ -198,7 +200,7 @@ function Flights({ nowMin, copy: { t } }: { nowMin: number; copy: Copy }) {
         </ul>
       )}
       <a className="pa-link" href="https://phuket.airportthai.co.th/flight" target="_blank" rel="noreferrer">{t.officialFlights}</a>
-    </details>
+    </section>
   );
 }
 

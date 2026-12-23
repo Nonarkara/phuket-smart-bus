@@ -1,6 +1,6 @@
 /**
- * Where the real buses are, for a rider: their line in the operator's red,
- * their stop, and every bus that reported in the last 15 minutes. The marks
+ * The street map, for the rider who needs a corner or a hotel: their line, their
+ * stop, and every bus that reported in the last 15 minutes. The marks
  * are the ones the operations map uses: an arrow is moving, a hollow square is
  * standing, a number is several standing together. Buses on other lines are faint.
  */
@@ -15,15 +15,13 @@ import { placeName, type RiderLang, type RiderText } from "./riderText";
 const CLUSTER_PX = 26;
 const OTHER_LINE = { color: "#6d6d66", weight: 3, opacity: 0.6 } as const;
 
-export function RiderMap({ buses, onLine, line, stop, now, roaming, lang, t }: {
+export function RiderMap({ buses, onLine, line, stop, now, lang, t }: {
   buses: readonly LiveBus[];
   /** Plates placed on the rider's line. */
   onLine: ReadonlySet<string>;
   line: Line;
   stop: Stop;
   now: number;
-  /** False while the map sits inside a scrolling phone page: a thumb moves the page, not the map. */
-  roaming: boolean;
   lang: RiderLang;
   t: RiderText;
 }) {
@@ -62,12 +60,6 @@ export function RiderMap({ buses, onLine, line, stop, now, roaming, lang, t }: {
     return attachBasemap(m, { host: base.current, streetClassName: "pa-street", labels: { street: t.street, satellite: t.satellite } });
   }, [t]);
 
-  useEffect(() => {
-    const m = map.current;
-    if (!m) return;
-    for (const h of [m.dragging, m.touchZoom, m.scrollWheelZoom, m.doubleClickZoom]) roaming ? h?.enable() : h?.disable();
-  }, [roaming]);
-
   // The rider's line and stop: highlight, name, and frame them.
   useEffect(() => {
     const m = map.current;
@@ -75,7 +67,7 @@ export function RiderMap({ buses, onLine, line, stop, now, roaming, lang, t }: {
     for (const [id, pair] of routes.current) {
       const mine = id === line.routeId;
       pair.casing.setStyle({ opacity: mine ? 1 : 0 });
-      pair.line.setStyle(mine ? { color: "#a23a26", weight: 4, opacity: 1 } : OTHER_LINE);
+      pair.line.setStyle(mine ? { color: "#07262e", weight: 5, opacity: 1 } : OTHER_LINE);
       if (mine) { pair.casing.bringToFront(); pair.line.bringToFront(); }
     }
     const group = labels.current!;
@@ -88,7 +80,7 @@ export function RiderMap({ buses, onLine, line, stop, now, roaming, lang, t }: {
     if (!line.loop) for (const end of [line.stops[0]!, line.stops[line.stops.length - 1]!]) if (end !== stop) name(end, false);
     name(stop, true);
     const bounds = routes.current.get(line.routeId)!.line.getBounds().extend([stop.lat, stop.lng]);
-    frame.current = () => { if (m.getSize().x > 0) m.fitBounds(bounds, { paddingTopLeft: [60, 34], paddingBottomRight: [40, 34], animate: false }); };
+    frame.current = () => { if (m.getSize().x > 0) m.fitBounds(bounds, { paddingTopLeft: [60, 84], paddingBottomRight: [40, 34], animate: false }); };
     frame.current();
   }, [line, stop, lang]);
 
@@ -126,7 +118,7 @@ export function RiderMap({ buses, onLine, line, stop, now, roaming, lang, t }: {
 
   return (
     <>
-      <div ref={el} className="pa-map" role="application" aria-label={t.map} />
+      <div ref={el} className="pa-map" role="application" aria-label={t.streetMap} />
       <div ref={base} className="pa-map__base" />
     </>
   );

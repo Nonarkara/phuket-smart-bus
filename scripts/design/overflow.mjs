@@ -101,6 +101,10 @@ for (const route of ROUTES) {
         // viewport — that is how a map pans — and the map's frame clips them.
         // Third-party chrome, not our overflow.
         if (el.closest(".leaflet-container")) continue;
+        // A drawing is cut by its own frame, as a map is: the island runs off the
+        // page on purpose. The frame is still measured, and so are words in it.
+        const frame = el.ownerSVGElement;
+        if (frame && !el.closest("text") && getComputedStyle(frame).overflowX !== "visible") continue;
         const cs = getComputedStyle(el);
         if (cs.position === "fixed" && cs.visibility === "hidden") continue;
         over.push({
