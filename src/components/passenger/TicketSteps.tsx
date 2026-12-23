@@ -3,7 +3,7 @@
  * ticket. Nothing is sold, booked or sent, and every step says so.
  */
 import { useEffect, useRef, useState } from "react";
-import type { Copy } from "./BoardingPass";
+import type { Copy } from "./NextBoard";
 
 export const PASS_FARE_THB = 250;
 const TEST_CARD = "4242 4242 4242 4242"; // the public test number, shown and never sent
@@ -28,21 +28,20 @@ function SampleCode({ payload }: { payload: string }) {
   return <svg viewBox="0 0 21 21" className="pa-code" aria-hidden="true"><path d={cells.join("")} fill="currentColor" /></svg>;
 }
 
-export function TicketSteps({ step, setStep, copy: { t }, singleFare, places, onHome }: {
+export function TicketSteps({ step, setStep, copy: { t }, singleFare, places }: {
   step: TicketStep;
   setStep: (step: TicketStep) => void;
   copy: Copy;
   singleFare: number;
   /** Places the rider's line serves. */
   places: string[];
-  onHome: () => void;
 }) {
   const [kind, setKind] = useState<Kind>("single");
   const [destination, setDestination] = useState("");
   const [code, setCode] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
   // Each step replaces the last, so the reader is taken to its heading.
-  useEffect(() => { title.current?.focus({ preventScroll: true }); window.scrollTo?.({ top: 0 }); }, [step]);
+  useEffect(() => { title.current?.focus({ preventScroll: true }); title.current?.closest("dialog")?.scrollTo?.({ top: 0 }); }, [step]);
 
   function issue(next: Kind) {
     setKind(next);
@@ -51,20 +50,20 @@ export function TicketSteps({ step, setStep, copy: { t }, singleFare, places, on
   }
 
   return (
-    <section className="pa-pass pa-steps" aria-labelledby="pa-step-title">
-      <button type="button" className="pa-button pa-steps__back" onClick={onHome}>{t.back}</button>
+    <section className="pa-steps" aria-labelledby="pa-step-title">
+      {step !== "tickets" && <button type="button" className="pn-link" onClick={() => setStep("tickets")}>{t.back}</button>}
 
       {step === "tickets" && <>
-        <h2 id="pa-step-title" ref={title} tabIndex={-1}>{t.ticketsTitle}</h2>
+        <h3 id="pa-step-title" ref={title} tabIndex={-1}>{t.ticketsTitle}</h3>
         <p>{t.ticketsSub}</p>
         <ul className="pa-options">
           <li>
-            <div><h3>{t.single}</h3><p>{t.singleText}</p></div>
+            <div><h4>{t.single}</h4><p>{t.singleText}</p></div>
             <strong>฿{singleFare}</strong>
             <button type="button" className="pa-button pa-button--main" onClick={() => setStep("destination")}>{t.trySingle}</button>
           </li>
           <li>
-            <div><h3>{t.pass}</h3><p>{t.passText}</p></div>
+            <div><h4>{t.pass}</h4><p>{t.passText}</p></div>
             <strong>฿{PASS_FARE_THB}</strong>
             <button type="button" className="pa-button" onClick={() => setStep("payment")}>{t.tryPass}</button>
           </li>
@@ -73,7 +72,7 @@ export function TicketSteps({ step, setStep, copy: { t }, singleFare, places, on
 
       {step === "destination" && (
         <form onSubmit={(e) => { e.preventDefault(); if (destination.trim()) issue("single"); }}>
-          <h2 id="pa-step-title" ref={title} tabIndex={-1}>{t.whereGoing}</h2>
+          <h3 id="pa-step-title" ref={title} tabIndex={-1}>{t.whereGoing}</h3>
           <p>{t.whereSub}</p>
           <label className="pa-field">
             <span className="pa-label">{t.destination}</span>
@@ -90,10 +89,10 @@ export function TicketSteps({ step, setStep, copy: { t }, singleFare, places, on
       )}
 
       {step === "payment" && <>
-        <h2 id="pa-step-title" ref={title} tabIndex={-1}>{t.payTitle}, ฿{PASS_FARE_THB}</h2>
+        <h3 id="pa-step-title" ref={title} tabIndex={-1}>{t.payTitle}, ฿{PASS_FARE_THB}</h3>
         <p>{t.paySub}</p>
         <div role="group" aria-label={t.cardGroup}>
-          <dl className="pa-pass__facts">
+          <dl className="pa-facts">
             <div><dt>{t.cardNumber}</dt><dd>{TEST_CARD}</dd></div>
             <div><dt>{t.expiry}</dt><dd>12 / 28</dd></div>
           </dl>
@@ -103,11 +102,11 @@ export function TicketSteps({ step, setStep, copy: { t }, singleFare, places, on
       </>}
 
       {step === "ticket" && <>
-        <h2 id="pa-step-title" ref={title} tabIndex={-1}>{t.sampleTitle}</h2>
+        <h3 id="pa-step-title" ref={title} tabIndex={-1}>{t.sampleTitle}</h3>
         <p>{t.sampleSub}</p>
         <div className="pa-sample">
           <SampleCode payload={code} />
-          <dl className="pa-pass__facts">
+          <dl className="pa-facts">
             <div><dt>{kind === "pass" ? t.pass : t.single}</dt><dd>฿{kind === "pass" ? PASS_FARE_THB : singleFare}</dd></div>
             <div><dt>{t.code}</dt><dd>{code}</dd></div>
             {kind === "single"

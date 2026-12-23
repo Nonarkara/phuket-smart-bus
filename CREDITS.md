@@ -24,6 +24,12 @@ The dataset’s MIT notice:
 
 The Dr Non pose sheet in `src/assets/dr-non-poses.webp` was supplied by Dr Non Arkaraprasertkul for the rider and toolkit guides.
 
+## The island on the rider's page
+
+`src/data/island.json` is drawn by `scripts/build-island.py` from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset on AWS (Mapzen, Tilezen). Only the heights of the land are used; the lines in the sea mark distance from the shore, not depth. The tiles are open data; Mapzen asks for the attribution given in its [source list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+
+The rider's typeface is [Kanit](https://github.com/cadsondemak/kanit) by Cadson Demak, SIL Open Font License 1.1, packaged by [Fontsource](https://fontsource.org/fonts/kanit).
+
 ## Everything else
 
 Map tiles, tracker feeds, timetables, flight fixtures, and photographs elsewhere in the tree have their own owners. See the data-sources table in [README.md](README.md). Do not read this file as a licence for those materials.

@@ -20,10 +20,10 @@ test("rider front door labels modelled figures honestly", async ({ page }) => {
   await open(page, "/");
 
   // The headline says which kind of time it is, on every width.
-  await expect(page.locator(".pa-next")).toContainText(/by the timetable|from the bus’s GPS/);
+  await expect(page.locator(".pn")).toContainText(/by the timetable|from the bus’s GPS/);
   await expect(page.getByText("Prototype. No ticket is sold and no card is charged.")).toBeVisible();
   await expect(page.getByRole("link", { name: "For operators" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Map of the buses" })).toBeVisible();
+  await expect(page.locator(".pi-map")).toBeVisible();
   // a board that counts real buses must not sit beside a map of simulated ones
   await expect(page.getByText(/model replay|timetable buses modelled|modelled riders/i)).toHaveCount(0);
 });
@@ -285,63 +285,95 @@ test("the USDOT hostname opens the toolkit and the journey distinguishes service
   await expect(result).toContainText("Misses the 07:00 airport target");
 });
 
-test("the airport pass goes one way and its ticket action is on the first screen", async ({ page }) => {
+test("the airport goes one way, and paying is on the first screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/");
-  await expect(page.locator(".pa-pass__facts")).toContainText("Rawai Beach");
-  await expect(page.getByText("Which way are you going?")).toHaveCount(0);
+  await expect(page.locator(".pn")).toContainText("to Rawai Beach");
+  await expect(page.getByRole("group", { name: "Which way are you going?" })).toHaveCount(0);
   await page.evaluate(async () => { await document.fonts.ready; });
-  for (const name of ["See ticket options", "Open live map"]) {
+  for (const name of ["How to pay", "Street map", "I am at another stop"]) {
     const box = (await page.getByRole("button", { name }).boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(844);
+    expect(box.height).toBeGreaterThanOrEqual(44);
   }
-  await page.getByRole("button", { name: "See ticket options" }).click();
+  await page.getByRole("button", { name: "How to pay" }).click();
   await page.getByRole("button", { name: "Try a single ride" }).click();
   await expect(page.getByRole("button", { name: /Patong/ }).first()).toBeVisible();
 });
 
-test("a two-way stop gives no time until a direction is chosen, then that direction's", async ({ page }) => {
+test("a two-way stop shows both times, then the chosen way's", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date("2026-12-01T08:30:00Z")); // 15:30 Bangkok
   await open(page, "/");
-  await page.getByRole("button", { name: "Change stop" }).click();
-  await expect(page.getByLabel("Your stop")).toBeFocused();
-  await page.getByLabel("Your stop").selectOption({ label: "Surin Beach" });
-  const next = page.locator(".pa-next");
-  const verdict = page.locator(".pa-compare__verdict");
-  await expect(next).toHaveCount(0);
-  await expect(verdict).toHaveCount(0);
-  await page.getByRole("button", { name: "To Rawai Beach" }).click();
-  await expect(next).toContainText("in 5 min");
-  await expect(verdict).toHaveCount(0); // the taxi figure is the airport road's
-  await page.getByRole("button", { name: "To Phuket Airport" }).click();
-  await expect(next).toContainText("in 47 min");
-  await expect(verdict).toContainText("47 min");
-  await expect(verdict).not.toContainText("Take the bus");
-  await page.getByLabel("Your stop").selectOption({ label: "Phuket Airport" });
-  await expect(page.getByText("Which way are you going?")).toHaveCount(0);
-  await expect(next).toBeVisible();
+  await page.getByRole("button", { name: "I am at another stop" }).click();
+  await page.getByRole("button", { name: "Surin Beach" }).click();
+  await expect(page.getByRole("button", { name: /^To Rawai Beach/ })).toContainText("in 5 min");
+  await expect(page.getByRole("button", { name: /^To Phuket Airport/ })).toContainText("in 47 min");
+  await page.getByRole("button", { name: /^To Rawai Beach/ }).click();
+  await expect(page.locator(".pn-now")).toContainText("in 5 min");
+  await expect(page.locator(".pn-fare")).not.toContainText("taxi"); // that figure is the airport road's
+  await page.getByRole("button", { name: "To Phuket Airport instead" }).click();
+  await expect(page.locator(".pn-now")).toContainText("in 47 min");
+  await expect(page.locator(".pn-fare")).toContainText("taxi");
 });
 
-test("the phone map opens full screen, closes with Escape, and gives the page back", async ({ page }) => {
+test("the street map opens over the page, closes with Escape, and gives the page back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/");
-  await page.getByRole("button", { name: "Open live map" }).click();
-  const map = page.locator(".pa-maptile");
-  await expect.poll(async () => (await map.boundingBox())!.height).toBe(844);
+  await page.getByRole("button", { name: "Street map" }).click();
+  await expect(page.getByRole("dialog", { name: "Street map" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Satellite" })).toBeVisible();
-  await expect(page.locator(".pa-pass")).toHaveJSProperty("inert", true);
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Open live map" })).toBeFocused();
-  await expect(page.locator(".pa-pass")).toHaveJSProperty("inert", false);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Street map" })).toBeFocused();
 });
+
+for (const [width, height] of [[1440, 789], [1366, 657], [1024, 768], [390, 844], [320, 568]] as const) {
+  test(`the rider's first screen fits and no words touch at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const [index, dir] of [[0, null], [10, "To Rawai Beach"], [16, "To Phuket Airport"], [29, null]] as const) {
+      await page.addInitScript((i) => localStorage.setItem("pksb-rider-stop", JSON.stringify({ routeId: "rawai-airport", index: i })), index);
+      await open(page, "/");
+      if (dir) await page.getByRole("button", { name: new RegExp(`^${dir}`) }).click();
+      await expect(page.locator(".pn-now")).toBeVisible();
+      await page.evaluate(async () => { await document.fonts.ready; });
+      const faults = await page.evaluate(() => {
+        const out: string[] = [];
+        if (document.documentElement.scrollWidth > innerWidth) out.push("page scrolls sideways");
+        const boxes = [...document.querySelectorAll<HTMLElement>(".pn-now > strong, .pn-road span, .pn-road b, .pn-road small, .pn-stop h2, .pn-stop p, .pn-list li span, .pn-foot button, .pn-fare, .pn-later")]
+          .filter((e) => e.textContent!.trim() && e.offsetParent !== null)
+          .map((e) => {
+            const range = document.createRange();
+            range.selectNodeContents(e);
+            const unseen = e.querySelector(".sr-only");
+            if (unseen) range.setEndBefore(unseen);
+            const { left, right, top, bottom, width } = range.getBoundingClientRect();
+            // The font's box is half as tall again as its letters: measure the letters.
+            const em = parseFloat(getComputedStyle(e).fontSize);
+            return { e, r: { left, right, width, top: top + em * 0.38, bottom: bottom - em * 0.38 } };
+          })
+          .filter((b) => b.r.width > 0);
+        for (const { e, r } of boxes) if (r.left < 0 || r.right > innerWidth) out.push(`off the page: ${e.textContent}`);
+        boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
+          if (a.e.contains(b.e) || b.e.contains(a.e)) return;
+          const x = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+          const y = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+          // A sticky bar on a short phone covers the map on purpose.
+          if (x > 1 && y > 0 && !(a.e.closest(".pn-tall") && (a.e.closest(".pn-foot") || b.e.closest(".pn-foot")))) out.push(`touching: ${a.e.textContent} / ${b.e.textContent}`);
+        }));
+        return out;
+      });
+      expect(faults, `stop ${index}`).toEqual([]);
+    }
+  });
+}
 
 const lineBus = (plate: string, lat: number, lng: number, speedKph: number, destination: string) => ({
   id: plate, plate, vehicleId: plate, lat, lng, heading: 0, speedKph, routeId: "rawai-airport", destination,
   paxOnBoard: null, updatedAt: new Date().toISOString(), feed: "token",
 });
 
-test("a bus waiting at the airport is on the airport list and on the desktop map, through the ticket steps", async ({ page }) => {
+test("a bus waiting at the airport is on the airport list, on the drawing and on the street map", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/live-buses*", (route) => route.fulfill({ json: {
     status: "live", source: "pksb-tracker", fetchedAt: new Date().toISOString(), sources: { keyless: true, token: true },
@@ -351,12 +383,10 @@ test("a bus waiting at the airport is on the airport list and on the desktop map
   const row = page.locator(".pa-way li");
   await expect(row).toContainText("Bus 10-1288");
   await expect(row).toContainText("Waiting");
-  await expect(page.locator(".pa-next")).toContainText("by the timetable");
-  await expect(page.locator("#rider-map .pa-bus")).toHaveCount(2);
-  await page.getByRole("button", { name: "See ticket options" }).click();
-  await page.getByRole("button", { name: "Try a single ride" }).click();
-  await expect(page.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
-  await expect(page.locator("#rider-map .pa-bus")).toHaveCount(2);
+  await expect(page.locator(".pn")).toContainText("by the timetable");
+  await expect(page.locator(".pi-bus")).toHaveCount(2);
+  await page.getByRole("button", { name: "Street map" }).click();
+  await expect(page.locator(".pa-map .pa-bus")).toHaveCount(2);
 });
 
 test("ops never changes itself to the simulation when the trackers fail", async ({ page }) => {
