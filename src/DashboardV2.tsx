@@ -563,13 +563,15 @@ export default function DashboardV2() {
             <OperatingEquation rows={hourlyBalance} simMinutes={state.simMinutes} flights={dailyFlights} supplyBasis={supplyBasis} />
             <HourAnalysis rows={hourlyBalance} simMinutes={state.simMinutes} flights={dailyFlights} />
           </Evidence>
-          <Evidence id="flights" title="Flights today" modelled>
-            <FlightTimeline flights={dailyFlights} simMinutes={state.simMinutes} />
-          </Evidence>
-          <Evidence id="conditions" title="Weather, sea and flood">
-            <PhuketConditionsStrip />
-          </Evidence>
-          {!isLive && sources}
+          <div className="now-evidence__stack">
+            <Evidence id="flights" title="Flights today" modelled>
+              <FlightTimeline flights={dailyFlights} simMinutes={state.simMinutes} />
+            </Evidence>
+            <Evidence id="conditions" title="Weather, sea and flood">
+              <PhuketConditionsStrip />
+            </Evidence>
+            {!isLive && sources}
+          </div>
           <Evidence id="every-bus" title="Every bus" size="wide" modelled={!isLive}>
             {isLive
               ? <LiveFleetPanel key="fleet-live" summary={liveSummary} status={live.status} detail={live.detail} />

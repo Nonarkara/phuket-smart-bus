@@ -166,11 +166,18 @@ a.now-tile:hover { background-color: #1d2735; }
 .v2.now .v2-landmark-name { font: 600 var(--t-body)/1.2 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--ax-ink); text-shadow: 0 0 3px #05070a, 0 0 3px #05070a, 0 0 6px #05070a; }
 
 /* The evidence under the first screen -------------------------------------- */
-.now-evidence { padding: 0 var(--now-gap) var(--now-gap); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--now-gap); }
+/* The seats tile and the stack beside it keep their own content height.
+   A row-span made those two columns share tracks, so whichever side was
+   shorter either stretched (empty tile) or opened a hole between flights
+   and weather. The hour list, flights and live weather all change height. */
+.now-evidence { padding: 0 var(--now-gap) var(--now-gap); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--now-gap); align-items: start; }
+.now-evidence__stack { display: flex; flex-direction: column; gap: var(--now-gap); min-width: 0; }
 .now-evidence__tile { justify-content: flex-start; gap: 12px; scroll-margin-top: 10px; }
 .now-evidence__tile.is-wide { grid-column: 1 / -1; }
 .now-evidence__tile.is-tall { grid-row: span 3; }
 .is-live .now-evidence__tile.is-tall { grid-row: span 2; }
+/* The stack is one grid item, so a span would pull the seats tile over Every bus. */
+.now-evidence .now-evidence__tile.is-tall { grid-row: auto; }
 .now-evidence__tile > h2 { font: 500 var(--t-hero)/1.15 var(--font-display); padding-top: 4px; }
 /* The panels below were drawn for the old rail. In the tray they lose their
    own frames, tracked capitals and coloured side rules: the tile groups them,
