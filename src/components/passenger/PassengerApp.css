@@ -132,18 +132,27 @@ html .pa-map img.leaflet-tile { mix-blend-mode: normal; }
 .pa-map .leaflet-control-attribution { background: rgba(255, 255, 255, .85); color: var(--pa-muted); font-size: var(--t-micro); }
 .pa-map .leaflet-control-attribution a { color: var(--pa-ink); }
 
-/* The bus marks are lib/busMarks.css. */
-.pa-stop { position: relative; }
-.pa-stop i { display: block; position: absolute; }
-.pa-shell .pa-maptile__key .is-moving i { width: 13px; height: 16px; }
-.pa-shell .pa-maptile__key .is-many i { width: 22px; height: 22px; font-size: var(--t-micro); }
+/* One marker key, the same as the operations map. */
+.pa-bus, .pa-stop { position: relative; }
+.pa-bus i, .pa-stop i, .pa-maptile__key i { display: block; flex: none; }
+.pa-bus i, .pa-stop i { position: absolute; }
+.pa-bus.is-faint { opacity: .5; }
+.pa-bus.is-moving { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.is-moving > i { width: 18px; height: 22px; background: var(--pa-green); clip-path: polygon(50% 0, 96% 100%, 50% 76%, 4% 100%); }
+.pa-bus.is-moving i { left: -9px; top: -11px; }
+.is-standing > i { width: 14px; height: 14px; border: 3px solid var(--pa-ink); background: #fff; }
+.pa-bus.is-standing i { left: -7px; top: -7px; outline: 2px solid #fff; }
+.is-many > i { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--pa-ink); color: #fff; font: 700 var(--t-label)/1 var(--font-body); }
+.pa-bus.is-many i { left: -13px; top: -13px; border: 2px solid #fff; width: 30px; height: 30px; }
+.pa-maptile__key .is-moving i { width: 13px; height: 16px; }
+.pa-maptile__key .is-many i { width: 22px; height: 22px; font-size: var(--t-micro); }
 .pa-stop i { left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--pa-red); background: #fff; }
 .pa-stop.is-mine i { left: -10px; top: -10px; width: 20px; height: 20px; border: 5px solid #fff; background: var(--pa-red); box-shadow: 0 0 0 2px var(--pa-red); }
 .pa-shell .pa-map__name { padding: 0; border: 0; background: none; box-shadow: none; color: var(--pa-ink); font-size: var(--t-label); font-weight: 600; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 4px #fff, 0 0 4px #fff; }
 .pa-shell .pa-map__name.is-mine { font-weight: 700; }
 .pa-shell .pa-map__name::before { display: none; }
-.pa-shell .bus-tip { border: 0; border-radius: 0; box-shadow: none; background: var(--pa-ink); color: #fff; font-size: var(--t-label); font-weight: 600; white-space: normal; width: max-content; max-width: 200px; }
-.pa-shell .bus-tip::before { border-top-color: var(--pa-ink); }
+.pa-shell .pa-map__tip { border: 0; border-radius: 0; box-shadow: none; background: var(--pa-ink); color: #fff; font-size: var(--t-label); font-weight: 600; white-space: normal; width: max-content; max-width: 200px; }
+.pa-shell .pa-map__tip::before { border-top-color: var(--pa-ink); }
 
 .pa-map-open, .pa-map-open body { overflow: hidden; }
 .pa-map-open #rider-map { height: 350px; } /* holds the map's place in the page while it fills the screen */

@@ -7028,6 +7028,7 @@ html .leaflet-container .leaflet-bar a { font-weight: 500; font-size: 18px; line
    overlap also closes the join, but it resamples every tile and softens the
    Thai labels. */
 html .v2-basemap-tile img.leaflet-tile,
+html .fc-map img.leaflet-tile,
 html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
 
 .v2 .v2-map__canvas .v2-basemap-tile {
@@ -12995,11 +12996,11 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   opacity: 0.75;
 }
 
-/* Landmarks in FleetDetail (/fleet/raw) */
-.fd-landmark-pin {
+/* Landmarks in FleetConsole (/fleet) and FleetDetail (/fleet/raw) */
+.fc-landmark-pin, .fd-landmark-pin {
   pointer-events: none;
 }
-.fd-landmark-pin span {
+.fc-landmark-pin span, .fd-landmark-pin span {
   position: absolute;
   transform: translate(-50%, -100%);
   margin-top: -6px;
@@ -13012,12 +13013,12 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   border-radius: 0;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
-.fd-landmark-pin--airport span {
+.fc-landmark-pin--airport span, .fd-landmark-pin--airport span {
   border-color: var(--ax-accent);
   color: var(--ax-accent);
   font-weight: 800;
 }
-.fd-landmark-pin--terminus span {
+.fc-landmark-pin--terminus span, .fd-landmark-pin--terminus span {
   border-color: #2dd4bf;
   color: #2dd4bf;
 }

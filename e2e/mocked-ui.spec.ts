@@ -352,11 +352,11 @@ test("a bus waiting at the airport is on the airport list and on the desktop map
   await expect(row).toContainText("Bus 10-1288");
   await expect(row).toContainText("Waiting");
   await expect(page.locator(".pa-next")).toContainText("by the timetable");
-  await expect(page.locator("#rider-map .leaflet-marker-icon.bus-mark")).toHaveCount(2);
+  await expect(page.locator("#rider-map .pa-bus")).toHaveCount(2);
   await page.getByRole("button", { name: "See ticket options" }).click();
   await page.getByRole("button", { name: "Try a single ride" }).click();
   await expect(page.getByRole("heading", { name: "Where are you going?" })).toBeVisible();
-  await expect(page.locator("#rider-map .leaflet-marker-icon.bus-mark")).toHaveCount(2);
+  await expect(page.locator("#rider-map .pa-bus")).toHaveCount(2);
 });
 
 test("ops never changes itself to the simulation when the trackers fail", async ({ page }) => {
@@ -519,78 +519,13 @@ test("a 320px phone can replay a day and open the card of one bus", async ({ pag
   await expect(map.locator(".v2-plan.is-pinned")).toHaveCount(0);
 });
 
-const liveBus = (plate: string, over: Record<string, unknown> = {}) => ({
-  id: plate, vehicleId: plate, plate, lat: 7.8963, lng: 98.2954, heading: 180, speedKph: 30, routeId: "rawai-airport",
-  destination: "Rawai", paxOnBoard: 0, feed: "token", updatedAt: new Date().toISOString(), ...over,
-});
-const answerWith = (page: Page, vehicles: unknown[]) => page.route("**/api/live-buses*", (route) =>
-  route.fulfill({ json: { status: "live", source: "pksb-tracker", fetchedAt: new Date().toISOString(), sources: { keyless: true, token: true }, vehicles } }));
-
-test("buses: find one by plate, follow it, and go back to the silent ones", async ({ page }) => {
-  await answerWith(page, [
-    liveBus("10-1212"),
-    liveBus("10-1230", { feed: "keyless", routeId: null, destination: "", speedKph: 0 }),
-    liveBus("10-1249", { updatedAt: new Date(Date.now() - 16 * 60_000).toISOString() }),
-  ]);
+test("fleet monitor leads with evidence and states its blind spot", async ({ page }) => {
   await open(page, "/fleet");
 
-  await expect(page.getByText("2 of 3 buses are sending a position.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "1 bus has no signal" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /10-1249.*silent for 16 min/ })).toBeVisible();
-
-  const plate = page.getByRole("searchbox", { name: "Bus plate" });
-  await plate.fill("1212");
-  await expect(page.getByRole("heading", { name: "1 bus matches" })).toBeVisible();
-  await plate.press("Enter");
-  const card = page.getByRole("region", { name: "Bus 10-1212" });
-  await expect(card).toContainText("Moving, 30 km/h");
-  await expect(card).toContainText("Unknown, no counter has counted anyone");
-  await card.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("heading", { name: "1 bus has no signal" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Bus 10-1212, to Rawai/ })).toBeFocused();
-
-  await plate.fill("9999");
-  await expect(page.getByRole("heading", { name: "No bus has 9999 in its plate" })).toBeVisible();
-  await expect(page.getByText(/says nothing about riders, fares or how full a bus is/)).toBeVisible();
-});
-
-test("buses: a link can name the bus, and a dead feed is not an empty fleet", async ({ page }) => {
-  await answerWith(page, [liveBus("10-1212")]);
-  await open(page, "/fleet?bus=10-1212");
-  await expect(page.getByRole("region", { name: "Bus 10-1212" })).toBeVisible();
-
-  await page.unroute("**/api/live-buses*");
-  await page.route("**/api/live-buses*", (route) => route.fulfill({ status: 503, body: "unavailable" }));
-  await open(page, "/fleet");
-  await expect(page.getByRole("heading", { name: "The bus trackers are not answering" })).toBeVisible();
-  // Our outage must not read as an empty fleet, or as something the buses did.
-  await expect(page.getByText(/0 of 0|0 buses|every bus has a signal|is sending a position right now|stopped reporting/i)).toHaveCount(0);
-  await expect(page.locator(".bz-town dd")).toHaveCount(0);
-});
-
-test("buses: one tracker down is not a fleet that went silent", async ({ page }) => {
-  const old = new Date(Date.now() - 5 * 60_000).toISOString();
-  await page.route("**/api/live-buses*", (route) => route.fulfill({ json: {
-    status: "live", source: "pksb-tracker", fetchedAt: new Date().toISOString(), sources: { keyless: true, token: false },
-    vehicles: [liveBus("10-1212", { updatedAt: old }), liveBus("10-1230", { feed: "keyless", routeId: null, destination: "" })],
-  } }));
-  await open(page, "/fleet");
-  await expect(page.getByRole("region", { name: "Airport and Rawai line" })).toContainText("The line buses' tracker is not answering.");
-  await expect(page.getByRole("region", { name: "Town buses" }).locator("dd").first()).toHaveText("1");
-  await expect(page.getByText(/silent for|have no signal|has no signal|every bus has a signal|stopped reporting/i)).toHaveCount(0);
-  await expect(page.getByRole("row", { name: /10-1212/ })).toContainText("Tracker not answering");
-});
-
-test("buses: a destination that names neither end is not placed on the strip", async ({ page }) => {
-  await answerWith(page, [liveBus("10-1212"), liveBus("10-1213", { destination: "Central Phuket" }), liveBus("10-1214", { updatedAt: "nonsense" })]);
-  await open(page, "/fleet?bus=99-9999");
-  const line = page.getByRole("region", { name: "Airport and Rawai line" });
-  await expect(line.locator(".fc-line__bus")).toHaveCount(1);
-  await expect(line).toContainText("moving, no direction given");
-  await expect(page.getByRole("heading", { name: "No bus has 99-9999 in its plate" })).toBeVisible();
-  await page.getByRole("button", { name: "Clear the search" }).click();
-  await expect(page.getByRole("button", { name: /10-1214.*gives no time/ })).toBeVisible();
-  await expect(page).not.toHaveURL(/bus=/);
+  await expect(page.getByText("Phuket Mobility Observatory")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /fleet is outside our field of view|buses are visible on the road/i })).toBeVisible();
+  await expect(page.getByText("Passenger load not measured")).toBeVisible();
+  await expect(page.getByText(/does not claim occupancy, ridership, revenue, or demand/i)).toBeVisible();
 });
 
 test("compact live ops does not turn an unavailable feed into observed zeroes", async ({ page }) => {

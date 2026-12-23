@@ -22,7 +22,6 @@ import L from "leaflet";
 import { attachBasemap } from "../../lib/basemap";
 import type { LiveBus } from "@shared/pksbFeed";
 import { getLiveBusesRaw, getLiveFeedState, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
-import { csv, download } from "../../lib/download";
 import { appPath } from "../../lib/paths";
 import {
   ago, bkkClock, BUNCH_M, duration, isOut, LINES, loadToday, MOVING_KPH, readRow, service,
@@ -60,6 +59,22 @@ function lastSignal(r: Row, now: number): string {
 const where = (r: Row) => (r.atDepot ? "At the depot" : r.near ? `Near ${r.near}` : "—");
 const todayText = (t: Today["perBus"][string] | undefined) =>
   t ? [t.trips ? `${t.trips} ${t.trips === 1 ? "trip" : "trips"}` : null, t.km !== null ? `${Math.round(t.km)} km` : null].filter(Boolean).join(" · ") || "—" : "—";
+
+function csvCell(v: unknown): string {
+  if (v === null || v === undefined) return "";
+  const s = String(v);
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function download(filename: string, content: string, mime: string) {
+  const url = URL.createObjectURL(new Blob([content], { type: mime }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
 
 // ── Leaflet Bus Marker Icon ────────────────────────────────────────────────
 function busIcon(r: Row, focus: boolean): L.DivIcon {
@@ -638,7 +653,7 @@ export function FleetDetail() {
   const groups: { key: Show; title: string; note: string; rows: Row[] }[] = [
     { key: "road", title: "On the road", note: "a position in the last 15 minutes", rows: visible.filter(isOut) },
     { key: "quiet", title: "Lost signal today", note: "reported earlier today, silent for 15 minutes or more", rows: visible.filter((r) => r.state === "quiet") },
-    { key: "off", title: "No signal for 12 hours", note: "parked, or the tracker is off", rows: visible.filter((r) => r.state === "off") },
+    { key: "off", title: "Not out today", note: "no position in the last 12 hours", rows: visible.filter((r) => r.state === "off") },
   ].filter((g) => (show === "all" || show === g.key) && g.rows.length > 0) as { key: Show; title: string; note: string; rows: Row[] }[];
 
   const count = (k: Show) => rows.filter((r) => (k === "road" ? isOut(r) : k === "quiet" ? r.state === "quiet" : r.state === "off")).length;
@@ -674,7 +689,7 @@ export function FleetDetail() {
   function exportCSV() {
     const data = exportRows();
     const cols = Object.keys(data[0] ?? { plate: "" });
-    download(`PBUS_${stamp}_DATA_fleet-snapshot.csv`, csv([cols, ...data.map((d) => cols.map((c) => (d as Record<string, unknown>)[c]))]), "text/csv");
+    download(`PBUS_${stamp}_DATA_fleet-snapshot.csv`, [cols.join(","), ...data.map((d) => cols.map((c) => csvCell((d as Record<string, unknown>)[c])).join(","))].join("\n"), "text/csv");
   }
   function exportJSON() {
     download(`PBUS_${stamp}_DATA_fleet-snapshot.json`, JSON.stringify({ exportedAt: new Date().toISOString(), sources: feed.sources, buses: exportRows(), raw: visible.map((r) => r.bus) }, null, 2), "application/json");
@@ -701,7 +716,7 @@ export function FleetDetail() {
             <p className="fd-eyebrow">Phuket Smart Bus · Real Telemetry & Operational Observatory</p>
             <h1 className="fd-title">Every bus, every detail</h1>
             <p className="fd-sub">
-              {rows.length} buses across both official trackers: {count("road")} on the road, {count("quiet")} lost signal today, {count("off")} with no signal for 12 hours.
+              {rows.length} buses across both official trackers: {count("road")} on the road, {count("quiet")} lost signal today, {count("off")} not out.
               {" "}Click any bus on the map or table to inspect live speed, heading, route progress, and operational efficiency.
               {feedAge !== null ? ` Telemetry last updated ${feedAge < 5 ? "just now" : `${feedAge} s ago`}.` : ""}
             </p>

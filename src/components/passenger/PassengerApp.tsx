@@ -160,9 +160,9 @@ function MapTile({ board, copy: { t, lang }, wide }: { board: RiderBoard; copy: 
             : <>{t.liveNone}{age && <>. {t.liveNoneAge(age)}</>}</>}
         </p>
         <ul className="pa-maptile__key">
-          <li className="bus-mark is-moving"><i />{t.keyMoving}</li>
-          <li className="bus-mark is-standing"><i />{t.keyStanding}</li>
-          <li className="bus-mark is-many"><i>3</i>{t.keyMany}</li>
+          <li className="is-moving"><i />{t.keyMoving}</li>
+          <li className="is-standing"><i />{t.keyStanding}</li>
+          <li className="is-many"><i>3</i>{t.keyMany}</li>
           <li className="is-faint">{t.keyFaint}</li>
         </ul>
         {!wide && (

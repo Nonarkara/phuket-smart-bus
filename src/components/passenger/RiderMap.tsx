@@ -8,11 +8,11 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import type { LiveBus } from "@shared/pksbFeed";
 import { attachBasemap } from "../../lib/basemap";
-import { drawBusMarks } from "../../lib/busMarks";
-import { LINES, type Line } from "../v2/fleetRows";
+import { LINES, stateOf, type Line } from "../v2/fleetRows";
 import type { Stop } from "./arrivals";
 import { placeName, type RiderLang, type RiderText } from "./riderText";
 
+const CLUSTER_PX = 26;
 const OTHER_LINE = { color: "#6d6d66", weight: 3, opacity: 0.6 } as const;
 
 export function RiderMap({ buses, onLine, line, stop, now, roaming, lang, t }: {
@@ -96,7 +96,29 @@ export function RiderMap({ buses, onLine, line, stop, now, roaming, lang, t }: {
     const m = map.current;
     const g = busLayer.current;
     if (!m || !g) return;
-    const draw = () => drawBusMarks(m, g, buses, { now, faint: (plate) => !onLine.has(plate) });
+    const draw = () => {
+      g.clearLayers();
+      const standing: { x: number; y: number; mine: boolean; buses: LiveBus[] }[] = [];
+      const mark = (at: [number, number], kind: string, mine: boolean, label: string, html: string) =>
+        L.marker(at, { keyboard: false, zIndexOffset: (mine ? 1000 : 0) + (kind === "many" ? 500 : 0), icon: L.divIcon({ className: `pa-bus is-${kind}${mine ? "" : " is-faint"}`, html, iconSize: [0, 0] }) })
+          .bindTooltip(label, { direction: "top", offset: [0, -12], className: "pa-map__tip" }).addTo(g);
+      for (const b of buses) {
+        const s = stateOf(b, now);
+        if (s === "quiet" || s === "off") continue;
+        const mine = onLine.has(b.plate);
+        if (s === "driving") { mark([b.lat, b.lng], "moving", mine, b.plate, `<i style="transform:rotate(${Math.round(b.heading)}deg)"></i>`); continue; }
+        // A late signal has no known movement, so it is drawn as the place it was last seen.
+        const { x, y } = m.latLngToContainerPoint([b.lat, b.lng]);
+        const near = standing.find((c) => Math.hypot(c.x - x, c.y - y) < CLUSTER_PX);
+        if (near) { near.buses.push(b); near.mine ||= mine; } else standing.push({ x, y, mine, buses: [b] });
+      }
+      for (const c of standing) {
+        const at: [number, number] = [c.buses[0]!.lat, c.buses[0]!.lng];
+        const plates = c.buses.map((b) => b.plate).join(", ");
+        if (c.buses.length === 1) mark(at, "standing", c.mine, plates, "<i></i>");
+        else mark(at, "many", c.mine, plates, `<i>${c.buses.length}</i>`).on("click", () => m.setView(at, m.getZoom() + 2));
+      }
+    };
     draw();
     m.on("zoomend", draw);
     return () => { m.off("zoomend", draw); };

@@ -32,7 +32,7 @@ export const DEPOTS: [number, number][] = [[7.8814, 98.4093], [7.8930, 98.3622]]
 export const TIMETABLE_MIN: Record<string, number> = { "rawai-airport": AIRPORT_PUBLISHED.line };
 
 export const STATE_WORD: Record<State, string> = {
-  driving: "Driving", standing: "Standing", late: "Late signal", quiet: "No signal", off: "No signal for 12 h",
+  driving: "Driving", standing: "Standing", late: "Late signal", quiet: "No signal", off: "Not out today",
 };
 
 export function stateOf(bus: LiveBus, now: number): State {
@@ -57,11 +57,6 @@ export const LINES: Line[] = geometry.map((g) => {
   const lengthM = cum[cum.length - 1]!;
   return { ...g, cum, lengthM, stops: g.stops.map((s) => ({ ...s, alongM: s.alongM * (lengthM / g.lengthM) })) };
 });
-/** The stops a strip names, with the short name people use. */
-export const MARK_STOPS: Record<string, [stop: string, label: string][]> = {
-  "rawai-airport": [["Phuket Airport", "Airport"], ["Surin Beach", "Surin"], ["Patong PEA", "Patong"], ["Karon Circle", "Karon"], ["Rawai Beach", "Rawai"]],
-  "patong-old-bus-station": [["Sanamchai", "Old Town"], ["Kathu Fresh Market", "Kathu"], ["Patong", "Patong"]],
-};
 export const ALL_STOPS = LINES.flatMap((l) => l.stops);
 
 export function km(a: [number, number], b: [number, number]) {
@@ -69,13 +64,11 @@ export function km(a: [number, number], b: [number, number]) {
   return Math.hypot((b[1] - a[1]) * kx, (b[0] - a[0]) * 110.54);
 }
 export const ago = (ms: number, now: number) => {
-  if (!Number.isFinite(ms)) return "at an unknown time";
   const s = Math.max(0, Math.round((now - ms) / 1000));
   if (s < 60) return "just now";
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86_400) return `${Math.round(s / 3600)} h ago`;
-  const days = Math.round(s / 86_400);
-  return `${days} ${days === 1 ? "day" : "days"} ago`;
+  return `${Math.round(s / 86_400)} days ago`;
 };
 export const bkkClock = (ms: number) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms));
@@ -106,12 +99,12 @@ export function readRow(bus: LiveBus, now: number): Row {
     return !best || d < best.d ? { name: s.name, d } : best;
   }, null);
   const dest = (bus.destination || "").toLowerCase();
-  // A destination that names neither end is no direction, not "the other way".
   const names = (end: string) => dest.includes(end.toLowerCase()) || (end === "Old Town" && /bus terminal|bus station|sanamchai/.test(dest));
+  // A destination that names neither end is no direction, not "the other way".
   const dir: Row["dir"] = !line ? null : line.loop ? "lap" : names(line.to) ? "to" : names(line.from) ? "from" : null;
   return {
     bus, state, fixMs: Date.parse(bus.updatedAt), line, alongM, dir,
-    near: nearest && nearest.d <= 0.6 ? nearest.name.trim() : null,
+    near: nearest && nearest.d <= 0.6 ? nearest.name : null,
     atDepot: DEPOTS.some((d) => km([bus.lat, bus.lng], d) <= 0.5),
   };
 }
