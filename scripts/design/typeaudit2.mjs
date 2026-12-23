@@ -30,7 +30,7 @@ const BASE_DEFAULT = "https://bus.nonarkara.org";
 // point the instrument at a fixture. A rule that can only be run against
 // the live site cannot be proven to fail.
 const ALL_ROUTES = [
-  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/capacity",
+  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/capacity", "/plan",
   "/toolkit", "/toolkit#phuket", "/toolkit#evidence", "/toolkit#build",
   "/toolkit#fieldnotes", "/toolkit#paper",
   "/roi", "/driver", "/v2", "/v2?view=insights", "/v2?view=toolkit",

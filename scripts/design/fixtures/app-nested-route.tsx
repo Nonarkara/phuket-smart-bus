@@ -16,6 +16,7 @@ export function App() {
   if (pathname.startsWith("/study")) return <Study />;
   if (pathname.startsWith("/research")) return <Research />;
   if (pathname.startsWith("/capacity")) return <Capacity />;
+  if (pathname.startsWith("/plan")) return <Plan />;
   if (pathname.startsWith("/info")) return <Info />;
   if (pathname.startsWith("/more")) return <More />;
   if (pathname.startsWith("/stops")) return <Stops />;

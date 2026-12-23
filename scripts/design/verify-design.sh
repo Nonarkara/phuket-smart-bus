@@ -77,7 +77,7 @@ start() {
 # surfaces with different geometry, and a check that only ever saw the
 # console had never seen them.
 ROUTES=(
-  "/" "/ops" "/fleet" "/fleet/raw" "/study" "/research" "/capacity"
+  "/" "/ops" "/fleet" "/fleet/raw" "/study" "/research" "/capacity" "/plan"
   "/toolkit" "/toolkit#phuket" "/toolkit#evidence" "/toolkit#build"
   "/toolkit#fieldnotes" "/toolkit#paper"
   "/roi" "/driver" "/v2" "/v2?view=insights" "/v2?view=toolkit"

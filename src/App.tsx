@@ -51,6 +51,7 @@ const FleetDetail = lazy(() => import("./components/v2/FleetDetail").then((m) =>
 const FleetConsole = lazy(() => import("./components/v2/FleetConsole").then((m) => ({ default: m.FleetConsole })));
 const Study = lazy(() => import("./components/v2/Study").then((m) => ({ default: m.Study })));
 const Research = lazy(() => import("./components/v2/Research").then((m) => ({ default: m.Research })));
+const Plan = lazy(() => import("./components/v2/Plan").then((m) => ({ default: m.Plan })));
 const Capacity = lazy(() => import("./components/v2/Capacity").then((m) => ({ default: m.Capacity })));
 const PassengerApp = lazy(() =>
   import("./components/passenger/PassengerApp").then((module) => ({ default: module.PassengerApp }))
@@ -86,13 +87,14 @@ type MapRouteFilter = RouteId | "all-core";
 
 const VIEW_PATHS: Record<AppView, string> = { map: appPath("/"), more: appPath("/more") };
 
-function getInitialView(): AppView | "ops" | "fleet" | "study" | "capacity" {
+function getInitialView(): AppView | "ops" | "fleet" | "study" | "capacity" | "plan" {
   if (typeof window === "undefined") return "map";
   const p = routePath(window.location.pathname);
   if (p.startsWith("/ops")) return "ops";
   if (p.startsWith("/fleet")) return "fleet";
   if (p.startsWith("/study") || p.startsWith("/research")) return "study";
   if (p.startsWith("/capacity")) return "capacity";
+  if (p.startsWith("/plan")) return "plan";
   if (p.startsWith("/info") || p.startsWith("/more") || p.startsWith("/stops") || p.startsWith("/pass") || p.startsWith("/ride") || p.startsWith("/compare")) return "more";
   return "map";
 }
@@ -270,6 +272,9 @@ export default function App() {
   // /capacity — one-screen capacity command: live operation + live gap +
   // live recommendation. Hero KPIs, the operating equation, 24h forecast
   // strip, what-to-do-next queue. The screen a dispatcher would keep open.
+  if (pathname.startsWith("/plan")) {
+    return <Suspense fallback={<RouteLoading />}><Plan /></Suspense>;
+  }
   if (pathname.startsWith("/capacity")) {
     return <Suspense fallback={<RouteLoading />}><Capacity /></Suspense>;
   }
@@ -423,7 +428,7 @@ function TouristApp({ onToggle }: { onToggle: () => void }) {
     // /driver before reaching TouristApp, so TouristApp only renders on
     // "/" or /more* paths.
     const init = getInitialView();
-    return init === "ops" || init === "fleet" || init === "study" || init === "capacity" ? "map" : init;
+    return init === "ops" || init === "fleet" || init === "study" || init === "capacity" || init === "plan" ? "map" : init;
   });
   const [morePanel, setMorePanel] = useState<MorePanel>(() => getInitialMorePanel());
   const [routes, setRoutes] = useState<Route[]>([]);
@@ -577,7 +582,7 @@ function TouristApp({ onToggle }: { onToggle: () => void }) {
     function handlePopState() {
       const init = getInitialView();
       // TouristApp only mounts on / or /more* paths, so ignore ops/fleet/study/capacity.
-      if (init === "ops" || init === "fleet" || init === "study" || init === "capacity") return;
+      if (init === "ops" || init === "fleet" || init === "study" || init === "capacity" || init === "plan") return;
       setView(init);
       setMorePanel(getInitialMorePanel());
     }

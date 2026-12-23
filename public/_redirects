@@ -12,6 +12,7 @@
 /study      /  200
 /research   /  200
 /capacity   /  200
+/plan       /  200
 /info       /  200
 /more       /  200
 /stops      /  200
@@ -28,6 +29,7 @@
 /study/*    /  200
 /research/* /  200
 /capacity/* /  200
+/plan/*     /  200
 /info/*     /  200
 /more/*     /  200
 /stops/*    /  200

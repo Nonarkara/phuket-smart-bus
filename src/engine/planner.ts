@@ -188,7 +188,7 @@ export function tierTwo(s: Scenario): TierTwo {
 
 // ── the day plan: three questions, hour by hour ───────────────────────────
 
-export const MAX_ADDED_BUSES = 8;
+export const MAX_ADDED_BUSES = 24;
 
 export type Band = { low: number; central: number; high: number };
 
@@ -207,6 +207,10 @@ export type PlanDay = {
   source: PlanSource;
   /** Regular buses to add: each must carry enough to cover its own day's cost. `low` is judged at half the modelled demand (a bus that pays even then), `high` at double. */
   recommendedBand: { low: number; central: number; high: number };
+  /** The most buses the engine can still place: past this the timetable has no free 20-minute slot, so a larger number says nothing about demand. */
+  scheduleFullAt: number;
+  /** Per band: did the demand estimate itself find a stopping point (a bus that stops paying) below the engine's own limit? If not, it cannot settle the number. */
+  settled: { low: boolean; central: boolean; high: boolean };
   /** The number to commit to: the low end. Everything above it is on-demand or a decision for the operator. */
   recommendedBuses: number;
   /** Per added bus 0…MAX: riders carried and missed, as a range. */
@@ -261,6 +265,13 @@ export function planDay(dow: number, source: PlanSource, dailyBusCostThb: number
   };
   const recommendedBand = { low: payingBuses("low"), central: payingBuses("central"), high: payingBuses("high") };
   const recommendedBuses = recommendedBand.low;
+  let scheduleFullAt = 0;
+  for (let k = 1; k <= MAX_ADDED_BUSES; k++) if (runs[k]!.supply.southbound.length > runs[k - 1]!.supply.southbound.length) scheduleFullAt = k;
+  const settled = {
+    low: recommendedBand.low < scheduleFullAt,
+    central: recommendedBand.central < scheduleFullAt,
+    high: recommendedBand.high < scheduleFullAt,
+  };
 
   const base = runs[0]!;
   const rec = runs[recommendedBuses]!;
@@ -280,6 +291,8 @@ export function planDay(dow: number, source: PlanSource, dailyBusCostThb: number
     dow,
     source,
     recommendedBand,
+    scheduleFullAt,
+    settled,
     recommendedBuses,
     curve,
     hours,
