@@ -11,14 +11,14 @@
  * range (half to double the model's capture rates) and says so.
  */
 import { useEffect, useMemo, useState } from "react";
-import { measuredSupplyByDow } from "../../engine/measuredSupply";
-import { setMeasuredAirportSupply, type MeasuredAirportSupply } from "../../engine/fleetSimulator";
-import { baseScenario, CAPTURE_SCALES, planDay, tierOne, type Band, type PlanDay, type PlanSource, type TierOne } from "../../engine/planner";
+import { setMeasuredAirportSupply } from "../../engine/fleetSimulator";
+import { CAPTURE_SCALES, type Band } from "../../engine/planner";
+import { MIN_DAYS, planOne, recordedDaysOf, summarise, type PlanSummary } from "../../engine/planBasis";
 import { DAILY_OPEX_PER_BUS_THB } from "../../engine/v2OpsPanel";
 import { BUS_CAPACITY, FARE_THB } from "../../engine/demandSupplyEngine";
 import { appPath, researchPath } from "../../lib/paths";
 import type { SlimDay } from "@shared/insights";
-import { bangkokDow } from "../../engine/liveOps";
+import { bangkokDate, bangkokDow } from "../../engine/liveOps";
 import "./plan.css";
 
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
@@ -29,50 +29,70 @@ const hh = (h: number) => String(h).padStart(2, "0");
 const dateLabel = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
-type RecordState = { state: "loading" } | { state: "ready"; byDow: Partial<Record<number, MeasuredAirportSupply>> } | { state: "unreachable" };
+type RecordState = { state: "loading" } | { state: "ready"; days: SlimDay[] } | { state: "unreachable" };
+type Source = "as-ran" | "published";
+
+const spreadText = (a: number, b: number) => (a === b ? `${n0(a)}` : `${n0(a)}–${n0(b)}`);
+const shortDate = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export function Plan() {
   const [dow, setDow] = useState(bangkokDow(Date.now()));
-  const [want, setWant] = useState<PlanSource>("as-ran");
+  const [want, setWant] = useState<Source>("as-ran");
   const [record, setRecord] = useState<RecordState>({ state: "loading" });
 
   useEffect(() => {
     let alive = true;
     fetch(researchPath("/api/research/period"))
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: { days?: SlimDay[] }) => alive && setRecord({ state: "ready", byDow: measuredSupplyByDow(d.days ?? []) }))
+      .then((d: { days?: SlimDay[] }) => alive && setRecord({ state: "ready", days: d.days ?? [] }))
       .catch(() => alive && setRecord({ state: "unreachable" }));
     return () => { alive = false; };
   }, []);
 
-  const ran = record.state === "ready" ? record.byDow[dow] ?? null : null;
-  const source: PlanSource = want === "as-ran" && ran ? "as-ran" : "published";
+  const rows = useMemo(() => (record.state === "ready" ? recordedDaysOf(record.days, dow, bangkokDate(Date.now())) : []), [record, dow]);
+  const usedDays = rows.filter((r) => r.used);
+  const enough = usedDays.length >= MIN_DAYS;
+  const source: Source = want === "as-ran" && enough ? "as-ran" : "published";
 
-  const [plan, setPlan] = useState<{ day: PlanDay; before: TierOne } | null>(null);
+  const [summary, setSummary] = useState<PlanSummary | null>(null);
+  const [progress, setProgress] = useState("");
   useEffect(() => {
     if (record.state === "loading") return;
-    // The fleet simulator carries the supply in force: install this weekday's record (or the timetable)
-    // for the length of this screen, and hand it back on the way out.
-    setMeasuredAirportSupply(source === "as-ran" && record.state === "ready" ? record.byDow : {});
-    setPlan({ day: planDay(dow, source, DAILY_OPEX_PER_BUS_THB, FARE_THB), before: tierOne(baseScenario(dow, source)) });
-    return () => setMeasuredAirportSupply({});
+    let alive = true;
+    setSummary(null);
+    (async () => {
+      const targets = source === "as-ran" ? usedDays.map((r) => r.supply) : [null];
+      const runs = [];
+      for (let i = 0; i < targets.length; i++) {
+        if (!alive) return;
+        setProgress(targets.length > 1 ? `${i + 1} of ${targets.length} recorded days` : "");
+        await new Promise((r) => setTimeout(r, 0)); // let the screen paint between days
+        runs.push(planOne(dow, targets[i]!, DAILY_OPEX_PER_BUS_THB, FARE_THB));
+      }
+      if (alive) setSummary(summarise(dow, runs));
+    })();
+    return () => {
+      alive = false;
+      setMeasuredAirportSupply({}); // hand the fleet simulator back to the timetable on the way out
+    };
+    // usedDays is derived from record+dow, which are already dependencies
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dow, source, record]);
 
-  const after = useMemo(() => (plan ? tierOne(plan.day.recommended) : null), [plan]);
-
+  const left = rows.filter((r) => !r.used);
+  const word = FULL_DAYS[dow];
   const basis =
-    source === "as-ran" && ran
-      ? `Buses as they ran on ${dateLabel(ran.date)}, the latest recorded ${FULL_DAYS[dow]}.`
-      : record.state === "loading"
-        ? "Reading the record…"
+    record.state === "loading"
+      ? "Reading the record…"
+      : source === "as-ran"
+        ? `Typical of ${usedDays.length} recorded ${word}s, ${shortDate(usedDays.at(-1)!.date)} to ${shortDate(usedDays[0]!.date)}, each run on the buses as they ran that day.`
         : record.state === "unreachable"
           ? "The record could not be reached, so this plan runs on the published timetable."
           : want === "as-ran"
-            ? `No recorded ${FULL_DAYS[dow]} with a usable record yet, so this plan runs on the published timetable.`
+            ? `Only ${usedDays.length} usable recorded ${word}${usedDays.length === 1 ? "" : "s"} (at least ${MIN_DAYS} are needed), so this plan runs on the published timetable.`
             : "The published PKSB timetable.";
-
-  const peak = plan ? Math.max(1, ...plan.day.hours.map((h) => h.missed.high)) : 1;
-  const d = plan?.day;
+  const d = summary;
+  const peak = d ? Math.max(1, ...d.hours.map((h) => h.missed.high)) : 1;
 
   return (
     <div className="plan">
@@ -95,41 +115,40 @@ export function Plan() {
             ))}
           </div>
           <div role="group" aria-label="Supply" className="plan__seg">
-            <button type="button" aria-pressed={source === "as-ran"} disabled={!ran} onClick={() => setWant("as-ran")}>As ran</button>
+            <button type="button" aria-pressed={source === "as-ran"} disabled={!enough} onClick={() => setWant("as-ran")}>As ran</button>
             <button type="button" aria-pressed={source === "published"} onClick={() => setWant("published")}>Timetable</button>
           </div>
         </div>
         <p className="plan__basis">
           {basis}
-          {source === "as-ran" && " Only trips the trackers recorded in full count, so a trip the record lost shows up here as a gap and as missed riders."}
+          {source === "as-ran" && left.length > 0 && ` ${left.length} left out as incomplete.`}
+          {source === "as-ran" && " Only trips the trackers recorded in full count, so a trip the record lost shows up as a gap and as missed riders."}
         </p>
 
         {!d ? (
-          <p className="plan__state" role="status">Working out {FULL_DAYS[dow]}…</p>
+          <p className="plan__state" role="status">Working out {word}{progress ? `: ${progress}` : ""}…</p>
         ) : (
           <>
             <section className="plan__answers" aria-label="The three answers">
               <div className="plan__answer">
                 <span className="plan__figure plan__figure--plain">{range(d.missedTotal)}</span>
-                <h2 className="plan__q">riders missed on a {FULL_DAYS[dow]}</h2>
-                <p className="plan__note">Modelled: half to double the model's rates. About {n0(d.missedTotal.central)} at its own rates.</p>
+                <h2 className="plan__q">riders missed on a {word}</h2>
+                <p className="plan__note">
+                  Modelled: half to double the model's rates. About {n0(d.missedTotal.central)} at its own rates
+                  {d.n > 1 ? `, between ${spreadText(d.missedCentral.min, d.missedCentral.max)} on the ${d.n} days.` : "."}
+                </p>
               </div>
               <div className="plan__answer">
-                {d.scheduleFullAt === 0 ? (
+                {d.busesLow ? (
                   <>
-                    <span className="plan__figure">No room</span>
-                    <h2 className="plan__q">regular buses to add</h2>
-                    <p className="plan__note">The timetable has no free 20-minute slot for another bus.</p>
-                  </>
-                ) : d.settled.low ? (
-                  <>
-                    <span className="plan__figure">+{d.recommendedBuses}</span>
+                    <span className="plan__figure">+{Math.round(d.busesLow.typical)}</span>
                     <h2 className="plan__q">regular buses that pay even at half the demand</h2>
                     <p className="plan__note">
-                      Modelled. Each covers its ฿{n0(DAILY_OPEX_PER_BUS_THB)} day; the next would not.{" "}
-                      {d.settled.central
-                        ? `At the model's own rates the limit is +${d.recommendedBand.central}${d.settled.high ? ` and at double them +${d.recommendedBand.high}` : ""}.`
-                        : `At the model's own rates every bus up to the timetable's limit (+${d.scheduleFullAt}) still pays, so demand does not set the number.`}
+                      Modelled. Each covers its ฿{n0(DAILY_OPEX_PER_BUS_THB)} day; the next would not.
+                      {d.n > 1 && ` Typical of ${d.n} days (${d.busesLow.min}–${d.busesLow.max}${d.busesLow.settledDays < d.n ? `; ${d.n - d.busesLow.settledDays} had no stopping point` : ""}).`}{" "}
+                      {d.busesCentral
+                        ? `At the model's own rates the limit is about +${Math.round(d.busesCentral.typical)}.`
+                        : `At the model's own rates every bus up to the timetable's limit (+${spreadText(d.scheduleFullAt.min, d.scheduleFullAt.max)}) still pays, so demand does not set the number.`}
                     </p>
                   </>
                 ) : (
@@ -138,7 +157,8 @@ export function Plan() {
                     <h2 className="plan__q">regular buses to add</h2>
                     <p className="plan__note">
                       Modelled, and the demand estimate cannot settle it. Even at half the modelled demand every bus up to the
-                      timetable's limit (+{d.scheduleFullAt}) still pays{d.residualTotal.central > 0 ? ", and riders are still missed after that" : ""}.
+                      timetable's limit (+{spreadText(d.scheduleFullAt.min, d.scheduleFullAt.max)}) still pays on most days
+                      {d.missedTotal.central > 0 ? ", and riders are still missed after that" : ""}.
                     </p>
                   </>
                 )}
@@ -147,15 +167,13 @@ export function Plan() {
                 <span className="plan__figure plan__figure--plain">{range(d.onDemandTotal)}</span>
                 <h2 className="plan__q">on-demand trips of {BUS_CAPACITY} seats</h2>
                 <p className="plan__note">
-                  {d.onDemandHours.length
-                    ? `Modelled. Still missed after ${d.settled.low ? `the +${d.recommendedBuses} buses` : "a full timetable"}, across ${d.onDemandHours.length} hours of the day.`
-                    : "Modelled. Nothing is left over once the added buses run."}
+                  Modelled. Still missed after {d.busesLow ? `the +${d.recommendedBuses} buses` : "a full timetable"}, in a typical hour-by-hour day.
                 </p>
               </div>
             </section>
 
             <section className="plan__chart" aria-label="Riders missed, hour by hour">
-              <h2 className="plan__h">Hour by hour</h2>
+              <h2 className="plan__h">A typical {word}, hour by hour</h2>
               <ol className="plan__hours">
                 {d.hours.map((h) => (
                   <li key={h.hour} className="plan__hour">
@@ -164,9 +182,9 @@ export function Plan() {
                       <span className="plan__col" style={{ height: `${(h.missed.central / peak) * 100}%` }} title={`${hh(h.hour)}:00 · ${n0(h.missed.central)} riders missed (${range(h.missed)})`} />
                       <span className="plan__after" style={{ height: `${(h.residual.central / peak) * 100}%` }} />
                     </span>
-                    <span className={h.onDemandTrips.central >= 1 ? "plan__od plan__od--on" : "plan__od"} aria-hidden="true">{h.onDemandTrips.central >= 1 ? h.onDemandTrips.central : "·"}</span>
+                    <span className={h.onDemandTrips.central >= 1 ? "plan__od plan__od--on" : "plan__od"} aria-hidden="true">{h.onDemandTrips.central >= 1 ? Math.round(h.onDemandTrips.central) : "·"}</span>
                     <span className="plan__tick" aria-hidden="true">{hh(h.hour)}</span>
-                    <span className="plan__sr">{hh(h.hour)}:00, {n0(h.missed.central)} riders missed (range {range(h.missed)}), {n0(h.residual.central)} still missed after the added buses, {h.onDemandTrips.central} on-demand trips. Modelled.</span>
+                    <span className="plan__sr">{hh(h.hour)}:00, {n0(h.missed.central)} riders missed (range {range(h.missed)}), {n0(h.residual.central)} still missed after the added buses, {Math.round(h.onDemandTrips.central)} on-demand trips. Modelled.</span>
                   </li>
                 ))}
               </ol>
@@ -197,23 +215,42 @@ export function Plan() {
             </section>
 
             <div className="plan__lower">
-            <section className="plan__ledger" aria-label="What the timetable gives a rider">
-              <h2 className="plan__h">The timetable, before and after</h2>
-              <table>
-                <thead>
-                  <tr><th scope="col"><span className="plan__sr">Measure</span></th><th scope="col">Now</th><th scope="col">{d.settled.low ? `+${d.recommendedBuses} buses` : `+${d.scheduleFullAt} (timetable full)`}</th></tr>
-                </thead>
-                <tbody>
-                  <Row label="Airport → Rawai departures" a={plan!.before.fwd.departures} b={after!.fwd.departures} />
-                  <Row label="Rawai → Airport departures" a={plan!.before.rev.departures} b={after!.rev.departures} />
-                  <Row label="Average wait, airport side" a={plan!.before.fwd.averageWaitMin} b={after!.fwd.averageWaitMin} unit=" min" />
-                  <Row label="Average wait, Rawai side" a={plan!.before.rev.averageWaitMin} b={after!.rev.averageWaitMin} unit=" min" />
-                  <Row label="Longest gap, airport side" a={plan!.before.fwd.longestGapMin} b={after!.fwd.longestGapMin} unit=" min" />
-                  <Row label="Buses the timetable needs" a={plan!.before.busesRequired} b={after!.busesRequired} />
-                </tbody>
-              </table>
-              <p className="plan__note">From the departure list alone, no demand model. Average wait is for a rider who turns up at a random minute.</p>
-            </section>
+              <section className="plan__ledger" aria-label="What the timetable gives a rider">
+                <h2 className="plan__h">The timetable, before and after</h2>
+                <table>
+                  <thead>
+                    <tr><th scope="col"><span className="plan__sr">Measure</span></th><th scope="col">Now</th><th scope="col">+{d.recommendedBuses} buses</th></tr>
+                  </thead>
+                  <tbody>
+                    <Row label="Airport → Rawai departures" a={d.ledger.before.fwd.departures} b={d.ledger.after.fwd.departures} />
+                    <Row label="Rawai → Airport departures" a={d.ledger.before.rev.departures} b={d.ledger.after.rev.departures} />
+                    <Row label="Average wait, airport side" a={d.ledger.before.fwd.averageWaitMin} b={d.ledger.after.fwd.averageWaitMin} unit=" min" />
+                    <Row label="Average wait, Rawai side" a={d.ledger.before.rev.averageWaitMin} b={d.ledger.after.rev.averageWaitMin} unit=" min" />
+                    <Row label="Longest gap, airport side" a={d.ledger.before.fwd.longestGapMin} b={d.ledger.after.fwd.longestGapMin} unit=" min" />
+                    <Row label="Buses the timetable needs" a={d.ledger.before.busesRequired} b={d.ledger.after.busesRequired} />
+                  </tbody>
+                </table>
+                <p className="plan__note">Typical of the days above, from the departure list alone, no demand model. Average wait is for a rider who turns up at a random minute.</p>
+                {source === "as-ran" && (
+                  <details className="plan__table">
+                    <summary>The {rows.length} recorded {word}s</summary>
+                    <table>
+                      <thead>
+                        <tr><th scope="col">Date</th><th scope="col">Trips each way</th><th scope="col">Used</th></tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((r) => (
+                          <tr key={r.date}>
+                            <th scope="row">{shortDate(r.date)}</th>
+                            <td>{r.southbound} and {r.northbound}</td>
+                            <td>{r.used ? "yes" : `no: ${r.why}`}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </details>
+                )}
+              </section>
 
             <section className="plan__assume" aria-label="Assumptions behind the modelled figures">
               <h2 className="plan__h">Modelled: what it assumes</h2>

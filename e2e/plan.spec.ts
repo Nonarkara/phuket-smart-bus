@@ -1,13 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { installMockNetwork } from "./support/mockNetwork";
 
-/** A recorded Monday (2026-12-14, Bangkok): 12 trips each way on the Airport line. */
-function recordedMonday() {
-  const day = "2026-12-14";
-  const at = (min: number) => Date.parse(`${day}T00:00:00+07:00`) + min * 60_000;
-  const fwd = Array.from({ length: 12 }, (_, i) => ({ dir: "fwd", departMs: at(495 + i * 75), arriveMs: at(495 + i * 75 + 132), minutes: 132 }));
-  const rev = Array.from({ length: 12 }, (_, i) => ({ dir: "rev", departMs: at(330 + i * 80), arriveMs: at(330 + i * 80 + 145), minutes: 145 }));
-  return { days: [{ date: day, lines: [{ routeId: "rawai-airport", trips: [...fwd, ...rev] }] }] };
+/** Five recorded Mondays (Bangkok), twelve trips each way on the Airport line — and one thin Monday, which must be left out. */
+function recordedMondays() {
+  const make = (day: string, n: number) => {
+    const at = (min: number) => Date.parse(`${day}T00:00:00+07:00`) + min * 60_000;
+    const fwd = Array.from({ length: n }, (_, i) => ({ dir: "fwd", departMs: at(495 + i * 75), arriveMs: at(495 + i * 75 + 132), minutes: 132 }));
+    const rev = Array.from({ length: n }, (_, i) => ({ dir: "rev", departMs: at(330 + i * 80), arriveMs: at(330 + i * 80 + 145), minutes: 145 }));
+    return { date: day, lines: [{ routeId: "rawai-airport", trips: [...fwd, ...rev] }] };
+  };
+  return { days: [make("2026-11-16", 12), make("2026-11-23", 12), make("2026-11-30", 11), make("2026-12-07", 12), make("2026-12-14", 12), make("2026-12-21", 6)] };
 }
 
 test.beforeEach(async ({ page }) => {
@@ -15,12 +17,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("plan answers the three questions and labels riders as modelled", async ({ page }, info) => {
-  await page.route("**/api/research/period*", (route) => route.fulfill({ json: recordedMonday() }));
+  await page.route("**/api/research/period*", (route) => route.fulfill({ json: recordedMondays() }));
   await page.goto("/plan", { waitUntil: "commit" });
   await page.getByRole("button", { name: "Mon" }).click();
   await expect(page.getByText(/regular buses/i).first()).toBeVisible();
   await expect(page.getByText(/riders missed on a Monday/i)).toBeVisible();
-  await expect(page.getByText(/Buses as they ran on Monday 14 December/i)).toBeVisible();
+  await expect(page.getByText(/Typical of 5 recorded Mondays/i)).toBeVisible();
+  await expect(page.getByText(/1 left out as incomplete/i)).toBeVisible();
   await expect(page.getByText(/Modelled: half to double/i).first()).toBeVisible();
   await expect(page.getByText(/Only trips the trackers recorded in full/i)).toBeVisible();
   await page.getByText("Hour-by-hour figures").click();
