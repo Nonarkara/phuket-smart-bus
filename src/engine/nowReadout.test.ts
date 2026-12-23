@@ -18,14 +18,15 @@ describe("airportVerdict", () => {
     const g = { gapNow: { sinceMin: 10, lastMin: 500, usualMin: null, long: false } };
     const bare = airportVerdict(service(g, g), "live");
     expect(bare.headline).toBe("2 airport buses have left today");
-    expect(bare.rhythms[0]).toMatchObject({ figure: "10", detail: "min since the last bus", share: null });
+    expect(bare.rhythms[0]).toMatchObject({ figure: "10", detail: "min since a bus left", usual: null, share: null });
   });
 
   it("names the direction with the long gap, and says when it is both", () => {
     const long = { gapNow: { sinceMin: 90, lastMin: 420, usualMin: 40, long: true } };
     const one = airportVerdict(service({}, long), "live");
     expect(one.headline).toBe("Long wait: Rawai to Airport");
-    expect(one.rhythms[1]!.share).toBe(100);
+    expect(one.rhythms[1]).toMatchObject({ share: 100, usual: "a long wait, usually 40" });
+    expect(one.rhythms[0]!.usual).toBe("usually every 40");
     expect(airportVerdict(service(long, long), "live").headline).toContain("both directions");
   });
 
@@ -51,7 +52,7 @@ describe("unseenDepartures", () => {
   it("counts both directions, shows four times and the rest as a number", () => {
     const u = unseenDepartures(service({ unrecordedMin: [600, 660, 700, 720, 750] }, { unrecordedMin: [585] }), "live");
     expect(u.total).toBe(6);
-    expect(u.rows[0]).toEqual({ label: "From the airport", times: ["10:00", "11:00", "11:40", "12:00"], more: 1 });
+    expect(u.rows[0]).toEqual({ side: "southbound", label: "From the airport", times: ["10:00", "11:00", "11:40", "12:00"], more: 1 });
   });
 
   it("null, not zero, when the record cannot say", () => {

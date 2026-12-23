@@ -11,14 +11,14 @@ import type { Stop } from "./arrivals";
 import { matrixOf, noseTurn, toKm, toPage, type View } from "./view";
 
 /** Low ground to hilltops. */
-const LAND = ["#175f50", "#1e6f5b", "#2d8267", "#439674", "#62ab85", "#88c09a", "#b2d6b4"];
+const LAND: readonly string[] = ["#175f50", "#1e6f5b", "#2d8267", "#439674", "#62ab85", "#88c09a", "#b2d6b4"];
 const WATER_OPACITY = [0.61, 0.47, 0.33, 0.19];
 
-const Terrain = memo(function Terrain({ matrix }: { matrix: string }) {
+export const Terrain = memo(function Terrain({ matrix, land = LAND }: { matrix: string; land?: readonly string[] }) {
   return (
     <g transform={matrix}>
       {island.water.map((d, i) => <path key={i} d={d} className="pi-water" opacity={WATER_OPACITY[i]} />).reverse()}
-      {island.land.map((d, i) => <path key={i} d={d} fill={LAND[i]} fillRule="evenodd" />)}
+      {island.land.map((d, i) => <path key={i} d={d} fill={land[i]} fillRule="evenodd" />)}
     </g>
   );
 });
@@ -27,7 +27,7 @@ const roadPath = (line: Line) => line.poly.map((p, i) => {
   const { x, y } = toKm(p[0]!, p[1]!);
   return `${i ? "L" : "M"}${(x * 100).toFixed(1)} ${(y * 100).toFixed(1)}`;
 }).join("");
-const ROADS = new Map(LINES.map((l) => [l.routeId, roadPath(l)]));
+export const ROADS = new Map(LINES.map((l) => [l.routeId, roadPath(l)]));
 
 export function IslandMap({ view, width, height, line, stop, dots, buses, onLine, now, scale, label, clip, children }: {
   view: View;

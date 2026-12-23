@@ -730,6 +730,7 @@ function MapControls({
       aria-label="Map controls"
       onKeyDown={(event) => {
         if (event.key !== "Escape" || !open) return;
+        event.preventDefault(); // Escape closes this list, not the dialog the map may stand in.
         setOpen(false);
         toggleRef.current?.focus();
       }}

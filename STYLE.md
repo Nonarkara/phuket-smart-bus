@@ -10,7 +10,7 @@ The reference is Braun's control surfaces and civil-aviation operations boards �
 
 - Display: **Josefin Sans**. Geometric, high x-height, drawn-on-a-device feel. Used for the few display moments only.
 - **Exception — the research hub (`/toolkit`, `.toolkit-site`):** its display face is **Source Serif 4** at weight 500, by the owner's decision of 2026-11-05 (see "The depa · USDOT toolkit" below). It replaces Josefin there, so the hub still carries two families. Source Serif 4 anywhere outside the hub is a leak, and the audits fail it.
-- **Exception — the rider's page (`.pa-shell`):** one family, **Kanit**, by the owner's decision of 2026-12-23 (see "The rider's island"). Kanit anywhere else is a leak.
+- **Exception — the rider's page (`.pa-shell`) and Now (`.v2.now`):** one family, **Kanit**, by the owner's decision of 2026-12-23 (see "The rider's island" and "The Now drawing"). Kanit anywhere else is a leak.
 - Body: **Source Sans 3**. Humanist, warm, legible at 17px on a phone in sunlight. Thai: **IBM Plex Sans Thai** (non-looped — Sarabun is banned). Chinese: Simplified, falls back to the system CJK face.
 - **No third family. There is no monospace UI face.** JetBrains Mono was removed 2026-10-19: it set "4 min" in a code-editor face at 44px on the rider's phone and read as a developer console, which is what it is. Figures that must line up use `font-variant-numeric: tabular-nums` in the body face. Do not reintroduce a monospace as a typographic voice — weight and colour do that job.
 - A monospace is allowed in exactly one place, via `--font-code` (the platform's face, never a download): `<pre>`/`<code>`, raw tracker JSON, ticket numbers. Braces and indentation have to line up there and nowhere else.
@@ -277,7 +277,7 @@ node scripts/design/space.mjs "/v2?view=toolkit" /ops --base http://127.0.0.1:41
 - font "Josefin Sans": display face, geometric, chosen
 - font "Source Sans 3": body face, humanist, chosen
 - font "IBM Plex Sans Thai": non-looped Thai, required — Sarabun is banned
-- font "Kanit": the rider's page, Thai and Latin in one family — owner's decision 2026-12-23; scoped to `.pa-shell`
+- font "Kanit": the rider's page, Thai and Latin in one family — owner's decision 2026-12-23; scoped to `.pa-shell` and Now, `.v2.now`
 - colour #8fd4cd: the sea, ground of the rider's page
 - colour #ffdf2b: the bus on the rider's page: its road and its line of time
 - font "Source Serif 4": the research hub's display face and the preprint's text face — owner's decision 2026-11-05; scoped to `.toolkit-site`
@@ -325,25 +325,26 @@ These read as hits but are not. Each is recorded so a reviewer can test the reas
 - rule lang-th in src/components/StopSpotlight.tsx: the Thai here is a URL path, a search alias, a plate regex or a lookup table — data, not rendered prose. Every Thai string that reaches the screen now carries `lang`. It is a lookup table; the element that renders it carries `lang`.
 - rule glass in src/styles.css: **no blur renders anywhere in this product.** Measured across all seven routes at 1440: zero elements with a computed `backdrop-filter`. The declarations this rule matches are on elements that render at 0x0 (`.v2-map__stat`, `.v2-map__next` — in the DOM, not on screen) or are explicitly `backdrop-filter: none`. Two blurs that did render were removed: `.v2-map__maritime-banner` (blur over a 92%-opaque red) and `.hero-section` on the rider desktop (`saturate(1.8) blur(10px)` over a 96%-opaque white).
 
-## Operations map layout
+## The Now drawing
 
-The wall puts the map and the tiles in two columns. Below 1200px the same screen stacks: map, tiles, evidence. Map controls sit in one row at the bottom left and the key at the top right, both on the map. The replay scrubber and play/pause remain visible. Replay tools holds day, speed and report actions. At entry the exposed map must cover 60% of the viewport in both live and replay, after subtracting the controls and the key.
+Owner's decision, 2026-12-23, replacing the bento tiles on **Now** (`/ops`). The screen answers one question: how long since a bus left each end of the airport road, and where were the long waits today?
 
-## The bento language
-
-Owner's decision, 2026-12-22. It applies to **Now** (`/ops`). The owner turned the look down on 2026-12-23; the rider's page has already left it ("The rider's island") and Now follows.
-
-- **Size is rank.** The map has the largest tile. One light tile (`#f3f6f8`, ink `#0a0e14`) per screen holds the answer, and nothing else is light except a pressed control. Everything else recedes.
-- **Space, not lines.** Tiles are separated by a 10px gap. No borders, no shadows, square corners.
-- **A striped tile is modelled; a plain tile is measured.** The words say so too. A modelled figure never sits on a plain tile unless its own label says "model".
-- **Sentence case.** On Now the tracked all-caps labels and the coloured left rules are gone. The `eyebrow-caps` and `accent-border-card` allowances below still cover the surfaces that have not been rebuilt.
-- **One marker key.** A green arrow is moving, a hollow square is standing, a numbered circle is several standing buses. The map opens on buses only; other layers are the reader's choice.
+- **One drawing, no tiles.** The upper half is the island with the airport road and the buses. The lower half is today's runs along the same road. A place on the map and the same place in the runs share one line of the page, so a wide gap between two lines is a long wait at that place.
+- **Wide, north is on the left and time runs down from now. Tall, north is up and time runs left from now.** Wide needs 960px of width, 600px of height and a page wider than it is tall. A narrow chart holds the last four hours.
+- **The words stand at the end of the road they are about**: the airport's at the airport's end, Rawai's at Rawai's. The figure there is the largest thing on the page.
+- **Yellow is the way to Rawai** and the figure at the airport's end. The way back is white. A picked bus is yellow too, and nothing else but the slider. Colours: sea `#0a2630`, words `#eaf5f2`, yellow `#ffdf2b`, a long wait `#ff9d7a`, land from `#17424a` to `#76aea2` by height. Dark, because the wall runs all day in a room.
+- **A line is made of positions a bus sent.** Where the bus was not seen on this road (a silent tracker, or another street, as in Patong) the line is dotted. When the lines cannot be read again, the time since the last good read is a blank band and the caption says so. In Replay the lines come from the same simulated buses the drawing shows.
+- **Unknown is a word, never 0.** With no tracker answering there is no count of buses. With no record there are no lines and no minutes.
+- **A modelled figure says "by estimate" beside it**, and the page links to its working. Below the first screen a striped panel is modelled and a plain one is measured.
+- **The key counts only the buses on the drawing.** The town and the east coast lie beyond its edge, so the street map's button names how many more there are. The street map opens full screen, with its own layers and base maps.
+- **One family, Kanit**, as on the rider's page.
 - **Four places: Now, Buses, Trips, Plan.** Live and Replay a day are two modes of Now, not places.
-- **A button says what it does** in plain words, 44px or taller. A tile links to its own evidence.
+- **A button says what it does** in plain words, 44px or taller. Words that link go to their own evidence below.
+- **The 60% map rule** is met by the drawing as a whole: it is the full first screen on a wide page.
 
 ## The rider's island
 
-Owner's decision, 2026-12-23, replacing the boarding pass and the bento tiles on this page. `bus.nonarkara.org/` answers one question: when is my bus, and when does it reach my beach.
+Owner's decision, 2026-12-23, replacing the boarding pass and the tiles on this page. `bus.nonarkara.org/` answers one question: when is my bus, and when does it reach my beach.
 
 - **The page is a drawing of Phuket.** The island is drawn from real terrain (`scripts/build-island.py`), with the sea as the ground for the words. There are no tiles, cards or panels on the first screen.
 - **Wide, north is on the left**, so the airport road runs along the page like a line of text. An arrow says so. The page is five equal strips: three of island and sea, one yellow line for the next bus, one for what follows it. **Tall, north is up**: the yellow part with the time comes first and the places are listed in the sea, level with their beach.
@@ -352,7 +353,7 @@ Owner's decision, 2026-12-23, replacing the boarding pass and the bento tiles on
 - **A stop the timetable skips gets the time of the stop just before it**, and that stop is named.
 - **The next bus is the largest thing, and it stands at the rider's stop.** Each arrival time stands under its own place, joined to it by a thin line. `placeNext` keeps them apart: when the space is short the nearest place gives way, never the size.
 - **Yellow is the bus**: its road, its line of time and, on a phone, its button. Nothing else is yellow. Colours: sea `#8fd4cd`, ink `#07262e`, yellow `#ffdf2b`, land from `#175f50` to `#b2d6b4` by height.
-- **One family, Kanit**, for Thai and Latin; Chinese uses the system face. Self-hosted. It belongs to this page only.
+- **One family, Kanit**, for Thai and Latin; Chinese uses the system face. Self-hosted. It belongs to this page and to Now.
 - **What the page may say about time** (`pickNext`). A moving bus with a fresh signal gives minutes. If the nearest bus is standing or silent, the sooner of the timetable and the next bus that can be timed. With no recorded pace, the distance. Otherwise the timetable, or no time. The words beside the figure always say which.
 - **A stop with two ways out shows both times**, and each half of the yellow line is a button. Nothing is chosen for the rider.
 - **A time the timetable gets wrong is left out**, such as the last run's repeated minute at Rawai.

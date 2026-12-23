@@ -82,10 +82,10 @@ const INVENTORY = () => {
     // same serif anywhere outside the hub is a leak.
     const hubSerif = /Source Serif 4/.test(fam) && !!e.closest(".toolkit-site");
     const isDisplay = /Josefin/.test(fam) || hubSerif;
-    // The rider's page is one family, Kanit (owner's decision, 2026-12-23,
-    // STYLE.md): inside .pa-shell and nowhere else, and nothing else in there.
-    const onRider = !!e.closest(".pa-shell");
-    const isBody = onRider ? /^Kanit$/.test(fam) : /Source Sans|Plex Sans Thai/i.test(fam);
+    // The rider's page and Now are one family, Kanit (owner's decision,
+    // 2026-12-23, STYLE.md): in there nothing else, and nowhere else.
+    const onKanit = !!e.closest(".pa-shell, .v2.now");
+    const isBody = onKanit ? /^Kanit$/.test(fam) : /Source Sans|Plex Sans Thai/i.test(fam);
     const label = e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
     // THE FLOOR. The smallest text a reader can be asked to read is 11px.
     // The rider phone app's rule has said so since 2026-10-21 ("the smallest
@@ -112,7 +112,7 @@ const INVENTORY = () => {
     if (ownsText && size < 13 && e.closest(".app-shell, .pa-shell, .desktop-rider")) {
       offenders.push({ rule: "text below the rider's 13px floor", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
     }
-    if (onRider && isDisplay) offenders.push({ rule: "another family on the rider's page", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
+    if (onKanit && isDisplay) offenders.push({ rule: "another family on a Kanit page", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
     else if (isDisplay) {
       if (size < 18) offenders.push({ rule: "display face below 18px", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
       else if (size < 40 && w >= 600) offenders.push({ rule: "display face 600+ below 40px", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });

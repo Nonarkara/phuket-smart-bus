@@ -1,5 +1,5 @@
 /**
- * The words on the Now screen's answer tile.
+ * The words on the Now screen.
  *
  * One headline for the airport line, taken from the tracker record only. The
  * rules are serviceReadout's: an absence is "a departure we did not see",
@@ -8,6 +8,7 @@
  */
 import type { AirportService, DirectionService } from "./liveService";
 import { hhmm } from "./serviceReadout";
+import { bangkokServiceDate } from "./time";
 
 export type RecordStatus = "idle" | "live" | "offline";
 
@@ -17,6 +18,8 @@ export type Rhythm = {
   /** Minutes since the last departure, or the next timetable time, or "Done". */
   figure: string;
   detail: string;
+  /** The usual gap in this hour, in words; null when the record cannot say. */
+  usual: string | null;
   /** 0–100 of the usual gap; null when there is no usual gap to draw. */
   share: number | null;
   long: boolean;
@@ -27,7 +30,7 @@ export type Verdict = { headline: string; note: string | null; rhythms: Rhythm[]
 const LABEL = { southbound: "Airport to Rawai", northbound: "Rawai to Airport" } as const;
 
 function rhythm(key: Rhythm["key"], dir: DirectionService): Rhythm {
-  const base = { key, label: LABEL[key], share: null, long: false };
+  const base = { key, label: LABEL[key], usual: null, share: null, long: false };
   if (dir.gapNow) {
     const { sinceMin, usualMin, long } = dir.gapNow;
     const since = Math.round(sinceMin);
@@ -35,7 +38,8 @@ function rhythm(key: Rhythm["key"], dir: DirectionService): Rhythm {
     return {
       ...base,
       figure: String(since),
-      detail: `min since the last bus${usual === null ? "" : `, usually ${usual}`}`,
+      detail: "min since a bus left",
+      usual: usual === null ? (long ? "a long wait" : null) : long ? `a long wait, usually ${usual}` : `usually every ${usual}`,
       share: usual ? Math.min(100, Math.round((since / usual) * 100)) : null,
       long,
     };
@@ -58,7 +62,7 @@ export function airportVerdict(service: AirportService | null, status: RecordSta
   if (status !== "live") {
     return {
       headline: "Today’s bus record is not answering",
-      note: `The last record we hold is from ${service.date}.`,
+      note: service.date === bangkokServiceDate(Date.now()) ? "It last answered earlier today." : `The last record we hold is from ${service.date}.`,
       rhythms: [],
     };
   }
@@ -80,7 +84,7 @@ export function airportVerdict(service: AirportService | null, status: RecordSta
 export type UnseenDepartures = {
   /** Null = the record cannot say. */
   total: number | null;
-  rows: { label: string; times: string[]; more: number }[];
+  rows: { side: Rhythm["key"]; label: string; times: string[]; more: number }[];
   shortRuns: number;
 };
 
@@ -89,15 +93,15 @@ export function unseenDepartures(service: AirportService | null, status: RecordS
   const none = { total: null, rows: [], shortRuns: 0 };
   if (!service || status !== "live") return none;
   const sides = [
-    { label: "From the airport", min: service.southbound.unrecordedMin },
-    { label: "From Rawai", min: service.northbound.unrecordedMin },
+    { side: "southbound" as const, label: "From the airport", min: service.southbound.unrecordedMin },
+    { side: "northbound" as const, label: "From Rawai", min: service.northbound.unrecordedMin },
   ];
   if (sides.every((s) => s.min === null)) return { ...none, shortRuns: service.shortRuns.length };
   return {
     total: sides.reduce((sum, s) => sum + (s.min?.length ?? 0), 0),
     rows: sides
       .filter((s) => s.min && s.min.length > 0)
-      .map((s) => ({ label: s.label, times: s.min!.slice(0, 4).map(hhmm), more: Math.max(0, s.min!.length - 4) })),
+      .map((s) => ({ side: s.side, label: s.label, times: s.min!.slice(0, 4).map(hhmm), more: Math.max(0, s.min!.length - 4) })),
     shortRuns: service.shortRuns.length,
   };
 }

@@ -68,7 +68,7 @@ export function getOwnMapVehicles(nowMin: number): SimState["vehicles"] {
   return getMapVehicles(nowMin).filter((v) => !v.id.startsWith("orange-"));
 }
 
-const BUS_LINES = new Set(["rawai-airport", "patong-old-bus-station", "dragon-line"]);
+export const BUS_LINES = new Set(["rawai-airport", "patong-old-bus-station", "dragon-line"]);
 
 /** What the map key counts: every land bus drawn, once. */
 export function countOnMap(vehicles: SimState["vehicles"]): { moving: number; boarding: number; standing: number } {

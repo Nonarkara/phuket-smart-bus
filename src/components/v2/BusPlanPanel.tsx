@@ -68,7 +68,7 @@ export function BusPlanPanel({ row, pinned, onClose }: Props) {
     <aside className={`v2-plan ${pinned ? "is-pinned" : ""}`} aria-live="polite" aria-label={`Bus ${row.plate} plan`}>
       <header className="v2-plan__head">
         <div>
-          <span className="v2-plan__kicker">{ROUTE_LABEL[row.routeId] ?? row.routeId} · {row.direction}</span>
+          <span className="v2-plan__kicker">Simulated bus · {ROUTE_LABEL[row.routeId] ?? row.routeId} · {row.direction}</span>
           <strong className="v2-plan__plate">{row.plate}</strong>
         </div>
         <span className={`v2-plan__status v2-plan__status--${row.status.toLowerCase()}`}>

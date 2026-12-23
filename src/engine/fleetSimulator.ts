@@ -856,8 +856,29 @@ const profilesByRoute = Object.fromEntries(
 // have exact per-stop arrival times from the official PKSB schedule.
 profilesByRoute["rawai-airport"] = patchAirportProfiles(profilesByRoute["rawai-airport"]);
 
+/**
+ * The stop file leaves out the terminal each way ends at: the last airport-bound
+ * stop it names is Thalang, 12 km before the airport, and the last Rawai-bound
+ * one is Sai Yuan. Simulated buses stood there until their trip was over. The
+ * timetable goes on to the terminal, so the trip does too.
+ */
+function withTerminal(profile: DirectionProfile): DirectionProfile {
+  const timetable = profile.directionLabel === "Bus to Rawai" ? airportToRawaiTimetable : profile.directionLabel === "Bus to Airport" ? rawaiToAirportTimetable : null;
+  const last = profile.stops[profile.stops.length - 1];
+  const end = profile.polyline[profile.polyline.length - 1];
+  const terminal = timetable?.stops[timetable.stops.length - 1];
+  if (!last || !end || !terminal || profile.polylineTotalMeters - profile.stopPolylineMeters[profile.stops.length - 1]! < 1000) return profile;
+  if (haversineDistanceMeters(end, [terminal.lat, terminal.lng]) > 2500) return profile;
+  return {
+    ...profile,
+    stops: [...profile.stops, { ...last, id: terminal.id, name: { ...last.name, en: terminal.name, th: terminal.name_th }, coordinates: end }],
+    stopPolylineMeters: [...profile.stopPolylineMeters, profile.polylineTotalMeters],
+  };
+}
+
 function patchAirportProfiles(profiles: DirectionProfile[]): DirectionProfile[] {
-  return profiles.map((profile) => {
+  return profiles.map((given) => {
+    const profile = withTerminal(given);
     const timetable =
       profile.directionLabel === "Bus to Rawai" ? airportToRawaiTimetable
       : profile.directionLabel === "Bus to Airport" ? rawaiToAirportTimetable
