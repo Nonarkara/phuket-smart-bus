@@ -26,7 +26,7 @@ import {
   type AirportboundTrip,
 } from "./fleetSimulator";
 import { AIRPORT_PUBLISHED } from "./publishedRunning";
-import { partitionDutyChains, runDayScenario, TURNAROUND_MIN, type DayScenarioResult } from "./demandSupplyEngine";
+import { BUS_CAPACITY, partitionDutyChains, runDayScenario, scenarioSupply, TURNAROUND_MIN, type DayScenarioResult } from "./demandSupplyEngine";
 
 export type PlanDir = "fwd" | "rev";
 export type PlanSource = "published" | "as-ran";
@@ -184,4 +184,109 @@ export type TierTwo = Record<keyof typeof CAPTURE_SCALES, DayScenarioResult>;
 export function tierTwo(s: Scenario): TierTwo {
   const run = (captureScale: number) => runDayScenario(s.dow, { southbound: s.southbound, northbound: s.northbound, captureScale });
   return { low: run(CAPTURE_SCALES.low), central: run(CAPTURE_SCALES.central), high: run(CAPTURE_SCALES.high) };
+}
+
+// ── the day plan: three questions, hour by hour ───────────────────────────
+
+export const MAX_ADDED_BUSES = 8;
+
+export type Band = { low: number; central: number; high: number };
+
+export type PlanHour = {
+  hour: number;
+  /** Riders the service as it stands does not carry this hour. Modelled. */
+  missed: Band;
+  /** What is still missed after the recommended regular buses. Modelled. */
+  residual: Band;
+  /** Whole 25-seat trips of on-demand service that residual would fill. Modelled. */
+  onDemandTrips: Band;
+};
+
+export type PlanDay = {
+  dow: number;
+  source: PlanSource;
+  /** Regular buses to add: each must carry enough to cover its own day's cost. `low` is judged at half the modelled demand (a bus that pays even then), `high` at double. */
+  recommendedBand: { low: number; central: number; high: number };
+  /** The number to commit to: the low end. Everything above it is on-demand or a decision for the operator. */
+  recommendedBuses: number;
+  /** Per added bus 0…MAX: riders carried and missed, as a range. */
+  curve: { buses: number; boarded: Band; missed: Band }[];
+  hours: PlanHour[];
+  missedTotal: Band;
+  residualTotal: Band;
+  onDemandTotal: Band;
+  /** Hours (0–23) in which central on-demand trips are at least one. */
+  onDemandHours: number[];
+  /** The timetable after the recommended buses, for tier one. */
+  recommended: Scenario;
+};
+
+const band = (f: (scale: number) => number): Band => ({
+  low: f(CAPTURE_SCALES.low),
+  central: f(CAPTURE_SCALES.central),
+  high: f(CAPTURE_SCALES.high),
+});
+
+/**
+ * The three questions for one weekday, from the supply in force (the day as
+ * the buses ran it, or the published timetable — whichever is installed in
+ * the fleet simulator) and the modelled demand range.
+ *
+ *   1. riders missed today, per hour
+ *   2. regular buses to add — the last one that still pays for its own day
+ *   3. on-demand trips — what is still missed in an hour after that, in whole bus loads
+ */
+export function planDay(dow: number, source: PlanSource, dailyBusCostThb: number, fareThb: number): PlanDay {
+  const runs = Array.from({ length: MAX_ADDED_BUSES + 1 }, (_, buses) => {
+    const supply = scenarioSupply(dow, buses);
+    return {
+      buses,
+      supply,
+      at: (scale: number) => runDayScenario(dow, { ...supply, captureScale: scale }),
+    };
+  });
+  const curve = runs.map((r) => ({
+    buses: r.buses,
+    boarded: band((s) => r.at(s).boarded),
+    missed: band((s) => r.at(s).lost),
+  }));
+
+  const payingBuses = (key: keyof Band) => {
+    let n = 0;
+    for (let k = 1; k <= MAX_ADDED_BUSES; k++) {
+      if ((curve[k]!.boarded[key] - curve[k - 1]!.boarded[key]) * fareThb >= dailyBusCostThb) n = k;
+      else break;
+    }
+    return n;
+  };
+  const recommendedBand = { low: payingBuses("low"), central: payingBuses("central"), high: payingBuses("high") };
+  const recommendedBuses = recommendedBand.low;
+
+  const base = runs[0]!;
+  const rec = runs[recommendedBuses]!;
+  const hours: PlanHour[] = Array.from({ length: 24 }, (_, hour) => ({
+    hour,
+    missed: band((s) => base.at(s).lostByHour[hour]!),
+    residual: band((s) => rec.at(s).lostByHour[hour]!),
+    onDemandTrips: band((s) => Math.floor(rec.at(s).lostByHour[hour]! / BUS_CAPACITY)),
+  }));
+  const sum = (pick: (h: PlanHour) => Band): Band => ({
+    low: hours.reduce((a, h) => a + pick(h).low, 0),
+    central: hours.reduce((a, h) => a + pick(h).central, 0),
+    high: hours.reduce((a, h) => a + pick(h).high, 0),
+  });
+
+  return {
+    dow,
+    source,
+    recommendedBand,
+    recommendedBuses,
+    curve,
+    hours,
+    missedTotal: sum((h) => h.missed),
+    residualTotal: sum((h) => h.residual),
+    onDemandTotal: sum((h) => h.onDemandTrips),
+    onDemandHours: hours.filter((h) => h.onDemandTrips.central >= 1).map((h) => h.hour),
+    recommended: { ...baseScenario(dow, source), southbound: rec.supply.southbound, northbound: rec.supply.northbound },
+  };
 }

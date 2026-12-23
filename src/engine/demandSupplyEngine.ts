@@ -760,6 +760,8 @@ export type DayScenarioResult = {
   boarded: number;
   lost: number;
   demand: number;
+  /** Riders the service did not carry, by clock hour (24 values): inbound who gave up, outbound who found no seat, and anyone still queued at close in hour 23. Sums to `lost`. */
+  lostByHour: number[];
 };
 
 export function runDayScenario(dow: number, input: DayScenarioInput): DayScenarioResult {
@@ -777,7 +779,15 @@ export function runDayScenario(dow: number, input: DayScenarioInput): DayScenari
     waiting: inRun.waiting[last],
   };
   const outbound = { demand: outRun.totals.demand, boarded: outRun.totals.boarded, lost: outRun.totals.lost };
+  const lostByHour = new Array<number>(24).fill(0);
+  for (let t = 1; t < DAY_MIN; t++) {
+    const h = Math.min(23, Math.floor(t / 60));
+    lostByHour[h] += inRun.abandonedCum[t] - inRun.abandonedCum[t - 1] + outRun.lostCum[t] - outRun.lostCum[t - 1];
+  }
+  lostByHour[0] += inRun.abandonedCum[0] + outRun.lostCum[0];
+  lostByHour[23] += inbound.waiting;
   return {
+    lostByHour,
     captureScale: scale,
     inbound,
     outbound,
@@ -789,21 +799,11 @@ export function runDayScenario(dow: number, input: DayScenarioInput): DayScenari
   };
 }
 
-const scenarioCache = new Map<string, FleetScenario>();
-
-export function getFleetScenario(deltaBuses: number): FleetScenario {
-  const dow = getSimulationDay();
-  const delta = Math.max(-5, Math.min(10, Math.round(deltaBuses)));
-  const key = `${dow}:${delta}`;
-  checkSupply();
-  const hit = scenarioCache.get(key);
-  if (hit) return hit;
-
+/** The Airport-line departures after adding (+) or withdrawing (−) whole buses: the supply behind getFleetScenario. */
+export function scenarioSupply(dow: number, delta: number): { southbound: number[]; northbound: AirportboundTrip[] } {
   const baseline = getDayModelFor(dow);
-  const schedule = getOpsFlightScheduleFor(dow);
-  const arrivals = schedule.filter((f) => f.type === "arr" && f.mode === "flight");
+  const arrivals = getOpsFlightScheduleFor(dow).filter((f) => f.type === "arr" && f.mode === "flight");
   const inflow = buildInflow(arrivals);
-
   let southbound = getAirportDepartures(dow);
   let northbound = getAirportboundTrips(dow);
 
@@ -831,6 +831,26 @@ export function getFleetScenario(deltaBuses: number): FleetScenario {
     const keptNb = new Set(withdrawChains(northbound.map((x) => x.originDepMin), n, nbLoad));
     northbound = northbound.filter((x) => keptNb.has(x.originDepMin));
   }
+
+  return { southbound, northbound };
+}
+
+const scenarioCache = new Map<string, FleetScenario>();
+
+export function getFleetScenario(deltaBuses: number): FleetScenario {
+  const dow = getSimulationDay();
+  const delta = Math.max(-5, Math.min(10, Math.round(deltaBuses)));
+  const key = `${dow}:${delta}`;
+  checkSupply();
+  const hit = scenarioCache.get(key);
+  if (hit) return hit;
+
+  const baseline = getDayModelFor(dow);
+  const schedule = getOpsFlightScheduleFor(dow);
+  const arrivals = schedule.filter((f) => f.type === "arr" && f.mode === "flight");
+  const inflow = buildInflow(arrivals);
+
+  const { southbound, northbound } = scenarioSupply(dow, delta);
 
   const run = runDayScenario(dow, { southbound, northbound });
   const last = DAY_MIN - 1;

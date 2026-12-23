@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { applyEdit, baseScenario, busesForGap, CAPTURE_SCALES, gapMidpoint, tierOne, tierTwo, type Scenario } from "./planner";
+import { applyEdit, baseScenario, busesForGap, CAPTURE_SCALES, gapMidpoint, planDay, tierOne, tierTwo, type Scenario } from "./planner";
 import { getFleetScenario, runDayScenario } from "./demandSupplyEngine";
 import { getSimulationDay, setSimulationDay } from "./opsFlightSchedule";
 
@@ -105,5 +105,39 @@ describe("tier two: the engine's demand, as a range", () => {
     const base = baseScenario(1, "published");
     const fewer = applyEdit(base, { kind: "remove", dir: "fwd", atMin: base.southbound[5]! }).scenario;
     expect(tierTwo(fewer).central.boarded).toBeLessThanOrEqual(tierTwo(base).central.boarded);
+  });
+});
+
+describe("planDay: three questions, hour by hour", () => {
+  const FARE = 100, COST = 2192;
+  it("hours sum to the day, in every band, and the band is ordered", () => {
+    for (const dow of [0, 2, 6]) {
+      setSimulationDay(dow);
+      const p = planDay(dow, "published", COST, FARE);
+      for (const k of ["low", "central", "high"] as const) {
+        expect(p.hours.reduce((a, h) => a + h.missed[k], 0)).toBe(p.curve[0]!.missed[k]);
+        expect(p.hours.reduce((a, h) => a + h.residual[k], 0)).toBe(p.curve[p.recommendedBuses]!.missed[k]);
+      }
+      expect(p.missedTotal.low).toBeLessThanOrEqual(p.missedTotal.central);
+      expect(p.missedTotal.central).toBeLessThanOrEqual(p.missedTotal.high);
+    }
+  });
+  it("each recommended bus pays for itself at the demand it is judged at; the next one would not", () => {
+    setSimulationDay(6);
+    const p = planDay(6, "published", COST, FARE);
+    for (const key of ["low", "central", "high"] as const) {
+      const gain = (k: number) => (p.curve[k]!.boarded[key] - p.curve[k - 1]!.boarded[key]) * FARE;
+      const n = p.recommendedBand[key];
+      for (let k = 1; k <= n; k++) expect(gain(k)).toBeGreaterThanOrEqual(COST);
+      if (n < 8) expect(gain(n + 1)).toBeLessThan(COST);
+    }
+    expect(p.recommendedBand.low).toBeLessThanOrEqual(p.recommendedBand.central);
+    expect(p.recommendedBand.central).toBeLessThanOrEqual(p.recommendedBand.high);
+    expect(p.recommendedBuses).toBe(p.recommendedBand.low);
+  });
+  it("on-demand trips are whole bus loads of what is still missed", () => {
+    setSimulationDay(6);
+    const p = planDay(6, "published", COST, FARE);
+    for (const h of p.hours) expect(h.onDemandTrips.central).toBe(Math.floor(h.residual.central / 25));
   });
 });
