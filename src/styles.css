@@ -12054,14 +12054,15 @@ html .fd-map img.leaflet-tile { mix-blend-mode: normal; }
   overflow-wrap: anywhere;
 }
 .v2-fleet__live-readings {
-  display: flex;
-  flex-wrap: wrap;
+  /* Five readings, three and two: wrapped freely, the last one stood alone. */
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
   gap: 2px 8px;
   margin: 3px 0 0;
   font-size: var(--t-micro);
   font-variant-numeric: tabular-nums;
 }
-.v2-fleet__live-readings > div { display: flex; gap: 3px; }
+.v2-fleet__live-readings > div { display: flex; gap: 3px; white-space: nowrap; }
 .v2-fleet__live-readings dt { color: var(--ax-ink-3); }
 .v2-fleet__live-readings dd { margin: 0; color: var(--ax-ink); }
 

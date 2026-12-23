@@ -63,6 +63,8 @@ jobs:
       - run: npm ci
       - name: Install the browser
         run: npx playwright install --with-deps chromium
+      - name: Every type scope defines all eight sizes
+        run: node scripts/design/tokenscope.mjs --static
       - name: The settle waits for a finished page
         run: bash scripts/design/prove-settle.sh
       - name: The shipability audit bites, and stays quiet
