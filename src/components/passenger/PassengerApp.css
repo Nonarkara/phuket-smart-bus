@@ -265,7 +265,9 @@ html.passenger-site-mode { background: #07262e; }
 .pa-field { display: block; width: min(100%, 420px); }
 .pa-field input { width: 100%; min-height: 48px; padding: 0 12px; border: 2px solid var(--deep); background: #fff; }
 .pa-field input::placeholder { color: #4a6368; opacity: 1; }
-.pa-places { display: flex; flex-wrap: wrap; gap: 10px; }
+/* Three across: a line offers three places or six, so no place is left alone on a row. */
+.pa-places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 480px; }
+.pa-shell .pa-places .pa-button { padding-inline: 8px; }
 .pa-places legend { margin-bottom: 6px; }
 .pa-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; }
 .pa-facts dd { font-size: var(--t-lead); font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
