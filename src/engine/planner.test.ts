@@ -129,11 +129,22 @@ describe("planDay: three questions, hour by hour", () => {
       const gain = (k: number) => (p.curve[k]!.boarded[key] - p.curve[k - 1]!.boarded[key]) * FARE;
       const n = p.recommendedBand[key];
       for (let k = 1; k <= n; k++) expect(gain(k)).toBeGreaterThanOrEqual(COST);
-      if (n < 8) expect(gain(n + 1)).toBeLessThan(COST);
+      if (n < 24) expect(gain(n + 1)).toBeLessThan(COST);
     }
     expect(p.recommendedBand.low).toBeLessThanOrEqual(p.recommendedBand.central);
     expect(p.recommendedBand.central).toBeLessThanOrEqual(p.recommendedBand.high);
     expect(p.recommendedBuses).toBe(p.recommendedBand.low);
+  });
+  it("says a band is unsettled exactly when the engine ran out of slots before the demand ran out of riders", () => {
+    for (const dow of [0, 1, 6]) {
+      const p = planDay(dow, "published", COST, FARE);
+      expect(p.scheduleFullAt).toBeGreaterThan(0);
+      for (const key of ["low", "central", "high"] as const) {
+        expect(p.settled[key]).toBe(p.recommendedBand[key] < p.scheduleFullAt);
+      }
+      // Past the point the schedule is full, a bigger fleet changes nothing.
+      expect(p.curve.at(-1)!.boarded.central).toBe(p.curve[p.scheduleFullAt]!.boarded.central);
+    }
   });
   it("on-demand trips are whole bus loads of what is still missed", () => {
     setSimulationDay(6);

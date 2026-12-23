@@ -13,7 +13,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { measuredSupplyByDow } from "../../engine/measuredSupply";
 import { setMeasuredAirportSupply, type MeasuredAirportSupply } from "../../engine/fleetSimulator";
-import { baseScenario, CAPTURE_SCALES, MAX_ADDED_BUSES, planDay, tierOne, type Band, type PlanSource } from "../../engine/planner";
+import { baseScenario, CAPTURE_SCALES, planDay, tierOne, type Band, type PlanSource } from "../../engine/planner";
 import { DAILY_OPEX_PER_BUS_THB } from "../../engine/v2OpsPanel";
 import { BUS_CAPACITY, FARE_THB } from "../../engine/demandSupplyEngine";
 import { appPath, researchPath } from "../../lib/paths";
@@ -108,13 +108,27 @@ export function Plan() {
                 <p className="plan__note">Modelled. About {n0(d.missedTotal.central)} at the model's own rates.</p>
               </div>
               <div className="plan__answer">
-                <span className="plan__figure">+{d.recommendedBuses}{d.recommendedBuses === MAX_ADDED_BUSES ? "+" : ""}</span>
-                <h2 className="plan__q">regular buses to add</h2>
-                <p className="plan__note">
-                  {d.recommendedBuses === MAX_ADDED_BUSES
-                    ? `Every one of the ${MAX_ADDED_BUSES} tested still pays for its day, even at half the modelled demand. The model has not run out of riders.`
-                    : `Each one pays for its day (฿${n0(DAILY_OPEX_PER_BUS_THB)}) even at half the modelled demand. At the model's own rates: ${d.recommendedBand.central}.`}
-                </p>
+                {d.settled.low ? (
+                  <>
+                    <span className="plan__figure plan__figure--plain">+{d.recommendedBuses}</span>
+                    <h2 className="plan__q">regular buses that pay even at half the demand</h2>
+                    <p className="plan__note">
+                      Each one covers its ฿{n0(DAILY_OPEX_PER_BUS_THB)} day; the next would not.{" "}
+                      {d.settled.central
+                        ? `At the model's own rates the limit is +${d.recommendedBand.central}.`
+                        : `At the model's own rates or higher the demand estimate finds no stopping point: it never runs out of riders before the timetable is full (+${d.scheduleFullAt}).`}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <span className="plan__figure plan__figure--plain">No number</span>
+                    <h2 className="plan__q">regular buses to add</h2>
+                    <p className="plan__note">
+                      The demand estimate cannot settle this. Even at half the modelled demand every bus keeps paying until the
+                      timetable has no free slot (+{d.scheduleFullAt}), and riders are still missed after that.
+                    </p>
+                  </>
+                )}
               </div>
               <div className="plan__answer">
                 <span className="plan__figure">{range(d.onDemandTotal)}</span>

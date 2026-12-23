@@ -53,7 +53,7 @@
 .plan__answer { padding: 20px 28px 24px 0; }
 .plan__answer + .plan__answer { padding-left: 28px; border-left: 1px solid var(--plan-line); }
 .plan__figure { display: block; white-space: nowrap; font-family: "Josefin Sans", sans-serif; font-weight: 500; font-size: var(--t-display); line-height: 1; letter-spacing: -0.02em; color: var(--plan-yellow); font-variant-numeric: tabular-nums; }
-.plan__answer:nth-child(2) .plan__figure { color: var(--plan-ink); }
+.plan__figure--plain { color: var(--plan-ink); }
 .plan__q { margin: 12px 0 4px; font-size: var(--t-title); font-weight: 700; line-height: 1.2; }
 .plan__note { margin: 4px 0 0; color: var(--plan-dim); font-size: var(--t-label); max-width: 48ch; }
 .plan__note--lead { font-size: var(--t-body); max-width: 65ch; }

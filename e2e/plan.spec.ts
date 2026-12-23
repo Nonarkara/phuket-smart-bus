@@ -18,7 +18,7 @@ test("plan answers the three questions and labels riders as modelled", async ({ 
   await page.route("**/api/research/period*", (route) => route.fulfill({ json: recordedMonday() }));
   await page.goto("/plan", { waitUntil: "commit" });
   await page.getByRole("button", { name: "Mon" }).click();
-  await expect(page.getByText(/regular buses to add/i)).toBeVisible();
+  await expect(page.getByText(/regular buses/i).first()).toBeVisible();
   await expect(page.getByText(/riders missed on a Monday/i)).toBeVisible();
   await expect(page.getByText(/Buses as they ran on Monday 14 December/i)).toBeVisible();
   await expect(page.getByText(/Modelled\. About/i).first()).toBeVisible();
