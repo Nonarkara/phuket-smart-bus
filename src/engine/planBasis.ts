@@ -4,7 +4,7 @@
  * the plan runs on EVERY usable recorded day of that weekday, and reports the
  * typical result and how far it varies.
  *
- *   - a day with too few complete trips (a tracker outage) is left out;
+ *   - a day with too few complete trips (tracker outage) is left out;
  *   - a day recorded far more thinly than that weekday's usual (< 70% of the
  *     median trip count, either direction) is flagged and left out;
  *   - a service day that has not finished is left out;
@@ -37,7 +37,7 @@ export function recordedDaysOf(days: SlimDay[], dow: number, today: string): Day
     const northbound = trips.filter((t) => t.dir === "rev").length;
     if (d.date >= today) return { date: d.date, used: false, southbound, northbound, why: "the service day had not finished", supply: null };
     const supply = measuredSupplyFor(d);
-    if (!supply) return { date: d.date, used: false, southbound, northbound, why: "too few complete trips (a tracker outage)", supply: null };
+    if (!supply) return { date: d.date, used: false, southbound, northbound, why: "too few complete trips (tracker outage)", supply: null };
     return { date: d.date, used: true, southbound, northbound, supply };
   });
   const usual = {
@@ -47,7 +47,7 @@ export function recordedDaysOf(days: SlimDay[], dow: number, today: string): Day
   for (const r of rows) {
     if (r.used && (r.southbound < usual.south * THIN_DAY_SHARE || r.northbound < usual.north * THIN_DAY_SHARE)) {
       r.used = false;
-      r.why = `recorded thinly (${r.southbound} and ${r.northbound} trips against a usual ${Math.round(usual.south)} and ${Math.round(usual.north)})`;
+      r.why = `recorded thinly (${r.southbound} and ${r.northbound} against a usual ${Math.round(usual.south)} and ${Math.round(usual.north)})`;
     }
   }
   return rows;

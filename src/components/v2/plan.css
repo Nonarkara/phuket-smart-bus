@@ -125,3 +125,6 @@
   /* 24 columns are 13px wide on a phone: the on-demand figures live in the table, not under the bars. */
   .plan__od, .plan__keyitem--od { display: none; }
 }
+.plan__table th[scope="row"] { white-space: nowrap; padding-right: 12px; }
+.plan__table td.plan__why { text-align: left; padding-left: 12px; }
+.plan__table thead th:last-child:not(:nth-child(2)):not(:nth-child(4)) { text-align: left; padding-left: 12px; }

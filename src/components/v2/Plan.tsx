@@ -121,8 +121,8 @@ export function Plan() {
         </div>
         <p className="plan__basis">
           {basis}
-          {source === "as-ran" && left.length > 0 && ` ${left.length} left out as incomplete.`}
-          {source === "as-ran" && " Only trips the trackers recorded in full count, so a trip the record lost shows up as a gap and as missed riders."}
+          {source === "as-ran" && left.length > 0 && ` ${left.length} left out (see the list below).`}
+          {source === "as-ran" && " Only trips recorded in full count, so a lost trip shows as missed riders."}
         </p>
 
         {!d ? (
@@ -135,7 +135,7 @@ export function Plan() {
                 <h2 className="plan__q">riders missed on a {word}</h2>
                 <p className="plan__note">
                   Modelled: half to double the model's rates. About {n0(d.missedTotal.central)} at its own rates
-                  {d.n > 1 ? `, between ${spreadText(d.missedCentral.min, d.missedCentral.max)} on the ${d.n} days.` : "."}
+                  {d.n > 1 ? `, ranging ${spreadText(d.missedCentral.min, d.missedCentral.max)} across the ${d.n} days.` : "."}
                 </p>
               </div>
               <div className="plan__answer">
@@ -145,10 +145,12 @@ export function Plan() {
                     <h2 className="plan__q">regular buses that pay even at half the demand</h2>
                     <p className="plan__note">
                       Modelled. Each covers its ฿{n0(DAILY_OPEX_PER_BUS_THB)} day; the next would not.
-                      {d.n > 1 && ` Typical of ${d.n} days (${d.busesLow.min}–${d.busesLow.max}${d.busesLow.settledDays < d.n ? `; ${d.n - d.busesLow.settledDays} had no stopping point` : ""}).`}{" "}
+                      {d.n > 1
+                        ? ` That point was found on ${d.busesLow.settledDays} of ${d.n} days: typically +${Math.round(d.busesLow.typical)}, between ${d.busesLow.min} and ${d.busesLow.max}.${d.busesLow.settledDays < d.n ? ` On the other ${d.n - d.busesLow.settledDays}, every bus the timetable has room for still paid.` : ""}`
+                        : ""}{" "}
                       {d.busesCentral
-                        ? `At the model's own rates the limit is about +${Math.round(d.busesCentral.typical)}.`
-                        : `At the model's own rates every bus up to the timetable's limit (+${spreadText(d.scheduleFullAt.min, d.scheduleFullAt.max)}) still pays, so demand does not set the number.`}
+                        ? `At the model's own rates it is about +${Math.round(d.busesCentral.typical)}.`
+                        : `At the model's own rates every bus the timetable has room for (${spreadText(d.scheduleFullAt.min, d.scheduleFullAt.max)}) would still cover its cost, so the data cannot say where to stop.`}
                     </p>
                   </>
                 ) : (
@@ -156,8 +158,8 @@ export function Plan() {
                     <span className="plan__figure">No number</span>
                     <h2 className="plan__q">regular buses to add</h2>
                     <p className="plan__note">
-                      Modelled, and the demand estimate cannot settle it. Even at half the modelled demand every bus up to the
-                      timetable's limit (+{spreadText(d.scheduleFullAt.min, d.scheduleFullAt.max)}) still pays on most days
+                      Modelled, and the data cannot settle it. Even if only half the modelled riders turn up, every bus the
+                      timetable has room for ({spreadText(d.scheduleFullAt.min, d.scheduleFullAt.max)}) would still cover its cost{d.n > 1 ? " on most days" : ""}
                       {d.missedTotal.central > 0 ? ", and riders are still missed after that" : ""}.
                     </p>
                   </>
@@ -236,14 +238,14 @@ export function Plan() {
                     <summary>The {rows.length} recorded {word}s</summary>
                     <table>
                       <thead>
-                        <tr><th scope="col">Date</th><th scope="col">Trips each way</th><th scope="col">Used</th></tr>
+                        <tr><th scope="col">Date</th><th scope="col">Trips, down and up</th><th scope="col">Counted</th></tr>
                       </thead>
                       <tbody>
                         {rows.map((r) => (
                           <tr key={r.date}>
                             <th scope="row">{shortDate(r.date)}</th>
                             <td>{r.southbound} and {r.northbound}</td>
-                            <td>{r.used ? "yes" : `no: ${r.why}`}</td>
+                            <td className="plan__why">{r.used ? "yes" : `no: ${r.why}`}</td>
                           </tr>
                         ))}
                       </tbody>
