@@ -268,7 +268,7 @@ export function LiveBusCard({ row, pinned, onClose }: { row: LiveVehicleRow | nu
         <div><dt>Heading to</dt><dd>{row.destination && row.destination !== "-" ? row.destination : "Unknown"}</dd></div>
         <div><dt>Last seen</dt><dd>{seen(row.lastSeenSec)} ago</dd></div>
       </dl>
-      {pinned && <a className="now-button" href={appPath("/fleet")}>See it on Buses</a>}
+      {pinned && <a className="now-button" href={`${appPath("/fleet")}?bus=${encodeURIComponent(row.plate)}`}>See it on Buses</a>}
     </aside>
   );
 }

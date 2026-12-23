@@ -1,23 +1,18 @@
 /**
- * /fleet — the real buses, right now, for a person.
+ * BUSES (/fleet): the real buses, one by one, right now.
  *
- * Reads like a station board, not a database:
- *   - one sentence: how many buses are out, and how fresh that is
- *   - the map: every bus where it is, arrows pointing the way it drives
- *   - per PKSB line, in words: how many buses, which way, about how often
- *     one comes, how long a trip takes against the timetable — with a small
- *     line diagram
- *   - the town fleet in one sentence
- *   - "needs a look" only when something is wrong
- *   - every bus in a plain folded table; every tracker field at /fleet/raw
+ * The four things a person comes here to do, in order of size:
+ *   - see each line as a strip, with every bus where it is on the road
+ *   - find one bus by its plate (the light tile) and follow it on a map
+ *   - see which buses have gone quiet, newest first
+ *   - count the town buses, whose tracker gives no line
+ * Below the first screen: the whole map, what stands out, the day's trips,
+ * and every bus in one table. Every tracker field is at /fleet/raw.
  *
- * Text and spacing are in em off one root size that grows with the screen,
- * so a 4K wall reads like a laptop and a phone stays a phone.
- *
- * Sources: live relay (~1 fix/min per bus) for positions; the server's
- * all-day record (/api/research/day, /api/collect/week) for trips and km.
+ * Sources: the live relay (about one fix a minute per bus) for positions; the
+ * server's all-day record for trips and km. Nothing here is modelled.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { publishedRunningByDir } from "../../engine/publishedRunning";
 import L from "leaflet";
 import type { LiveBus } from "@shared/pksbFeed";
@@ -25,174 +20,259 @@ import { getLiveServiceState, startLiveService, subscribeLiveService } from "../
 import { hhmm as clockOf, unrecordedText } from "../../engine/serviceReadout";
 import { getLiveBusesRaw, getLiveFeedState, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
 import { attachBasemap } from "../../lib/basemap";
+import { drawBusMarks } from "../../lib/busMarks";
+import { csv, download } from "../../lib/download";
 import { appPath, researchPath } from "../../lib/paths";
 import {
-  ago, BUNCH_M, bkkClock, duration, isOut, LINES, loadToday, MOVING_KPH, readRow, service, STATE_WORD, TERMINAL_ZONE_M, TIMETABLE_MIN,
-  CORRIDOR_BOUNDS, CORRIDOR_LANDMARKS, type Line, type Row, type State, type Today,
+  ago, BUNCH_M, bkkClock, duration, LINES, loadToday, MOVING_KPH, readRow, service, TERMINAL_ZONE_M, TIMETABLE_MIN,
+  CORRIDOR_BOUNDS, type Line, type Row, type Today,
 } from "./fleetRows";
 import { lineInsight, type SlimDay } from "@shared/insights";
+import { arrowOf, BusButton, doing, LineStrip } from "./LineStrip";
+import { MainNav } from "./MainNav";
+import { Evidence } from "./NowScreen";
+import "./now.css";
 import "./fleetConsole.css";
 
-/** "2 on the way to Rawai." / "None on the way to Patong." */
-function onTheWay(n: number, to: string): string {
-  return `${n === 0 ? "None" : n} on the way to ${to}.`;
+const [AIRPORT, PATONG, DRAGON] = ["rawai-airport", "patong-old-bus-station", "dragon-line"].map((id) => LINES.find((l) => l.routeId === id)!) as [Line, Line, Line];
+const LINE_TITLE: Record<string, string> = { [AIRPORT.routeId]: "Airport and Rawai line", [PATONG.routeId]: "Town and Patong line", [DRAGON.routeId]: "Dragon Line, Old Town loop" };
+
+/** Its signal is under 3 minutes old, so what it is doing is known. */
+const heard = (r: Row) => r.state === "driving" || r.state === "standing";
+const buses = (n: number) => `${n} ${n === 1 ? "bus" : "buses"}`;
+const digits = (s: string) => s.replace(/\D/g, "");
+const silence = (r: Row, now: number) => Number.isFinite(r.fixMs) ? `silent for ${ago(r.fixMs, now).replace(" ago", "")}` : "gives no time for its position";
+const nowWord = (r: Row) => (r.state === "driving" ? "Moving" : r.state === "standing" ? "Standing" : "No signal");
+const list3 = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
+const where = (r: Row) => (r.atDepot ? "At the depot" : r.near ? `Near ${r.near}` : "Away from the named stops");
+
+function useWide(query: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const m = window.matchMedia(query);
+    const sync = () => setOn(m.matches);
+    sync();
+    m.addEventListener("change", sync);
+    return () => m.removeEventListener("change", sync);
+  }, [query]);
+  return on;
 }
 
-// ── one PKSB line, in words + a small diagram ──────────────────────────────
-function LineBlock({ line, rows, today, focus, onFocus }: {
-  line: Line; rows: Row[]; today: Today["line"][string] | undefined; focus: string | null; onFocus: (p: string) => void;
-}) {
-  const running = rows.filter(isOut);
-  const placed = running.filter((r) => r.alongM !== null);
-  // Observed only: a bus standing at a terminal is waiting there, not on its way.
-  const endM = (r: Row) => (r.alongM === null ? null : r.alongM <= TERMINAL_ZONE_M ? "from" : r.alongM >= line.lengthM - TERMINAL_ZONE_M ? "to" : null);
-  const waitingAt = (e: "from" | "to") => running.filter((r) => r.state !== "driving" && endM(r) === e).length;
-  const onWay = (d: "to" | "from") => running.filter((r) => r.dir === d && !(r.state !== "driving" && endM(r) !== null)).length;
-  const median = today?.medianMin ?? null;
-  const timetable = TIMETABLE_MIN[line.routeId];
+// ── map ────────────────────────────────────────────────────────────────────
+function FleetMap({ list, now, selected, follow, onSelect }: { list: readonly LiveBus[]; now: number; selected: string | null; follow: boolean; onSelect: (plate: string) => void }) {
+  const el = useRef<HTMLDivElement>(null);
+  const base = useRef<HTMLDivElement>(null);
+  const map = useRef<L.Map | null>(null);
+  const layer = useRef<L.LayerGroup | null>(null);
+  const moved = useRef(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    // Inside a scrolling page the wheel and the thumb belong to the page; opened, to the map.
+    const m = L.map(el.current!, { center: [7.93, 98.33], zoom: 11, zoomSnap: 0.25, minZoom: 9, maxZoom: 18, scrollWheelZoom: false, dragging: !L.Browser.mobile });
+    const detach = attachBasemap(m, { host: base.current!, streetClassName: "v2-basemap-tile" });
+    for (const line of LINES) L.polyline(line.poly.map((p) => [p[0]!, p[1]!] as [number, number]), { color: "#e7edf2", weight: 3, opacity: 0.7, interactive: false }).addTo(m);
+    layer.current = L.layerGroup().addTo(m);
+    map.current = m;
+    moved.current = false;
+    let ours = false;
+    m.on("dragstart zoomstart", () => { if (!ours) moved.current = true; });
+    const ro = new ResizeObserver(() => {
+      m.invalidateSize({ animate: false });
+      if (follow || moved.current) return;
+      ours = true;
+      m.fitBounds(CORRIDOR_BOUNDS, { padding: [12, 12], animate: false });
+      ours = false;
+    });
+    ro.observe(el.current!);
+    return () => { ro.disconnect(); detach(); m.remove(); map.current = null; };
+  }, [follow]);
+
+  useEffect(() => {
+    const m = map.current, g = layer.current;
+    if (!m || !g) return;
+    const draw = () => drawBusMarks(m, g, list, { now, selected, onSelect });
+    draw();
+    m.on("zoomend", draw);
+    return () => { m.off("zoomend", draw); };
+  }, [list, now, selected, onSelect]);
+
+  const bus = follow ? list.find((b) => b.plate === selected) : undefined;
+  const at = bus && `${bus.lat},${bus.lng}`;
+  const followed = useRef<string | null>(null);
+  useEffect(() => {
+    const m = map.current;
+    if (!bus || !m) return;
+    if (followed.current !== selected) { m.setView([bus.lat, bus.lng], 14, { animate: false }); moved.current = false; followed.current = selected; }
+    // A reader who moved or zoomed the map keeps their view.
+    else if (!moved.current) m.panTo([bus.lat, bus.lng], { animate: false });
+  }, [selected, at]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const m = map.current;
+    if (!open || !m) return;
+    m.dragging.enable();
+    m.scrollWheelZoom.enable();
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setOpen(false); } };
+    window.addEventListener("keydown", key, true);
+    return () => { window.removeEventListener("keydown", key, true); m.scrollWheelZoom.disable(); if (L.Browser.mobile) m.dragging.disable(); };
+  }, [open]);
 
   return (
-    <section className="fc-line">
-      <header className="fc-line__head">
-        <h3>{line.name}</h3>
-        <strong>{running.length} {running.length === 1 ? "bus" : "buses"}</strong>
-      </header>
+    <div className={`bz-map ${open ? "is-open" : ""}`}>
+      <div ref={el} className="bz-map__canvas" role="application" aria-label={follow ? `Map following bus ${selected}` : "Map of every bus"} />
+      <div ref={base} className="now-seg bz-map__base" role="group" aria-label="Base map" />
+      <button type="button" className="now-button bz-map__open" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Close map" : "Open map"}</button>
+    </div>
+  );
+}
 
-      <div className="fc-line__diagram">
-        <span className="fc-line__end">{line.from}</span>
-        <div className="fc-line__track">
-          <i className="fc-line__rail" />
-          {placed.map((r) => (
-            <button key={r.bus.plate} type="button"
-              className={`fc-line__bus fc-line__bus--${r.state}${focus === r.bus.plate ? " is-focus" : ""}`}
-              style={{ left: `${(r.alongM! / line.lengthM) * 100}%` }}
-              onClick={() => onFocus(r.bus.plate)}
-              title={`${r.bus.plate} · ${STATE_WORD[r.state]}${r.near ? ` · near ${r.near}` : ""}`}
-              aria-label={`${r.bus.plate}, ${STATE_WORD[r.state]}${r.near ? `, near ${r.near}` : ""}`}>
-              <span className={`fc-arrow fc-arrow--${r.dir === "from" ? "left" : r.dir ? "right" : "dot"}`} />
-            </button>
-          ))}
+// ── the first screen ───────────────────────────────────────────────────────
+function LineTile({ line, rows, notice, upright, selected, onSelect }: { line: Line; rows: Row[]; notice: string | null; upright: boolean; selected: string | null; onSelect: (p: string) => void }) {
+  const mine = rows.filter((r) => r.line === line && heard(r));
+  const placed = line.loop ? [] : mine.filter((r) => r.alongM !== null && r.dir !== null);
+  const rest = mine.filter((r) => !placed.includes(r));
+  return (
+    <section className={`now-tile bz-line bz-line--${line.routeId}`} aria-labelledby={`bz-${line.routeId}`}>
+      <header><h2 id={`bz-${line.routeId}`}>{LINE_TITLE[line.routeId]}</h2>{(!notice || mine.length > 0) && <span>{buses(mine.length)}{line === AIRPORT && mine.length > 0 && ". Select one to follow it."}</span>}</header>
+      {mine.length === 0 && <p>{notice ? "No positions to show." : "No bus on this line is sending a position right now."}</p>}
+      {!line.loop && placed.length > 0 && <LineStrip line={line} rows={placed} upright={upright} selected={selected} onSelect={onSelect} />}
+      {rest.length > 0 && (
+        <div className="bz-rest">
+          {rest.map((r) => <BusButton key={r.bus.plate} row={r} arrow={arrowOf(r, upright)} word={line.loop ? doing(r) : `${doing(r)}, ${r.dir === null ? "no direction given" : "away from the road of this line"}`} selected={selected === r.bus.plate} onSelect={onSelect} />)}
         </div>
-        <span className="fc-line__end">{line.loop ? "round" : line.to}</span>
-      </div>
-
-      <p className="fc-line__say">
-        {running.length === 0
-          ? "No bus on this line is reporting right now."
-          : line.loop
-            ? `${running.filter((r) => r.state === "driving").length} driving round the loop, ${running.filter((r) => r.state !== "driving").length} standing.`
-            : <>
-                {onTheWay(onWay("to"), line.to)}{" "}{onTheWay(onWay("from"), line.from)}
-                {(waitingAt("from") || waitingAt("to")) ? ` Waiting: ${[waitingAt("from") ? `${waitingAt("from")} at ${line.from}` : null, waitingAt("to") ? `${waitingAt("to")} at ${line.to}` : null].filter(Boolean).join(", ")}.` : ""}
-              </>}
-      </p>
-      {today && (
-        <p className="fc-line__say fc-line__say--quiet">
-          {today.trips} {line.loop ? "laps" : "trips"} finished today
-          {median !== null ? ` · ${line.loop ? "a lap" : "a trip"} takes about ${duration(median)}` : ""}
-          {median !== null && timetable ? ` (timetable: ${duration(timetable)})` : ""}.
-        </p>
       )}
     </section>
   );
 }
 
-// ── map ────────────────────────────────────────────────────────────────────
-function busIcon(r: Row, focus: boolean): L.DivIcon {
-  const cls = `fc-mapbus fc-mapbus--${r.state}${focus ? " is-focus" : ""}`;
-  const html = r.state === "driving"
-    ? `<span class="fc-mapbus__arrow" style="transform: rotate(${Math.round(r.bus.heading)}deg)"></span>`
-    : `<span class="fc-mapbus__dot"></span>`;
-  const label = focus ? `<span class="fc-mapbus__label">${r.bus.plate}</span>` : "";
-  return L.divIcon({ className: cls, html: html + label, iconSize: [0, 0], iconAnchor: [0, 0] }); // sized in em by CSS, centred there
+function TownTile({ rows, notice }: { rows: Row[]; notice: string | null }) {
+  const town = rows.filter((r) => r.bus.feed === "keyless" && !r.line);
+  const unlined = rows.filter((r) => r.bus.feed !== "keyless" && !r.line && heard(r)).length;
+  const counts = [
+    ["moving", town.filter((r) => r.state === "driving").length],
+    ["standing", town.filter((r) => r.state === "standing").length],
+    ["silent", town.filter((r) => !heard(r)).length],
+  ] as const;
+  return (
+    <section className="now-tile bz-town" aria-labelledby="bz-town">
+      <header><h2 id="bz-town">Town buses</h2>{!notice && <span>{buses(town.length)}</span>}</header>
+      {notice ? <p>No positions to show.</p> : <><dl>
+        {counts.map(([kind, n]) => (
+          <div key={kind} className={`is-${kind}`}>
+            <dd>{n}</dd>
+            <dt><i aria-hidden="true" style={{ width: `${town.length ? (n / town.length) * 100 : 0}%` }} />{kind === "silent" ? "no signal" : kind}</dt>
+          </div>
+        ))}
+      </dl>
+      <p>Their tracker does not say which line they are on.{unlined > 0 && ` ${unlined} more ${unlined === 1 ? "bus sends" : "buses send"} a position without a line.`}</p></>}
+    </section>
+  );
 }
 
-function FleetMap({ rows, focus, onFocus }: { rows: Row[]; focus: string | null; onFocus: (p: string) => void }) {
-  const el = useRef<HTMLDivElement>(null);
-  const map = useRef<L.Map | null>(null);
-  const layer = useRef<L.LayerGroup | null>(null);
-
-  useEffect(() => {
-    if (!el.current || map.current) return;
-    const m = L.map(el.current, {
-      center: [7.93, 98.33],
-      zoom: 11,
-      zoomSnap: 0.1,
-      zoomDelta: 0.25,
-      minZoom: 9,
-      maxZoom: 18,
-      worldCopyJump: false,
-      attributionControl: true,
-    });
-    attachBasemap(m);
-    for (const line of LINES) {
-      L.polyline(line.poly.map((p) => [p[0]!, p[1]!] as [number, number]), { className: "fc-route", weight: 3, interactive: false }).addTo(m);
-    }
-    for (const lm of CORRIDOR_LANDMARKS) {
-      L.marker([lm.lat, lm.lng], {
-        interactive: false,
-        icon: L.divIcon({
-          className: `fc-landmark-pin fc-landmark-pin--${lm.role}`,
-          html: `<span>${lm.name}</span>`,
-          iconSize: [0, 0],
-        }),
-      }).addTo(m);
-    }
-    layer.current = L.layerGroup().addTo(m);
-    map.current = m;
-    // Leaflet measures its box once; the layout settles after. Re-measure on every resize
-    // or the tiles only fill the first size (the black half-map).
-    // Open on the whole island, and keep it framed as the map settles to full height —
-    // until someone pans or scrolls the map themselves.
-    let touched = false;
-    m.on("dragstart", () => { touched = true; });
-    el.current.addEventListener("wheel", () => { touched = true; }, { passive: true });
-    const frame = () => { m.invalidateSize(); if (!touched) m.fitBounds(CORRIDOR_BOUNDS, { paddingTopLeft: [16, 44], paddingBottomRight: [16, 28] }); };
-    frame();
-    const ro = new ResizeObserver(frame);
-    ro.observe(el.current);
-    return () => { ro.disconnect(); m.remove(); map.current = null; };
-  }, []);
-
-  useEffect(() => {
-    const g = layer.current;
-    if (!g) return;
-    g.clearLayers();
-    const shown = rows.filter((r) => r.state !== "off"); // a days-old parked position isn't news
-    for (const r of shown) {
-      L.marker([r.bus.lat, r.bus.lng], { icon: busIcon(r, focus === r.bus.plate), keyboard: false, zIndexOffset: focus === r.bus.plate ? 1000 : 0 })
-        .bindTooltip(`${r.bus.plate} · ${STATE_WORD[r.state]}${r.near ? ` · near ${r.near}` : ""}`, { direction: "top", offset: [0, -10] })
-        .on("click", () => onFocus(r.bus.plate))
-        .addTo(g);
-    }
-  }, [rows, focus, onFocus]);
-
-  useEffect(() => {
-    const r = rows.find((x) => x.bus.plate === focus);
-    if (r && map.current) map.current.setView([r.bus.lat, r.bus.lng], Math.max(map.current.getZoom(), 14));
-  }, [focus]); // eslint-disable-line react-hooks/exhaustive-deps
-
+function SilentTile({ rows, now, notice, limit, onSelect, onDownload }: { rows: Row[]; now: number; notice: string | null; limit: number; onSelect: (p: string) => void; onDownload: () => void }) {
+  const silent = rows.filter((r) => !heard(r)).sort((a, b) => (b.fixMs || 0) - (a.fixMs || 0));
   return (
-    <div className="fc-mapwrap">
-      <div ref={el} className="fc-map" role="application" aria-label="Map of the fleet" />
-      <div className="fc-legend" aria-hidden>
-        <span><i className="fc-legend__arrow" /> driving</span>
-        <span><i className="fc-legend__dot" /> standing</span>
-        <span><i className="fc-legend__dot fc-legend__dot--late" /> late signal</span>
-        <span><i className="fc-legend__dot fc-legend__dot--quiet" /> no signal</span>
+    <section className={`now-tile bz-silent ${silent.length ? "is-open" : ""}`} aria-labelledby="bz-silent">
+      <h2 id="bz-silent">{notice ?? (silent.length === 0 ? "Every bus has a signal" : `${buses(silent.length)} ${silent.length === 1 ? "has" : "have"} no signal`)}</h2>
+      {silent.length > 0 && !notice && <p>Silent for more than 3 minutes. The newest losses come first, because those can still be on the road.</p>}
+      <ul>
+        {silent.slice(0, limit).map((r) => (
+          <li key={r.bus.plate}>
+            <button type="button" data-plate={r.bus.plate} onClick={() => onSelect(r.bus.plate)}>
+              <strong>{r.bus.plate}</strong>
+              <span>{silence(r, now)}{!notice && r.state !== "off" && r.bus.speedKph > MOVING_KPH && ", was moving"}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {silent.length > limit && <p>The other {silent.length - limit} are in the list of every bus.</p>}
+      <div className="bz-actions">
+        <a className="now-button" href="#every-bus">See every bus</a>
+        <button type="button" className="now-button" disabled={rows.length === 0} onClick={onDownload}>Download fleet list</button>
       </div>
-    </div>
+    </section>
+  );
+}
+
+function BusCard({ row: r, list, now, today, shown, onSelect, onClose }: { row: Row; list: readonly LiveBus[]; now: number; today: Today["perBus"][string] | undefined; shown: number; onSelect: (p: string) => void; onClose: () => void }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { title.current?.focus(); }, [r.bus.plate, shown]);
+  const facts: [string, ReactNode][] = [
+    ["Now", r.state === "driving" ? `Moving, ${Math.round(r.bus.speedKph)} km/h` : r.state === "standing" ? "Standing" : `No signal, ${silence(r, now)}`],
+    ["Line", service(r)],
+    [heard(r) ? "Where" : "Last seen", where(r)],
+    ["Last signal", Number.isFinite(r.fixMs) ? `${bkkClock(r.fixMs)}, ${ago(r.fixMs, now)}` : "Its time cannot be read"],
+    ["Today", todayText(today)],
+    ["Riders", r.bus.paxOnBoard ? `${r.bus.paxOnBoard} on board, counted` : "Unknown, no counter has counted anyone"],
+  ];
+  return (
+    <section className="now-tile bz-card" aria-labelledby="bz-card" onKeyDown={(e) => { if (e.key === "Escape") onClose(); }}>
+      <header><h2 id="bz-card" ref={title} tabIndex={-1}>Bus {r.bus.plate}</h2><button type="button" className="now-button" onClick={onClose}>Close</button></header>
+      <dl>{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+      <FleetMap list={list} now={now} selected={r.bus.plate} follow onSelect={onSelect} />
+    </section>
+  );
+}
+
+function Matches({ found, query, now, onSelect, onClose }: { found: Row[]; query: string; now: number; onSelect: (p: string) => void; onClose: () => void }) {
+  return (
+    <section className="now-tile bz-silent bz-matches" aria-label="Buses that match">
+      <div role="status"><h2>{found.length === 0 ? `No bus has ${query} in its plate` : `${buses(found.length)} ${found.length === 1 ? "matches" : "match"}`}</h2></div>
+      <ul>{found.map((r) => <li key={r.bus.plate}><button type="button" onClick={() => onSelect(r.bus.plate)}><strong>{r.bus.plate}</strong><span>{heard(r) ? doing(r) : silence(r, now)}</span></button></li>)}</ul>
+      <button type="button" className="now-button" onClick={onClose}>Clear the search</button>
+    </section>
+  );
+}
+
+const todayText = (t: Today["perBus"][string] | undefined) =>
+  t ? [t.trips ? `${t.trips} ${t.trips === 1 ? "trip" : "trips"}` : null, t.km !== null ? `${Math.round(t.km)} km` : null].filter(Boolean).join(", ") || "No trip recorded" : "No record";
+
+// ── the evidence ───────────────────────────────────────────────────────────
+/** Each line's day so far, and what all the recorded days say about it. */
+function LineRecord({ today }: { today: Today | null }) {
+  const [days, setDays] = useState<SlimDay[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void fetch(researchPath("/api/research/period")).then((r) => r.json()).then((j) => { if (alive && j?.ok) setDays(j.days); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const said = LINES.map((l) => ({ l, ins: days && lineInsight(days, l.routeId, { from: l.from, to: l.to, loop: l.loop, timetableMin: TIMETABLE_MIN[l.routeId] ?? null, timetableMinByDir: publishedRunningByDir(l.routeId) }) }));
+  return (
+    <>
+      <dl className="bz-record">
+        {said.map(({ l, ins }) => {
+          const t = today?.line[l.routeId];
+          const plan = TIMETABLE_MIN[l.routeId];
+          return (
+            <div key={l.routeId}>
+              <dt>{LINE_TITLE[l.routeId]}</dt>
+              <dd>
+                {!t ? "No record for today yet" : t.trips === 0 ? `No finished ${l.loop ? "lap" : "trip"} recorded yet today` : `${t.trips} finished ${l.loop ? (t.trips === 1 ? "lap" : "laps") : t.trips === 1 ? "trip" : "trips"} recorded today`}
+                {t?.medianMin != null && `, about ${duration(t.medianMin)} each`}{t?.medianMin != null && plan ? ` (timetable: ${duration(plan)})` : ""}.
+              </dd>
+              {ins && ins.days >= 3 && <dd>{ins.sentences[0]}</dd>}
+            </div>
+          );
+        })}
+      </dl>
+      <a className="now-button" href={appPath("/research")}>See every trip</a>
+    </>
   );
 }
 
 // ── page ───────────────────────────────────────────────────────────────────
 export function FleetConsole() {
+  const wide = useWide("(min-width: 1200px)");
+  const upright = !useWide("(min-width: 720px)");
   const [now, setNow] = useState(() => Date.now());
-  const [buses, setBuses] = useState<readonly LiveBus[]>(() => getLiveBusesRaw());
+  const [list, setList] = useState<readonly LiveBus[]>(() => getLiveBusesRaw());
   const [feed, setFeed] = useState(() => getLiveFeedState());
   const [today, setToday] = useState<Today | null>(null);
-  const [focus, setFocus] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => new URLSearchParams(window.location.search).get("bus"));
+  const [query, setQuery] = useState("");
   const [record, setRecord] = useState(() => getLiveServiceState());
+  const search = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const stopService = startLiveService();
@@ -202,7 +282,7 @@ export function FleetConsole() {
 
   useEffect(() => {
     const stop = startLiveFeed();
-    const unsub = subscribeLiveFeed(() => { setBuses(getLiveBusesRaw()); setFeed(getLiveFeedState()); });
+    const unsub = subscribeLiveFeed(() => { setList(getLiveBusesRaw()); setFeed(getLiveFeedState()); });
     const tick = setInterval(() => setNow(Date.now()), 5_000);
     const pull = () => void loadToday().then((t) => t && setToday(t));
     pull();
@@ -210,18 +290,18 @@ export function FleetConsole() {
     return () => { stop(); unsub(); clearInterval(tick); clearInterval(slow); };
   }, []);
 
-  const rows = useMemo(() => buses.map((b) => readRow(b, now)).sort((a, b) => a.bus.plate.localeCompare(b.bus.plate)), [buses, now]);
-  const count = (s: State) => rows.filter((r) => r.state === s).length;
-  const out = rows.filter(isOut);
-  const townOut = rows.filter((r) => r.bus.feed === "keyless" && isOut(r));
-  const feedAge = feed.lastOkMs ? Math.round((now - feed.lastOkMs) / 1000) : null;
-  const feedDead = rows.length > 0 && (feed.status === "offline" || feedAge === null || feedAge > 120);
+  const rows = useMemo(() => list.map((b) => readRow(b, now)).sort((a, b) => a.bus.plate.localeCompare(b.bus.plate)), [list, now]);
+  const live = rows.filter(heard);
+  const onMap = useMemo(() => rows.filter((r) => heard(r) || r.bus.plate === selected).map((r) => r.bus), [rows, selected]);
+  const feedDead = feed.status === "offline" || (feed.lastOkMs !== null && now - feed.lastOkMs > 120_000);
+  const notice = feedDead ? "The bus trackers are not answering" : rows.length > 0 ? null : feed.lastOkMs === null ? "Connecting to the bus trackers" : "The trackers answered with no buses";
 
   const attention = useMemo(() => {
-    const items: { tone: "neg" | "warn"; plate: string; text: string }[] = [];
+    const items: { key: string; plate: string; text: string }[] = [];
+    if (notice) return items; // our own outage is not something the buses did
     for (const r of rows) {
       if (r.state === "quiet" && r.bus.speedKph > MOVING_KPH) {
-        items.push({ tone: "neg", plate: r.bus.plate, text: `${r.bus.plate} stopped reporting while driving, at ${bkkClock(r.fixMs)}${r.near ? ` near ${r.near}` : ""}.` });
+        items.push({ key: `lost-${r.bus.plate}`, plate: r.bus.plate, text: `${r.bus.plate} stopped reporting while driving, at ${bkkClock(r.fixMs)}${r.near ? ` near ${r.near}` : ""}.` });
       }
     }
     for (const line of LINES) {
@@ -229,17 +309,22 @@ export function FleetConsole() {
       for (const d of ["to", "from"] as const) {
         const seq = rows.filter((r) => r.line === line && r.dir === d && r.alongM !== null && (r.state === "driving" || r.state === "standing"))
           .sort((a, b) => a.alongM! - b.alongM!);
-        for (let i = 1; i < seq.length; i++) {
-          const [a, b] = [seq[i - 1]!, seq[i]!];
-          const atEnd = (x: number) => x < TERMINAL_ZONE_M || x > line.lengthM - TERMINAL_ZONE_M;
-          if (b.alongM! - a.alongM! < BUNCH_M && !atEnd(a.alongM!) && !atEnd(b.alongM!)) {
-            items.push({ tone: "warn", plate: a.bus.plate, text: `${a.bus.plate} and ${b.bus.plate} are running together toward ${d === "to" ? line.to : line.from}${a.near ? ` near ${a.near}` : ""} — the next rider waits twice as long.` });
+        const groups: Row[][] = [];
+        for (const r of seq) {
+          if (r.alongM! < TERMINAL_ZONE_M || r.alongM! > line.lengthM - TERMINAL_ZONE_M) continue;
+          const last = groups[groups.length - 1];
+          if (last && r.alongM! - last[last.length - 1]!.alongM! < BUNCH_M) last.push(r); else groups.push([r]);
+        }
+        for (const g of groups) {
+          if (g.length > 1) {
+            const a = g[0]!;
+            items.push({ key: `close-${g.map((r) => r.bus.plate).join()}`, plate: a.bus.plate, text: `${list3(g.map((r) => r.bus.plate))} are running close together toward ${d === "to" ? line.to : line.from}${a.near ? ` near ${a.near}` : ""}. The next rider waits longer.` });
           }
         }
       }
     }
     return items;
-  }, [rows]);
+  }, [rows, notice]);
 
   // Record-based exceptions: what the day's recorded departures say, not where a bus is.
   // "No departure recorded", never "did not run": a quiet tracker looks the same.
@@ -257,172 +342,105 @@ export function FleetConsole() {
     return items;
   }, [record]);
 
-  const focused = rows.find((r) => r.bus.plate === focus) ?? null;
-  const identifiedServices = LINES.filter((line) => rows.some((r) => r.line === line && isOut(r))).length + (townOut.length > 0 ? 1 : 0);
-  const freshness = feedAge === null ? "No response" : feedAge < 5 ? "Just now" : `${feedAge} s ago`;
-  const posture = rows.length === 0
-    ? "Telemetry unavailable. The network is not observable from this feed."
-    : feedDead
-      ? "Telemetry is stale. Hold operational conclusions until the trackers recover."
-      : attention.length > 0
-        ? `${attention.length} positional ${attention.length === 1 ? "exception needs" : "exceptions need"} review.`
-        : "No positional exception is visible in the current tracker fixes.";
+  const [shown, setShown] = useState(0);
+  const pick = (plate: string) => { setSelected(plate); setQuery(""); setShown((n) => n + 1); };
+  /** Back to the list, with the focus on the bus the reader came from. */
+  const close = () => {
+    const from = selected;
+    setSelected(null);
+    setQuery("");
+    requestAnimationFrame(() => (document.querySelector<HTMLElement>(`.bz-grid [data-plate="${CSS.escape(from ?? "")}"]`) ?? search.current)?.focus());
+  };
+  const toggle = (plate: string) => (plate === selected ? close() : pick(plate));
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (selected) url.searchParams.set("bus", selected); else url.searchParams.delete("bus");
+    window.history.replaceState(window.history.state, "", url);
+  }, [selected]);
+  const focused = rows.find((r) => r.bus.plate === selected) ?? null;
+  const wanted = digits(query);
+  const found = query.trim() ? rows.filter((r) => wanted !== "" && digits(r.bus.plate).includes(wanted)) : [];
+  const answer = query.trim() ? <Matches found={found} query={query.trim()} now={now} onSelect={pick} onClose={close} />
+    : focused ? <BusCard row={focused} list={onMap} now={now} today={today?.perBus[focused.bus.plate]} shown={shown} onSelect={pick} onClose={close} /> : selected && !notice ? <Matches found={[]} query={selected} now={now} onSelect={pick} onClose={close} /> : null;
+
+  function save() {
+    const stamp = new Date(now).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+    download(`phuket-smart-bus-fleet-${stamp}.csv`, csv([
+      ["plate", "state", "line", "destination", "where", "lat", "lng", "speed_kph", "last_signal"],
+      ...rows.map((r) => [r.bus.plate, nowWord(r), r.line?.name ?? "", r.bus.destination, where(r), r.bus.lat, r.bus.lng, r.bus.speedKph, r.bus.updatedAt]),
+    ]), "text/csv");
+  }
+  const silent = <SilentTile rows={rows} now={now} notice={notice} limit={wide ? Infinity : 5} onSelect={pick} onDownload={save} />;
+  const line = (l: Line) => <LineTile line={l} rows={rows} notice={notice} upright={upright} selected={selected} onSelect={toggle} />;
 
   return (
-    <div className="v2 v2--operations fc">
-      <div className="fc-shell">
-        <section className="fc-mapstage" aria-label="Live network geometry">
-            <header className="fc-mapstage__head">
-              <div><strong>Network geometry</strong><span>GPS fixes on known service lines</span></div>
-              <span>{freshness}</span>
-            </header>
-            <FleetMap rows={rows} focus={focus} onFocus={setFocus} />
-        </section>
-
-        <div className="fc-rail">
-        <header className="fc-head">
-          <div className="fc-identity">
-            <p className="fc-eyebrow">Phuket Mobility Observatory</p>
-            <span className="fc-system-id">FIELD SYSTEM / 01</span>
-          </div>
-          <nav className="fc-nav" aria-label="Other views">
-            <a href={appPath("/ops")}>Operations</a>
-            <a href={appPath("/research")}>Trip record</a>
-            <a href={appPath("/study")}>Evidence</a>
-            <a href={appPath("/fleet/raw")}>Raw telemetry</a>
-          </nav>
-        </header>
-
-        <section className="fc-briefing" aria-labelledby="fleet-status-title">
-          <div className="fc-briefing__lead">
-            <p className="fc-kicker">Observed network / {bkkClock(now)} BKK</p>
-            <h1 className="fc-title" id="fleet-status-title">
-              {rows.length === 0 ? "The fleet is outside our field of view." : `${out.length} of ${rows.length} buses are visible on the road.`}
-            </h1>
-            <p className={`fc-sub${feedDead ? " is-dead" : ""}`}>{posture}</p>
-          </div>
-          <dl className="fc-evidence" aria-label="Evidence status">
-            <div><dt>Telemetry</dt><dd>{rows.length} buses / 2 public trackers</dd></div>
-            <div><dt>Freshness</dt><dd className={feedDead ? "is-neg" : undefined}>{freshness}</dd></div>
-            <div><dt>Route identity</dt><dd>{identifiedServices} of 4 service groups identified</dd></div>
-            <div><dt>Blind spot</dt><dd>Passenger load not measured</dd></div>
-          </dl>
-        </section>
-
-        <aside className="fc-board" aria-label="Lines">
-            <section className={`fc-posture${attention.length > 0 ? " has-exception" : ""}`}>
-              <span className="fc-posture__label">Operational read</span>
-              <dl>
-                <div><dt>Moving</dt><dd>{count("driving")}</dd></div>
-                <div><dt>Standing</dt><dd>{count("standing")}</dd></div>
-                <div><dt>Exceptions</dt><dd>{attention.length}</dd></div>
-              </dl>
+    <div className="v2 v2--operations now fc">
+      <div className={`now-tray is-live ${wide ? "" : "now-tray--stacked"}`}>
+        <div className="now-first">
+          <header className="now-head">
+            <strong className="now-head__name">Phuket Smart Bus</strong>
+            <MainNav current="buses" className="now-nav--head" />
+            <span className="now-head__clock">{new Date(now).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Bangkok" })} <strong>{bkkClock(now)}</strong></span>
+          </header>
+          <main className="bz-grid">
+            <section className="now-tile now-tile--answer bz-find" aria-labelledby="bz-find">
+              <h1 id="bz-find">Find a bus</h1>
+              <form role="search" onSubmit={(e) => { e.preventDefault(); if (found.length === 1) pick(found[0]!.bus.plate); else document.querySelector<HTMLElement>(".bz-matches li button")?.focus(); }}>
+                <input ref={search} type="search" inputMode="numeric" autoComplete="off" aria-label="Bus plate" placeholder="Plate, like 10-1212" value={query} onChange={(e) => setQuery(e.target.value)} />
+              </form>
+              <p>{notice ? `${notice}.` : `${live.length} of ${rows.length} buses are sending a position.`}</p>
             </section>
-            {focused && <BusDetail row={focused} now={now} today={today?.perBus[focused.bus.plate] ?? null} onClose={() => setFocus(null)} />}
-
-            {(attention.length > 0 || recordItems.length > 0) && (
-              <section className="fc-attn" aria-label="Needs a look">
-                <h2>Needs a look</h2>
-                <ul>
-                  {attention.map((a, i) => (
-                    <li key={i} className={`is-${a.tone}`}><button type="button" onClick={() => setFocus(a.plate)}>{a.text}</button></li>
-                  ))}
-                  {recordItems.map((item) => (
-                    <li key={item.key} className="is-warn"><span>{item.text}</span></li>
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            <RecordCard />
-
-            {LINES.map((line) => (
-              <LineBlock key={line.routeId} line={line} rows={rows.filter((r) => r.line === line)} today={today?.line[line.routeId]} focus={focus} onFocus={setFocus} />
-            ))}
-
-            <section className="fc-line">
-              <header className="fc-line__head"><h3>Town buses</h3><strong>{townOut.length} {townOut.length === 1 ? "bus" : "buses"}</strong></header>
-              <p className="fc-line__say">
-                {townOut.filter((r) => r.state === "driving").length} driving, {townOut.filter((r) => r.state !== "driving").length} standing.
-                {" "}These run Phuket Town routes that aren't PKSB lines, so they show on the map only.
-              </p>
-            </section>
-        </aside>
-
-        <details className="fc-all">
-          <summary>All {rows.length} buses</summary>
-          <div className="fc-all__table" role="region" aria-label="Fleet readings" tabIndex={0}>
-            <table>
-              <thead><tr><th>Bus</th><th>Now</th><th>Service</th><th>Where</th><th>Last signal</th><th>Today</th></tr></thead>
-              <tbody>
-                {rows.map((r) => {
-                  const t = today?.perBus[r.bus.plate];
-                  return (
-                    <tr key={r.bus.plate} className={focus === r.bus.plate ? "is-focus" : undefined}>
-                      <td><button type="button" onClick={() => setFocus(r.bus.plate)}>{r.bus.plate}</button></td>
-                      <td className={`fc-state-word fc-state-word--${r.state}`}>{STATE_WORD[r.state]}</td>
-                      <td>{service(r)}</td>
-                      <td>{r.atDepot ? "At the depot" : r.near ? `Near ${r.near}` : "—"}</td>
-                      <td>{ago(r.fixMs, now)}</td>
-                      <td>{t ? [t.trips ? `${t.trips} trips` : null, t.km !== null ? `${Math.round(t.km)} km` : null].filter(Boolean).join(", ") || "—" : "—"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </details>
-
-        <footer className="fc-foot">
-          <strong>Evidence boundary.</strong> Positions come from the two public trackers behind smartbus.phuket.cloud, normally about one fix a minute per bus.
-          Trips and distance come from our collector since 03:00 Bangkok. Passenger counters report zero, so this surface does not claim occupancy, ridership, revenue, or demand.
-        </footer>
+            <div className="bz-side" key="side">{answer ?? (wide ? silent : null)}</div>
+            <div className="bz-lines">{line(AIRPORT)}{line(PATONG)}{line(DRAGON)}<TownTile rows={rows} notice={notice} /></div>
+            {!wide && silent}
+          </main>
         </div>
+        <div className="now-evidence">
+          <Evidence id="map" title="Buses on the map" size="wide">
+            <p>Every bus heard in the last 3 minutes.</p>
+            <ul className="bz-key"><li className="bus-mark is-moving"><i />moving</li><li className="bus-mark is-standing"><i />standing</li><li className="bus-mark is-many"><i>3</i>several standing</li></ul>
+            <FleetMap list={onMap} now={now} selected={selected} follow={false} onSelect={pick} />
+          </Evidence>
+          <Evidence id="worth-a-look" title="Worth a look">
+            {attention.length + recordItems.length === 0
+              ? <p>{notice ? `${notice}.` : record.status === "live" ? "Nothing stands out right now." : "Nothing stands out in the positions. Today's trip record is not available, so departures were not checked."}</p>
+              : (
+                <ul className="bz-look">
+                  {attention.map((a) => <li key={a.key}><p>{a.text}</p><button type="button" className="now-button" onClick={() => pick(a.plate)}>See {a.plate}</button></li>)}
+                  {recordItems.map((item) => <li key={item.key}><p>{item.text}</p></li>)}
+                </ul>
+              )}
+          </Evidence>
+          <Evidence id="lines-today" title="Trips recorded today"><LineRecord today={today} /></Evidence>
+          <Evidence id="sources" title="Where these numbers come from">
+            <p>Positions come from the two public trackers behind smartbus.phuket.cloud, about one a minute for each bus. Trips and kilometres come from our own record since 03:00. {rows.some((r) => r.bus.paxOnBoard) ? "Riders are shown only for a bus whose counter has counted someone." : "No passenger counter has counted anyone, so this page says nothing about riders, fares or how full a bus is."}</p>
+            <nav className="now-also" aria-label="More screens">
+              <a className="now-button" href={appPath("/fleet/raw")}>Every tracker field</a>
+              <a className="now-button" href={appPath("/study")}>Weekly archive</a>
+            </nav>
+          </Evidence>
+          <Evidence id="every-bus" title="Every bus" size="wide">
+            <div className="bz-table" role="region" aria-label="Every bus, a table" tabIndex={0}>
+              <table>
+                <thead><tr><th>Bus</th><th>Now</th><th>Line</th><th>Where</th><th>Last signal</th><th>Today</th></tr></thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.bus.plate}>
+                      <td><button type="button" onClick={() => pick(r.bus.plate)}>{r.bus.plate}</button></td>
+                      <td>{nowWord(r)}</td>
+                      <td>{service(r)}</td>
+                      <td>{where(r)}</td>
+                      <td>{ago(r.fixMs, now)}</td>
+                      <td>{todayText(today?.perBus[r.bus.plate])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Evidence>
+        </div>
+        <MainNav current="buses" className="now-nav--foot" />
       </div>
     </div>
-  );
-}
-
-
-function BusDetail({ row: r, now, today, onClose }: { row: Row; now: number; today: Today["perBus"][string] | null; onClose: () => void }) {
-  const b = r.bus;
-  return (
-    <section className="fc-detail" aria-label={`Bus ${b.plate}`}>
-      <header>
-        <h2>{b.plate}</h2>
-        <button type="button" onClick={onClose}>Close</button>
-      </header>
-      <p className="fc-line__say">
-        <strong>{STATE_WORD[r.state]}{r.state === "driving" ? ` at ${Math.round(b.speedKph)} km/h` : ""}</strong>
-        {" · "}{service(r)}{" · "}{r.atDepot ? "at the depot" : r.near ? `near ${r.near}` : `${b.lat.toFixed(4)}, ${b.lng.toFixed(4)}`}.
-      </p>
-      <p className="fc-line__say fc-line__say--quiet">
-        Last signal {bkkClock(r.fixMs)} ({ago(r.fixMs, now)}).
-        {today ? ` Today: ${today.trips} trips${today.km !== null ? `, ${Math.round(today.km)} km` : ""}.` : ""}
-        {b.odometerM ? ` Odometer ${Math.round(b.odometerM / 1000).toLocaleString()} km.` : ""}
-      </p>
-      <details><summary>Raw tracker row</summary><pre>{JSON.stringify(b, null, 2)}</pre></details>
-    </section>
-  );
-}
-
-/** The long view beside the live one: what every recorded day says, one sentence per line. */
-function RecordCard() {
-  const [days, setDays] = useState<SlimDay[] | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void fetch(researchPath("/api/research/period")).then((r) => r.json()).then((j) => { if (alive && j?.ok) setDays(j.days); }).catch(() => {});
-    return () => { alive = false; };
-  }, []);
-  if (!days) return null;
-  const said = LINES.map((l) => ({ l, ins: lineInsight(days, l.routeId, { from: l.from, to: l.to, loop: l.loop, timetableMin: TIMETABLE_MIN[l.routeId] ?? null, timetableMinByDir: publishedRunningByDir(l.routeId) }) }))
-    .filter((x) => x.ins && x.ins.days >= 3);
-  if (said.length === 0) return null;
-  return (
-    <section className="fc-record" aria-label="From the recorded days">
-      <h2>From {said[0]!.ins!.days} days of GPS</h2>
-      <ul>{said.map(({ l, ins }) => <li key={l.routeId}><strong>{l.name}.</strong> {ins!.sentences[0]!.replace(/^Over \d+ days, /, "")}</li>)}</ul>
-      <a href={appPath("/research")}>Every finding, hour by hour →</a>
-    </section>
   );
 }

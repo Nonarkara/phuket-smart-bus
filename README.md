@@ -35,7 +35,7 @@ The public site is a Cloudflare Pages app. Pages Functions relay the public trac
 | Operations wall | [`/ops`](https://bus.nonarkara.org/ops) | Dispatch and the owner |
 | Same wall, older URL | [`/v2`](https://bus.nonarkara.org/v2) | `DashboardV2`, same component as `/ops` |
 | Capacity | [`/capacity`](https://bus.nonarkara.org/capacity) | Live fleet beside modelled demand |
-| Fleet | [`/fleet`](https://bus.nonarkara.org/fleet) | One strip per line, map, buses that need a look |
+| Fleet | [`/fleet`](https://bus.nonarkara.org/fleet) | One strip per line, find a bus by plate, buses with no signal, map |
 | Every tracker field | [`/fleet/raw`](https://bus.nonarkara.org/fleet/raw) | Sort, filter, export |
 | Study | [`/study`](https://bus.nonarkara.org/study) | Day and week archive |
 | Research | [`/research`](https://bus.nonarkara.org/research) | Trips, headways, time–distance diagram |
