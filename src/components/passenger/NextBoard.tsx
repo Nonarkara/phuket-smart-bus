@@ -9,7 +9,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Line } from "../v2/fleetRows";
-import type { Dir } from "./arrivals";
+import type { Dir, Stop } from "./arrivals";
 import { BusShape, IslandMap } from "./IslandMap";
 import { downTheRoad, LOOP_NAMES, placesOn, publishedName, type Place } from "./places";
 import type { Published, RiderBoard, Way } from "./riderBoard";
@@ -43,19 +43,31 @@ type Headline = {
   atMin: number | null;
 };
 
-export function headline(way: Way, board: RiderBoard, t: RiderText): Headline {
+export function headline(way: Way, board: RiderBoard, { t, lang }: Copy): Headline {
   const { next } = way;
   const none = { figure: null, unit: "", words: "", aside: "", basis: "", atMin: null };
   if (next.kind === "none") return { ...none, words: t.noTime, basis: board.feed === "connecting" ? t.liveConnecting : board.lineFeedDown || board.feed === "down" ? t.trackerDown : t.noTimeWhy };
   if (next.kind === "distance") return { ...none, words: t.away(kmText(next.awayM)), basis: t.byGps };
   const day = next.kind === "timetable" && next.atMin >= 1440 && next.min >= 90 ? t.tomorrow : "";
-  if (next.kind === "timetable") return { ...none, figure: clock(next.atMin), aside: day || t.inTime(waitText(t, next.min)), basis: t.byTimetable, atMin: next.atMin };
+  if (next.kind === "timetable") return { ...none, figure: clock(next.atMin), aside: day || t.inTime(waitText(t, next.min)), basis: way.from ? `${t.atPlace(placeName(way.from.name, lang, way.from.nameTh))}, ${t.byTimetable}` : t.byTimetable, atMin: next.atMin };
   const atMin = board.nowMin + Math.round(next.min);
   if (next.min === 0) return { ...none, words: t.hereNow, basis: t.byGps, atMin };
   // Past an hour a clock time is easier to plan around than a count of minutes.
   if (next.min >= 60) return { ...none, figure: clock(atMin), aside: t.inTime(waitText(t, next.min)), basis: t.byGps, atMin };
   const n = Math.max(1, Math.round(next.min));
   return { ...none, figure: String(n), unit: t.min(n).replace(String(n), "").trim(), aside: t.about(clock(atMin)), basis: t.byGps, atMin };
+}
+
+/** A bus the timetable has before the one the GPS can time. The rider must not walk away from it. */
+const soonerOf = (way: Way) => (way.next.kind === "live" && way.timetable[0] && way.timetable[0].waitMin < way.next.min ? way.timetable[0] : null);
+
+/** When the next bus reaches the places ahead. A bus timed by its GPS keeps the ride times of the published run it is nearest to. */
+function roadOf(line: Line, stop: Stop, way: Way, atMin: number | null) {
+  const run = way.timetable[0];
+  if (way.next.kind === "timetable" && atMin !== null) return downTheRoad(line, way.from ?? stop, way.dir, atMin);
+  const ride = downTheRoad(line, stop, way.dir, run?.arrivalMin ?? 0);
+  const known = atMin !== null && run && !way.from;
+  return ride.map((r) => ({ ...r, atMin: known && r.atMin !== null ? atMin + r.atMin - run.arrivalMin : null }));
 }
 
 /** The timetable's times after the one the headline already shows. */
@@ -76,7 +88,7 @@ function useSize() {
   return { el, ...size };
 }
 
-type Actions = { onStop: () => void; onPay: () => void; onStreet: () => void };
+type Actions = { /** How far the nearest stop is, when the device just found it. */ note: string; onStop: () => void; onPay: () => void; onStreet: () => void };
 type Shared = { board: RiderBoard; copy: Copy; w: number; h: number; mapLabel: string } & Actions;
 
 export function NextBoard({ board, copy, wide, header, ...actions }: { board: RiderBoard; copy: Copy; wide: boolean; header: React.ReactNode } & Actions) {
@@ -100,11 +112,13 @@ export function NextBoard({ board, copy, wide, header, ...actions }: { board: Ri
 
 const px = (n: number) => `${Math.round(n * 10) / 10}px`;
 
+const PATONG = 16;
 /** The kerb to stand at, where the stop's own name is not enough. */
 function kerb(board: RiderBoard, dir: Dir | null, t: RiderText): string {
   if (board.line.routeId !== "rawai-airport") return "";
   if (board.stopRef.index === 0) return t.terminal2;
-  return dir && publishedName(board.stop, dir) !== board.stop.name ? t.beachRoad : "";
+  if (!dir || board.stopRef.index !== PATONG) return "";
+  return dir === "rev" ? t.beachRoad : "PEA";
 }
 
 /** Patong has a kerb each way, so there the place is named first and the kerb after it. */
@@ -121,10 +135,12 @@ function laterText(rows: Published[], t: RiderText): string {
   return rows.map((r) => `${r === rows.find(isTomorrow) ? `${t.tomorrow} ` : ""}${clock(r.arrivalMin)}`).join(t.and);
 }
 
-function Sources({ board, t, way, when }: { board: RiderBoard; t: RiderText; way: Way | null; when: string }) {
-  const live = way?.next.kind === "live" && when;
+function Sources({ board, copy: { t, lang }, way, when, road, note }: { board: RiderBoard; copy: Copy; way: Way | null; when: string; road: boolean; note: string }) {
+  if (note) return <p className="pn-source" role="status">{note}</p>;
+  if (way?.next.kind === "live" && when) return <p className="pn-source">{t.srcLive(when)}{road && ` ${t.srcRide}`}</p>;
+  if (way?.next.kind === "timetable" && way.from) return <p className="pn-source">{t.srcNear(placeName(way.from.name, lang, way.from.nameTh))}</p>;
   // With both ways on show, each time already says where it comes from.
-  const times = board.feed === "down" || !way ? "" : live ? t.srcLive(when) : t.srcTable;
+  const times = board.feed === "down" || way?.next.kind !== "timetable" ? "" : t.srcTable;
   const heard = board.feed === "connecting" ? t.liveConnecting
     : board.feed === "down" ? t.liveDown
     : board.reporting > 0 ? t.heard(board.reporting) : `${t.liveNone}.`;
@@ -159,12 +175,13 @@ function Ways({ board, copy, order, split }: { board: RiderBoard; copy: Copy; or
   return (
     <div className="pn-ways" role="group" aria-label={t.whichWay} style={split ? { gridTemplateColumns: `${px(split)} minmax(0, 1fr)` } : undefined}>
       {order.map((w) => {
-        const h = headline(w, board, t);
+        const h = headline(w, board, copy);
+        const from = kerb(board, w.dir, t);
         return (
           <button key={w.dir} type="button" className={`is-${w.dir}`} onClick={() => board.setDir(w.dir)}>
             <span>{t.toward(endOf(board.line, w.dir, copy))}</span>
             <strong>{h.figure ? `${h.figure}${h.unit && ` ${h.unit}`}` : h.words}</strong>
-            <small>{h.figure ? `${h.aside}, ${h.basis}` : h.atMin !== null || w.next.kind === "distance" ? h.basis : ""}</small>
+            <small>{[from, h.aside, h.figure || h.atMin !== null || w.next.kind === "distance" ? h.basis : ""].filter(Boolean).join(", ")}</small>
           </button>
         );
       })}
@@ -179,22 +196,25 @@ function OtherWay({ board, copy }: { board: RiderBoard; copy: Copy }) {
 }
 
 // ── wide ───────────────────────────────────────────────────────────────────
+/** A strip of sea along the top for the name, the key and the languages. The land starts under it. */
+const MASTHEAD = 54;
 /** The page is five equal strips: three of island, the next bus, and what follows it. */
 export function wideView(line: Line, w: number, h: number, u: number): View {
   if (line.routeId === "rawai-airport") {
-    const k = (w - 250 * u) / 37.15;
-    // On a squarer screen the masthead would reach the islets off the east coast: keep it over open sea.
-    return { turned: true, k, ox: 112 * u, oy: Math.min(h * 0.37, 9.5 * k + 30 * u) };
+    // As wide as the page allows, unless the capes, 2.6 km out, would then run under the stop's name.
+    const k = Math.min((w - 250 * u) / 37.15, (h * 0.6 - (MASTHEAD + 118) * u) / 9.4);
+    // The road's easternmost bend is 6.5 km above the airport's own line: keep it under the masthead.
+    return { turned: true, k, ox: 112 * u, oy: Math.max(h * 0.37, 6.5 * k + (MASTHEAD + 20) * u) };
   }
-  return fitLine(line, { left: 150 * u, right: w - 130 * u, top: 88 * u, bottom: h * 0.6 - 108 * u });
+  return fitLine(line, { left: 150 * u, right: w - 130 * u, top: 88 * u, bottom: h * 0.6 - 140 * u });
 }
 
-function WideBoard({ board, copy, w, h, header, mapLabel, onStop, onPay, onStreet }: Shared & { header: React.ReactNode }) {
+function WideBoard({ board, copy, w, h, header, mapLabel, note, onStop, onPay, onStreet }: Shared & { header: React.ReactNode }) {
   const { t, lang } = copy;
   const { line, stop, dir, way } = board;
   const u = Math.max(0.8, Math.min(w / 1440, h / 789, 2.4));
   const view = useMemo(() => wideView(line, w, h, u), [line, w, h, u]);
-  const clip: [number, number] | undefined = view.turned ? undefined : [58 * u, h * 0.6 - 80 * u];
+  const clip: [number, number] = [MASTHEAD * u, view.turned ? h : h * 0.6 - 112 * u];
   const band = h * 0.6;
   const bandH = h * 0.2;
   const margin = 32 * u;
@@ -202,11 +222,11 @@ function WideBoard({ board, copy, w, h, header, mapLabel, onStop, onPay, onStree
   const stopX = line.loop ? start : toPage(view, toKm(stop.lat, stop.lng)).x;
   const stopY = toPage(view, toKm(stop.lat, stop.lng)).y;
 
-  const head = way ? headline(way, board, t) : null;
+  const head = way ? headline(way, board, copy) : null;
   const right = line.loop || !dir || readsRight(line, view.turned, dir);
-  const road = way && head?.atMin != null && dir ? downTheRoad(line, stop, dir, head.atMin) : [];
+  const road = way && head?.atMin != null ? roadOf(line, stop, way, head.atMin) : [];
   const rows = way ? later(way) : [];
-  const roads = rows.map((r) => downTheRoad(line, stop, dir!, r.arrivalMin));
+  const roads = rows.map((r) => downTheRoad(line, way?.from ?? stop, dir!, r.arrivalMin));
   const columns = road.flatMap(({ place, atMin }, i) => {
     if (atMin === null) return [];
     const at = line.stops[place.index]!;
@@ -223,27 +243,34 @@ function WideBoard({ board, copy, w, h, header, mapLabel, onStop, onPay, onStree
   });
   // The stop's own name takes the same free side as its figure.
   const { name, place } = nameOf(board, dir, copy);
+  const end = dir ? endOf(line, dir, copy) : "";
   const nameW = Math.max(ems(`${name}, ${place}`) * 28, ems(`${head?.aside ?? ""}, ${head?.basis ?? ""}`) * 20) * u;
-  const label = dir
-    ? { left: Math.max(spot.lo, Math.min(spot.left, spot.hi - nameW)), width: Math.min(nameW + 12 * u, spot.hi - spot.lo) }
-    : { left: Math.max(margin, Math.min(stopX - (ems(name) * 28 * u) / 2, w - margin - ems(name) * 28 * u)), width: ems(name) * 30 * u + 12 * u };
   const order = [...board.ways].sort((a, b) => Number(readsRight(line, view.turned, a.dir)) - Number(readsRight(line, view.turned, b.dir)));
   const split = Math.max(w * 0.34, Math.min(stopX, w * 0.66));
-  const lead = band - (nameW > spot.hi - spot.lo + 12 * u ? 104 : 78) * u;
+  const label = dir
+    ? { left: Math.max(spot.lo, Math.min(spot.left, spot.hi - nameW)), width: Math.min(nameW + 12 * u, spot.hi - spot.lo) }
+    : { left: Math.max(margin, Math.min(split - (ems(name) * 28 * u) / 2, w - margin - ems(name) * 28 * u)), width: ems(name) * 30 * u + 12 * u };
+  const lead = band - (nameW > spot.hi - spot.lo + 12 * u ? 122 : 98) * u;
+  // A stop near the end of the road has its two ways nearer the middle, and its line walks over to them.
+  const leadPath = dir ? `V${lead}` : `V${band - 66 * u}H${split}V${band - 44 * u}`;
+  const sooner = way && soonerOf(way);
+  // Beside the figure, on whichever side of it the yellow line is emptier.
+  const edge = spot.left + spot.size * units;
+  const roomRight = w - margin - edge >= spot.left - start;
 
   return (
-    <div className={`pn-wide${clip ? " is-window" : ""}`} style={{ "--u": u, "--band": px(band), "--band-h": px(bandH), "--start": px(start), "--margin": px(margin) } as CSSProperties}>
+    <div className="pn-wide" style={{ "--u": u, "--band": px(band), "--band-h": px(bandH), "--start": px(start), "--margin": px(margin) } as CSSProperties}>
       <IslandMap view={view} width={w} height={h} line={line} stop={stop} buses={board.buses} onLine={board.onLine} now={board.now} scale={u} label={mapLabel}
         clip={clip} dots={placesOn(line).filter((p) => p.index !== board.stopRef.index).map((p) => line.stops[p.index]!)}>
         <g className="pn-leads">
-          {!line.loop && <path d={`M${stopX} ${stopY}V${dir ? lead : band - 48 * u}`} />}
+          {!line.loop && <path d={`M${stopX} ${stopY}${leadPath}`} />}
           {spot.kept.map((c) => <path key={c.place.index} d={`M${c.x} ${c.y}V${band - 44 * u}`} />)}
         </g>
         {line.loop && <LoopNames line={line} view={view} lang={lang} skip={board.stopRef.index} u={u} />}
       </IslandMap>
       {header}
       <div className="pn-tools">
-        <Key t={t} u={u} />
+        {board.reporting > 0 && <><b>{t.onMap(board.reporting)}</b><Key t={t} u={u} /></>}
         <button type="button" className="pn-link" onClick={onStreet}>{t.streetMap}</button>
       </div>
 
@@ -251,16 +278,22 @@ function WideBoard({ board, copy, w, h, header, mapLabel, onStop, onPay, onStree
       <div className="pn-band" />
       <div className="pn-stop" style={{ left: px(label.left), width: px(label.width) }}>
         <h2 id="pa-stop" tabIndex={-1}>{name}{place && <span>, {place}</span>}</h2>
-        {dir && head && <p>{head.aside && <strong>{head.aside}</strong>}{head.aside && head.atMin !== null ? ", " : ""}{head.figure || head.atMin !== null ? head.basis : ""}<span className="sr-only">, {t.going(endOf(line, dir, copy))}</span></p>}
+        {dir && <p>{line.loop ? end : t.going(end)}</p>}
+        {dir && head && (head.figure || head.atMin !== null) && <p>{head.aside && <strong>{head.aside}</strong>}{head.aside && ", "}{head.basis}</p>}
       </div>
       {way && head ? (
         <>
           <div className={`pn-now${head.figure ? "" : " is-words"}`} style={{ left: px(spot.left), "--t-display": px(spot.size) } as CSSProperties}>
             <strong>{shown}{head.unit && <span>{head.unit}</span>}</strong>
           </div>
+          {sooner && (
+            <p className="pn-sooner" style={roomRight ? { left: px(edge + 28 * u), maxWidth: px(w - margin - edge - 28 * u) } : { right: px(w - spot.left + 28 * u), maxWidth: px(spot.left - start - 28 * u), textAlign: "right" }}>
+              {t.alsoDue(clock(sooner.arrivalMin))}
+            </p>
+          )}
           {!head.figure && head.atMin === null && <p className="pn-why" style={{ left: px(spot.left) }}>{head.basis}</p>}
           {line.loop
-            ? <p className="pn-loop" style={{ left: px(spot.left + spot.size * units + 56 * u) }}>{rows.length > 0 && (way.next.kind === "timetable" ? t.then : t.thenTimetable)(laterText(rows, t))}</p>
+            ? <p className="pn-loop" style={{ left: px(spot.left + spot.size * units + 56 * u) }}>{(sooner ? rows.slice(1) : rows).length > 0 && (way.next.kind === "timetable" || sooner ? t.then : t.thenTimetable)(laterText(sooner ? rows.slice(1) : rows, t))}</p>
             : (
               <ol className="pn-road" aria-label={t.going(endOf(line, dir!, copy))}>
                 {spot.kept.map((c) => (
@@ -277,7 +310,7 @@ function WideBoard({ board, copy, w, h, header, mapLabel, onStop, onPay, onStree
               {rows.map((r, i) => (
                 <small key={r.arrivalMin}>
                   {clock(r.arrivalMin)}
-                  {i === 0 && way.next.kind !== "timetable" && ` ${t.timetableWord}`}
+                  {i === 0 && (way.from ? ` ${t.atPlace(placeName(way.from.name, lang, way.from.nameTh))}` : way.next.kind !== "timetable" && ` ${t.timetableWord}`)}
                   {r === rows.find(isTomorrow) && ` ${t.tomorrow}`}
                 </small>
               ))}
@@ -298,7 +331,7 @@ function WideBoard({ board, copy, w, h, header, mapLabel, onStop, onPay, onStree
       <div className="pn-foot">
         <div>
           <Fare board={board} t={t} />
-          <Sources board={board} t={t} way={way} when={head?.figure ? `${head.figure}${head.unit && ` ${head.unit}`}` : head?.words ?? ""} />
+          <Sources board={board} copy={copy} way={way} note={note} road={spot.kept.length > 0} when={head?.figure ? `${head.figure}${head.unit && ` ${head.unit}`}` : head?.words ?? ""} />
         </div>
         <OtherWay board={board} copy={copy} />
         <button type="button" className="pn-link" onClick={onStop}>{t.anotherStop}</button>
@@ -326,7 +359,7 @@ function LoopNames({ line, view, lang, skip, u }: { line: Line; view: View; lang
 }
 
 // ── tall ───────────────────────────────────────────────────────────────────
-function TallBoard({ board, copy, w, header, mapLabel, onStop, onPay, onStreet }: Shared & { header: React.ReactNode }) {
+function TallBoard({ board, copy, w, header, mapLabel, note, onStop, onPay, onStreet }: Shared & { header: React.ReactNode }) {
   const { t, lang } = copy;
   const { line, stop, dir, way } = board;
   const mapEl = useRef<HTMLDivElement>(null);
@@ -341,8 +374,8 @@ function TallBoard({ board, copy, w, header, mapLabel, onStop, onPay, onStreet }
   }, []);
   const airportLine = line.routeId === "rawai-airport";
   const u = Math.max(1, Math.min(w / 390, mapH / 546, 1.7));
-  const head = way ? headline(way, board, t) : null;
-  const road = way && dir ? downTheRoad(line, stop, dir, head?.atMin ?? board.nowMin) : [];
+  const head = way ? headline(way, board, copy) : null;
+  const road = way ? roadOf(line, stop, way, head?.atMin ?? null) : [];
   const rows = way ? later(way) : [];
   const { name, place } = nameOf(board, dir, copy);
   const end = dir ? endOf(line, dir, copy) : "";
@@ -359,12 +392,16 @@ function TallBoard({ board, copy, w, header, mapLabel, onStop, onPay, onStreet }
     const dot = toPage(view, toKm(s.lat, s.lng));
     items.push({ key: p.index, place: p, at: dot.y, atMin: head?.atMin == null ? null : atMin, dot });
   }
+  const timed = items.some((i) => i.atMin !== null);
+  const sooner = way && soonerOf(way);
   const lineH = 28 * u;
   if (airportLine) for (let i = 1; i < items.length; i++) items[i]!.at = Math.max(items[i]!.at, items[i - 1]!.at + lineH);
   const figure = head?.figure ?? head?.words ?? "";
   const aside = head ? Math.max(ems(head.aside) * 19, ems(head.basis) * 15) : 0;
+  // A named stop beside the time makes a long line, which may turn once.
+  const beside = way?.next.kind === "timetable" && way.from ? Math.min(aside, w * 0.4) : aside;
   // The figure takes what the wait beside it leaves.
-  const size = head?.figure ? Math.min(102 * u, (w - 40 - aside - 14) / figureEms(figure, head.unit)) : 34;
+  const size = head?.figure ? Math.min(102 * u, (w - 40 - beside - 14) / figureEms(figure, head.unit)) : 34;
 
   return (
     <div className="pn-tall" style={{ "--u": u } as CSSProperties}>
@@ -372,8 +409,9 @@ function TallBoard({ board, copy, w, header, mapLabel, onStop, onPay, onStreet }
         {header}
         <div className="pn-stop">
           <h2 id="pa-stop" tabIndex={-1}>{name}{place && <span>, {place}</span>}</h2>
-          <button type="button" className="pn-link" aria-label={t.anotherStop} onClick={onStop}>{t.change}</button>
+          <button type="button" className="pn-link" aria-label={`${t.change}. ${t.anotherStop}`} onClick={onStop}>{t.change}</button>
         </div>
+        {note && <p role="status">{note}</p>}
         {way && head ? (
           <>
             <div className={`pn-now${head.figure ? "" : " is-words"}`} style={{ "--t-display": px(size) } as CSSProperties}>
@@ -381,7 +419,7 @@ function TallBoard({ board, copy, w, header, mapLabel, onStop, onPay, onStreet }
               <p>{head.aside && <strong>{head.aside}</strong>}<span>{head.basis}</span></p>
             </div>
             <p className="pn-later">
-              {rows.length > 0 ? `${(way.next.kind === "timetable" ? t.then : t.thenTimetable)(laterText(rows, t))}, ${line.loop ? end : t.going(end)}` : line.loop ? end : t.toward(end)}
+              {sooner ? <>{t.toward(end)}{lang === "zh" ? "。" : lang === "th" ? " " : ". "}<strong>{t.alsoDue(clock(sooner.arrivalMin))}</strong></> : rows.length > 0 ? `${(way.next.kind === "timetable" ? t.then : t.thenTimetable)(laterText(rows, t))}, ${line.loop ? end : t.going(end)}` : line.loop ? end : t.toward(end)}
             </p>
             <OtherWay board={board} copy={copy} />
           </>
@@ -391,7 +429,7 @@ function TallBoard({ board, copy, w, header, mapLabel, onStop, onPay, onStreet }
       <div className="pn-map" ref={mapEl}>
         <IslandMap view={view} width={w} height={mapH} line={line} stop={stop} buses={board.buses} onLine={board.onLine} now={board.now} scale={0.72 * u} label={mapLabel}
           clip={airportLine ? undefined : [52, mapH - under]} dots={items.map((i) => line.stops[i.key]!)}>
-          {airportLine && <g className="pn-leads">{items.map((i) => <path key={i.key} d={`M${i.dot.x} ${i.dot.y}L${(dir ? 158 : 106) * u} ${i.at}`} />)}</g>}
+          {airportLine && <g className="pn-leads">{items.map((i) => <path key={i.key} d={`M${i.dot.x} ${i.dot.y}L${(timed ? 158 : 106) * u} ${i.at}`} />)}</g>}
           {line.loop && <LoopNames line={line} view={view} lang={lang} skip={board.stopRef.index} u={u} />}
         </IslandMap>
         {/* The airport's own line of type is at the top of the sea when the bus is going there. */}
@@ -404,7 +442,7 @@ function TallBoard({ board, copy, w, header, mapLabel, onStop, onPay, onStreet }
         {!line.loop && (
           <ol className={`pn-list${airportLine ? "" : " is-under"}`} aria-label={dir ? t.going(end) : undefined}>
             {(airportLine || dir !== "rev" ? items : [...items].reverse()).map((i) => (
-              <li key={i.key} style={airportLine ? { top: px(i.at) } : undefined}>{dir && <b>{i.atMin === null ? "" : clock(i.atMin)}</b>}<span>{i.place.name[lang]}</span></li>
+              <li key={i.key} style={airportLine ? { top: px(i.at) } : undefined}>{timed && <b>{i.atMin === null ? "" : clock(i.atMin)}</b>}<span>{i.place.name[lang]}</span></li>
             ))}
           </ol>
         )}

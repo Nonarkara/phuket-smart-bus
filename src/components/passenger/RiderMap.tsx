@@ -80,7 +80,7 @@ export function RiderMap({ buses, onLine, line, stop, now, lang, t }: {
     if (!line.loop) for (const end of [line.stops[0]!, line.stops[line.stops.length - 1]!]) if (end !== stop) name(end, false);
     name(stop, true);
     const bounds = routes.current.get(line.routeId)!.line.getBounds().extend([stop.lat, stop.lng]);
-    frame.current = () => { if (m.getSize().x > 0) m.fitBounds(bounds, { paddingTopLeft: [60, 84], paddingBottomRight: [40, 34], animate: false }); };
+    frame.current = () => { if (m.getSize().x > 0) m.fitBounds(bounds, { paddingTopLeft: [60, 84], paddingBottomRight: [40, 84], animate: false }); };
     frame.current();
   }, [line, stop, lang]);
 
@@ -120,6 +120,7 @@ export function RiderMap({ buses, onLine, line, stop, now, lang, t }: {
     <>
       <div ref={el} className="pa-map" role="application" aria-label={t.streetMap} />
       <div ref={base} className="pa-map__base" />
+      <p className="pa-map__key">{t.mapKey}</p>
     </>
   );
 }

@@ -99,9 +99,8 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
   return (
     <div className="pa-shell" lang={html}>
       <main>
-        <NextBoard board={board} copy={copy} wide={wide} header={header} onStop={() => setOpen("stops")} onPay={() => setOpen("tickets")} onStreet={() => setOpen("street")} />
+        <NextBoard board={board} copy={copy} wide={wide} header={header} note={note} onStop={() => setOpen("stops")} onPay={() => setOpen("tickets")} onStreet={() => setOpen("street")} />
         <section className="pa-more" aria-label={t.moreTitle}>
-          {note && <p className="pa-note" role="status">{note}</p>}
           <OnTheWay board={board} copy={copy} />
           <section id="pa-minutes">
             <h2>{t.whereFrom}</h2>

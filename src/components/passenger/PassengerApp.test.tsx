@@ -2,11 +2,13 @@
 
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { LINES } from "../v2/fleetRows";
 import { PassengerApp } from "./PassengerApp";
 import { RIDER_TEXT } from "./riderText";
 
+const live = vi.hoisted(() => ({ buses: [] as unknown[] }));
 vi.mock("../../engine/liveOps", () => ({
-  getLiveBusesRaw: () => [],
+  getLiveBusesRaw: () => live.buses,
   getLiveFeedState: () => ({ status: "connecting", lastOkMs: null }),
   getLiveLedgerSnapshot: () => ({ vehicles: {} }),
   startLiveFeed: () => () => {},
@@ -20,6 +22,7 @@ describe("PassengerApp", () => {
   beforeEach(() => {
     globalThis.fetch = vi.fn(() => new Promise(() => {})) as unknown as typeof fetch;
     localStorage.clear();
+    live.buses = [];
     vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T05:30:00Z") }); // 12:30 in Bangkok
   });
   afterEach(() => { vi.useRealTimers(); });
@@ -59,11 +62,28 @@ describe("PassengerApp", () => {
     expect(screen.getByRole("button", { name: "To Rawai Beach instead" })).toHaveFocus();
   });
 
-  it("says there is no time where the timetable names no such stop", async () => {
-    stopAt(7); // Cafe De Mar
+  it("gives a stop the timetable skips the time of the stop before it, and names that stop", async () => {
+    stopAt(7); // Cafe De Mar: airport-bound buses reach Phuket Fantasea first
     render(<PassengerApp />);
     await userEvent.click(screen.getByRole("button", { name: /^To Phuket Airport/ }));
-    expect(screen.getByText("No time to show")).toBeInTheDocument();
+    expect(screen.getByText("at Phuket Fantasea, by the timetable")).toBeInTheDocument();
+    expect(screen.queryByText("No time to show")).toBeNull();
+  });
+
+  it("carries a GPS bus down the road at the timetable's ride time, not onto the next published run", async () => {
+    // Old Town line, 12:30. A bus 2 km before Vachira is minutes away; the next published one is later.
+    stopAt(12, "patong-old-bus-station");
+    const line = LINES.find((l) => l.routeId === "patong-old-bus-station")!;
+    const at = line.stops[15]!;
+    live.buses = [{ id: "a", plate: "10-1200", vehicleId: "a", lat: at.lat, lng: at.lng, heading: 90, speedKph: 30, routeId: line.routeId, destination: "Old Town", paxOnBoard: null, updatedAt: new Date().toISOString(), feed: "token" }];
+    globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ pace: { [line.routeId]: 3 }, trips: 9 }))) as unknown as typeof fetch;
+    render(<PassengerApp />);
+    await userEvent.click(await screen.findByRole("button", { name: /^To Old Town.*GPS/ }));
+    const min = (text: string) => Number(text.slice(0, 2)) * 60 + Number(text.slice(3, 5));
+    const here = min(screen.getByText(/^about \d/).textContent!.slice(6));
+    const town = min(within(screen.getByRole("list", { name: /to Old Town/ })).getAllByRole("listitem")[0]!.textContent!);
+    expect(town - here).toBeGreaterThan(0);
+    expect(town - here).toBeLessThanOrEqual(20);
   });
 
   it("leaves the airport taxi fare off the local lines", () => {
@@ -82,12 +102,12 @@ describe("PassengerApp", () => {
 
   it("changes the stop from a list of every line and gives focus back", async () => {
     render(<PassengerApp />);
-    await userEvent.click(screen.getByRole("button", { name: "I am at another stop" }));
+    await userEvent.click(screen.getByRole("button", { name: /I am at another stop/ }));
     expect(screen.getByRole("button", { name: "Phuket Airport" })).toHaveAttribute("aria-current", "true");
     await userEvent.click(screen.getByRole("button", { name: "Karon Circle" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByRole("heading", { name: "Karon Circle" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "I am at another stop" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: /I am at another stop/ })).toHaveFocus();
   });
 
   it("puts focus back on the button that opened the ticket steps", async () => {
@@ -104,7 +124,7 @@ describe("PassengerApp", () => {
     expect(document.documentElement.lang).toBe("th");
     unmount();
     render(<PassengerApp />);
-    expect(screen.getByRole("button", { name: RIDER_TEXT.th.anotherStop })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: new RegExp(RIDER_TEXT.th.anotherStop) })).toBeInTheDocument();
   });
 
   it("turns a place into an example ticket that is not valid for boarding", async () => {

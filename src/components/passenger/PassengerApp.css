@@ -45,7 +45,9 @@ html.passenger-site-mode { background: #07262e; }
 .pa-shell :where(button, input) { font: inherit; color: inherit; border-radius: 0; }
 .pa-shell :where(button) { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
 .pa-shell :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-.pa-shell h2[tabindex]:focus, .pa-shell h3[tabindex]:focus { outline: none; }
+.pa-shell :where(h2, h3)[tabindex]:focus:not(:focus-visible) { outline: none; }
+.pa-shell .pa-button--main:focus-visible { outline-color: var(--deep); }
+.pa-shell .pn-tall .pn-foot .pa-button:focus-visible { outline-color: var(--bus); }
 .pa-shell .sr-only { font-size: var(--t-body); }
 
 /* Buttons and links --------------------------------------------------------- */
@@ -109,17 +111,15 @@ html.passenger-site-mode { background: #07262e; }
 .pn-wide .pn-now { top: calc(var(--band) + var(--band-h) * .8 - var(--t-display) * .8525); }
 .pn-wide .pn-now.is-words { top: calc(var(--band) + var(--band-h) * .3); }
 .pn-wide .pn-now > strong { margin-left: -.045em; }
+.pn-sooner { top: calc(var(--band) + var(--band-h) * .12); font-size: var(--t-lead); font-weight: 500; line-height: 1.2; }
 .pn-why { top: calc(var(--band) + var(--band-h) * .66); max-width: 65ch; }
-.pn-wide.is-window .pa-top h1 { color: var(--deep); }
-.pn-wide.is-window .pn-tools { top: calc(8px * var(--u)); left: calc(var(--start) + 230px * var(--u)); right: auto; min-height: 44px; }
 .pn-names text { fill: #fff; font-size: var(--t-label); }
 .pn-band { top: var(--band); left: 0; right: 0; height: var(--band-h); background: var(--bus); }
 .pn-wide .pa-top { top: calc(6px * var(--u)); left: var(--start); right: var(--margin); gap: calc(18px * var(--u)); }
-.pn-wide .pa-top h1 { font-size: var(--t-lead); color: #fff; }
+.pn-wide .pa-top h1 { font-size: var(--t-lead); }
 .pn-wide .pa-top time { font-weight: 500; }
-.pn-wide .pa-top time, .pn-wide .pa-top > div { text-shadow: 0 0 3px var(--sea), 0 0 3px var(--sea), 0 0 3px var(--sea), 0 0 3px var(--sea), 0 0 3px var(--sea), 0 0 3px var(--sea), 0 0 3px var(--sea), 0 0 3px var(--sea); }
-.pn-tools { left: calc(var(--start) + 34px * var(--u)); right: var(--margin); top: calc(var(--band) - 124px * var(--u)); display: flex; align-items: center; gap: calc(26px * var(--u)); pointer-events: none; }
-.pn-tools > button { pointer-events: auto; }
+.pn-tools { left: calc(var(--start) + 220px * var(--u)); top: calc(6px * var(--u)); min-height: 48px; display: flex; align-items: center; gap: calc(24px * var(--u)); }
+.pn-tools b { font-weight: 500; white-space: nowrap; }
 .pn-north { right: var(--margin); top: calc(var(--band) - 158px * var(--u)); width: calc(54px * var(--u)); stroke: var(--deep); stroke-width: 1.6; fill: none; }
 .pn-north text { font-size: 17px; font-weight: 500; fill: var(--deep); stroke: none; }
 .pn-wide .pn-stop { bottom: calc(100% - var(--band) + 8px * var(--u)); line-height: 1.2; }
@@ -181,6 +181,8 @@ html.passenger-site-mode { background: #07262e; }
 .pn-tall .pn-now p span { font-size: var(--t-label); }
 .pn-tall .pn-now.is-words { flex-wrap: wrap; }
 .pn-tall .pn-now.is-words p { padding: 0; text-align: left; }
+.pn-tall .pn-later { text-wrap: balance; }
+.pn-tall .pn-later strong { font-weight: 500; }
 .pn-tall .pn-ways { margin: 4px -20px -12px; border-top: 2px solid var(--deep); }
 .pn-tall .pn-ways button { padding: 10px 14px 12px 20px; }
 .pn-map { position: relative; overflow: hidden; }
@@ -284,6 +286,7 @@ html .pa-map img.leaflet-tile { mix-blend-mode: normal; }
 .pa-shell .pa-map .leaflet-control-zoom a { width: 44px; height: 44px; border: 0; border-radius: 0; color: var(--deep); font-size: var(--t-lead); line-height: 44px; }
 .pa-map .leaflet-control-attribution { background: rgba(255, 255, 255, .85); color: #2b454b; font-size: var(--t-micro); }
 .pa-map .leaflet-control-attribution a { color: var(--deep); }
+.pa-map__key { position: absolute; left: 12px; right: 12px; bottom: 30px; z-index: 1000; width: fit-content; max-width: 40ch; padding: 6px 10px; background: rgba(255, 255, 255, .92); font-size: var(--t-label); line-height: 1.3; }
 .pa-bus, .pa-stop { position: relative; }
 .pa-bus i, .pa-stop i { position: absolute; display: block; }
 .pa-bus.is-faint { opacity: .55; }

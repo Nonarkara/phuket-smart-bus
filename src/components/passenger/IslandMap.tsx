@@ -74,7 +74,7 @@ export function IslandMap({ view, width, height, line, stop, dots, buses, onLine
         return <circle key={s.name} cx={p.x} cy={p.y} r={5 * scale} className="pi-dot" strokeWidth={2 * scale} />;
       })}
       <circle cx={here.x} cy={here.y} r={9 * scale} className="pi-dot" strokeWidth={4 * scale} />
-      {marks.filter((m) => !clip || (m.at.y > clip[0] && m.at.y < clip[1])).map((m) => (
+      {marks.filter((m) => !clip || (m.at.y > clip[0] + 12 * scale && m.at.y < clip[1] - 12 * scale)).map((m) => (
         <g key={`${m.bus.plate} ${matrix}`} className={`pi-bus is-${m.moving ? "moving" : "standing"}${m.mine ? "" : " is-other"}`} style={{ transform: `translate(${m.at.x.toFixed(1)}px, ${m.at.y.toFixed(1)}px)` }}>
           <title>{m.bus.plate}</title>
           <BusShape moving={m.moving} scale={scale} turn={noseTurn(view, m.bus.heading)} />

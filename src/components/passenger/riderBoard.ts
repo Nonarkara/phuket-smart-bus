@@ -13,7 +13,7 @@ import { getNextPublishedArrival } from "../../engine/riderDeparture";
 import { getLiveBusesRaw, getLiveFeedState, getLiveLedgerSnapshot, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
 import { researchPath } from "../../lib/paths";
 import { LINES, isOut, readRow } from "../v2/fleetRows";
-import { arrivalsAt, boardingDirections, buildPace, placeBuses, type Arrival, type Dir, type Pace, type StopRef } from "./arrivals";
+import { arrivalsAt, boardingDirections, buildPace, placeBuses, type Arrival, type Dir, type Pace, type Stop, type StopRef } from "./arrivals";
 import { publishedName } from "./places";
 
 const STOP_KEY = "pksb-rider-stop";
@@ -89,7 +89,11 @@ export function bangkokMinute(ms: number): number {
 
 export type Published = { arrivalMin: number; waitMin: number };
 /** One way out of the rider's stop: the buses coming, the timetable, and the next bus of the two. */
-export type Way = { dir: Dir; rows: Arrival[]; timetable: Published[]; next: NextBus };
+export type Way = {
+  dir: Dir; rows: Arrival[]; timetable: Published[]; next: NextBus;
+  /** The timetable names about half the stops. For the others its times are for this stop, the last one it names before them. */
+  from: Stop | null;
+};
 
 /** The next bus, from the best source there is. */
 export type NextBus =
@@ -148,16 +152,26 @@ export function useRiderBoard() {
   const board = useMemo(() => arrivalsAt(placed, ref, pace, now), [placed, ref, pace, now]);
   // Both ways are read, so a rider at a two-way stop sees each time beside where it goes.
   const ways = useMemo(() => dirs.map((d): Way => {
-    const timetable: Published[] = [];
-    let from = nowMin;
-    while (timetable.length < 3) {
-      const at = getNextPublishedArrival(ref.routeId as OperationalRouteId, publishedName(stop, d), d, from);
-      if (!at) break;
-      from += at.waitMin;
-      timetable.push({ arrivalMin: from, waitMin: from - nowMin });
+    const times = (at: Stop) => {
+      const out: Published[] = [];
+      let from = nowMin;
+      while (out.length < 3) {
+        const next = getNextPublishedArrival(ref.routeId as OperationalRouteId, publishedName(at, d), d, from);
+        if (!next) break;
+        from += next.waitMin;
+        out.push({ arrivalMin: from, waitMin: from - nowMin });
+      }
+      return out;
+    };
+    let timetable = times(stop);
+    let from: Stop | null = null;
+    const back = d === "fwd" ? -1 : 1;
+    for (let i = ref.index + back; !line.loop && timetable.length === 0 && line.stops[i]; i += back) {
+      from = line.stops[i]!;
+      timetable = times(from);
     }
-    return { dir: d, rows: board[d], timetable, next: pickNext(board[d], timetable[0] ?? null) };
-  }), [dirs, board, ref.routeId, stop, nowMin]);
+    return { dir: d, rows: board[d], timetable, next: pickNext(board[d], timetable[0] ?? null), from: timetable.length > 0 ? from : null };
+  }), [dirs, board, ref.routeId, ref.index, line, stop, nowMin]);
   const way = ways.find((w) => w.dir === dir) ?? null;
 
   // The age of the DATA, not of the relay. The relay can answer in a second

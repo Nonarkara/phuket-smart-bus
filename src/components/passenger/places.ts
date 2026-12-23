@@ -53,7 +53,6 @@ const SAME_RUN_MIN = 60;
 
 /**
  * When a bus leaving this stop at `departMin` reaches each place ahead of it.
- * A bus timed by its GPS keeps the timetable's ride time from here on.
  */
 export function downTheRoad(line: Line, stop: Stop, dir: Dir, departMin: number): { place: Place; atMin: number | null }[] {
   const ahead = placesOn(line).filter((p) => (dir === "fwd" ? line.stops[p.index]!.alongM > stop.alongM : line.stops[p.index]!.alongM < stop.alongM));

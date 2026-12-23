@@ -26,7 +26,13 @@ const en = {
   fareLine: (n: number) => `฿${n} for any distance.`,
   taxiAbout: "A taxi is about ฿750.",
   srcTable: "Times are from the published timetable.",
-  srcLive: (when: string) => `“${when}” is from the bus’s own GPS. Other times: timetable.`,
+  srcLive: (when: string) => `“${when}” is from the bus’s own GPS.`,
+  srcRide: "Later stops add the timetable’s travel time.",
+  srcNear: (place: string) => `The timetable skips this stop. The time is for ${place}, just before it.`,
+  alsoDue: (time: string) => `A bus is also due at ${time} by the timetable.`,
+  atPlace: (place: string) => `at ${place}`,
+  mainPlaces: "Main places",
+  mapKey: "A number is several buses standing together. Pale buses are on other lines.",
   heard: (n: number) => (n === 1 ? "Map: 1 bus heard in the last 15 minutes." : `Map: ${n} buses heard in the last 15 minutes.`),
   onMap: (n: number) => (n === 1 ? "1 bus on the map" : `${n} buses on the map`),
   timetableWord: "timetable",
@@ -141,7 +147,13 @@ const th: RiderText = {
   fareLine: (n) => `฿${n} ทุกระยะ`,
   taxiAbout: "แท็กซี่ราว ฿750",
   srcTable: "เวลามาจากตารางเดินรถที่ประกาศไว้",
-  srcLive: (when) => `“${when}” มาจาก GPS บนรถ เวลาอื่นมาจากตารางเดินรถ`,
+  srcLive: (when) => `“${when}” มาจาก GPS บนรถ`,
+  srcRide: "ป้ายถัดไปบวกเวลาเดินทางตามตาราง",
+  srcNear: (place) => `ตารางไม่ได้ระบุป้ายนี้ เวลานี้เป็นของป้าย ${place} ซึ่งอยู่ก่อนหน้า`,
+  alsoDue: (time) => `ตามตารางมีรถอีกคัน ${time} น.`,
+  atPlace: (place) => `ที่${place}`,
+  mainPlaces: "จุดหลัก",
+  mapKey: "ตัวเลขคือรถหลายคันที่จอดอยู่ด้วยกัน รถสีจางเป็นสายอื่น",
   heard: (n) => `แผนที่: รถ ${n} คันที่ส่งสัญญาณใน 15 นาทีล่าสุด`,
   onMap: (n) => `รถบนแผนที่ ${n} คัน`,
   timetableWord: "ตามตาราง",
@@ -255,7 +267,13 @@ const zh: RiderText = {
   fareLine: (n) => `不限距离，฿${n}。`,
   taxiAbout: "出租车约 ฿750。",
   srcTable: "时间来自公布的时刻表。",
-  srcLive: (when) => `“${when}”来自车载 GPS，其他时间来自时刻表。`,
+  srcLive: (when) => `“${when}”来自车载 GPS。`,
+  srcRide: "后面各站加上时刻表的行车时间。",
+  srcNear: (place) => `时刻表没有本站，所示时间为前一站 ${place}。`,
+  alsoDue: (time) => `按时刻表，${time} 还有一班车。`,
+  atPlace: (place) => `在${place}`,
+  mainPlaces: "主要地点",
+  mapKey: "数字表示几辆车停在一起，浅色的车属于其他线路。",
   heard: (n) => `地图：15 分钟内有信号的 ${n} 辆车。`,
   onMap: (n) => `地图上有 ${n} 辆车`,
   timetableWord: "时刻表",
@@ -368,6 +386,7 @@ const PLACES: Record<string, { th: string; zh: string }> = {
 };
 /** A place in the reader's language; the name on the sign when we have no translation. */
 export function placeName(name: string, lang: RiderLang, nameTh?: string): string {
+  if (name.trim() === "Patong PEA") return { en: "Patong, PEA and Bangla", th: "ป่าตอง การไฟฟ้าและบางลา", zh: "芭东，PEA 和 Bangla" }[lang];
   if (lang === "en") return name.trim();
   return PLACES[name.trim()]?.[lang] ?? (lang === "th" && nameTh ? nameTh : name.trim());
 }

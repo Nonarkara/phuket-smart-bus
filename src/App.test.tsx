@@ -165,7 +165,7 @@ describe("App", () => {
         { timeout: 15_000 }
       )).toBeInTheDocument();
       expect(screen.getByRole("heading", { name: /^Phuket Airport/ })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "I am at another stop" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /I am at another stop/ })).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Street map" })).toBeInTheDocument();
       // Toolkit hub heading must NOT appear at / on the rider domain.
       expect(

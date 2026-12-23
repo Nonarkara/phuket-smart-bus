@@ -3,8 +3,15 @@ import { useState } from "react";
 import { LINES } from "../v2/fleetRows";
 import { nearestStop } from "./arrivals";
 import { kmText, type Copy } from "./NextBoard";
+import { placesOn } from "./places";
 import type { RiderBoard } from "./riderBoard";
 import { placeName } from "./riderText";
+
+/** What most riders are looking for, before the signs on seventy kerbs. */
+const MAIN = [
+  ...placesOn({ routeId: "rawai-airport" }).map((place) => ({ routeId: "rawai-airport" as const, place })),
+  { routeId: "patong-old-bus-station" as const, place: placesOn({ routeId: "patong-old-bus-station" })[0]! },
+];
 
 type Locating = null | { kind: "finding" } | { kind: "failed" };
 
@@ -32,6 +39,16 @@ export function StopPicker({ board, copy: { t, lang }, onPicked }: { board: Ride
         <button type="button" className="pa-button pa-button--main" onClick={locate}>{t.findNearest}</button>
         <p role="status">{locating ? (locating.kind === "finding" ? t.finding : t.noLocation) : t.stopsPrivate}</p>
       </div>
+      <section>
+        <h3>{t.mainPlaces}</h3>
+        <ul>
+          {MAIN.map(({ routeId, place }) => (
+            <li key={`${routeId} ${place.index}`}>
+              <button type="button" onClick={() => { board.choose({ routeId, index: place.index }); onPicked(""); }}>{place.name[lang]}</button>
+            </li>
+          ))}
+        </ul>
+      </section>
       {LINES.map((l) => (
         <section key={l.routeId}>
           <h3>{t.lineName(l.routeId)}</h3>

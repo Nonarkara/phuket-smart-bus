@@ -347,6 +347,9 @@ Owner's decision, 2026-12-23, replacing the boarding pass and the bento tiles on
 
 - **The page is a drawing of Phuket.** The island is drawn from real terrain (`scripts/build-island.py`), with the sea as the ground for the words. There are no tiles, cards or panels on the first screen.
 - **Wide, north is on the left**, so the airport road runs along the page like a line of text. An arrow says so. The page is five equal strips: three of island and sea, one yellow line for the next bus, one for what follows it. **Tall, north is up**: the yellow part with the time comes first and the places are listed in the sea, level with their beach.
+- **The masthead is a strip of sea** with the name, the key, the street map and the languages. Words never sit on the land.
+- **If the timetable has a sooner bus than the one the GPS can time, the yellow line says so** beside the figure, so nobody walks away from it.
+- **A stop the timetable skips gets the time of the stop just before it**, and that stop is named.
 - **The next bus is the largest thing, and it stands at the rider's stop.** Each arrival time stands under its own place, joined to it by a thin line. `placeNext` keeps them apart: when the space is short the nearest place gives way, never the size.
 - **Yellow is the bus**: its road, its line of time and, on a phone, its button. Nothing else is yellow. Colours: sea `#8fd4cd`, ink `#07262e`, yellow `#ffdf2b`, land from `#175f50` to `#b2d6b4` by height.
 - **One family, Kanit**, for Thai and Latin; Chinese uses the system face. Self-hosted. It belongs to this page only.
