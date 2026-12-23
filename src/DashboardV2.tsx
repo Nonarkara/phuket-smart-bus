@@ -488,7 +488,7 @@ export default function DashboardV2() {
       kmBasis,
     } : null;
     const sources = (
-      <Evidence id="sources" title="Where these numbers come from" size={isLive ? "wide" : "half"}>
+      <Evidence id="sources" title="Where these numbers come from">
         {isLive ? feedBar : <p>The buses follow the recorded service or the published timetable along the real roads. Riders, boardings and fares are modelled from the flight schedule.</p>}
         <AlsoHere onView={handleViewModeChange} onDevices={isLive ? undefined : () => setIsTelemetryModalOpen(true)} />
       </Evidence>
@@ -569,13 +569,12 @@ export default function DashboardV2() {
           <Evidence id="conditions" title="Weather, sea and flood">
             <PhuketConditionsStrip />
           </Evidence>
-          {!isLive && sources}
+          {sources}
           <Evidence id="every-bus" title="Every bus" size="wide" modelled={!isLive}>
             {isLive
               ? <LiveFleetPanel key="fleet-live" summary={liveSummary} status={live.status} detail={live.detail} />
               : <OperatorFleetPanel key="fleet-sim" rows={operatorRows} waitingAtCurb={state.paxAtAirport} nextDepartureMin={state.nextDeparture} />}
           </Evidence>
-          {isLive && sources}
         </NowScreen>
         {modals}
       </div>

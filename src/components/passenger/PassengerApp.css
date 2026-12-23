@@ -115,6 +115,8 @@ html.passenger-site-mode { background: #dcdcd3; }
 #rider-map { scroll-margin-top: 10px; }
 .pa-map { grid-column: 1 / -1; height: 300px; background: #e3e7e6; }
 .pa-map.leaflet-container { background: #e3e7e6; font: inherit; }
+/* Leaflet adds edge pixels together, which draws white seams on a light map at in-between zooms. */
+html .pa-map img.leaflet-tile { mix-blend-mode: normal; }
 .pa-street { filter: saturate(.45) brightness(1.03); }
 .pa-maptile__live { padding: 8px 12px; font-size: var(--t-label); line-height: 1.3; }
 .pa-maptile__open { margin-left: auto; }
