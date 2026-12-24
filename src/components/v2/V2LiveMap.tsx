@@ -659,19 +659,26 @@ function SyncMapView({ frame }: { frame: MapFrame }) {
   return null;
 }
 
-function RainOverlay({ enabled }: { enabled: boolean }) {
-  // Frames come from our own relay (/api/weather), so the browser does not
-  // call RainViewer's API itself. Only the tiles themselves load from them.
-  const live = usePhuketWeather();
-  const radar = live?.radar ?? null;
-  const last = radar?.frames[radar.frames.length - 1];
-  if (!enabled || !radar || !last) return null;
+/** The chosen radar frame as a tile layer. Frames come from /api/weather, so the browser never calls RainViewer's API. */
+function RainOverlay({ url }: { url: string | null }) {
+  if (!url) return null;
+  return <TileLayer key={url} url={url} opacity={0.55} attribution="RainViewer" />;
+}
+
+/**
+ * One row in the map's own controls: play, the frame, and what the frame is.
+ * RainViewer serves past frames only (about two hours, 10 minutes apart), so the
+ * words say "observed, not forecast".
+ */
+function RadarBar({ count, index, time, playing, onPlay, onPick }: { count: number; index: number; time: number; playing: boolean; onPlay: () => void; onPick: (i: number) => void }) {
+  const age = Math.max(0, Math.round((Date.now() / 1000 - time) / 60));
+  const clock = new Date(time * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
   return (
-    <TileLayer
-      url={`${radar.host}${last.path}/256/{z}/{x}/{y}/2/1_1.png`}
-      opacity={0.55}
-      attribution="RainViewer"
-    />
+    <div className="now-radar" role="group" aria-label="Rain radar, past two hours">
+      <button type="button" onClick={onPlay}>{playing ? "Pause" : "Play"}</button>
+      <input type="range" min={0} max={count - 1} value={index} aria-label="Radar frame" onChange={(e) => onPick(Number(e.target.value))} />
+      <span>{clock} · {age <= 1 ? "now" : `${age} min ago`} · observed, not forecast</span>
+    </div>
   );
 }
 
@@ -705,6 +712,7 @@ function MapControls({
   frame,
   onFrame,
   basemapHost,
+  radar,
 }: {
   layers: Record<MapLayerId, boolean>;
   onChange: (next: Record<MapLayerId, boolean>) => void;
@@ -712,6 +720,8 @@ function MapControls({
   onFrame: (next: MapFrame) => void;
   /** The base map pair is drawn by lib/basemap, which every map shares. */
   basemapHost: (el: HTMLElement | null) => void;
+  /** Shown while the Rain layer is on and radar frames exist. */
+  radar?: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement | null>(null);
@@ -755,6 +765,7 @@ function MapControls({
           </div>
         )}
       </div>
+      {layers.rain && radar}
     </div>
   );
 }
@@ -779,6 +790,19 @@ export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(func
 
   const [basemapHost, setBasemapHost] = useState<HTMLElement | null>(null);
 
+  // Rain radar: the frame the reader chose (default: the newest), and Play.
+  const radar = usePhuketWeather()?.radar ?? null;
+  const frameCount = radar?.frames.length ?? 0;
+  const [radarPick, setRadarPick] = useState<number | null>(null);
+  const [radarPlaying, setRadarPlaying] = useState(false);
+  const radarIndex = frameCount === 0 ? 0 : Math.min(radarPick ?? frameCount - 1, frameCount - 1);
+  const radarFrame = radar && frameCount ? radar.frames[radarIndex] : null;
+  useEffect(() => {
+    if (!radarPlaying || frameCount === 0 || !layers.rain) return;
+    const id = setInterval(() => setRadarPick((i) => ((i ?? frameCount - 1) + 1) % frameCount), 700);
+    return () => clearInterval(id);
+  }, [radarPlaying, frameCount, layers.rain]);
+
   useEffect(() => {
     if (layersProp) setLayers((prev) => ({ ...prev, ...layersProp }));
   }, [layersProp]);
@@ -795,7 +819,23 @@ export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(func
       {variant === "operations" ? (
         <>
           <div className="v2-map__top-controls">
-            <MapControls layers={layers} onChange={setAndNotify} frame={frame} onFrame={setFrame} basemapHost={setBasemapHost} />
+            <MapControls
+              layers={layers}
+              onChange={setAndNotify}
+              frame={frame}
+              onFrame={setFrame}
+              basemapHost={setBasemapHost}
+              radar={radarFrame && (
+                <RadarBar
+                  count={frameCount}
+                  index={radarIndex}
+                  time={radarFrame.time}
+                  playing={radarPlaying}
+                  onPlay={() => setRadarPlaying((p) => !p)}
+                  onPick={(i) => { setRadarPlaying(false); setRadarPick(i); }}
+                />
+              )}
+            />
           </div>
           <div className="v2-map__legend" aria-label="Map key">
             <span><i className="is-moving" />{moving !== undefined && <b>{moving}</b>} moving</span>
@@ -857,7 +897,7 @@ export const V2LiveMap = React.memo(forwardRef<V2MapHandle, V2LiveMapProps>(func
             styles.css; CARTO's dark_all gated its tiles behind a key and was
             dropped. Satellite is never filtered. */}
         <Basemap host={variant === "operations" ? basemapHost : undefined} />
-        <RainOverlay enabled={layers.rain} />
+        <RainOverlay url={layers.rain && radar && radarFrame ? `${radar.host}${radarFrame.path}/256/{z}/{x}/{y}/2/1_1.png` : null} />
         <IncidentOverlay enabled={layers.incidents} />
         <RoutePolylines />
         <PiersLayer enabled={layers.piers} />
