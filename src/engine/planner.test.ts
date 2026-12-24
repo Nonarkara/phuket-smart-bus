@@ -190,4 +190,21 @@ describe("planDay: three questions, hour by hour", () => {
       }
     }
   });
+  it("added buses leave only inside the hours the published timetable runs, and more buses never lengthen a gap", () => {
+    for (const dow of [1, 4]) {
+      setSimulationDay(dow);
+      const pub = getPublishedAirportDepartures();
+      const [from, to] = [Math.min(...pub), Math.max(...pub)];
+      const p = planDay(dow, "published", COST, FARE);
+      const before = tierOne(baseScenario(dow, "published"));
+      const after = tierOne(p.recommended);
+      for (const m of p.recommended.southbound) {
+        expect(m).toBeGreaterThanOrEqual(from);
+        expect(m).toBeLessThanOrEqual(to);
+      }
+      for (const dir of ["fwd", "rev"] as const) {
+        expect(after[dir].longestGapMin!).toBeLessThanOrEqual(before[dir].longestGapMin!);
+      }
+    }
+  });
 });
