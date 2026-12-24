@@ -82,6 +82,32 @@ export const BASE_OPS_FLIGHTS: OpsFlight[] = peakDay.flights
   })
   .sort((left, right) => left.schedMin - right.schedMin || (left.type === "arr" ? -1 : 1));
 
+/**
+ * Hours (06:00 to 21:59) in which the flight list holds NO flight in a direction.
+ * The list is a one-day capture of 190 arrivals and 190 departures, and it is
+ * missing whole stretches: no arrival between 14:00 and 17:59, no departure
+ * between 10:00 and 13:59 or at 18:00. An airport with a 25-movements-an-hour
+ * runway (CAAT's HKT capacity declaration) does not stop receiving flights for
+ * four hours, so these are holes in the source, not quiet spells. Every figure
+ * that is a sum over flights is silent for those hours, and a screen must say
+ * "no flight data" there, never 0 riders. Nothing is invented to fill them.
+ * The hours the list does hold run denser than AOT's 2025 average day (about
+ * 199 passengers a flight against 164), so a day total is not a floor; the engine holds the day to AOT's average (DEMAND_SCALE).
+ */
+export function flightDataGapHours(): { arr: number[]; dep: number[] } {
+  const seen = { arr: new Set<number>(), dep: new Set<number>() };
+  for (const f of BASE_OPS_FLIGHTS) {
+    if (f.mode !== "flight") continue;
+    seen[f.type].add(Math.floor(f.schedMin / 60));
+  }
+  const gaps = (set: Set<number>) => {
+    const out: number[] = [];
+    for (let h = 6; h < 22; h++) if (!set.has(h)) out.push(h);
+    return out;
+  };
+  return { arr: gaps(seen.arr), dep: gaps(seen.dep) };
+}
+
 // ---------------------------------------------------------------------------
 // Day-of-week fuzz — each weekday is a fixed, deterministic variation of the
 // base schedule. Tuesday is quiet, Saturday peaks, Sunday returns the weekend

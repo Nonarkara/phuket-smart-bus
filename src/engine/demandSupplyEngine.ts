@@ -39,6 +39,16 @@ import { AIRPORT_PUBLISHED } from "./publishedRunning";
 export const CUSTOMS_MIN = 20;
 export const CUSTOMS_MAX = 45;
 /** Seats per airport-line bus. */
+/**
+ * The day basis. The flight list is one busy-day capture (27 Dec 2025): its
+ * passengers average 70,919 a day across the week against AOT's 2025 average
+ * of 47,874 (17,474,051 / 365), so every capture is held to 47,874 / 70,919.
+ * One export, one place: /ops, /plan and /opsim all read it, and none of them
+ * may scale the day a second time. A relative `captureScale` (the planner's
+ * half-to-double range) multiplies on top of it. This fixes the day's total,
+ * not its hour-by-hour shape.
+ */
+export const DEMAND_SCALE = 47874 / 70919;
 export const BUS_CAPACITY = 25;
 /** After this long in the queue, a tourist gives up and takes Grab. */
 export const ABANDON_AFTER_MIN = 60;
@@ -149,7 +159,7 @@ export type DayModel = {
 // Demand inflow: flights → per-minute queue arrivals (integer-conserving)
 // ---------------------------------------------------------------------------
 
-function buildInflow(arrivals: OpsFlight[], captureScale = 1): number[] {
+function buildInflow(arrivals: OpsFlight[], captureScale = DEMAND_SCALE): number[] {
   const inflow = new Array<number>(DAY_MIN).fill(0);
   const ramp = CUSTOMS_MAX - CUSTOMS_MIN; // 25 minutes
   for (const f of arrivals) {
@@ -270,7 +280,7 @@ function buildDelivered(trips: AirportTrip[]): number[] {
 // aggregated) — same simplification, same direction of error on both legs.
 // ---------------------------------------------------------------------------
 
-function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[], captureScale = 1): OutboundModel {
+function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[], captureScale = DEMAND_SCALE): OutboundModel {
   const returnTrips: ReturnTrip[] = schedule.map((t) => ({ ...t, boarded: 0 }));
   const boardEvents = new Array<number>(DAY_MIN).fill(0);
   const lostEvents = new Array<number>(DAY_MIN).fill(0);
@@ -363,8 +373,26 @@ function dutyCycleDepartures(startMin: number, endMin = DAY_MIN): number[] {
   return deps;
 }
 
+/**
+ * How close to an existing departure an added bus may leave. It was a flat 20
+ * min, which suited a timetable with a bus about every 45 min. A bus every 30
+ * min is already blocked end to end by ±20 (each departure shuts 41 minutes),
+ * so the planner found no free slot all day and reported no buses to add. The
+ * clearance now follows the headway: a bit under a quarter of the median gap
+ * on each side, never more than the old 20 and never less than 6.
+ */
+export function exclusionMin(departures: readonly number[]): number {
+  const sorted = [...departures].sort((a, b) => a - b);
+  const gaps: number[] = [];
+  for (let i = 1; i < sorted.length; i++) gaps.push(sorted[i] - sorted[i - 1]);
+  if (gaps.length === 0) return 20;
+  gaps.sort((a, b) => a - b);
+  const median = gaps[Math.floor(gaps.length / 2)];
+  return Math.min(20, Math.max(6, Math.round(median / 2) - 5));
+}
+
 /** Greedy: add one bus at a time. Each bus starts its duty at the worst
- *  remaining queue minute (±20 min exclusion around existing departures),
+ *  remaining queue minute (clear of existing departures by `exclusionMin`),
  *  then shuttles for the rest of the day. Re-run the sim after each bus so
  *  the next one targets what is STILL unserved. */
 function planExtraBuses(
@@ -375,6 +403,8 @@ function planExtraBuses(
 ): { departures: number[]; startedAt: number[] } {
   let departures = [...baseDepartures];
   const startedAt: number[] = [];
+  // From the PUBLISHED headway, once: added buses must not tighten the clearance for the next one.
+  const clear = exclusionMin(baseDepartures);
 
   for (let k = 0; k < n; k++) {
     const run = simulateDay(inflow, departures);
@@ -382,7 +412,7 @@ function planExtraBuses(
     if (window) for (let i = 0; i < DAY_MIN; i++) if (i < window.from || i > window.to) blocked[i] = true;
     for (const d of departures) {
       const m = Math.round(d);
-      for (let i = Math.max(0, m - 20); i <= Math.min(DAY_MIN - 1, m + 20); i++) blocked[i] = true;
+      for (let i = Math.max(0, m - clear); i <= Math.min(DAY_MIN - 1, m + clear); i++) blocked[i] = true;
     }
     let bestMin = -1, bestVal = 0;
     for (let t = 0; t < DAY_MIN; t++) {
@@ -776,7 +806,8 @@ export type DayScenarioResult = {
 };
 
 export function runDayScenario(dow: number, input: DayScenarioInput): DayScenarioResult {
-  const scale = input.captureScale ?? 1;
+  const relative = input.captureScale ?? 1;
+  const scale = DEMAND_SCALE * relative;
   const schedule = getOpsFlightScheduleFor(dow);
   const arrivals = schedule.filter((f) => f.type === "arr" && f.mode === "flight");
   const departingFlights = schedule.filter((f) => f.type === "dep" && f.mode === "flight");
@@ -804,7 +835,7 @@ export function runDayScenario(dow: number, input: DayScenarioInput): DayScenari
   return {
     lostByHour,
     lostByHourEnd: { in: lostIn, out: lostOut },
-    captureScale: scale,
+    captureScale: relative,
     inbound,
     outbound,
     boarded: inbound.boarded + outbound.boarded,
