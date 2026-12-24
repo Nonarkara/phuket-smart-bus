@@ -19,13 +19,8 @@ const INVENTORY = () => {
     const w = parseInt(cs.fontWeight, 10) || 400;
     const size = parseFloat(cs.fontSize);
     const label = e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
-    // The hub's display face is Source Serif 4 (owner's decision, 2026-11-05).
-    const hubSerif = /Source Serif 4/.test(fam) && !!e.closest(".toolkit-site");
-    if (hubSerif && size >= 18 && w >= 600) offenders.push({ rule: "hub serif heavier than 500", w, size, el: label, text: e.textContent.trim().slice(0, 40) });
-    if (/Josefin/.test(fam) || hubSerif) {
-      if (size < 18) offenders.push({ rule: "display face below 18px", w, size, el: label, text: e.textContent.trim().slice(0, 40) });
-      else if (size < 40 && w >= 600) offenders.push({ rule: "display face 600+ below 40px", w, size, el: label, text: e.textContent.trim().slice(0, 40) });
-    } else if (!/Source Sans|Plex Sans Thai/i.test(fam) && !/ui-monospace|system-ui|Helvetica|Arial|Georgia|Times/i.test(fam)) {
+    // The ticket is one family, Overpass (STYLE.md, "The USDOT ticket").
+    if (!/^Overpass$|Plex Sans Thai|ui-monospace/i.test(fam) && !["HTML", "HEAD", "BODY", "TITLE", "SCRIPT", "STYLE"].includes(e.tagName) && e.closest(".tkt")) {
       offenders.push({ rule: "unknown face", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
     }
     if (/Times|Georgia/i.test(fam)) offenders.push({ rule: "serif leaking", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
@@ -46,12 +41,8 @@ for (const width of WIDTHS) {
 
     // Click the REAL tab button and PROVE the click landed.
     //
-    // The previous version clicked `.hub-tab-nav button:has-text(...)` — that
-    // is the Overview tab's "Jump to section" grid, NOT the toolkit's tablist.
-    // "Home" and "fieldnotes" matched nothing at all, and "phuket"/"evidence"/
-    // "build" matched the wrong buttons. The instrument reported 0 violations
-    // for a click that never happened — the same false pass STYLE.md names.
-    // The real tablist is `.hub-tab`, one per tab, with id `tab-<id>`.
+    // The tabs carry the id `tab-<id>`; a click that matches nothing would
+    // report a clean tab that was never opened.
     // The Paper tab exists only once a paper is published. Its absence is
     // reported as NOT MEASURED — never as a clean tab, and never as a failure
     // of a build that has no paper to show.

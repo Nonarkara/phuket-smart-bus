@@ -130,7 +130,7 @@ export function Study() {
             {trips.state === "ready" && <Weeks sides={sides} line={line} w={room.w} h={room.h} tall={room.tall} pending={trips.value.pending} />}
           </section>
           <div className="sea__body">
-            <Ledgers state={ledgers.state} days={inWindow} sides={sides} line={line} />
+            <Ledgers state={ledgers.state} days={inWindow} sides={sides} line={line} pending={trips.state === "ready" ? trips.value.pending : []} />
             {todays && <Collector day={todays} />}
             <details className="sea__more">
               <summary>How these numbers are made</summary>
@@ -165,7 +165,7 @@ function Weeks({ sides, line, w, h, tall, pending }: { sides: ArchiveSide[]; lin
   const words = sides.map((s) => <Words key={s.way} side={s} from={names[s.way]!} />);
   const pair = !tall && sides.length === 2;
   // Two mirrored halves share the dates down the middle; alone or on a phone each keeps its own.
-  const chart = (list: ArchiveSide[], width: number) => <Chart sides={list} line={line} width={width} rowH={rowH} label={list.map((s) => names[s.way]).join(" and ")} />;
+  const chart = (list: ArchiveSide[], width: number) => <Chart pending={pending} sides={list} line={line} width={width} rowH={rowH} label={list.map((s) => names[s.way]).join(" and ")} />;
   return (
     <>
       {pair
@@ -199,7 +199,7 @@ function Words({ side, from }: { side: ArchiveSide; from: string }) {
   );
 }
 
-function Chart({ sides, line, width, rowH, label }: { sides: ArchiveSide[]; line: Line; width: number; rowH: number; label: string }) {
+function Chart({ sides, line, width, rowH, label, pending }: { pending: string[]; sides: ArchiveSide[]; line: Line; width: number; rowH: number; label: string }) {
   const TOP = 26;
   const COUNT = 46;
   const pair = sides.length === 2;
@@ -239,7 +239,7 @@ function Chart({ sides, line, width, rowH, label }: { sides: ArchiveSide[]; line
                 })}
                 {row.left.map((m, j) => <rect key={j} className="ar-mark" x={X(m) - (narrow ? 1 : 1.5)} width={narrow ? 2 : 3} y={y(i) + 2.5} height={rowH - 5} />)}
                 {row.left.length === 0
-                  ? <text className="ar-small" x={(box.l + box.r) / 2} y={y(i) + rowH / 2 + 5} textAnchor="middle">no trip recorded</text>
+                  ? <text className="ar-small" x={(box.l + box.r) / 2} y={y(i) + rowH / 2 + 5} textAnchor="middle">{pending.includes(row.date) ? "still being worked out" : "no trip recorded"}</text>
                   : <text className="ar-small" x={countX} y={y(i) + rowH / 2 + 5} textAnchor={left ? "end" : "start"}>{row.left.length}</text>}
               </g>
             ))}
@@ -259,7 +259,7 @@ function Chart({ sides, line, width, rowH, label }: { sides: ArchiveSide[]; line
 }
 
 // ── what the ledgers kept ──────────────────────────────────────────────────
-function Ledgers({ state, days, sides, line }: { state: Loaded<Day[]>["state"]; days: Day[]; sides: ArchiveSide[]; line: Line }) {
+function Ledgers({ state, days, sides, line, pending }: { pending: string[]; state: Loaded<Day[]>["state"]; days: Day[]; sides: ArchiveSide[]; line: Line }) {
   if (state === "loading") return <p className="sea__state" role="status">Reading the day ledgers…</p>;
   if (state === "failed") return <p className="sea__state is-warn" role="status">The day ledgers did not answer.</p>;
   const kept = days.filter((d) => !d.missing && !d.future);
@@ -270,7 +270,7 @@ function Ledgers({ state, days, sides, line }: { state: Loaded<Day[]>["state"]; 
   const table = [...days].reverse().map((d) => ({
     d,
     cells: d.missing || d.future ? null : [
-      ...trips(d.date).map((n) => (n ? String(n) : "none recorded")), n0(d.busesMoved), n0(d.totalKmTracked), n0(d.totalRuns), n0(d.totalHoursMoving),
+      ...trips(d.date).map((n) => (n ? String(n) : pending.includes(d.date) ? "being worked out" : "none recorded")), n0(d.busesMoved), n0(d.totalKmTracked), n0(d.totalRuns), n0(d.totalHoursMoving),
       d.coverage?.coveragePct == null ? "no data" : `${Math.round(d.coverage.coveragePct)}%`,
       (d.countersReporting ?? 0) > 0 ? n0(d.totalPaxServed) : "not counted",
     ],

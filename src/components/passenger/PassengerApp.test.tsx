@@ -32,7 +32,7 @@ describe("PassengerApp", () => {
   it("opens at the airport with the next published bus and says it is the timetable", () => {
     render(<PassengerApp />);
     const page = board("Phuket Airport");
-    expect(page.getByRole("heading", { name: /^Phuket Airport ?, Terminal 2$/ })).toBeInTheDocument();
+    expect(page.getByRole("heading", { name: /^Phuket Airport ?, Domestic Terminal, Exit 3$/ })).toBeInTheDocument();
     expect(page.getByText("13:00")).toBeInTheDocument();
     expect(page.getByText("in 30 min")).toBeInTheDocument();
     expect(page.getByText("by the timetable")).toBeInTheDocument();

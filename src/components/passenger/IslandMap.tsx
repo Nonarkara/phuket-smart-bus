@@ -23,13 +23,13 @@ export const Terrain = memo(function Terrain({ matrix, land = LAND }: { matrix: 
   );
 });
 
-const roadPath = (line: Line) => line.poly.map((p, i) => {
+export const roadPath = (line: Pick<Line, "poly">) => line.poly.map((p, i) => {
   const { x, y } = toKm(p[0]!, p[1]!);
   return `${i ? "L" : "M"}${(x * 100).toFixed(1)} ${(y * 100).toFixed(1)}`;
 }).join("");
 export const ROADS = new Map(LINES.map((l) => [l.routeId, roadPath(l)]));
 
-export function IslandMap({ view, width, height, line, stop, dots, buses, onLine, now, scale, label, clip, children }: {
+export function IslandMap({ view, width, height, line, stop, dots, buses, onLine, now, scale, label, clip, part, children }: {
   view: View;
   width: number;
   height: number;
@@ -45,6 +45,8 @@ export function IslandMap({ view, width, height, line, stop, dots, buses, onLine
   label: string;
   /** Draw only between these two heights: a window onto the land instead of open sea. */
   clip?: [number, number];
+  /** Only this much of the road is the rider's; the rest of the line is drawn like any other. */
+  part?: string;
   children?: React.ReactNode;
 }) {
   const matrix = matrixOf(view);
@@ -62,10 +64,10 @@ export function IslandMap({ view, width, height, line, stop, dots, buses, onLine
       <g clipPath={clip && "url(#pi-window)"}>
         <Terrain matrix={matrix} />
         <g transform={matrix}>
-          {LINES.filter((l) => l.routeId !== line.routeId && (l.loop || line.routeId === "rawai-airport" || l.routeId === "rawai-airport"))
+          {LINES.filter((l) => (l.routeId !== line.routeId || part !== undefined) && (l.loop || line.routeId === "rawai-airport" || l.routeId === "rawai-airport"))
             .map((l) => <path key={l.routeId} d={ROADS.get(l.routeId)} className="pi-road is-other" strokeWidth={3 * scale} />)}
-          <path d={ROADS.get(line.routeId)} className="pi-road is-casing" strokeWidth={10 * scale} />
-          <path d={ROADS.get(line.routeId)} className="pi-road is-mine" strokeWidth={6 * scale} />
+          <path d={part ?? ROADS.get(line.routeId)} className="pi-road is-casing" strokeWidth={10 * scale} />
+          <path d={part ?? ROADS.get(line.routeId)} className="pi-road is-mine" strokeWidth={6 * scale} />
         </g>
       </g>
       {children}

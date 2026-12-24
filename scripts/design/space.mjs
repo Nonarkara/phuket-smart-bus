@@ -222,6 +222,11 @@ for (const route of ROUTES) {
         // the grid's decision, and only the second one is a defect.
         const inline = el.getAttribute("style") || "";
         if (/(^|;)\s*height\s*:/.test(inline)) continue;
+        // The same bar one level down: a cell that holds nothing but one bar
+        // whose own height is the datum. The room above the bar is the rest
+        // of the scale.
+        const only = el.children.length === 1 ? el.children[0].getAttribute("style") || "" : "";
+        if (/(^|;)\s*height\s*:\s*[\d.]+%/.test(only)) continue;
         // the last visible content inside the box
         let last = -Infinity;
         let lastEl = null;

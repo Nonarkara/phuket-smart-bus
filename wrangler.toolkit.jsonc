@@ -4,7 +4,12 @@
   "main": "cloudflare/toolkit-domain-router.ts",
   "compatibility_date": "2026-07-21",
   "workers_dev": false,
+  // The short name and the first one. Deploying creates the DNS record for each.
   "routes": [
+    {
+      "pattern": "usdot.nonarkara.org",
+      "custom_domain": true
+    },
     {
       "pattern": "depa-usdot.nonarkara.org",
       "custom_domain": true
