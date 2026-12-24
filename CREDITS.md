@@ -30,6 +30,10 @@ The Dr Non pose sheet in `src/assets/dr-non-poses.webp` was supplied by Dr Non A
 
 The rider's typeface is [Kanit](https://github.com/cadsondemak/kanit) by Cadson Demak, SIL Open Font License 1.1, packaged by [Fontsource](https://fontsource.org/fonts/kanit).
 
+## The USDOT ticket
+
+The typeface is [Overpass](https://github.com/RedHatOfficial/Overpass) by Delve Fonts for Red Hat, SIL Open Font License 1.1, packaged by [Fontsource](https://fontsource.org/fonts/overpass). The square code on the ticket is drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. The two photographs of the Las Vegas bus are by Eric Fischer and Sean MacEntee, both CC BY 2.0, and are credited beside each picture.
+
 ## Everything else
 
 Map tiles, tracker feeds, timetables, flight fixtures, and photographs elsewhere in the tree have their own owners. See the data-sources table in [README.md](README.md). Do not read this file as a licence for those materials.
