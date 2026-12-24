@@ -8,6 +8,7 @@ import timetable from "../../../data/timetables/airport-to-rawai.json";
 import northbound from "../../../data/timetables/rawai-to-airport.json";
 import { airportQueueAt } from "../../../engine/demandSupplyEngine";
 import { getPublishedAirportDepartures } from "../../../engine/fleetSimulator";
+import { flightDataGapHours } from "../../../engine/opsFlightSchedule";
 
 /** Bags and passport: the slow end of the demand model's 20 to 45 minutes. */
 export const CLEAR_MIN = 45;
@@ -41,6 +42,12 @@ export function tripFor(land: number, to: number): Trip | null {
   return times ? { times, departs: times[0]!, arrives: times[to]!, waits: times[0]! - ready } : null;
 }
 
+/** The usual time on the bus from the airport to stop `to`: the middle one of the published trips. */
+export function rideMinutes(to: number): number {
+  const all = TRIPS.flatMap((t) => (t[to] == null ? [] : [t[to]! - t[0]!])).sort((a, b) => a - b);
+  return all[Math.floor(all.length / 2)]!;
+}
+
 /** When the same bus can leave Rawai again, with 20 minutes to turn round. */
 export function returnsAt(trip: Trip): number | null {
   const end = trip.times[trip.times.length - 1] ?? trip.times[trip.times.length - 2]!;
@@ -67,7 +74,16 @@ export const daysNear = (card: PunchCard, min: number) => new Set(card.punches.f
 export const offTimetable = (card: PunchCard) => card.punches.filter((p) => !DEPARTURES.some((d) => Math.abs(d - p.min) <= NEAR_MIN)).length;
 
 export type Queue = { low: number; mid: number; high: number };
-export function queueFor(departs: number): Queue {
+/** Travellers reach the kerb 20 to 45 minutes after landing and wait up to an hour. */
+const FED_FROM = 105;
+const FED_TO = 20;
+const NO_LANDINGS = new Set(flightDataGapHours().arr);
+
+/** Null when half an hour or more of the landings that fill this bus are missing from the flight list. */
+export function queueFor(departs: number): Queue | null {
+  let missing = 0;
+  for (let m = departs - FED_FROM; m < departs - FED_TO; m++) if (NO_LANDINGS.has(Math.floor(m / 60))) missing += 1;
+  if (missing >= 30) return null;
   const south = getPublishedAirportDepartures();
   const at = (scale: number) => airportQueueAt(THURSDAY, south, departs, scale);
   return { low: at(0.5), mid: at(1), high: at(2) };

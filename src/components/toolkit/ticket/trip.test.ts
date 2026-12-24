@@ -32,8 +32,12 @@ describe("the ticket's trip", () => {
     expect(daysNear(card, 900)).toBe(1);
     expect(daysNear(card, 960)).toBe(0);
   });
+  it("has no estimate where the flight list has a hole, rather than an estimate of nobody", () => {
+    for (let m = 15 * 60; m <= 19 * 60; m += 30) expect(queueFor(m)).toBeNull();
+    for (let m = 9 * 60; m <= 14 * 60; m += 30) expect(queueFor(m)!.mid).toBeGreaterThan(0);
+  });
   it("keeps the estimate between half and double", () => {
-    const q = queueFor(900);
+    const q = queueFor(780)!;
     expect(q.low).toBeLessThanOrEqual(q.mid);
     expect(q.mid).toBeLessThanOrEqual(q.high);
   });

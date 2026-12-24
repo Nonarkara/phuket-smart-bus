@@ -25,7 +25,7 @@ const target = URL_ ? new URL(URL_) : null;
 const route = target?.pathname;
 const riderHome = route === "/" && target.hostname.startsWith("bus.");
 const toolkit = route === "/toolkit" || route?.startsWith("/toolkit/")
-  || (route === "/" && ["depa-usdot.nonarkara.org", "depa-usdot.localhost", "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev"].includes(target.hostname));
+  || (route === "/" && ["usdot.nonarkara.org", "depa-usdot.nonarkara.org", "depa-usdot.localhost", "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev"].includes(target.hostname));
 const toolkitTab = /^#(overview|phuket|evidence|build|fieldnotes|paper)$/.test(target?.hash ?? "")
   ? target.hash.slice(1) : null;
 const ops = route === "/ops" || route === "/v2";

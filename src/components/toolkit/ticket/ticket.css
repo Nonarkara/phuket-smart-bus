@@ -129,9 +129,10 @@
 .tkt-key { max-width: 65ch; margin-top: 18px; }
 
 /* 4. Operator */
-.tkt-pick { border: 0; margin: 0 0 24px; padding: 0; display: flex; align-items: center; gap: 0; }
-.tkt-pick legend { float: left; margin-right: 20px; padding: 0; font-size: var(--t-lead); }
-.tkt-pick button { width: 56px; height: 48px; font: 800 var(--t-lead)/1 var(--font); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 0; margin-left: -2px; cursor: pointer; padding-top: 4px; }
+.tkt-pick { border: 0; margin: 0 0 24px; padding: 0; min-width: 0; }
+.tkt-pick legend { padding: 0; font-size: var(--t-lead); margin-bottom: 8px; }
+.tkt-pick > div { display: flex; flex-wrap: wrap; padding: 2px 0 0 2px; }
+.tkt-pick button { min-width: 56px; min-height: 48px; padding: 4px 18px 0; font: 800 var(--t-lead)/1 var(--font); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 0; margin: -2px 0 0 -2px; cursor: pointer; }
 .tkt-pick button[aria-pressed="true"] { background: var(--carbon); border-color: var(--carbon); color: #fff; }
 .tkt .is-seat { fill: none; stroke: var(--ink); stroke-width: 2; }
 .tkt .is-sure { fill: var(--ink); }
@@ -166,8 +167,6 @@
 .tkt-back nav b { display: block; font-size: var(--t-lead); font-weight: 800; }
 .tkt-back nav a:hover b { text-decoration: underline; text-underline-offset: 4px; }
 .tkt-back a:focus-visible { outline-color: #fff; }
-.tkt-back footer { grid-column: 1 / -1; display: flex; align-items: center; gap: 32px; }
-.tkt-back footer p { max-width: 62ch; }
 .tkt-hosts { display: flex; background: #fff; flex: none; }
 .tkt-hosts img { height: 64px; width: auto; padding: 6px 10px; display: block; }
 
@@ -205,11 +204,8 @@
   .tkt-code { display: none; }
   .tkt-run { display: block; }
   .tkt-run li { min-height: 46px; }
-  .tkt-pick { flex-wrap: wrap; }
-  .tkt-pick legend { float: none; margin-bottom: 8px; }
   .tkt-seats__row { grid-template-columns: repeat(13, minmax(0, 1fr)); }
   .tkt-terms { grid-template-columns: 1fr; }
-  .tkt-back footer { flex-direction: column; align-items: flex-start; }
 }
 /* A short window keeps its height for reading. */
 @media (max-height: 640px) { .tkt-edge { bottom: auto; } }

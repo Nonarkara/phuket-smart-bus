@@ -6,12 +6,9 @@
  * in the top copy here; the driver's, the fleet's, the operator's and the city's
  * copies print from the same trip.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import qrcode from "qrcode-generator";
 import type { SlimDay } from "@shared/insights";
-import "@fontsource/overpass/latin-400.css";
-import "@fontsource/overpass/latin-600.css";
-import "@fontsource/overpass/latin-800.css";
 import island from "../../../data/island.json";
 import { researchPath } from "../../../lib/paths";
 import { ASSUMED, ROUND_TRIP_BAHT, SEATS, tripCost, TRIP_BAHT } from "../../../engine/tripCost";
@@ -20,9 +17,9 @@ import { matrixOf, toKm, toPage, type View } from "../../passenger/view";
 import { LINES } from "../../v2/fleetRows";
 import { SOUTH_KM } from "../../v2/NowDrawing";
 import { clock, daysNear, DEPARTURES, NEAR_MIN, offTimetable, punchCard, queueFor, returnsAt, STOPS, tripFor, type PunchCard, type Queue, type Trip } from "./trip";
+import { baht, BUS, Choose, Stub, useWidth } from "./parts";
 import "./ticket.css";
 
-const BUS = "https://bus.nonarkara.org/";
 const FIRST_LAND = 6 * 60;
 const LAST_LAND = 22 * 60 + 45;
 /** Stops named on the map; the list has them all. */
@@ -35,48 +32,16 @@ const AT = STOPS.map((s) => {
   const here = toKm(s.lat, s.lng);
   return ROAD.reduce((a, b) => (Math.hypot(b.x - here.x, b.y - here.y) < Math.hypot(a.x - here.x, a.y - here.y) ? b : a));
 });
-const baht = (n: number) => `${n < 0 ? "−" : ""}฿${Math.abs(Math.round(n)).toLocaleString("en")}`;
 const people = (n: number) => (n >= 20 ? Math.round(n / 5) * 5 : Math.round(n));
-
-function useWidth<T extends HTMLElement>(): [React.RefObject<T | null>, number] {
-  const el = useRef<T>(null);
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    if (!el.current) return;
-    const read = () => el.current && setW(el.current.clientWidth);
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el.current);
-    return () => ro.disconnect();
-  }, []);
-  return [el, w];
-}
-
-/** Drawn at up to 1600 px and enlarged beyond, so a wall shows the same page larger. `room` is what the first screen leaves for the island. */
-function usePage() {
-  const read = () => {
-    const zoom = Math.max(1, window.innerWidth / 1600);
-    const tall = window.innerHeight / zoom;
-    return { zoom, room: tall - 578, first: tall - 4 * 46 };
-  };
-  const [page, setPage] = useState(read);
-  useEffect(() => {
-    const on = () => setPage(read());
-    window.addEventListener("resize", on);
-    return () => window.removeEventListener("resize", on);
-  }, []);
-  return page;
-}
 
 const LANDS = Array.from({ length: (LAST_LAND - FIRST_LAND) / 5 + 1 }, (_, i) => FIRST_LAND + i * 5);
 
-export function TicketPage({ record }: { record?: SlimDay[] }) {
+export function TicketPage({ record, room, first }: { record?: SlimDay[]; room: number; first: number }) {
   const query = useMemo(() => new URLSearchParams(window.location.search), []);
   const asked = (key: string, ok: number[], or: number) => { const n = Number(query.get(key)); return ok.includes(n) ? n : or; };
   const [to, setTo] = useState(() => asked("to", STOPS.map((_, i) => i).slice(1), 13));
-  const [land, setLand] = useState(() => asked("land", LANDS, 14 * 60 + 10));
+  const [land, setLand] = useState(() => asked("land", LANDS, 12 * 60 + 10));
   const [days, setDays] = useState<SlimDay[] | null | undefined>(record);
-  const { zoom, room, first } = usePage();
 
   useEffect(() => {
     if (record) return;
@@ -96,12 +61,15 @@ export function TicketPage({ record }: { record?: SlimDay[] }) {
   const copies: { id: string; name: string; line: string; short?: string; body: ReactNode }[] = [
     { id: "driver", name: "Driver", line: trip ? `Set down at ${place}, ${clock(trip.arrives)}` : none, body: trip && <DriverCopy trip={trip} to={to} /> },
     { id: "fleet", name: "Fleet", line: !trip ? none : card ? `A bus left near ${clock(trip.departs)} on ${near} of ${card.days.length} days` : days === null ? "The record is not answering" : "Reading the record", body: <FleetCopy card={card} trip={trip} failed={days === null} /> },
-    { id: "operator", name: "Operator", line: queue ? queue.high === 0 ? "No estimate for this hour" : `${people(queue.low)} to ${people(queue.high)} riders for 25 seats, by estimate` : none, short: queue ? queue.high === 0 ? "No estimate" : `Estimate: ${people(queue.low)} to ${people(queue.high)} riders` : none, body: queue && trip && (queue.high === 0 ? <p className="tkt-none">The flight list behind the estimate has no arrivals before {clock(trip.departs)}, so nothing is estimated here. Pick another landing time on the passenger’s copy.</p> : <OperatorCopy queue={queue} departs={trip.departs} />) },
+    { id: "operator", name: "Operator",
+      line: !trip ? none : queue ? `${people(queue.low)} to ${people(queue.high)} riders for ${SEATS} seats, by estimate` : "No flight data for this hour",
+      short: !trip ? none : queue ? `Estimate: ${people(queue.low)} to ${people(queue.high)} riders` : "No flight data",
+      body: trip && (queue ? <OperatorCopy queue={queue} departs={trip.departs} /> : <p className="tkt-none">There is no flight data for the {clock(trip.departs)} bus. The list behind the estimate has no landings from 14:00 to 17:59, or before the first bus. The riders are unknown, not zero. A landing time before 13:00 has an estimate.</p>) },
     { id: "city", name: "City and bank", line: `${tripCost({ riders: 0 }).breakEven} riders pay for one trip, by estimate`, short: `Estimate: ${tripCost({ riders: 0 }).breakEven} riders pay`, body: <CityCopy /> },
   ];
 
   return (
-    <div className="tkt" style={{ zoom, "--first": `${first}px` } as CSSProperties}>
+    <div className="tkt-ticket" style={{ "--first": `${first}px` } as CSSProperties}>
       <PassengerCopy {...{ to, setTo, land, setLand, trip, place, room }} />
       {copies.map((c, i) => (
         <Copy key={c.id} {...c} number={i + 2} below={copies.length - 1 - i} />
@@ -131,7 +99,7 @@ function PassengerCopy({ to, setTo, land, setLand, trip, place, room }: { to: nu
       <div className="tkt-main">
         <header className="tkt-head">
           <h1 id="tkt-title">How to build a public transit system</h1>
-          <p>Fill in one bus ticket in Phuket. It prints five copies, one for each reader who has to say yes. Or open <a href="#research">the full research</a>.</p>
+          <p>Fill in one bus ticket in Phuket. It prints five copies, one for each reader who has to say yes. The research behind it is in the tabs above.</p>
         </header>
         <div className="tkt-fill">
           <label className="tkt-field is-land">
@@ -158,7 +126,7 @@ function PassengerCopy({ to, setTo, land, setLand, trip, place, room }: { to: nu
       <Stub title="Passenger">
         <dl>
           <div><dt>Bus fare</dt><dd>฿100</dd></div>
-          <div><dt>Taxi, 2025 prices</dt><dd>฿600 to ฿1,500</dd></div>
+          <div><dt>By car to Patong, May 2026</dt><dd>฿450 to ฿1,200</dd></div>
           {trip && <div><dt>Wait after bags and passport</dt><dd>{trip.waits} min</dd></div>}
           <div><dt>Seat</dt><dd>Not reserved</dd></div>
         </dl>
@@ -230,15 +198,6 @@ function Code({ to, land }: { to: number; land: number }) {
       <svg viewBox={`0 0 ${path.n} ${path.n}`} role="img" aria-label="Code that opens this ticket on a phone" shapeRendering="crispEdges"><path d={path.d} /></svg>
       <figcaption>Opens this ticket on your phone</figcaption>
     </figure>
-  );
-}
-
-function Stub({ title, children, to, link }: { title: string; children: ReactNode; to?: string; link?: string }) {
-  return (
-    <aside className="tkt-stub" aria-label={`${title}: stub`}>
-      {children}
-      {to && <a className="tkt-link" href={to}>{link}</a>}
-    </aside>
   );
 }
 
@@ -326,6 +285,9 @@ function FleetCopy({ card, trip, failed }: { card: PunchCard | null; trip: Trip 
 
 /* ── 4. Operator ──────────────────────────────────────────────────────── */
 
+/** The wording every page shares for a rider estimate. */
+const BASIS = "Typical day: one captured flight list, and a guess at how many travellers from each region choose a bus. Hours with no flight data are blank. A late-December day is probably busier.";
+
 function OperatorCopy({ queue, departs }: { queue: Queue; departs: number }) {
   const [buses, setBuses] = useState(1);
   const [el, w] = useWidth<HTMLDivElement>();
@@ -340,10 +302,7 @@ function OperatorCopy({ queue, departs }: { queue: Queue; departs: number }) {
     <>
       <div className="tkt-main">
         <h2>{left > 0 ? `About ${people(left)} riders are left at the kerb at ${clock(departs)}.` : `Everyone who wants the ${clock(departs)} bus gets a seat${spare > 5 ? `, and about ${people(spare)} seats go empty` : ""}.`}</h2>
-        <fieldset className="tkt-pick">
-          <legend>Buses leaving together at {clock(departs)}</legend>
-          {[1, 2, 3, 4].map((b) => <button key={b} type="button" aria-pressed={b === buses} onClick={() => setBuses(b)}>{b}</button>)}
-        </fieldset>
+        <Choose legend={`Buses leaving together at ${clock(departs)}`} value={buses} set={setBuses} options={[[1, "1"], [2, "2"], [3, "3"], [4, "4"]]} />
         <div className="tkt-queue" ref={el}>
           {w > 0 && <svg width={w} height={rows * size * 0.92 + 4} role="img" aria-label={`${people(queue.mid)} riders by estimate, ${seats} seats.`}>
             {Array.from({ length: shown }, (_, i) => {
@@ -368,7 +327,7 @@ function OperatorCopy({ queue, departs }: { queue: Queue; departs: number }) {
       </div>
       <Stub title="Operator" to={`${BUS}plan`} link="Plan a whole day">
         <h3>By estimate</h3>
-        <p>{people(queue.mid)} riders, and anywhere from {people(queue.low)} to {people(queue.high)}. The model takes an average weekday’s flights and guesses how many travellers from each region choose a bus.</p>
+        <p>{people(queue.mid)} riders, and anywhere from {people(queue.low)} to {people(queue.high)}. {BASIS}</p>
         <h3>Still to settle</h3>
         <p>No bus counts its riders today. One week of real boarding counts would replace this guess.</p>
       </Stub>
@@ -444,18 +403,10 @@ function Back() {
           {CONDITIONS.map(([what, why]) => <li key={what}><h3>{what}</h3><p>{why}</p></li>)}
         </ol>
       </div>
-      <nav aria-label="The full research" id="research">
-        <h2>The full research</h2>
+      <nav aria-label="The research" id="research">
+        <h2>The research</h2>
         {ROOMS.map(([id, name, what]) => <a key={id} href={`#${id}`}><b>{name}</b><span>{what}</span></a>)}
       </nav>
-      <footer>
-        <div className="tkt-hosts">
-          <img src={`${import.meta.env.BASE_URL}brand/depa.jpg`} alt="Digital Economy Promotion Agency (depa)" />
-          <img src={`${import.meta.env.BASE_URL}brand/smart-city-thailand.jpg`} alt="Smart City Thailand Office" />
-          <img src={`${import.meta.env.BASE_URL}brand/usdot.svg`} alt="U.S. Department of Transportation" />
-        </div>
-        <p>Hosted by depa, the Smart City Thailand Office and the U.S. Department of Transportation, with the Volpe Center, USC and Chulalongkorn University.</p>
-      </footer>
     </section>
   );
 }
