@@ -14,9 +14,12 @@ export function appPath(path = "/"): string {
   return `${basePath}${normalized}`;
 }
 
+/** The research site answers on its short name and on its first one. */
+export const isToolkitHost = (host: string) => host === "usdot.nonarkara.org" || host === "depa-usdot.nonarkara.org";
+
 /** The public research gate runs on the bus hostname. */
 export function researchPath(path: string): string {
-  if (typeof window !== "undefined" && window.location.hostname === "depa-usdot.nonarkara.org") {
+  if (typeof window !== "undefined" && isToolkitHost(window.location.hostname)) {
     return `https://bus.nonarkara.org${path}`;
   }
   return appPath(path);
@@ -32,7 +35,7 @@ export function routePath(pathname: string): string {
 /** Pages retired 2026-12-24 and where their readers go now. Null = not retired. */
 export function retiredTarget(pathname: string, search: string): string | null {
   const path = routePath(pathname);
-  if (/^\/capacity(\/|$)/.test(path)) return appPath("/plan");
+  if (/^\/(capacity|plan)(\/|$)/.test(path)) return appPath("/opsim");
   const params = new URLSearchParams(search);
   if (path === "/v2" && params.get("view") === "insights") {
     return appPath("/ops") + (params.get("source") === "sim" ? "?source=sim" : "");

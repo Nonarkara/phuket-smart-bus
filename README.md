@@ -31,7 +31,7 @@ The public site is a Cloudflare Pages app. Pages Functions relay the public trac
 | Surface | Path | Who it is for |
 |---|---|---|
 | Rider front door | [`/`](https://bus.nonarkara.org/) on `bus.nonarkara.org` | Phone: passenger app. Wide window: desktop shell. |
-| Studio hub | [`/`](https://bus.nonarkara.org/) on any other host, and [`/toolkit`](https://bus.nonarkara.org/toolkit) everywhere | Research archive and the US-ASEAN method notes |
+| Studio hub | [`/`](https://bus.nonarkara.org/) on any other host, and [`/toolkit`](https://bus.nonarkara.org/toolkit) everywhere | The research as one bus ticket: Phuket, evidence, building and paying for it, field notes, the paper |
 | Operations wall | [`/ops`](https://bus.nonarkara.org/ops) | Dispatch and the owner |
 | Same wall, older URL | [`/v2`](https://bus.nonarkara.org/v2) | `DashboardV2`, same component as `/ops` |
 | Fleet | [`/fleet`](https://bus.nonarkara.org/fleet) | One strip per line, map, buses that need a look |
@@ -193,7 +193,7 @@ Pages bindings are not env vars. `wrangler.toml` binds KV `GPS_HISTORY` and D1 `
 | `server/data/fixtures/peak-day-flights.json` | Demand. The file says airport HKT, date 2025-12-27, `totalFlights` 380: 190 arrivals and 190 departures. | A fixture in this repo, not a live airport feed. `opsFlightSchedule.ts` fuzzes it by weekday: 5% cancellation, ±15% passengers, ±10 minutes, plus the charter list in that file. |
 | `src/engine/travelBehavior.ts` | Share of arrivals who join the bus queue, by origin region | Heuristics, stated as heuristics. Not a ridership census. |
 | `src/engine/tripCost.ts` | `/roi`: the line's own length, the timetable's trips, the pump price of diesel (dated), and this project's assumed costs | The assumptions are labelled as such on the page. |
-| `src/engine/roi.ts` | The CO₂ factors and the cost of a bus-day the wall and `/plan` reuse | Each constant in that file names its source in a comment (APTA 2018 update for the CO₂ factors, and the other notes beside the numbers). |
+| `src/engine/roi.ts` | The CO₂ factors and the cost of a bus-day the wall and `/opsim/day` reuse | Each constant in that file names its source in a comment (APTA 2018 update for the CO₂ factors, and the other notes beside the numbers). |
 | OpenStreetMap raster tiles | Basemap on the passenger map, the operations map, and the fleet map | © OpenStreetMap contributors. Data is [ODbL](https://www.openstreetmap.org/copyright). Tile use is subject to the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). |
 | OpenTopoMap, RainViewer, NASA EOSDIS GIBS | Optional layers. Attribution strings in `src/engine/dataProvider.ts` and `DesktopSatelliteBackdrop.tsx` are `OpenTopoMap`, `RainViewer`, and `NASA EOSDIS GIBS`. | Those providers’ own terms. |
 | GISTDA | Satellite tiles and PM2.5 when `VITE_GISTDA_API_KEY` is set (`src/engine/gistda.ts`) | Geo-Informatics and Space Technology Development Agency, Thailand. The key is for their rate limit. This repo does not attach an open-data licence to the imagery. |
@@ -225,7 +225,7 @@ These are the caps in the repo, covered by `src/engine/cloudflareLimits.test.ts`
 | Guard | Where | What it does |
 |---|---|---|
 | Collector CPU | `wrangler.collector.toml` `[limits] cpu_ms = 30000` | Cloudflare’s ceiling for a minute cron. The worker fetches `/api/collect/tick` twice. The 30-second gap is a timer, not CPU. Observability logs are on. |
-| Toolkit router CPU | `wrangler.toolkit.jsonc` `limits.cpu_ms = 50` | Host rewrite for `depa-usdot.nonarkara.org`. Logs on. |
+| Toolkit router CPU | `wrangler.toolkit.jsonc` `limits.cpu_ms = 50` | Host rewrite for `usdot.nonarkara.org` and `depa-usdot.nonarkara.org`. Logs on. |
 | Research rate limit | `wrangler.research.toml`, `shared/researchLimit.ts` | 90 requests per 60 seconds per `cf-connecting-ip`. One `/research` view is the selected day plus a seven-day strip. Over the limit: HTTP 429 `{ "ok": false, "error": "rate_limited" }`. Missing or throwing binding on the gate worker: HTTP 503, and the origin is not fetched. |
 | Pages and rate limits | `wrangler.toml` | Do not add a `[[ratelimits]]` binding there. `wrangler pages deploy` rejects that key. The binding lives on the research-gate worker, whose route is `bus.nonarkara.org/api/research/*`. |
 | Express ingest | `server/config.ts` | Body limit `256kb`. Batch max 250 records. 60 requests per 60 seconds, HTTP 429 `rate_limited`. |

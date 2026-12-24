@@ -26,12 +26,12 @@ describe("tripCost", () => {
     }
   });
   it("asks more of a new bus, which has a loan to pay", () => {
-    expect(loanPayment(3_500_000, 5, 7)).toBeCloseTo(49_469, -1);
+    expect(loanPayment(4_000_000, 7.35, 7)).toBeCloseTo(61_050, -2);
     expect(loanPayment(1200, 0, 1)).toBe(100);
     const at18 = newBus(tripCost({ riders: 18 }));
-    expect(at18.ridersNeeded).toBe(19);
+    expect(at18.ridersNeeded).toBe(20);
     expect(at18.leftPerMonth).toBeLessThan(at18.paymentPerMonth);
-    const at19 = newBus(tripCost({ riders: 19 }));
-    expect(at19.leftPerMonth).toBeGreaterThanOrEqual(at19.paymentPerMonth);
+    const at20 = newBus(tripCost({ riders: 20 }));
+    expect(at20.leftPerMonth).toBeGreaterThanOrEqual(at20.paymentPerMonth);
   });
 });

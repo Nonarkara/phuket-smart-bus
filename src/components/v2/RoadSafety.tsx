@@ -101,7 +101,7 @@ function Page({ w, h, tall }: Room) {
         </section>
         <div className="sea__foot">
           <p>An independent prototype, not a government page. The figures were read from ThaiRSC’s dashboard on 20 May 2026 and stop there.</p>
-          <a href={appPath("/plan")}>Buses to add</a>
+          <a href={appPath("/opsim")}>Add buses</a>
         </div>
       </div>
     </>

@@ -8,13 +8,15 @@
 # alias.
 # New top-level route in src/App.tsx → add it here.
 # Retired 2026-12-24. Old links keep working.
-/capacity   /plan  301
-/capacity/* /plan  301
+/capacity   /opsim 301
+/capacity/* /opsim 301
+/plan       /opsim 301
+/plan/*     /opsim 301
 /ops        /  200
 /fleet      /  200
 /study      /  200
 /research   /  200
-/plan       /  200
+/opsim      /  200
 /info       /  200
 /more       /  200
 /stops      /  200
@@ -30,7 +32,7 @@
 /fleet/*    /  200
 /study/*    /  200
 /research/* /  200
-/plan/*     /  200
+/opsim/*    /  200
 /info/*     /  200
 /more/*     /  200
 /stops/*    /  200

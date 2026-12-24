@@ -24,9 +24,11 @@ export const ASSUMED = {
   repairsPerKm: 4.5,
   /** Insurance, depot and office. */
   insurancePerKm: 3.5,
-  busBaht: 3_500_000,
+  /** The first ten Smart Buses were a ฿40 million investment (The Thaiger, 3 November 2017). */
+  busBaht: 4_000_000,
   loanYears: 7,
-  loanPct: 5,
+  /** Bangkok Bank's best corporate rate, 6.35% since 26 February 2026, plus one point. */
+  loanPct: 7.35,
   daysPerMonth: 30,
 };
 

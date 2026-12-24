@@ -30,7 +30,7 @@ const BASE_DEFAULT = "https://bus.nonarkara.org";
 // point the instrument at a fixture. A rule that can only be run against
 // the live site cannot be proven to fail.
 const ALL_ROUTES = [
-  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/plan",
+  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/opsim", "/opsim/day",
   "/toolkit", "/toolkit#phuket", "/toolkit#evidence", "/toolkit#build",
   "/toolkit#fieldnotes", "/toolkit#paper",
   "/roi", "/driver", "/v2", "/v2?view=toolkit",
@@ -77,15 +77,19 @@ const INVENTORY = () => {
     if (ownsText) sizes.add(sizeKey);
 
     // THE RULE
-    // The research hub's display face is Source Serif 4 (owner's decision,
-    // 2026-11-05, STYLE.md) — inside .toolkit-site and nowhere else. The
-    // same serif anywhere outside the hub is a leak.
-    const hubSerif = /Source Serif 4/.test(fam) && !!e.closest(".toolkit-site");
-    const isDisplay = /Josefin/.test(fam) || hubSerif;
+    const isDisplay = /Josefin/.test(fam);
     // The rider's page, Now and the planner are one family, Kanit (owner's
     // decisions 2026-12-23 and 2026-12-24, STYLE.md): in there nothing else, and nowhere else.
     const onKanit = !!e.closest(".pa-shell, .v2.now, .plan, .sea");
-    const isBody = onKanit ? /^Kanit$/.test(fam) : /Source Sans|Plex Sans Thai/i.test(fam);
+    // The instruction sheet beside the arrival page's phone is Noto Sans, and only it (2026-12-24).
+    const onSheet = !!e.closest(".mn");
+    // The USDOT ticket is one family, Overpass, with the Thai body face for
+    // Thai words (STYLE.md, "The USDOT ticket"): in there nothing else, and nowhere else.
+    const onTicket = !!e.closest(".tkt");
+    const isBody = onSheet ? /^Noto Sans( Thai)?$/.test(fam)
+      : onKanit ? /^Kanit$/.test(fam)
+      : onTicket ? /^Overpass$|Plex Sans Thai/.test(fam)
+      : /Source Sans|Plex Sans Thai/i.test(fam);
     const label = e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
     // THE FLOOR. The smallest text a reader can be asked to read is 11px.
     // The rider phone app's rule has said so since 2026-10-21 ("the smallest
@@ -119,10 +123,7 @@ const INVENTORY = () => {
     } else if (!isBody && !/ui-monospace|system-ui|Helvetica|Arial|Georgia|Times/i.test(fam)) {
       offenders.push({ rule: "unknown face", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
     }
-    if (hubSerif && size >= 18 && w >= 600) {
-      offenders.push({ rule: "hub serif heavier than 500", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
-    }
-    if (!hubSerif && /Times|Georgia|serif/i.test(fam)) {
+    if (/Times|Georgia|serif/i.test(fam)) {
       offenders.push({ rule: "serif leaking", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
     }
   }
@@ -165,7 +166,7 @@ for (const vp of VIEWPORTS) {
 }
 
 for (const [route, r] of Object.entries(report)) {
-  const display = r.inv.filter(([k]) => /Josefin|Source Serif 4/.test(k));
+  const display = r.inv.filter(([k]) => /Josefin/.test(k));
   const bad = r.offenders.length;
   const over = r.sizeCount > 8;
   const open = KNOWN_OPEN[route];

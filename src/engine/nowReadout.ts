@@ -135,7 +135,7 @@ export function flightGapShort(): string {
     : "Typical day, scaled to AOT's 2025 average.";
 }
 
-/** The basis every rider figure on /ops, /plan and /opsim shares, in one place. Null only when nothing needs saying. */
+/** The basis every rider figure on /ops and /opsim shares, in one place. Null only when nothing needs saying. */
 export function flightGapNote(): string | null {
   const g = flightDataGapHours();
   const holes = [
@@ -150,7 +150,7 @@ export function flightGapNote(): string | null {
 
 /**
  * The modelled hour in one line. An hour is counted in trips of 25 seats. Only
- * /plan counts buses to add, because one bus makes several trips a day.
+ * /opsim counts buses to add, because one bus makes several trips a day.
  */
 export function hourAdvice(tripsShort: number, hour?: number): string {
   const gap = hour === undefined ? null : flightGapIn(hour);

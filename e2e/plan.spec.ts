@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 
 test("plan answers the three questions and labels riders as modelled", async ({ page }) => {
   await page.route("**/api/research/period*", (route) => route.fulfill({ json: recordedMondays() }));
-  await page.goto("/plan", { waitUntil: "commit" });
+  await page.goto("/opsim/day", { waitUntil: "commit" });
   await page.getByRole("button", { name: "Mon" }).click();
   await expect(page.getByText(/\+\d+ buses \(\d+ to \d+\)/).first()).toBeVisible();
   await expect(page.getByRole("img", { name: /^A typical Monday:.*Modelled\.$/ })).toBeVisible();
@@ -39,7 +39,7 @@ test("plan answers the three questions and labels riders as modelled", async ({ 
 
 test("plan falls back to the timetable, and says so, when the record cannot be reached", async ({ page }) => {
   await page.route("**/api/research/period*", (route) => route.fulfill({ status: 503, body: "no" }));
-  await page.goto("/plan", { waitUntil: "commit" });
+  await page.goto("/opsim/day", { waitUntil: "commit" });
   await expect(page.getByText(/record could not be reached/i)).toBeVisible();
   await expect(page.getByRole("button", { name: "As ran" })).toBeDisabled();
 });

@@ -1,0 +1,149 @@
+/* The page for somebody who has just landed: the console on the phone, and on a
+ * laptop its instruction sheet beside it. Rules: STYLE.md, "The arrival page".
+ * The page and the sheet (.mn) each declare their own eight sizes. */
+
+.ar {
+  --t-display: 3rem; --t-hero: 2.125rem; --t-figure: 2rem; --t-title: 1.75rem;
+  --t-lead: 1.3125rem; --t-body: 1.125rem; --t-label: .9375rem; --t-micro: .8125rem;
+  display: flex; flex-direction: column; min-height: 100dvh; background: var(--sea);
+}
+.ar > main { flex: 1; display: flex; flex-direction: column; }
+.ar .pa-top { gap: 4px; padding: 4px 12px 0 20px; }
+.ar-help { width: 44px; height: 44px; font-size: var(--t-lead); font-weight: 600; text-align: center !important; }
+
+@media (max-width: 374px) {
+  .ar .pa-top { gap: 0; padding: 4px 0 0 16px; }
+  .ar .pa-top h1 { font-size: var(--t-label); }
+  .ar .pa-top button { min-width: 44px; }
+}
+
+/* The question */
+.ar-ask { padding: 8px 20px 14px; }
+.ar-ask h2 { margin-bottom: 4px; font-size: var(--t-hero); font-weight: 500; line-height: 1.15; }
+.ar-ask select, .ar-ask input { display: block; width: 100%; height: 48px; padding: 0; border: 0; border-bottom: 2px solid var(--deep); border-radius: 0; background: none; color: inherit; font: inherit; outline-offset: 4px; }
+.ar-ask select { appearance: none; padding-right: 32px; font-size: var(--t-lead); font-weight: 500; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12'%3E%3Cpath d='M2 2l8 8 8-8' fill='none' stroke='%2307262e' stroke-width='2.5'/%3E%3C/svg%3E") no-repeat right 4px center / 18px; cursor: pointer; }
+.ar-ask select option { color: #07262e; background: #fff; }
+.ar-ask input::placeholder { color: inherit; opacity: .78; }
+.ar-ask input::-webkit-search-cancel-button { width: 24px; height: 24px; appearance: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 6l12 12M18 6L6 18' stroke='%2307262e' stroke-width='2.5'/%3E%3C/svg%3E"); cursor: pointer; }
+.ar-hits { background: #fff; margin-inline: -20px; }
+.ar-hits button { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; width: 100%; min-height: 48px; padding: 8px 20px; line-height: 1.25; }
+.ar-hits li + li button { border-top: 1px solid #07262e33; }
+.ar-hits small { flex: none; font-size: var(--t-label); }
+.ar-none { padding-top: 10px; font-size: var(--t-label); }
+.ar-set { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 6px; font-size: var(--t-label); font-weight: 500; }
+.ar-set > div { display: flex; align-items: center; }
+.ar-set output { margin-right: 4px; white-space: nowrap; }
+.ar-set button { width: 44px; height: 44px; font-size: var(--t-lead); text-align: center; }
+.ar-set button:disabled { opacity: .35; cursor: default; }
+
+/* The answer. Yellow is the bus and nothing else. */
+.ar-answer { padding: 16px 20px 18px; background: var(--bus); }
+.ar-answer[data-take="car"] { background: var(--deep); color: #fff; }
+.ar-answer h2 { font-size: var(--t-display); font-weight: 600; line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
+.ar-answer p { margin-top: 8px; line-height: 1.35; }
+.ar.is-either .ar-answer h2, .ar :lang(th) .ar-answer h2 { font-size: var(--t-hero); }
+
+.ar-compare { padding: 14px 20px 18px; background: #fff; }
+.ar-compare h3 { display: flex; justify-content: space-between; font-weight: 500; font-size: var(--t-label); }
+.ar-compare h3 small { font-size: var(--t-label); font-weight: 400; }
+.ar-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center; padding-top: 9px; line-height: 1.3; }
+.ar-lines b { font-weight: 600; text-align: right; }
+.ar-lines .is-bus > span { font-weight: 600; }
+.ar-lines time { min-width: 92px; font-size: var(--t-label); text-align: right; }
+.ar-lines small { grid-column: 1 / -1; font-size: var(--t-micro); }
+.ar-lines .is-bus small { grid-row: 3; }
+.ar-lines li:not(:has(.ar-line)) time { grid-column: 1 / -1; text-align: left; }
+.ar-line { position: relative; height: 16px; }
+.ar-line i { position: absolute; top: 50%; transform: translateY(-50%); }
+.ar-line .is-wait { height: 1.5px; background: var(--deep); }
+.ar-line .is-ride { height: 10px; background: var(--deep); }
+.ar-lines .is-smart .is-ride { background: var(--bus); outline: 1.5px solid var(--deep); outline-offset: -1.5px; }
+.ar-line .is-maybe { height: 10px; background: repeating-linear-gradient(90deg, var(--deep) 0 2px, #fff 2px 5px); }
+.ar-line .is-walk { height: 4px; background: radial-gradient(circle, var(--deep) 2px, #0000 2.2px) 0 0 / 7px 4px repeat-x; }
+.ar-fine { margin-top: 12px !important; font-size: var(--t-micro); }
+
+/* The island */
+.ar-map { position: relative; flex: 1 0 auto; height: 480px; overflow: hidden; }
+.ar-map.is-trip { height: 440px; flex: none; }
+.ar-map > button { position: absolute; left: 20px; white-space: nowrap; min-height: 44px; transform: translateY(-50%); font-weight: 500; line-height: 1.15; }
+.ar-map > button.is-east { left: auto; right: 6px; width: 84px; white-space: normal; }
+@media (hover: hover) { .ar-map > button:hover, .ar-hits button:hover { text-decoration: underline; text-underline-offset: .22em; } }
+.ar-map li { position: absolute; left: 20px; transform: translateY(-14px); line-height: 1.25; }
+.ar-map li strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; overflow-wrap: anywhere; }
+.ar-map li span { display: block; font-size: var(--t-label); }
+.ar-door { fill: var(--deep); stroke: #fff; stroke-width: 1.6; }
+.ar-town { fill: none; stroke: var(--deep); stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
+.ar-heard { position: absolute; left: 20px; top: 2px; font-size: var(--t-micro); }
+.ar-map:not(.is-trip) .ar-heard { width: 104px; line-height: 1.25; }
+.ar-walk { padding: 4px 20px; background: var(--bus); }
+
+.ar-about { display: grid; gap: 24px; padding: 28px 20px 32px; background: var(--deep); color: var(--foam); }
+.ar-about h2 { margin-bottom: 4px; font-size: var(--t-lead); font-weight: 500; color: #fff; }
+.ar-about section p + p { margin-top: 10px; }
+.ar-about p { max-width: 62ch; }
+.ar-about a { color: inherit; text-underline-offset: .22em; }
+.ar-about footer { font-size: var(--t-label); }
+.ar-about footer nav { display: flex; flex-wrap: wrap; gap: 0 28px; }
+.ar-about .pa-privacy, .ar-about .pa-privacy * { color: var(--foam); }
+@media (min-width: 600px) {
+  .pa-shell:not(.ar-desk) .ar > main > *:not(.ar-map), .pa-shell:not(.ar-desk) .ar > .pa-top { padding-inline: max(20px, calc(50vw - 300px)); }
+  .pa-shell:not(.ar-desk) .ar-hits { margin-inline: 0; }
+}
+
+/* The laptop: a still sheet and the phone that does the work ---------------- */
+.ar-desk { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: var(--full); background: #fff; }
+.ar-phone { position: sticky; top: 0; height: var(--full); display: grid; place-items: center; padding: 0 44px 0 12px; }
+.ar-screen { width: 396px; height: min(844px, calc(var(--full) - 40px)); overflow: hidden auto; border: 3px solid #000; border-radius: 40px; background: var(--sea); scrollbar-width: none; }
+.ar-screen .ar { min-height: 100%; }
+.ar-screen .pa-top { padding-top: 14px; }
+
+/* The instruction sheet ----------------------------------------------------- */
+.mn {
+  --t-display: 4rem; --t-hero: 3.25rem; --t-figure: 1.5rem; --t-title: 1.3125rem;
+  --t-lead: 1.125rem; --t-body: 1.125rem; --t-label: .9375rem; --t-micro: .8125rem;
+  --font-display: "Noto Sans", "Noto Sans Thai", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: var(--font-display);
+  display: grid; grid-template-rows: auto 1fr auto; min-width: 0; padding: 28px 28px 20px 44px;
+  background: #fff; color: #000; font: 400 var(--t-label)/1.35 var(--font-body);
+}
+.mn svg { display: block; overflow: visible; fill: none; stroke: #000; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.mn .fill { fill: #fff; }
+.mn .ink { fill: #000; }
+.mn .paper { fill: #fff; stroke: none; }
+.mn .paper-line { stroke: #fff; }
+.mn .bus { fill: #ffdf2b; }
+.mn .thick { stroke-width: 5; }
+.mn .dash { stroke-dasharray: 5 6; }
+.mn .dots { stroke-width: 5; stroke-dasharray: .1 11; }
+.mn .figure, .mn .digit { font: 800 21px var(--font-body); fill: #000; stroke: #fff; stroke-width: 5; paint-order: stroke; }
+.mn .sign { font: 800 13px var(--font-body); fill: #000; stroke: none; text-anchor: middle; }
+.mn .digit { fill: #fff; stroke: none; text-anchor: middle; }
+.mn header { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 32px; }
+.mn-title h2 { font-size: var(--t-display); font-weight: 800; line-height: .95; letter-spacing: -.035em; white-space: nowrap; }
+.mn-title p { margin-top: 8px; font-size: var(--t-body); }
+.mn-need ul { display: flex; align-items: flex-end; gap: 22px; }
+.mn-need li { display: grid; justify-items: center; gap: 4px; }
+.mn-need svg { height: 72px; }
+.mn-need li:nth-child(2) svg { height: 58px; }
+.mn-need li:nth-child(3) svg { height: 36px; }
+.mn-need b { font-weight: 700; }
+.mn-pair { display: flex; gap: 20px; }
+.mn-pair figure { margin: 0; width: 132px; }
+.mn-pair svg { height: 92px; }
+.mn-pair figcaption { margin-top: 4px; font-size: var(--t-micro); line-height: 1.25; }
+.mn-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: space-evenly; gap: 20px 36px; padding-block: 18px; }
+.mn-steps li { position: relative; }
+.mn-steps svg { width: 100%; max-width: 270px; margin-left: 40px; width: calc(100% - 40px); }
+.mn-n { position: absolute; top: -8px; left: 0; font-size: var(--t-hero); font-weight: 800; line-height: 1; }
+.mn-steps h3 { margin-top: 8px; font-weight: 700; font-size: var(--t-body); }
+.mn-steps [aria-current] h3 { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .25em; }
+.mn-late { font-weight: 700; }
+@media (max-width: 1279px) {
+  .ar-desk .mn header { flex-wrap: wrap; }
+  .ar-desk .mn-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ar-desk .ar-phone { padding-right: 24px; }
+}
+/* Behind the question mark, on the phone itself. */
+.pa-sheet .mn { margin: -24px -20px -40px; padding: 24px 20px 40px; }
+.pa-sheet .mn header { flex-wrap: wrap; justify-content: flex-start; }
+.pa-sheet .mn-steps { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 32px; }

@@ -1,5 +1,5 @@
 /**
- * The front door of bus.nonarkara.org, for the person at the stop.
+ * The board for the person at the stop, one link from the front door (Arrive.tsx).
  *
  * The first screen is the island and the next bus (NextBoard). Everything else
  * is one tap away over it, or below it for the reader who wants to know more.
@@ -18,6 +18,7 @@ import { VisitorPrivacyNotice } from "../VisitorPrivacyNotice";
 import { bkkClock } from "../v2/fleetRows";
 import type { Arrival } from "./arrivals";
 import { clock, fareOf, kmText, NextBoard, type Copy } from "./NextBoard";
+import { useMedia, usePageChrome } from "./page";
 import { useRiderBoard, type RiderBoard } from "./riderBoard";
 import { agoText, placeName, readRiderLang, RIDER_LANGS, RIDER_TEXT, saveRiderLang, waitText, type RiderLang, type RiderText } from "./riderText";
 import { Sheet } from "./Sheet";
@@ -27,44 +28,11 @@ import { TicketSteps, type TicketStep } from "./TicketSteps";
 const RiderMap = lazy(() => import("./RiderMap").then((m) => ({ default: m.RiderMap })));
 
 /** The old rider link the visitor arrived by, if any: it picks where the page opens. */
-type RiderEntry = "stops" | "info" | "more" | "pass" | "ride" | "compare";
+type RiderEntry = "stops" | "info" | "more" | "pass" | "ride";
 type Open = null | "stops" | "street" | TicketStep;
 const OPEN_OF: Partial<Record<RiderEntry, Open>> = { stops: "stops", ride: "destination", pass: "payment" };
 /** Wide enough, and wider than tall, for the island to lie on its side. */
 const WIDE = "(min-width: 900px) and (min-aspect-ratio: 23/20)";
-
-function useMedia(query: string): boolean {
-  const [matches, setMatches] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.(query).matches);
-  useEffect(() => {
-    const media = window.matchMedia?.(query);
-    if (!media) return;
-    const update = () => setMatches(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-  return matches;
-}
-
-/** The page's own title, description and scroll mode; index.html is written for the research site. */
-function usePageChrome(title: string, html: string) {
-  useEffect(() => {
-    const root = document.documentElement;
-    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-    const before = { title: document.title, description: description?.content, lang: root.lang };
-    root.classList.add("passenger-site-mode");
-    document.body.classList.add("passenger-site-mode");
-    if (description) description.content = "Where every Phuket Smart Bus is right now, and how many minutes until the next one reaches your stop, from the buses' own GPS.";
-    return () => {
-      root.classList.remove("passenger-site-mode");
-      document.body.classList.remove("passenger-site-mode");
-      document.title = before.title;
-      root.lang = before.lang;
-      if (description && before.description !== undefined) description.content = before.description;
-    };
-  }, []);
-  useEffect(() => { document.title = title; document.documentElement.lang = html; }, [title, html]);
-}
 
 export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
   const [lang, setLang] = useState<RiderLang>(readRiderLang);
@@ -77,10 +45,9 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
   const wide = useMedia(WIDE);
   const airportLine = board.line.routeId === "rawai-airport";
   usePageChrome(t.title, html);
-  // Visitors who came by the old /info and /compare links land on what those pages said.
+  // Visitors who came by the old /info link land on what that page said.
   useEffect(() => {
-    const id = entry === "info" ? "pa-minutes" : entry === "compare" ? "pa-fare" : null;
-    if (id) document.getElementById(id)?.scrollIntoView({ block: "center" });
+    if (entry === "info") document.getElementById("pa-minutes")?.scrollIntoView({ block: "center" });
   }, [entry]);
 
   const header = (
@@ -113,6 +80,7 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
 
       <footer className="pa-foot">
         <p>{t.prototype}</p>
+        <p><a className="pa-link" href={appPath("/")}>{t.landed}</a></p>
         <nav>
           <a className="pa-link" href={appPath("/ops")}>{t.operators}</a>
           <a className="pa-link" href="https://depa-usdot.nonarkara.org/">{t.research}</a>

@@ -40,7 +40,7 @@ import { DemoCaption, buildTuesdayDemoClock } from "./components/DemoCaption";
 import "./components/passenger/PassengerApp.css";
 import { setClockOverride } from "./engine/fleetSimulator";
 import { haversineDistanceMeters } from "./lib/geo";
-import { appPath, routePath } from "./lib/paths";
+import { appPath, isToolkitHost, routePath } from "./lib/paths";
 
 const DashboardV2 = lazy(() => import("./DashboardV2"));
 const ToolkitHub = lazy(() => import("./components/toolkit/ToolkitHub"));
@@ -48,10 +48,12 @@ const FleetDetail = lazy(() => import("./components/v2/FleetDetail").then((m) =>
 const FleetConsole = lazy(() => import("./components/v2/FleetConsole").then((m) => ({ default: m.FleetConsole })));
 const Study = lazy(() => import("./components/v2/Study").then((m) => ({ default: m.Study })));
 const Research = lazy(() => import("./components/v2/Research").then((m) => ({ default: m.Research })));
+const Opsim = lazy(() => import("./components/v2/Opsim").then((m) => ({ default: m.Opsim })));
 const Plan = lazy(() => import("./components/v2/Plan").then((m) => ({ default: m.Plan })));
 const RoadSafety = lazy(() => import("./components/v2/RoadSafety").then((m) => ({ default: m.RoadSafety })));
 const DriverTablet = lazy(() => import("./components/v2/DriverTablet").then((m) => ({ default: m.DriverTablet })));
 const TripEarns = lazy(() => import("./components/v2/TripEarns").then((m) => ({ default: m.TripEarns })));
+const Arrive = lazy(() => import("./components/passenger/Arrive"));
 const PassengerApp = lazy(() =>
   import("./components/passenger/PassengerApp").then((module) => ({ default: module.PassengerApp }))
 );
@@ -89,10 +91,10 @@ const VIEW_PATHS: Record<AppView, string> = { map: appPath("/"), more: appPath("
 function getInitialView(): AppView | "ops" | "fleet" | "study" | "plan" {
   if (typeof window === "undefined") return "map";
   const p = routePath(window.location.pathname);
+  if (p.startsWith("/opsim")) return "plan";
   if (p.startsWith("/ops")) return "ops";
   if (p.startsWith("/fleet")) return "fleet";
   if (p.startsWith("/study") || p.startsWith("/research")) return "study";
-  if (p.startsWith("/plan")) return "plan";
   if (p.startsWith("/info") || p.startsWith("/more") || p.startsWith("/stops") || p.startsWith("/pass") || p.startsWith("/ride") || p.startsWith("/compare")) return "more";
   return "map";
 }
@@ -267,8 +269,13 @@ export default function App() {
     return <Suspense fallback={<RouteLoading />}><Research /></Suspense>;
   }
 
-  if (pathname.startsWith("/plan")) {
+  // /opsim — add buses, see the money. Before /ops, whose prefix it shares.
+  // /opsim/day — the riders missed hour by hour (this was /plan until 2026-12-24).
+  if (pathname.startsWith("/opsim/day")) {
     return <Suspense fallback={<RouteLoading />}><Plan /></Suspense>;
+  }
+  if (pathname.startsWith("/opsim")) {
+    return <Suspense fallback={<RouteLoading />}><Opsim /></Suspense>;
   }
 
   // bus.nonarkara.org is the passenger front door. PassengerApp owns both
@@ -278,20 +285,24 @@ export default function App() {
   // legacy /tourist shell instead.
   const host = typeof window === "undefined" ? "" : window.location.hostname;
   const isFrontDoor = pathname === "/" || pathname === "";
-  // The six old rider links (/stops /info /more /pass /ride /compare) open the
-  // front door at the part each one names. On this host they used to open the
+  // Five of the six old rider links (/stops /info /more /pass /ride) open the
+  // board for a rider at a stop, at the part each one names. On this host they used to open the
   // legacy shell: a 440px column on a black desktop page, five of the six on
   // the same stops screen, showing simulated buses as "Healthy live service"
   // with seat counts no tracker sends.
-  const riderEntry = (["stops", "info", "more", "pass", "ride", "compare"] as const)
+  const riderEntry = (["stops", "info", "more", "pass", "ride"] as const)
     .find((name) => pathname === `/${name}` || pathname.startsWith(`/${name}/`));
-  if ((isFrontDoor || riderEntry) && host.startsWith("bus.")) {
+  // The front door is for somebody who has just landed; /compare asked the same question.
+  if ((isFrontDoor || pathname.startsWith("/compare")) && host.startsWith("bus.")) {
+    return <Suspense fallback={<RouteLoading />}><Arrive /></Suspense>;
+  }
+  if (riderEntry && host.startsWith("bus.")) {
     return <Suspense fallback={<RouteLoading />}><PassengerApp entry={riderEntry} /></Suspense>;
   }
 
   // The same bundle serves two front doors. The preview branch no longer
   // needs its own fork of App; the browser's hostname selects the product.
-  const isToolkitDomain = host === "depa-usdot.nonarkara.org"
+  const isToolkitDomain = isToolkitHost(host)
     || host === "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev"
     || host === "depa-usdot.localhost";
   if ((isFrontDoor && isToolkitDomain) || pathname === "/toolkit" || pathname.startsWith("/toolkit/")) {
@@ -343,7 +354,7 @@ export default function App() {
       </a>
       <nav className="desktop-rider__nav" aria-label="Other surfaces">
         <a href={appPath("/ops")}>OPS</a>
-        <a href={appPath("/plan")}>PLAN</a>
+        <a href={appPath("/opsim")}>PLAN</a>
         <a href={`${appPath("/v2")}?view=toolkit`}>TOOLKIT</a>
         <a href={appPath("/roi")}>ROI</a>
         <a href={appPath("/governor")}>IMPACT</a>

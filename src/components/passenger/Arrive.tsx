@@ -1,0 +1,331 @@
+/**
+ * bus.nonarkara.org for somebody whose plane has just landed: is the bus the
+ * better way to where I sleep? On a phone it is the page. On a laptop the same
+ * phone stands at the right of its instruction sheet.
+ *
+ * The answer comes from trip.ts. The board for a rider who already stands at a
+ * stop is PassengerApp, one link away.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import "@fontsource/kanit/latin-400.css";
+import "@fontsource/kanit/latin-500.css";
+import "@fontsource/kanit/latin-600.css";
+import "@fontsource/kanit/thai-400.css";
+import "@fontsource/kanit/thai-500.css";
+import "@fontsource/kanit/thai-600.css";
+import "./Arrive.css";
+import prices from "../../data/arrival-prices.json";
+import { appPath } from "../../lib/paths";
+import { VisitorPrivacyNotice } from "../VisitorPrivacyNotice";
+import { AREA_GROUPS, AREA_NAMES, ARRIVE_TEXT, MANUAL_TEXT, type ArriveText } from "./arriveText";
+import { ArriveMap } from "./ArriveMap";
+import { Manual } from "./Manual";
+import { clock, kmText } from "./NextBoard";
+import { usePageChrome, useMedia } from "./page";
+import { useRiderBoard, type RiderBoard } from "./riderBoard";
+import { agoText, readRiderLang, RIDER_LANGS, RIDER_TEXT, saveRiderLang, waitText, type RiderLang } from "./riderText";
+import { Sheet } from "./Sheet";
+import { AIRPORT_LINE, answer, areaOf, plain, searchStays, smartBus, stayOf, TOWN_STOPS, type Answer, type BusTrip, type Destination, type Range, type StayFile, type StayRow } from "./trip";
+
+/** Passport control, bags and customs. The traveller can change it. */
+const OUT_AFTER_MIN = 30;
+const MAX_PEOPLE = 8;
+/** Room for the phone and a readable sheet beside it. */
+const DESK = "(min-width: 900px) and (min-height: 560px)";
+
+const baht = (n: number) => `฿${n.toLocaleString("en-US")}`;
+const range = ([a, b]: Range) => (a === b ? baht(a) : `${baht(a)}–${b.toLocaleString("en-US")}`);
+
+type Stays = { file: StayFile; keys: { row: StayRow; key: string }[] };
+function useStays(): Stays | "loading" | "down" {
+  const [stays, setStays] = useState<Stays | "loading" | "down">("loading");
+  useEffect(() => {
+    let gone = false;
+    fetch(appPath("/data/stays.json"))
+      .then((r) => (r.ok ? (r.json() as Promise<StayFile>) : Promise.reject(new Error(String(r.status)))))
+      .then((file) => { if (!gone) setStays({ file, keys: file.stays.map((row) => ({ row, key: plain(row[0]) })) }); })
+      .catch(() => { if (!gone) setStays("down"); });
+    return () => { gone = true; };
+  }, []);
+  return stays;
+}
+
+export function Arrive() {
+  const [lang, setLang] = useState<RiderLang>(readRiderLang);
+  const t = ARRIVE_TEXT[lang];
+  const html = RIDER_LANGS.find((l) => l.id === lang)!.html;
+  const desk = useMedia(DESK);
+  const [help, setHelp] = useState(false);
+  const [to, setTo] = useState<Destination | null>(null);
+  const [people, setPeople] = useState(1);
+  const [shift, setShift] = useState(0);
+  const board = useRiderBoard();
+  const stays = useStays();
+  usePageChrome(t.title, html);
+
+  // Quarter hours, so that the figure on the page holds still while it is read.
+  const ready = (Math.ceil((Math.floor(board.nowMin) + OUT_AFTER_MIN) / 15) * 15 + shift) % 1440;
+  const result = useMemo(() => (to ? answer(to, ready, people) : null), [to, ready, people]);
+  const screen = useRef<HTMLDivElement>(null);
+  useEffect(() => { screen.current?.scrollTo?.(0, 0); }, [to]);
+
+  const phone = (
+    <div className={`ar${result ? ` is-${result.take}` : ""}`}>
+      <header className="pa-top">
+        <h1>Phuket Smart Bus<span className="sr-only">. {t.title}</span></h1>
+        {!desk && <button type="button" className="ar-help" aria-label={t.help} onClick={() => setHelp(true)}>?</button>}
+        <div role="group" aria-label={RIDER_TEXT[lang].language}>
+          {RIDER_LANGS.map((l) => (
+            <button key={l.id} type="button" lang={l.html} aria-pressed={l.id === lang} onClick={() => { setLang(l.id); saveRiderLang(l.id); }}>{l.label}</button>
+          ))}
+        </div>
+      </header>
+      <main>
+        <Ask {...{ t, lang, to, setTo, stays, people, setPeople, ready }} shift={(by) => setShift((s) => s + by)} />
+        {to && result && <Result t={t} lang={lang} to={to} result={result} ready={ready} people={people} />}
+        <ArriveMap t={t} lang={lang} board={board} to={to} result={result} onPlace={(id) => setTo(areaOf(id))} />
+        {to && result && <WalkLink t={t} to={to} result={result} />}
+        <About t={t} lang={lang} board={board} result={result} ready={ready} count={typeof stays === "string" ? 0 : stays.file.stays.length} />
+      </main>
+    </div>
+  );
+  const manual = <Manual text={MANUAL_TEXT[lang]} step={result ? 2 : 1} />;
+
+  if (!desk) {
+    return (
+      <div className="pa-shell" lang={html}>
+        {phone}
+        {help && <Sheet title={t.help} close={RIDER_TEXT[lang].close} onClose={() => setHelp(false)}>{manual}</Sheet>}
+      </div>
+    );
+  }
+  return (
+    <Desk lang={html} manual={manual}>
+      <div className="ar-screen" ref={screen}>{phone}</div>
+    </Desk>
+  );
+}
+
+/** The sheet and the phone, enlarged together on a large display rather than spread out. */
+function Desk({ lang, manual, children }: { lang: string; manual: React.ReactNode; children: React.ReactNode }) {
+  const read = () => Math.min(3, Math.max(1, Math.min(window.innerWidth / 1440, window.innerHeight / 800)));
+  const [zoom, setZoom] = useState(read);
+  useEffect(() => {
+    const update = () => setZoom(read());
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  return (
+    <div className="pa-shell ar-desk" lang={lang} style={{ zoom, "--full": `${100 / zoom}vh` } as React.CSSProperties}>
+      {manual}
+      <div className="ar-phone">{children}</div>
+    </div>
+  );
+}
+
+// ── the question ───────────────────────────────────────────────────────────
+function Ask({ t, lang, to, setTo, stays, people, setPeople, ready, shift }: {
+  t: ArriveText; lang: RiderLang; to: Destination | null; setTo: (d: Destination | null) => void; stays: Stays | "loading" | "down";
+  people: number; setPeople: (n: number) => void; ready: number; shift: (by: number) => void;
+}) {
+  const [typed, setTyped] = useState("");
+  const [open, setOpen] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const hits = useMemo(() => (open && typeof stays !== "string" ? searchStays(stays.keys, typed) : []), [open, stays, typed]);
+  const searched = open && plain(typed).length >= 2 && stays !== "loading";
+  const pick = (row: StayRow) => {
+    if (typeof stays === "string") return;
+    setTo(stayOf(stays.file, row));
+    setTyped(row[0]);
+    setOpen(false);
+    field.current?.blur(); // puts the phone's keyboard away, so the answer is in sight
+  };
+  return (
+    <section className="ar-ask">
+      <h2 className={to ? "sr-only" : undefined}>{t.question}</h2>
+      <select aria-label={t.question} value={to?.area ?? ""} onChange={(e) => { setTo(areaOf(e.target.value)); setTyped(""); setOpen(false); }}>
+        <option value="" disabled>{t.choose}</option>
+        {AREA_GROUPS.map((ids, i) => (
+          <optgroup key={i} label={t.groups[i]}>
+            {ids.map((id) => <option key={id} value={id}>{AREA_NAMES[id]![lang]}</option>)}
+          </optgroup>
+        ))}
+      </select>
+      <form role="search" onSubmit={(e) => { e.preventDefault(); if (hits[0]) pick(hits[0]); }}>
+        <input ref={field} type="search" autoComplete="off" enterKeyHint="search" aria-label={t.hotelLabel} placeholder={t.hotel} value={typed}
+          onChange={(e) => { setTyped(e.target.value); setOpen(true); if (!e.target.value && to?.name) setTo(areaOf(to.area)); }} />
+      </form>
+      <p className="sr-only" role="status">{searched && hits.length > 0 ? t.found(hits.length) : ""}</p>
+      {hits.length > 0 && (
+        <ul className="ar-hits">
+          {hits.map((row, i) => (
+            <li key={i}><button type="button" onClick={() => pick(row)}><span>{row[0]}</span><small>{AREA_NAMES[(stays as Stays).file.areas[row[1]]![0]]![lang]}</small></button></li>
+          ))}
+        </ul>
+      )}
+      {searched && hits.length === 0 && <p className="ar-none">{stays === "down" ? t.hotelsDown : t.noHotel}</p>}
+      <div className="ar-set">
+        <div>
+          <output>{t.people(people)}</output>
+          <button type="button" aria-label={t.fewer} disabled={people === 1} onClick={() => setPeople(people - 1)}>−</button>
+          <button type="button" aria-label={t.more} disabled={people === MAX_PEOPLE} onClick={() => setPeople(people + 1)}>+</button>
+        </div>
+        <div>
+          <output title={t.outWhy}>{t.outAt(clock(ready))}</output>
+          <button type="button" aria-label={t.earlier} onClick={() => shift(1425)}>−</button>
+          <button type="button" aria-label={t.later} onClick={() => shift(15)}>+</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// ── the answer ─────────────────────────────────────────────────────────────
+const when = (min: number, t: ArriveText) => (min >= 1440 ? t.tomorrowAt(clock(min)) : t.at(clock(min)));
+
+function reasons({ take, because, bus, saveThb, laterMin }: Answer, people: number, t: ArriveText, lang: RiderLang): string[] {
+  const r = RIDER_TEXT[lang];
+  const later = laterMin > 0 ? waitText(r, laterMin) : "";
+  if (take !== "car") {
+    return [
+      ...(take === "either" ? [t.walkFirst(waitText(r, bus!.walkMin!), kmText(bus!.walkM!))] : []),
+      t.save(baht(saveThb), later),
+      ...(bus!.kind === "town" ? [t.town] : []),
+    ];
+  }
+  if (because === "far") return [bus?.walkM != null ? t.tooFar(kmText(bus.walkM)) : t.noStop];
+  if (because === "late") return [t.nextBus(when(bus!.departMin, t))];
+  if (because === "price") return [t.noSaving(people)];
+  return [t.smallSaving(people, baht(saveThb), later)];
+}
+
+function Result({ t, lang, to, result, ready, people }: { t: ArriveText; lang: RiderLang; to: Destination; result: Answer; ready: number; people: number }) {
+  const { take, bus, other, car } = result;
+  const head = take === "car" ? t.takeCar : take === "either" ? t.takeEither : bus!.kind === "town" ? t.takeTown : t.takeBus;
+  return (
+    <>
+      <section className="ar-answer" aria-live="polite" data-take={take} data-because={result.because}>
+        <h2>{head}</h2>
+        <p>{reasons(result, people, t, lang).join(lang === "zh" ? "" : " ").replace(/(\d) (?=min|h|นาที|ชม|分|小)/g, "$1\u00a0")}</p>
+      </section>
+      <section className="ar-compare">
+        <h3><span>{t.compare}</span> <small>{t.priceFor(people)}</small></h3>
+        <Lines t={t} lang={lang} ready={ready} buses={[bus, other].filter((b): b is BusTrip => b !== null)} car={car} />
+        <p className="ar-fine">{t.legend} {t.carNote(car.rush)} {car.estimate && `${t.taxi}: ${t.estimatePrice}`}</p>
+      </section>
+      <span className="sr-only">{to.name ?? AREA_NAMES[to.area]![lang]}</span>
+    </>
+  );
+}
+
+/** One line of time for each way of getting there. They all start at the kerb and share one scale. */
+function Lines({ t, lang, ready, buses, car }: { t: ArriveText; lang: RiderLang; ready: number; buses: BusTrip[]; car: Answer["car"] }) {
+  // A bus tomorrow would flatten every other line, so it is said in words.
+  const drawn = buses.filter((b) => b.waitMin <= 180);
+  const end = Math.max(car.endMin[1], ...drawn.map((b) => b.endMin));
+  const at = (min: number) => `${(100 * (min - ready)) / (end - ready)}%`;
+  const span = (a: number, b: number) => ({ left: at(a), width: `calc(${at(b)} - ${at(a)})` });
+  const drive = (key: string, name: string, price: string) => (
+    <li key={key}>
+      <span>{name}{t.cars(car.cars)}</span><b>{price}</b>
+      <div className="ar-line" aria-hidden="true">
+        <i className="is-wait" style={span(ready, ready + 10)} />
+        <i className="is-ride" style={span(ready + 10, car.endMin[0])} />
+        <i className="is-maybe" style={span(car.endMin[0], car.endMin[1])} />
+      </div>
+      <time>{clock(car.endMin[0])}–{clock(car.endMin[1])}</time>
+    </li>
+  );
+  return (
+    <ul className="ar-lines">
+      {buses.map((b) => {
+        const off = b.departMin + b.rideMin;
+        const today = drawn.includes(b);
+        return (
+          <li key={b.kind} className={`is-bus is-${b.kind}`}>
+            <span>{b.kind === "smart" ? t.smart : t.orange}</span><b>{range(b.fare)}</b>
+            {today && (
+              <div className="ar-line" aria-hidden="true">
+                <i className="is-wait" style={span(ready, b.departMin)} />
+                <i className="is-ride" style={span(b.departMin, off)} />
+                {b.walkMin !== null && <i className="is-walk" style={span(off, b.endMin)} />}
+              </div>
+            )}
+            <time>{today ? clock(b.endMin) : when(b.endMin, t)}</time>
+            <small>{b.walkMin === null ? t.toStop : t.walkNote(waitText(RIDER_TEXT[lang], b.walkMin))}</small>
+          </li>
+        );
+      })}
+      {car.van && <li className="is-plain"><span>{t.van}</span><b>{range(car.van)}</b><small>{t.vanWhen}</small></li>}
+      {car.app && drive("app", t.app, range(car.app))}
+      {drive("taxi", t.taxi, `${car.estimate ? "≈ " : ""}${range(car.taxi)}`)}
+    </ul>
+  );
+}
+
+function stopAt(bus: BusTrip) {
+  return bus.kind === "smart" ? AIRPORT_LINE.stops[bus.stop]! : TOWN_STOPS[bus.stop]!;
+}
+function WalkLink({ t, to, result: { bus } }: { t: ArriveText; to: Destination; result: Answer }) {
+  if (!to.name || !bus || bus.walkMin === null) return null;
+  const s = stopAt(bus);
+  return <p className="ar-walk"><a className="pa-link" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&travelmode=walking&origin=${s.lat},${s.lng}&destination=${to.lat},${to.lng}`}>{t.openWalk}</a></p>;
+}
+
+// ── what to do at the airport, and where it all comes from ─────────────────
+const AT_AIRPORT_KM = 1;
+function About({ t, lang, board, result, ready, count }: { t: ArriveText; lang: RiderLang; board: RiderBoard; result: Answer | null; ready: number; count: number }) {
+  const r = RIDER_TEXT[lang];
+  const orange = result?.bus?.kind === "town" && result.take !== "car";
+  // The three after the one the answer is about.
+  const next = useMemo(() => {
+    const patong = areaOf("patong")!;
+    const out: number[] = [];
+    for (let from = ready; out.length < 4;) {
+      const b = smartBus(patong, from, 1);
+      if (!b) break;
+      out.push(b.departMin);
+      from = b.departMin + 1;
+    }
+    return out.slice(1);
+  }, [ready]);
+  const here = AIRPORT_LINE.stops[0]!;
+  const waiting = board.buses.filter((b) => board.onLine.has(b.plate) && board.now - Date.parse(b.updatedAt) < 5 * 60_000
+    && Math.hypot((b.lat - here.lat) * 110.57, (b.lng - here.lng) * 110.25) < AT_AIRPORT_KM)[0];
+  const checked = new Date(`${prices.checked}T12:00:00Z`).toLocaleDateString({ en: "en-GB", th: "th-TH", zh: "zh-CN" }[lang], { day: "numeric", month: "long", year: "numeric" });
+  return (
+    <div className="ar-about">
+      {result?.take === "car" && <section><h2>{t.carTitle}</h2><p>{t.carBoard}</p></section>}
+      {orange && <section><h2>{t.orangeTitle}</h2><p>{t.orangeBoard}</p></section>}
+      {!orange && (
+        <>
+          <section>
+            <h2>{t.boardTitle}</h2>
+            <p>{t.board}</p>
+            {waiting && <p>{t.busStands(agoText(r, Date.parse(waiting.updatedAt), board.now))}</p>}
+          </section>
+          <section><h2>{t.payTitle}</h2><p>{t.pay}</p></section>
+          <section><h2>{t.nextTitle}</h2><p>{t.next(next.map((m, i) => (m >= 1440 && (i === 0 || next[i - 1]! < 1440) ? when(m, t) : clock(m))).join(lang === "zh" ? "、" : ", "))}</p></section>
+        </>
+      )}
+      <p><a className="pa-link" href={appPath("/stops")}>{t.already}</a></p>
+      <section>
+        <h2>{t.sourcesTitle}</h2>
+        <p>{t.ruleText}</p>
+        <p>{t.timesText}</p>
+        <p>{t.pricesText(checked)}{" "}
+          {prices.sources.map((s, i) => <span key={s.url}>{i > 0 && ", "}<a href={s.url} target="_blank" rel="noreferrer">{s.name}</a></span>)}
+          {". "}<a href={prices.townBus.source} target="_blank" rel="noreferrer">Airport Bus 8411</a>.
+        </p>
+        {count > 0 && <p>{t.hotelsText(count.toLocaleString("en-US"))}</p>}
+      </section>
+      <footer>
+        <p>{r.prototype}</p>
+        <nav><a className="pa-link" href={appPath("/ops")}>{r.operators}</a><a className="pa-link" href="https://depa-usdot.nonarkara.org/">{r.research}</a></nav>
+        <div lang="en"><VisitorPrivacyNotice compact /></div>
+      </footer>
+    </div>
+  );
+}
+
+export default Arrive;

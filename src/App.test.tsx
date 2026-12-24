@@ -111,7 +111,7 @@ describe("App", () => {
       { timeout: 15_000 }
     );
     expect(
-      screen.queryByRole("heading", { name: "Can you find the airport bus in one minute?" })
+      screen.queryByRole("heading", { name: "How to build a public transit system" })
     ).not.toBeInTheDocument();
   }, 30_000);
 
@@ -121,21 +121,19 @@ describe("App", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Can you find the airport bus in one minute?"
+        name: "How to build a public transit system"
       }, { timeout: 15_000 })
     ).toBeInTheDocument();
-    expect(screen.getByText(/Ten questions/i)).toBeInTheDocument();
-    const evidence = screen.getByRole("complementary", { name: "How to read the evidence" });
-    expect(evidence).toHaveTextContent(/Observed.*tracker or other measured record/i);
-    expect(evidence).toHaveTextContent(/Published.*timetable or documented figure/i);
+    for (const copy of ["Driver", "Fleet", "Operator", "City and bank"]) {
+      expect(screen.getAllByText(copy).length).toBeGreaterThan(0);
+    }
     expect(screen.getByRole("tab", { name: /Field Notes/i })).toBeInTheDocument();
   }, 30_000);
 
-  it("shows the PassengerApp desktop portal — not the legacy tourist shell or toolkit — on the rider domain", async () => {
-    // PassengerApp now owns both rider-domain viewports: the single-task
-    // phone view and a desktop portal that keeps the rider board beside the
-    // live corridor. The old mobile-only host gate silently sent laptops to
-    // the legacy /tourist shell even after this portal existed.
+  it("shows the arrival page and its instruction sheet — not the legacy tourist shell or toolkit — on the rider domain", async () => {
+    // Arrive owns both rider-domain viewports: the phone, and a laptop view with
+    // the same phone beside its instructions. The old mobile-only host gate
+    // silently sent laptops to the legacy /tourist shell.
     const originalLocation = window.location;
     Object.defineProperty(window, "location", {
       configurable: true,
@@ -144,7 +142,7 @@ describe("App", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1400 });
     const originalMatchMedia = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-      matches: query.includes("min-width: 960px"),
+      matches: query.includes("min-width: 9"),
       media: query,
       onchange: null,
       addListener: vi.fn(),
@@ -164,12 +162,13 @@ describe("App", () => {
         { name: "For operators" },
         { timeout: 15_000 }
       )).toBeInTheDocument();
-      expect(screen.getByRole("heading", { name: /^Phuket Airport/ })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /I am at another stop/ })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Street map" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Where are you going?" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Go to Domestic, Exit 3" })).toBeInTheDocument();
+      // A rider who is already in town still has the board for their own stop.
+      expect(screen.getByRole("link", { name: /next bus from your stop/ })).toHaveAttribute("href", "/stops");
       // Toolkit hub heading must NOT appear at / on the rider domain.
       expect(
-        screen.queryByRole("heading", { name: "Can you find the airport bus in one minute?" })
+        screen.queryByRole("heading", { name: "How to build a public transit system" })
       ).not.toBeInTheDocument();
     } finally {
       window.matchMedia = originalMatchMedia;
@@ -178,7 +177,7 @@ describe("App", () => {
   });
 
   it.each([
-    ["/compare", /A taxi is about/i],
+    ["/compare", /Where are you going\?/i],
     ["/stops", /Find my nearest stop/i],
     ["/ride", /Where are you going\?/i],
     ["/pass", /three-day pass/i],
@@ -188,14 +187,12 @@ describe("App", () => {
       configurable: true,
       value: { ...originalLocation, hostname: "bus.nonarkara.org", pathname: path }
     });
-    const scrolled = vi.fn();
-    Element.prototype.scrollIntoView = scrolled; // jsdom has none
+    Element.prototype.scrollIntoView = vi.fn(); // jsdom has none
     try {
       render(<App />);
       expect((await screen.findAllByText(text, undefined, { timeout: 15_000 })).length).toBeGreaterThan(0);
       // The legacy shell's bottom nav must not be here.
       expect(screen.queryByRole("button", { name: "More" })).not.toBeInTheDocument();
-      if (path === "/compare") expect(scrolled).toHaveBeenCalled();
     } finally {
       Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
     }
