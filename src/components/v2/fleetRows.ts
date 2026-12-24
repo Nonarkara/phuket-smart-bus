@@ -68,7 +68,8 @@ export const ago = (ms: number, now: number) => {
   if (s < 60) return "just now";
   if (s < 3600) return `${Math.round(s / 60)} min ago`;
   if (s < 86_400) return `${Math.round(s / 3600)} h ago`;
-  return `${Math.round(s / 86_400)} days ago`;
+  const days = Math.round(s / 86_400);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
 };
 export const bkkClock = (ms: number) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms));

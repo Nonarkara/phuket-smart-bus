@@ -50,6 +50,11 @@ const TIMETABLE_MIN: Record<string, number> = { "rawai-airport": AIRPORT_PUBLISH
 const PLAN_PCTL = 0.85;
 
 const serviceDateNow = () => new Date(Date.now() + BKK_OFFSET_MS - 3 * 3_600_000).toISOString().slice(0, 10);
+/** The archive opens a day here with ?date=. A day that is not one, or has not come yet, opens today. */
+function dayInAddress(): string | null {
+  const date = new URLSearchParams(window.location.search).get("date") ?? "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && date <= serviceDateNow() ? date : null;
+}
 const longDate = (iso: string) =>
   new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
 const hhmm = (min: number) => {
@@ -256,10 +261,10 @@ function Waits({ line, date }: { line: LineDay; date: string }) {
 
 // ── page ───────────────────────────────────────────────────────────────────
 export function Research() {
-  const [date, setDate] = useState(serviceDateNow);
+  const [date, setDate] = useState(() => dayInAddress() ?? serviceDateNow());
   const [record, setRecord] = useState<{ date: string; data?: DayResponse; error?: string } | null>(null);
   const [retry, setRetry] = useState(0);
-  const [routeId, setRouteId] = useState("rawai-airport");
+  const [routeId, setRouteId] = useState(() => new URLSearchParams(window.location.search).get("line") ?? "rawai-airport");
   const [focus, setFocus] = useState<string | null>(null);
 
   useEffect(() => {
@@ -327,6 +332,10 @@ export function Research() {
         <button type="button" onClick={() => step(-1)} aria-label="The day before">‹</button>
         <button type="button" onClick={() => step(1)} disabled={isToday} aria-label="The day after">›</button>
       </div>
+      <nav className="sea__seg" aria-label="How long">
+        <a href={appPath("/research")} aria-current="page">One day</a>
+        <a href={appPath("/study")}>Four weeks</a>
+      </nav>
     </>
   );
 
@@ -435,7 +444,7 @@ export function Research() {
             </details>
             <footer className="sea__foot">
               <p>Only complete trips are timed. A bus whose tracker goes silent on the way leaves no trip.</p>
-              <a href={appPath("/study")}>The archive, week by week</a>
+              <a href={appPath("/study")}>Four weeks at a time</a>
             </footer>
             </div>
           </>
