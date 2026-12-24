@@ -1,0 +1,215 @@
+/* One bus ticket in five carbon copies. Each copy has its own paper, as a carbon set did. */
+.tkt {
+  --ink: #14213f;
+  --carbon: #2438a6;
+  --white: #f5f8f7;
+  --driver: #f5df6e;
+  --fleet: #f2bdb8;
+  --operator: #b3d9ba;
+  --city: #aacce3;
+  --edge: 46px;
+  --pad: 48px;
+  --font: "Overpass", "IBM Plex Sans Thai", sans-serif;
+  --t-display: 156px;
+  --t-hero: 56px;
+  --t-figure: 40px;
+  --t-title: 34px;
+  --t-lead: 21px;
+  --t-body: 17px;
+  --t-label: 15px;
+  --t-micro: 13px;
+  color: var(--ink);
+  background: var(--ink);
+  font: 400 var(--t-body)/1.45 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+.tkt *, .tkt *::before { box-sizing: border-box; }
+.tkt :where(h1, h2, h3, p, dl, dd, ol, ul, figure) { margin: 0; padding: 0; font-family: inherit; letter-spacing: 0; }
+.tkt ol, .tkt ul { list-style: none; }
+.tkt :is(a, button, select, input):focus-visible { outline: 3px solid var(--carbon); outline-offset: 3px; }
+
+.is-passenger { --stock: var(--white); }
+.is-driver { --stock: var(--driver); }
+.is-fleet { --stock: var(--fleet); }
+.is-operator { --stock: var(--operator); }
+.is-city { --stock: var(--city); }
+
+.tkt-copy { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 300px; background: var(--stock); }
+.tkt-main { padding: 40px var(--pad) 48px; min-width: 0; }
+.tkt-stub { position: relative; padding: 44px 32px 48px 36px; display: flex; flex-direction: column; gap: 14px; }
+/* The perforation: real holes, through to the dark behind. */
+.tkt-stub::before { content: ""; position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; background: radial-gradient(circle, var(--ink) 2.4px, transparent 2.9px) 0 0 / 6px 13px repeat-y; }
+.tkt-stub h3 { font-size: var(--t-body); font-weight: 800; margin-bottom: -10px; }
+.tkt-stub p { font-size: var(--t-body); }
+.tkt-stub dl { display: grid; gap: 14px; }
+.tkt-stub dt { font-size: var(--t-label); }
+.tkt-stub dd { font-size: var(--t-lead); font-weight: 800; line-height: 1.2; }
+.tkt-link { margin-top: auto; min-height: 44px; display: flex; align-items: center; color: var(--ink); font-weight: 800; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+
+.tkt-copy h2 { font-size: var(--t-hero); font-weight: 800; line-height: 1.06; letter-spacing: -.02em; max-width: 21ch; text-wrap: balance; margin-bottom: 32px; }
+
+/* The edges of the copies underneath: they wait at the foot of the page and lift into place. */
+.tkt-mark { display: block; height: 0; }
+.tkt-edge { position: sticky; top: 0; bottom: calc(var(--below) * var(--edge)); height: var(--edge); display: grid; grid-template-columns: 190px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 6px 32px 0 var(--pad); background: radial-gradient(circle, var(--ink) 2.4px, transparent 2.9px) 0 -3px / 13px 6px repeat-x, var(--stock); color: var(--ink); text-decoration: none; }
+.tkt-edge b { font-size: var(--t-lead); font-weight: 800; }
+.tkt-edge__line { color: var(--carbon); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tkt-edge__line :is(i, em) { font-style: normal; }
+.tkt-edge__line em { display: none; }
+.tkt-edge__n { font-size: var(--t-label); }
+.tkt-edge:hover b { text-decoration: underline; text-underline-offset: 4px; }
+
+/* 1. Passenger */
+.tkt-copy.is-passenger { min-height: var(--first); }
+.is-passenger .tkt-main { padding: 26px 0 22px; display: flex; flex-direction: column; }
+.is-passenger .tkt-answer { margin-top: auto; }
+.tkt-head, .tkt-fill, .tkt-answer { padding: 0 var(--pad); }
+.tkt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 40px; }
+.tkt-head h1 { font-size: var(--t-title); font-weight: 800; line-height: 1.1; letter-spacing: -.015em; flex: none; }
+.tkt-head p { max-width: 46ch; }
+.tkt-fill { display: grid; grid-template-columns: 5fr 6fr; gap: 48px; margin-top: 26px; }
+.tkt-field { display: grid; grid-template-columns: auto 1fr; align-items: end; column-gap: 22px; }
+.tkt-field > span { grid-column: 1 / -1; }
+.tkt-field output, .tkt-field select { font: 800 var(--t-figure)/1.15 var(--font); color: var(--carbon); }
+.tkt-field select { grid-column: 1 / -1; width: 100%; min-height: 50px; border: 0; border-bottom: 2px solid var(--carbon); border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='14'%3E%3Cpath d='M2 2l9 9 9-9' fill='none' stroke='%232438a6' stroke-width='3'/%3E%3C/svg%3E") right 6px center no-repeat; appearance: none; padding: 0 36px 0 0; cursor: pointer; }
+.tkt input[type="range"] { appearance: none; width: 100%; height: 44px; background: linear-gradient(var(--ink), var(--ink)) center / 100% 2px no-repeat; margin: 0; cursor: grab; }
+.tkt input[type="range"]::-webkit-slider-thumb { appearance: none; width: 18px; height: 34px; background: var(--carbon); border: 0; border-radius: 0; }
+.tkt input[type="range"]::-moz-range-thumb { width: 18px; height: 34px; background: var(--carbon); border: 0; border-radius: 0; }
+
+.tkt-island { margin-top: 10px; overflow: hidden; }
+.tkt-island svg { display: block; }
+.tkt-island__ground path { fill: none; stroke: #7fa9a6; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tkt-island__ground .is-water { stroke: #bcd3d6; }
+.tkt-island__road { fill: none; stroke: var(--carbon); stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.tkt-stop { cursor: pointer; }
+.tkt-stop path { stroke: var(--ink); stroke-width: 1; }
+.tkt-stop circle { fill: var(--white); stroke: var(--carbon); stroke-width: 3; }
+.tkt-stop rect { fill: transparent; }
+.tkt-stop text { font-size: var(--t-body); fill: var(--ink); paint-order: stroke; stroke: var(--white); stroke-width: 6; }
+.tkt-stop.is-on circle, .tkt-island__other { fill: var(--carbon); stroke: var(--white); stroke-width: 3; }
+.tkt-stop.is-on text { font-weight: 800; fill: var(--carbon); }
+
+.tkt-answer { display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 24px; }
+.tkt-answer dt { font-size: var(--t-lead); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tkt-answer dd { font-size: var(--t-display); font-weight: 800; line-height: .92; letter-spacing: -.045em; margin-left: -.04em; }
+.tkt-answer > :last-child { text-align: right; }
+.tkt-answer > :only-child { text-align: left; }
+.tkt-answer > :last-child:not(:only-child) dd { color: var(--carbon); }
+
+.tkt-answer .is-ride { text-align: center; padding-bottom: 14px; }
+.tkt-answer .is-ride dt { font-size: var(--t-body); }
+.tkt-answer .is-ride dd { font-size: var(--t-lead); letter-spacing: 0; line-height: 1.2; margin: 0; display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+.tkt-answer .is-ride dd::before, .tkt-answer .is-ride dd::after { content: ""; flex: 1; height: 2px; background: var(--ink); }
+.tkt-head a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+
+.tkt-code { margin-top: auto; }
+.tkt-code svg { width: 150px; height: 150px; display: block; fill: var(--ink); }
+.tkt-code figcaption { font-size: var(--t-label); margin-top: 8px; }
+
+/* 2. Driver */
+.tkt-run { display: grid; grid-template-rows: repeat(8, auto); grid-auto-flow: column; grid-template-columns: 1fr 1fr; column-gap: 48px; }
+.tkt-run li { display: grid; grid-template-columns: 82px 20px minmax(0, 1fr); align-items: center; column-gap: 14px; min-height: 52px; font-size: var(--t-lead); }
+.tkt-run time { font-weight: 800; }
+.tkt-run i { align-self: stretch; background: linear-gradient(var(--ink), var(--ink)) center / 3px 100% no-repeat; position: relative; }
+.tkt-run i::before { content: ""; position: absolute; left: 2px; top: calc(50% - 8px); width: 16px; height: 16px; border-radius: 50%; background: var(--stock); border: 3px solid var(--ink); }
+.tkt-run li:first-child i { background-size: 3px 50%; background-position: bottom; }
+.tkt-run li:last-child i { background-size: 3px 50%; background-position: top; }
+.tkt-run .is-down { color: var(--carbon); font-weight: 800; }
+.tkt-run .is-down time { font-size: var(--t-title); letter-spacing: -.02em; }
+.tkt-run .is-down i::before { background: var(--carbon); border-color: var(--carbon); }
+.tkt-run .is-down b { display: block; font-size: var(--t-label); font-weight: 600; }
+
+/* 3. Fleet */
+.tkt-punch svg { display: block; touch-action: pan-y; cursor: crosshair; }
+.tkt-punch circle { fill: var(--ink); }
+.tkt-punch circle.is-near { fill: var(--carbon); }
+.tkt-punch .is-due { stroke: var(--ink); stroke-width: 1; opacity: .35; }
+.tkt-punch .is-pick { fill: #fff; opacity: .55; }
+.tkt-punch text { font-size: var(--t-label); fill: var(--ink); }
+.tkt-punch .is-at { font-weight: 800; fill: var(--carbon); font-size: var(--t-body); }
+.tkt-key { max-width: 65ch; margin-top: 18px; }
+
+/* 4. Operator */
+.tkt-pick { border: 0; margin: 0 0 24px; padding: 0; display: flex; align-items: center; gap: 0; }
+.tkt-pick legend { float: left; margin-right: 20px; padding: 0; font-size: var(--t-lead); }
+.tkt-pick button { width: 56px; height: 48px; font: 800 var(--t-lead)/1 var(--font); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 0; margin-left: -2px; cursor: pointer; padding-top: 4px; }
+.tkt-pick button[aria-pressed="true"] { background: var(--carbon); border-color: var(--carbon); color: #fff; }
+.tkt .is-seat { fill: none; stroke: var(--ink); stroke-width: 2; }
+.tkt .is-sure { fill: var(--ink); }
+.tkt .is-mid { fill: var(--carbon); fill-opacity: .55; }
+.tkt .is-high { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.tkt-keys { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 20px; font-size: var(--t-label); }
+.tkt-keys li { display: flex; align-items: center; gap: 8px; }
+.tkt-keys svg, .tkt-keys i { width: 20px; height: 20px; flex: none; }
+
+/* 5. City and bank */
+.tkt-seats { display: block; margin-bottom: 14px; }
+.tkt-seats > span:first-child { display: flex; justify-content: space-between; font-size: var(--t-lead); margin-bottom: 8px; }
+.tkt-seats b { font-weight: 800; }
+.tkt-seats__row { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 4px; }
+.tkt-seats__row i { aspect-ratio: 1 / 1.15; }
+.tkt :is(.tkt-seats__row, .tkt-keys) i { border: 2px solid rgb(20 33 63 / .3); }
+.tkt :is(.tkt-seats__row, .tkt-keys) i.is-pays { background: var(--ink); border-color: var(--ink); }
+.tkt :is(.tkt-seats__row, .tkt-keys) i.is-over { background: var(--driver); border-color: var(--ink); }
+.tkt :is(.tkt-seats__row, .tkt-keys) i.is-owed { border: 2px dashed var(--ink); }
+.tkt-costs { display: flex; flex-wrap: wrap; gap: 12px 40px; margin-top: 28px; }
+.tkt-costs dt { font-size: var(--t-label); }
+.tkt-costs dd { font-size: var(--t-lead); font-weight: 800; }
+
+.tkt-none { padding: 40px var(--pad); font-size: var(--t-lead); }
+
+/* The back of the ticket */
+.tkt-back { position: relative; z-index: 9; background: var(--ink); color: #f1f5fb; padding: 64px var(--pad) 48px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 56px 72px; }
+.tkt-back h2 { font-size: var(--t-title); font-weight: 800; line-height: 1.1; margin-bottom: 26px; }
+.tkt-terms { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 48px; }
+.tkt-terms h3 { font-size: var(--t-body); font-weight: 800; }
+.tkt-back nav a { display: block; color: inherit; text-decoration: none; padding: 12px 0; border-top: 1px solid rgb(241 245 251 / .35); }
+.tkt-back nav b { display: block; font-size: var(--t-lead); font-weight: 800; }
+.tkt-back nav a:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.tkt-back a:focus-visible { outline-color: #fff; }
+.tkt-back footer { grid-column: 1 / -1; display: flex; align-items: center; gap: 32px; }
+.tkt-back footer p { max-width: 62ch; }
+.tkt-hosts { display: flex; background: #fff; flex: none; }
+.tkt-hosts img { height: 64px; width: auto; padding: 6px 10px; display: block; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.tkt) { scroll-behavior: smooth; }
+}
+
+@media (max-width: 1180px) {
+  .tkt { --pad: 32px; --t-display: 100px; --t-hero: 44px; }
+  .tkt-copy { grid-template-columns: minmax(0, 1fr) 250px; }
+  .tkt-stub { padding: 32px 20px 40px 26px; }
+  .tkt-head { display: block; }
+  .tkt-back { grid-template-columns: 1fr; }
+}
+@media (max-width: 800px) {
+  .tkt { --pad: 18px; --edge: 44px; --t-display: 65px; --t-hero: 33px; --t-figure: 30px; --t-title: 27px; --t-lead: 18px; }
+  .tkt-copy { grid-template-columns: minmax(0, 1fr); }
+  .tkt-main { padding: 26px var(--pad) 28px; }
+  .tkt-stub { padding: 30px var(--pad) 34px; }
+  .tkt-stub::before { left: 0; right: 0; top: -3px; bottom: auto; width: auto; height: 6px; background: radial-gradient(circle, var(--ink) 2.4px, transparent 2.9px) 0 0 / 13px 6px repeat-x; }
+  .tkt-copy.is-passenger { min-height: 0; }
+  .is-passenger .tkt-main { padding: 18px 0 16px; }
+  .tkt-head p { margin-top: 6px; line-height: 1.35; }
+  .tkt-fill { grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+  .tkt-answer { gap: 8px; }
+  .tkt-answer dt { font-size: var(--t-label); }
+  .tkt-edge { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 5px var(--pad) 0; }
+  .tkt-edge__n, .tkt-edge__line i { display: none; }
+  .tkt-edge__line em { display: inline; }
+  .tkt-answer { grid-template-columns: auto auto; justify-content: space-between; }
+  .tkt-answer .is-ride { display: none; }
+  .is-passenger .tkt-stub dl { grid-template-columns: 1fr 1fr; }
+  .tkt-edge__line { text-align: right; font-size: var(--t-label); }
+  .tkt-edge b { font-size: var(--t-body); }
+  .tkt-code { display: none; }
+  .tkt-run { display: block; }
+  .tkt-run li { min-height: 46px; }
+  .tkt-pick { flex-wrap: wrap; }
+  .tkt-pick legend { float: none; margin-bottom: 8px; }
+  .tkt-seats__row { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+  .tkt-terms { grid-template-columns: 1fr; }
+  .tkt-back footer { flex-direction: column; align-items: flex-start; }
+}
+/* A short window keeps its height for reading. */
+@media (max-height: 640px) { .tkt-edge { bottom: auto; } }

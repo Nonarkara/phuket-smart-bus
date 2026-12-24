@@ -845,6 +845,16 @@ export function runDayScenario(dow: number, input: DayScenarioInput): DayScenari
   };
 }
 
+/**
+ * How many riders stand at the airport kerb when a departure leaves, before
+ * anyone boards it. Modelled, like all demand here: ask at half and double the
+ * capture rates and show the range.
+ */
+export function airportQueueAt(dow: number, southbound: number[], departMin: number, captureScale = 1): number {
+  const arrivals = getOpsFlightScheduleFor(dow).filter((f) => f.type === "arr" && f.mode === "flight");
+  return simulateDay(buildInflow(arrivals, captureScale), southbound.filter((m) => m !== departMin)).waiting[departMin] ?? 0;
+}
+
 /** The Airport-line departures after adding (+) or withdrawing (−) whole buses: the supply behind getFleetScenario. */
 function scenarioSupply(dow: number, delta: number): { southbound: number[]; northbound: AirportboundTrip[] } {
   const baseline = getDayModelFor(dow);
