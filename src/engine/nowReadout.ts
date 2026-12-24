@@ -128,14 +128,17 @@ function spans(hours: number[]): string {
   return out.join(" and ");
 }
 
-/** Why the day totals cannot be read as a floor or a ceiling, in one sentence; null when the flight list has no holes. */
+/** The basis every rider figure on /ops, /plan and /opsim shares, in one place. Null only when nothing needs saying. */
 export function flightGapNote(): string | null {
   const g = flightDataGapHours();
-  const parts = [
+  const holes = [
     g.arr.length ? `no arrivals ${spans(g.arr)}` : "",
     g.dep.length ? `no departures ${spans(g.dep)}` : "",
   ].filter(Boolean);
-  return parts.length ? `Neither a floor nor a ceiling: the flight list has ${parts.join(" and ")}, and the hours it does hold run denser than AOT's 2025 average day.` : null;
+  const gaps = holes.length
+    ? ` No flight data: ${holes.join(" and ")}. The hour figures beside those blank hours are probably too high.`
+    : "";
+  return `Typical day: one captured flight list, scaled to AOT's 2025 average of 47,874 passengers a day.${gaps} A late-December day is probably busier.`;
 }
 
 /** The modelled hour in one line, the same for the live and the replay screen. */

@@ -39,6 +39,16 @@ import { AIRPORT_PUBLISHED } from "./publishedRunning";
 export const CUSTOMS_MIN = 20;
 export const CUSTOMS_MAX = 45;
 /** Seats per airport-line bus. */
+/**
+ * The day basis. The flight list is one busy-day capture (27 Dec 2025): its
+ * passengers average 70,919 a day across the week against AOT's 2025 average
+ * of 47,874 (17,474,051 / 365), so every capture is held to 47,874 / 70,919.
+ * One export, one place: /ops, /plan and /opsim all read it, and none of them
+ * may scale the day a second time. A relative `captureScale` (the planner's
+ * half-to-double range) multiplies on top of it. This fixes the day's total,
+ * not its hour-by-hour shape.
+ */
+export const DEMAND_SCALE = 47874 / 70919;
 export const BUS_CAPACITY = 25;
 /** After this long in the queue, a tourist gives up and takes Grab. */
 export const ABANDON_AFTER_MIN = 60;
@@ -149,7 +159,7 @@ export type DayModel = {
 // Demand inflow: flights → per-minute queue arrivals (integer-conserving)
 // ---------------------------------------------------------------------------
 
-function buildInflow(arrivals: OpsFlight[], captureScale = 1): number[] {
+function buildInflow(arrivals: OpsFlight[], captureScale = DEMAND_SCALE): number[] {
   const inflow = new Array<number>(DAY_MIN).fill(0);
   const ramp = CUSTOMS_MAX - CUSTOMS_MIN; // 25 minutes
   for (const f of arrivals) {
@@ -270,7 +280,7 @@ function buildDelivered(trips: AirportTrip[]): number[] {
 // aggregated) — same simplification, same direction of error on both legs.
 // ---------------------------------------------------------------------------
 
-function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[], captureScale = 1): OutboundModel {
+function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[], captureScale = DEMAND_SCALE): OutboundModel {
   const returnTrips: ReturnTrip[] = schedule.map((t) => ({ ...t, boarded: 0 }));
   const boardEvents = new Array<number>(DAY_MIN).fill(0);
   const lostEvents = new Array<number>(DAY_MIN).fill(0);
@@ -796,7 +806,8 @@ export type DayScenarioResult = {
 };
 
 export function runDayScenario(dow: number, input: DayScenarioInput): DayScenarioResult {
-  const scale = input.captureScale ?? 1;
+  const relative = input.captureScale ?? 1;
+  const scale = DEMAND_SCALE * relative;
   const schedule = getOpsFlightScheduleFor(dow);
   const arrivals = schedule.filter((f) => f.type === "arr" && f.mode === "flight");
   const departingFlights = schedule.filter((f) => f.type === "dep" && f.mode === "flight");
@@ -824,7 +835,7 @@ export function runDayScenario(dow: number, input: DayScenarioInput): DayScenari
   return {
     lostByHour,
     lostByHourEnd: { in: lostIn, out: lostOut },
-    captureScale: scale,
+    captureScale: relative,
     inbound,
     outbound,
     boarded: inbound.boarded + outbound.boarded,

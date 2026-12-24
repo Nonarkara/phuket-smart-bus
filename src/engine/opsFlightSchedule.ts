@@ -92,7 +92,7 @@ export const BASE_OPS_FLIGHTS: OpsFlight[] = peakDay.flights
  * that is a sum over flights is silent for those hours, and a screen must say
  * "no flight data" there, never 0 riders. Nothing is invented to fill them.
  * The hours the list does hold run denser than AOT's 2025 average day (about
- * 199 passengers a flight against 164), so a day total is not a floor.
+ * 199 passengers a flight against 164), so a day total is not a floor; the engine holds the day to AOT's average (DEMAND_SCALE).
  */
 export function flightDataGapHours(): { arr: number[]; dep: number[] } {
   const seen = { arr: new Set<number>(), dep: new Set<number>() };

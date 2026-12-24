@@ -118,9 +118,9 @@ describe("NowScreen", () => {
     expect(document.activeElement).toBe(marker);
   });
 
-  it("says the missed figure is neither a floor nor a ceiling, and names the hours the flight list lacks", () => {
+  it("says the missed figure is names its basis and the blank hours, and names the hours the flight list lacks", () => {
     const { container } = show({});
     expect(container.textContent).toContain(flightGapNote()!);
-    expect(flightGapNote()).toBe("Neither a floor nor a ceiling: the flight list has no arrivals 14:00 to 18:00 and no departures 10:00 to 14:00 and 18:00 to 19:00, and the hours it does hold run denser than AOT's 2025 average day.");
+    expect(flightGapNote()).toBe("Typical day: one captured flight list, scaled to AOT's 2025 average of 47,874 passengers a day. No flight data: no arrivals 14:00 to 18:00 and no departures 10:00 to 14:00 and 18:00 to 19:00. The hour figures beside those blank hours are probably too high. A late-December day is probably busier.");
   });
 });
