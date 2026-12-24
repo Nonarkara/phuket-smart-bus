@@ -38,3 +38,4 @@ non-slop-shots/
 .mavis/
 paper/data/
 paper/build/
+__pycache__/

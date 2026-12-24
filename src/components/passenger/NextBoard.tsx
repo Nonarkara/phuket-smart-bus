@@ -116,7 +116,7 @@ const PATONG = 16;
 /** The kerb to stand at, where the stop's own name is not enough. */
 function kerb(board: RiderBoard, dir: Dir | null, t: RiderText): string {
   if (board.line.routeId !== "rawai-airport") return "";
-  if (board.stopRef.index === 0) return t.terminal2;
+  if (board.stopRef.index === 0) return t.airportDoor;
   if (!dir || board.stopRef.index !== PATONG) return "";
   return dir === "rev" ? t.beachRoad : "PEA";
 }

@@ -30,6 +30,14 @@ The Dr Non pose sheet in `src/assets/dr-non-poses.webp` was supplied by Dr Non A
 
 The rider's typeface is [Kanit](https://github.com/cadsondemak/kanit) by Cadson Demak, SIL Open Font License 1.1, packaged by [Fontsource](https://fontsource.org/fonts/kanit).
 
+## The hotel search and the instruction sheet
+
+`public/data/stays.json` is built by `scripts/build-hotels.py` from [Overture Maps](https://overturemaps.org/) places, release 2026-12-16.0 ([CDLA-Permissive-2.0](https://cdla.dev/permissive-2-0/), with some records under Apache-2.0). Walks and drives are measured on Overture's transportation theme, which is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The list is large but not complete: places whose position could not be confirmed are left out.
+
+Taxi, van and app-car prices in `src/data/arrival-prices.json` are ranges read from the guides named in that file on 24 December 2026.
+
+The instruction sheet is set in [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) and Noto Sans Thai by the Noto Project, SIL Open Font License 1.1, packaged by [Fontsource](https://fontsource.org/fonts/noto-sans). Its drawings were made for this project.
+
 ## The USDOT ticket
 
 The typeface is [Overpass](https://github.com/RedHatOfficial/Overpass) by Delve Fonts for Red Hat, SIL Open Font License 1.1, packaged by [Fontsource](https://fontsource.org/fonts/overpass). The square code on the ticket is drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. The two photographs of the Las Vegas bus are by Eric Fischer and Sean MacEntee, both CC BY 2.0, and are credited beside each picture.
