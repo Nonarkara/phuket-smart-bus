@@ -10,7 +10,7 @@ The reference is Braun's control surfaces and civil-aviation operations boards �
 
 - Display: **Josefin Sans**. Geometric, high x-height, drawn-on-a-device feel. Used for the few display moments only.
 - **Exception — the research hub (`/toolkit`, `.toolkit-site`):** its display face is **Source Serif 4** at weight 500, by the owner's decision of 2026-11-05 (see "The depa · USDOT toolkit" below). It replaces Josefin there, so the hub still carries two families. Source Serif 4 anywhere outside the hub is a leak, and the audits fail it.
-- **Exception — the rider's page (`.pa-shell`) and Now (`.v2.now`):** one family, **Kanit**, by the owner's decision of 2026-12-23 (see "The rider's island" and "The Now drawing"). Kanit anywhere else is a leak.
+- **Exception — the rider's page (`.pa-shell`) and the four console places (`.v2.now`, `.sea`, `.plan`):** one family, **Kanit**, by the owner's decision of 2026-12-23 (see "The rider's island" and "The Now drawing"). Kanit anywhere else is a leak.
 - Body: **Source Sans 3**. Humanist, warm, legible at 17px on a phone in sunlight. Thai: **IBM Plex Sans Thai** (non-looped — Sarabun is banned). Chinese: Simplified, falls back to the system CJK face.
 - **No third family. There is no monospace UI face.** JetBrains Mono was removed 2026-10-19: it set "4 min" in a code-editor face at 44px on the rider's phone and read as a developer console, which is what it is. Figures that must line up use `font-variant-numeric: tabular-nums` in the body face. Do not reintroduce a monospace as a typographic voice — weight and colour do that job.
 - A monospace is allowed in exactly one place, via `--font-code` (the platform's face, never a download): `<pre>`/`<code>`, raw tracker JSON, ticket numbers. Braces and indentation have to line up there and nowhere else.
@@ -277,7 +277,7 @@ node scripts/design/space.mjs "/v2?view=toolkit" /ops --base http://127.0.0.1:41
 - font "Josefin Sans": display face, geometric, chosen
 - font "Source Sans 3": body face, humanist, chosen
 - font "IBM Plex Sans Thai": non-looped Thai, required — Sarabun is banned
-- font "Kanit": the rider's page, Thai and Latin in one family — owner's decision 2026-12-23; scoped to `.pa-shell` and Now, `.v2.now`
+- font "Kanit": the rider's page, Thai and Latin in one family — owner's decision 2026-12-23; scoped to `.pa-shell`, Now (`.v2.now`), `.plan` and `.sea`
 - colour #8fd4cd: the sea, ground of the rider's page
 - colour #ffdf2b: the bus on the rider's page: its road and its line of time
 - font "Source Serif 4": the research hub's display face and the preprint's text face — owner's decision 2026-11-05; scoped to `.toolkit-site`
@@ -338,7 +338,10 @@ Owner's decision, 2026-12-23, replacing the bento tiles on **Now** (`/ops`). The
 - **A modelled figure says "by estimate" beside it**, and the page links to its working. Below the first screen a striped panel is modelled and a plain one is measured.
 - **The key counts only the buses on the drawing.** The town and the east coast lie beyond its edge, so the street map's button names how many more there are. The street map opens full screen, with its own layers and base maps.
 - **One family, Kanit**, as on the rider's page.
-- **Four places: Now, Buses, Trips, Plan.** Live and Replay a day are two modes of Now, not places.
+- **Four places: Now, Buses, Trips, Plan.** Live and Replay a day are two modes of Now, not places. All four are drawn in one family with the same masthead, colours and type.
+- **Buses (`/fleet`)** is the whole island with every bus on it, then the count, then the buses of each line in the order they stand along the road. A picked bus is yellow on the land and in the list.
+- **Trips (`/research`)** is one recorded day: the road on the island at the left, the places level with their road, and time to the right. Salmon is the longest wait at that end, as a figure and on the edge of the drawing. Each trip is judged against the published time for its own direction, never one figure for both.
+- Both use `SeaFrame.tsx` and `sea.css`. A new console page starts from those two files.
 - **A button says what it does** in plain words, 44px or taller. Words that link go to their own evidence below.
 - **The 60% map rule** is met by the drawing as a whole: it is the full first screen on a wide page.
 

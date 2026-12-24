@@ -6,7 +6,7 @@ const PLACES: { id: Place; label: string; href: string }[] = [
   { id: "now", label: "Now", href: "/ops" },
   { id: "buses", label: "Buses", href: "/fleet" },
   { id: "trips", label: "Trips", href: "/research" },
-  { id: "plan", label: "Plan", href: "/capacity" },
+  { id: "plan", label: "Plan", href: "/plan" },
 ];
 
 /** The console's four places. Live or replay is a mode of Now, not a place. */

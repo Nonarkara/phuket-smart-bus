@@ -109,6 +109,6 @@ export function unseenDepartures(service: AirportService | null, status: RecordS
 /** The modelled hour in one line, the same for the live and the replay screen. */
 export function hourAdvice(busesToAdd: number): string {
   return busesToAdd > 0
-    ? `Add ${busesToAdd} ${busesToAdd === 1 ? "bus" : "buses"} this hour, by estimate`
+    ? `This hour needs ${busesToAdd} more ${busesToAdd === 1 ? "trip" : "trips"}, by estimate`
     : "Enough seats this hour, by estimate";
 }

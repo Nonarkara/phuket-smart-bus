@@ -1,7 +1,10 @@
 /** Research archive for recorded service days, backed by /api/research/day. */
 import { useEffect, useMemo, useState } from "react";
 import { AIRPORT_PUBLISHED, publishedRunningByDir } from "../../engine/publishedRunning";
+import type { Departure } from "@shared/research";
 import { appPath, researchPath } from "../../lib/paths";
+import { SeaFrame } from "./SeaFrame";
+import { TripsDrawing, type Wait } from "./TripsDrawing";
 import { dirLabel, lineInsight, type SlimDay } from "@shared/insights";
 import "./research.css";
 
@@ -15,7 +18,7 @@ type Trip = {
   stopMin: (number | null)[];
 };
 
-type LineDay = {
+export type LineDay = {
   routeId: string;
   name: string;
   from: string;
@@ -25,6 +28,8 @@ type LineDay = {
   stops: { name: string; nameTh: string; alongM: number }[];
   buses: { plate: string; feed: string; points: [number, number][] }[];
   trips: Trip[];
+  /** Airport line: buses that left a terminal, whether or not the rest of the trip was recorded. */
+  departures?: Departure[];
 };
 
 type DayResponse = {
@@ -41,8 +46,6 @@ type DayResponse = {
 const BKK_OFFSET_MS = 7 * 3_600_000;
 /** Published PKSB end-to-end running time (timetable effective 18 Jan 2025). Only the Airport line is published. */
 const TIMETABLE_MIN: Record<string, number> = { "rawai-airport": AIRPORT_PUBLISHED.line };
-/** A trace breaks where the tracker was silent this long — never drawn across. */
-const TRACE_GAP_MIN = 5;
 /** The running time 85% of real trips made — the usual schedule-setting rule. */
 const PLAN_PCTL = 0.85;
 
@@ -59,6 +62,14 @@ const dur = (min: number | null) => {
   return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
 };
 const bkkMin = (ms: number, date: string) => (ms - Date.parse(`${date}T00:00:00+07:00`)) / 60_000;
+
+/** Minutes over (+) or under (−) the published time, the median trip, each judged against its own way. Null without a timetable. */
+export function againstTimetable(routeId: string, trips: readonly Pick<Trip, "dir" | "minutes">[]): number | null {
+  const published = publishedRunningByDir(routeId);
+  if (!published) return null;
+  return quantile(trips.flatMap((t) => (t.dir === "lap" ? [] : [t.minutes - published[t.dir]])), 0.5);
+}
+const overText = (n: number) => (Math.abs(n) < 1.5 ? "as long as the timetable says" : `${Math.abs(Math.round(n))} min ${n > 0 ? "longer" : "shorter"} than the timetable says`);
 
 function quantile(values: number[], q: number): number | null {
   if (values.length === 0) return null;
@@ -88,7 +99,9 @@ function useBox(min: number) {
 
 // ── departures and waits, per direction ────────────────────────────────────
 function departures(line: LineDay, dir: Trip["dir"], date: string) {
-  const deps = line.trips.filter((t) => t.dir === dir).map((t) => bkkMin(t.departMs, date)).sort((a, b) => a - b);
+  // A bus seen leaving counts, even when the rest of its trip was not recorded.
+  const left = new Set([...line.trips, ...(line.departures ?? [])].filter((t) => t.dir === dir).map((t) => t.departMs));
+  const deps = [...left].map((ms) => bkkMin(ms, date)).sort((a, b) => a - b);
   const gaps = deps.slice(1).map((m, i) => ({ at: m, gap: m - deps[i]! }));
   const usual = quantile(gaps.map((g) => g.gap), 0.5);
   return { deps, gaps, usual, bunched: usual === null ? 0 : gaps.filter((g) => g.gap < usual / 3).length };
@@ -101,9 +114,9 @@ function findings(line: LineDay, date: string): string[] {
   const out: string[] = [];
   const word = line.loop ? "lap" : "trip";
   const med = quantile(t.map((x) => x.minutes), 0.5)!;
-  const tt = TIMETABLE_MIN[line.routeId];
-  out.push(tt
-    ? `A ${word} took about ${dur(med)}, ${Math.abs(Math.round(med - tt))} min ${med >= tt ? "longer" : "shorter"} than the timetable's ${dur(tt)}.`
+  const over = againstTimetable(line.routeId, t);
+  out.push(over !== null
+    ? `A ${word} usually took ${dur(med)}, ${overText(over)} for that way.`
     : `A ${word} took about ${dur(med)}.`);
   const first = Math.min(...t.map((x) => x.departMs)), last = Math.max(...t.map((x) => x.arriveMs));
   out.push(`${t.length} ${word}s by ${new Set(t.map((x) => x.plate)).size} buses, the first leaving at ${hhmm(bkkMin(first, date))} and the last arriving at ${hhmm(bkkMin(last, date))}.`);
@@ -241,67 +254,6 @@ function Waits({ line, date }: { line: LineDay; date: string }) {
   );
 }
 
-// ── chart: every bus, all day ──────────────────────────────────────────────
-function Marey({ line, date, selected }: { line: LineDay; date: string; selected: string | null }) {
-  const [hover, setHover] = useState<string | null>(null);
-  const focus = hover ?? selected;
-  const { ref, w, em } = useBox(245);
-  const compact = w / em < 33;
-  const H = (compact ? 20 : 26) * em, L = (compact ? 3.4 : 11) * em, R = 1.3 * em, T = 1 * em, B = 2 * em;
-  const all = line.buses.flatMap((b) => b.points.map((p) => p[0]));
-  const x0 = all.length ? Math.max(3 * 60, Math.floor((Math.min(...all) - 20) / 60) * 60) : 5 * 60;
-  const x1 = all.length ? Math.min(27 * 60, Math.ceil((Math.max(...all) + 20) / 60) * 60) : 24 * 60;
-  const km = Math.max(1, line.lengthM / 1000);
-  const sx = (m: number) => L + ((m - x0) / Math.max(x1 - x0, 60)) * (w - L - R);
-  const sy = (k: number) => T + (k / km) * (H - T - B);
-  const hours: number[] = [];
-  const step = compact ? 4 : w < 900 ? 2 : 1;
-  for (let h = Math.ceil(x0 / 60); h <= Math.floor(x1 / 60); h += step) hours.push(h);
-  let lastY = -Infinity;
-  const axis = compact
-    ? Array.from({ length: 5 }, (_, i) => ({ name: `${Math.round(km * i / 4)} km`, alongM: km * 1000 * i / 4 }))
-    : line.stops;
-  const stops = axis.map((stop) => {
-    const y = sy(stop.alongM / 1000);
-    const show = y - lastY >= 1.25 * em;
-    if (show) lastY = y;
-    return { ...stop, y, show };
-  });
-  return (
-    <div ref={ref} className="rs-scroll" tabIndex={0} role="region" aria-label="Bus traces">
-      <svg className="rs-chart" width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img"
-        aria-label={`Every bus on ${line.name} through the day: ${line.buses.length} buses`}>
-        {stops.map((s) => (
-          <g key={s.name}>
-            <line x1={L} x2={w - R} y1={s.y} y2={s.y} className="rs-stopline" />
-            {s.show && <text x={L - 0.5 * em} y={s.y + 0.3 * em} textAnchor="end" className="rs-axis">{s.name}</text>}
-          </g>
-        ))}
-        {hours.map((h) => (
-          <g key={h}>
-            <line x1={sx(h * 60)} x2={sx(h * 60)} y1={T} y2={H - B} className="rs-grid" />
-            <text x={sx(h * 60)} y={H - 0.5 * em} textAnchor="middle" className="rs-axis">{hhmm(h * 60)}</text>
-          </g>
-        ))}
-        {line.buses.map((bus) => {
-          let d = "";
-          bus.points.forEach(([m, k], i) => {
-            const prev = bus.points[i - 1];
-            d += `${!prev || m - prev[0] > TRACE_GAP_MIN ? "M" : "L"}${sx(m).toFixed(1)},${sy(k).toFixed(1)}`;
-          });
-          const on = focus === bus.plate;
-          return (
-            <g key={bus.plate} onMouseEnter={() => setHover(bus.plate)} onMouseLeave={() => setHover(null)}>
-              <path d={d} className="rs-hit" />
-              <path d={d} className={`rs-trace${on ? " is-focus" : focus ? " is-dim" : ""}`} />
-            </g>
-          );
-        })}
-      </svg>
-    </div>
-  );
-}
-
 // ── page ───────────────────────────────────────────────────────────────────
 export function Research() {
   const [date, setDate] = useState(serviceDateNow);
@@ -320,10 +272,10 @@ export function Research() {
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
         });
         if (!(res.headers.get("content-type") ?? "").includes("json")) {
-          throw new Error(`Archive returned HTTP ${res.status}.`);
+          throw new Error(`The record did not answer (code ${res.status}).`);
         }
         const body = (await res.json()) as DayResponse;
-        if (!res.ok || !body.ok) throw new Error(body.error ?? `Archive returned HTTP ${res.status}.`);
+        if (!res.ok || !body.ok) throw new Error(body.error ?? `The record did not answer (code ${res.status}).`);
         if (body.date !== date || !Array.isArray(body.lines)) throw new Error("The archive returned a different or incomplete record.");
         if (controller.signal.aborted) return;
         setRecord({ date, data: body });
@@ -346,78 +298,88 @@ export function Research() {
   const said = useMemo(() => (line ? findings(line, date) : []), [line, date]);
   const word = line?.loop ? "lap" : "trip";
 
-  return (
-    <div className="v2 v2--operations rs">
-      <div className="rs-page">
-        <header className="rs-head">
-          <div>
-            <p className="rs-eyebrow">Phuket Smart Bus · real trips</p>
-            <h1 className="rs-title">How the buses really ran on {longDate(date)}</h1>
-            <p className="rs-sub">Explore recorded bus positions and compare complete trips with the published timetable.</p>
-          </div>
-          <nav className="rs-nav" aria-label="Other views">
-            <a href={appPath("/fleet")}>Fleet now</a>
-            <a href={appPath("/study")}>Study</a>
-            <a href={appPath("/ops")}>Ops wall</a>
-          </nav>
-        </header>
+  const change = (next: string) => {
+    if (!next || next === date) return;
+    setRecord(null);
+    setFocus(null);
+    setDate(next);
+  };
+  const step = (days: number) => change(new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10));
+  const isToday = date === serviceDateNow();
+  const longest = useMemo<(Wait & { usual: number; last: number })[]>(() => (line ? dirsOf(line).flatMap((dir) => {
+    const { gaps, usual, deps } = departures(line, dir, date);
+    if (usual === null || gaps.length < 3) return [];
+    const worst = gaps.reduce((a, b) => (b.gap > a.gap ? b : a));
+    return [{ dir, from: worst.at - worst.gap, to: worst.at, usual, last: deps.length }];
+  }) : []), [line, date]);
 
-        <div className="rs-controls">
-          <label className="rs-date">
-            <span>Day</span>
-            <input type="date" value={date} onChange={(e) => {
-              if (!e.target.value || e.target.value === date) return;
-              setRecord(null);
-              setFocus(null);
-              setDate(e.target.value);
-            }} />
-          </label>
-          {data && (
-            <div className="rs-lines" role="group" aria-label="Line">
-              {data.lines.map((l) => (
-                <button key={l.routeId} type="button" className={l.routeId === line?.routeId ? "is-active" : undefined} onClick={() => { setRouteId(l.routeId); setFocus(null); }} aria-pressed={l.routeId === line?.routeId}>
-                  {l.name}
-                </button>
-              ))}
-            </div>
-          )}
+  const controls = (
+    <>
+      {data && data.lines.length > 0 && (
+        <div className="sea__seg" role="group" aria-label="Line">
+          {data.lines.map((l) => (
+            <button key={l.routeId} type="button" onClick={() => { setRouteId(l.routeId); setFocus(null); }} aria-pressed={l.routeId === line?.routeId}>{SHORT_NAME[l.routeId] ?? l.name}</button>
+          ))}
         </div>
+      )}
+      <div className="rs-day">
+        <input type="date" aria-label="Day" value={date} onChange={(e) => change(e.target.value)} />
+        <button type="button" onClick={() => step(-1)} aria-label="The day before">‹</button>
+        <button type="button" onClick={() => step(1)} disabled={isToday} aria-label="The day after">›</button>
+      </div>
+    </>
+  );
 
-        {!current && <p className="rs-record-state" role="status">Loading the tracker record for {longDate(date)}…</p>}
-        {current?.error && (
-          <div className="rs-record-state rs-error">
-            <p role="status">{data ? "Showing the last response for this day. Refresh failed." : `Could not load ${longDate(date)}.`} {current.error}</p>
-            <button type="button" onClick={() => { setRecord(null); setRetry((attempt) => attempt + 1); }}>Retry the record</button>
-          </div>
-        )}
-        {data && !current?.error && !data.finished && (
-          <p className="rs-record-state" role="status">Record still being collected or analysed. Updates every minute.</p>
-        )}
-        {data && data.fixes === 0 && <p className="rs-record-state">No tracker fixes are available for this service day.</p>}
-        {data && data.fixes > 0 && !line && <p className="rs-record-state">This record contains fixes that could not be assigned to a line.</p>}
+  return (
+    <SeaFrame place="trips" title={`Trips: how the buses ran on ${longDate(date)}`} className="rs" controls={controls}>
+      {(room) => {
+        const words = room.tall ? 0 : 258;
+        const h = room.tall ? 520 : Math.max(520, room.h - 58 - 66);
+        const ends = longest.map((g) => (
+          <EndWords key={g.dir} at={g.dir === "lap" ? "on the loop" : g.dir === "fwd" ? `from ${END_NAME[line!.from] ?? line!.from}` : `from ${END_NAME[line!.to] ?? line!.to}`} wait={g} />
+        ));
+        return (
+          <div className="rs-page">
+            {!current && <p className="rs-record-state" role="status">Loading the tracker record for {longDate(date)}…</p>}
+            {current?.error && (
+              <div className="rs-record-state rs-error">
+                <p role="status">{data ? "Showing the last response for this day. Refresh failed." : `Could not load ${longDate(date)}.`} {current.error}</p>
+                <button type="button" onClick={() => { setRecord(null); setRetry((attempt) => attempt + 1); }}>Try again</button>
+              </div>
+            )}
+            {data && data.fixes === 0 && <p className="rs-record-state">No tracker fixes are available for this service day.</p>}
+            {data && data.fixes > 0 && !line && <p className="rs-record-state">This record contains fixes that could not be assigned to a line.</p>}
 
         {line && data && data.fixes > 0 && (
           <>
-            <section className="rs-card">
-              <h2>Every bus, all day</h2>
-              <div className="rs-trace-head">
-                <p className="rs-hint">Bangkok time runs across. Distance from {line.from} runs down. Slopes show motion, flat traces show stops, and gaps mark tracker silence.</p>
-                {line.buses.length > 0 && (
-                  <label className="rs-trace-filter">Highlight bus
-                    <select value={focus ?? ""} onChange={(event) => setFocus(event.target.value || null)}>
-                      <option value="">All buses</option>
-                      {line.buses.map((bus) => <option key={bus.plate} value={bus.plate}>{bus.plate}</option>)}
-                    </select>
-                  </label>
-                )}
+            <section className="rs-first" style={room.tall ? undefined : { height: h }} aria-label="Every bus, all day">
+              <div className="rs-words" style={room.tall ? undefined : { width: words }}>
+                {ends[0]}
+                {ends[1]}
               </div>
-              {line.buses.length === 0
-                ? <p className="rs-hint">No bus reported on this line that day.</p>
-                : <Marey key={line.routeId} line={line} date={date} selected={focus} />}
+              {line.trips.length + (line.departures?.length ?? 0) === 0
+                ? <p className="rs-record-state">No {word} on this line was recorded {isToday ? "yet today" : "that day"}.</p>
+                : <TripsDrawing line={line} date={date} w={room.w} h={h} words={words} tall={room.tall} focus={focus} onFocus={(p) => setFocus((f) => (f === p ? null : p))}
+                    waits={longest} nowMin={isToday ? bkkMin(Date.now(), date) : null} label={`Every bus on ${line.name}, ${longDate(date)}`} />}
             </section>
+            <div className="rs-caption">
+              <p>
+                Each line is one bus. {line.loop ? "" : <><b className="is-bus">Yellow</b> goes to {line.to}, white to {line.from}. </>}A steep line is a fast bus, a wide gap is a long wait, dots are a silent tracker.
+                {!data.finished && <span role="status"> Still recording.</span>}
+              </p>
+              {line.buses.length > 0 && (
+                <label className="rs-trace-filter">Follow one bus
+                  <select value={focus ?? ""} onChange={(event) => setFocus(event.target.value || null)}>
+                    <option value="">All buses</option>
+                    {line.buses.map((bus) => <option key={bus.plate} value={bus.plate}>{bus.plate}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
 
+            <div className="rs-body">
             <section className="rs-short" aria-label="In short">
-              <h2>In short — {line.name}</h2>
+              <h2>{longDate(date)}, in short</h2>
               <ul>{said.map((item, index) => <li key={index}>{item}</li>)}</ul>
             </section>
 
@@ -471,15 +433,38 @@ export function Research() {
                 <li>Not measured: riders. Every passenger counter reads zero, so this page says nothing about how full the buses were.</li>
               </ul>
             </details>
+            <footer className="sea__foot">
+              <p>Only complete trips are timed. A bus whose tracker goes silent on the way leaves no trip.</p>
+              <a href={appPath("/study")}>The archive, week by week</a>
+            </footer>
+            </div>
           </>
         )}
-      </div>
+          </div>
+        );
+      }}
+    </SeaFrame>
+  );
+}
+
+const END_NAME: Record<string, string> = { Airport: "the airport" };
+const SHORT_NAME: Record<string, string> = { "rawai-airport": "Airport line", "patong-old-bus-station": "Patong line", "dragon-line": "Dragon line" };
+
+/** The longest wait at one end of the line, in the largest type on the page. */
+function EndWords({ at, wait }: { at: string; wait: Wait & { usual: number } }) {
+  return (
+    <div className="rs-end">
+      <p className="sea__figure">{Math.round(wait.to - wait.from)}</p>
+      <p><b>min was the longest wait</b></p>
+      <p><b>{at}</b></p>
+      <p>{hhmm(wait.from)} to {hhmm(wait.to)}</p>
+      <p className="is-quiet">usually {Math.round(wait.usual)} min</p>
     </div>
   );
 }
 
 // ── across the week: one day is a sample, a week is a pattern ─────────────
-type DaySum = { date: string; trips: number; buses: number; median: number | null };
+type DaySum = { date: string; trips: number; buses: number; median: number | null; over: number | null };
 
 // ── the whole record: what every recorded day says together ───────────────
 function PeriodView({ routeId, name, from, to, loop }: { routeId: string; name: string; from: string; to: string; loop: boolean }) {
@@ -547,28 +532,28 @@ function WeekView({ routeId, name, loop, date }: { routeId: string; name: string
       fetch(`${researchPath("/api/research/day")}?date=${d}`).then((r) => r.json()).catch(() => null).then((j: DayResponse | null): DaySum | null => {
         const l = j?.ok && j.date === d ? j.lines.find((x) => x.routeId === routeId) : null;
         if (!l) return null;
-        return { date: d, trips: l.trips.length, buses: new Set(l.trips.map((t) => t.plate)).size, median: quantile(l.trips.map((t) => t.minutes), 0.5) };
+        return { date: d, trips: l.trips.length, buses: new Set(l.trips.map((t) => t.plate)).size, median: quantile(l.trips.map((t) => t.minutes), 0.5), over: againstTimetable(routeId, l.trips) };
       }),
     )).then((all) => { if (alive) setDays(all.filter((x): x is DaySum => x !== null && x.trips > 0)); });
     return () => { alive = false; };
   }, [routeId, date]);
 
   if (!days || days.length < 2) return null;
-  const tt = TIMETABLE_MIN[routeId] ?? null;
   const word = loop ? "lap" : "trip";
-  const medians = days.map((d) => d.median).filter((m): m is number => m !== null);
-  const overall = quantile(medians, 0.5);
-  const slower = tt === null ? 0 : medians.filter((m) => m > tt).length;
+  const overall = quantile(days.map((d) => d.median).filter((m): m is number => m !== null), 0.5);
+  const judged = days.flatMap((d) => (d.over === null ? [] : [d.over]));
+  const timed = judged.length > 0;
+  const slower = judged.filter((m) => m >= 1.5).length;
   return (
     <section className="rs-card" aria-label="Across the week">
-      <h2>Across the last {days.length} days</h2>
+      <h2>The {days.length} days to {longDate(date)}</h2>
       <p className="rs-week-say">
-        On {name}, a {word} usually took {dur(overall)}
-        {tt !== null ? <>; the timetable says {dur(tt)}. {slower === days.length ? `Every one of the ${days.length} days ran slower` : `${slower} of ${days.length} days ran slower`} — a timetable built on {dur(tt)} is not one the buses can keep.</> : "."}
+        On {name}, a {word} usually took {dur(overall)}.
+        {timed && ` The usual ${word} ran longer than its own published time on ${slower} of ${judged.length} days, by ${Math.round(quantile(judged, 0.5)!)} min on a typical day.`}
       </p>
       <div className="rs-scroll">
         <table className="rs-table">
-          <thead><tr><th>Day</th><th className="rs-num">{loop ? "Laps" : "Trips"}</th><th className="rs-num">Buses</th><th className="rs-num">Usual {word}</th>{tt !== null && <th className="rs-num">vs timetable</th>}</tr></thead>
+          <thead><tr><th>Day</th><th className="rs-num">{loop ? "Laps" : "Trips"}</th><th className="rs-num">Buses</th><th className="rs-num">Usual {word}</th>{timed && <th className="rs-num">Against the timetable</th>}</tr></thead>
           <tbody>
             {days.map((d) => (
               <tr key={d.date}>
@@ -576,7 +561,7 @@ function WeekView({ routeId, name, loop, date }: { routeId: string; name: string
                 <td className="rs-num">{d.trips}</td>
                 <td className="rs-num">{d.buses}</td>
                 <td className="rs-num"><strong>{dur(d.median)}</strong></td>
-                {tt !== null && <td className="rs-num">{d.median === null ? "—" : `${d.median >= tt ? "+" : "−"}${Math.abs(Math.round(d.median - tt))} min`}</td>}
+                {timed && <td className="rs-num">{d.over === null ? "—" : `${d.over >= 0 ? "+" : "−"}${Math.abs(Math.round(d.over))} min`}</td>}
               </tr>
             ))}
           </tbody>

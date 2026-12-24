@@ -62,8 +62,8 @@ describe("unseenDepartures", () => {
   });
 });
 
-it("hourAdvice says buses to add, or enough seats", () => {
-  expect(hourAdvice(1)).toBe("Add 1 bus this hour, by estimate");
-  expect(hourAdvice(3)).toContain("Add 3 buses");
+it("hourAdvice says how many more trips, or enough seats", () => {
+  expect(hourAdvice(1)).toBe("This hour needs 1 more trip, by estimate");
+  expect(hourAdvice(3)).toContain("needs 3 more trips");
   expect(hourAdvice(0)).toContain("Enough seats");
 });

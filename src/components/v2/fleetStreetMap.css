@@ -1,0 +1,18 @@
+.fc-mapwrap, .fc-map { position: absolute; inset: 0; background: var(--sea); }
+/* Filter the whole tile pane, not each tile: per-tile filters leave a seam grid. */
+.fc-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.78) contrast(0.85) saturate(0.55); }
+.fc-map :is(.leaflet-container, .leaflet-tooltip, .leaflet-control) { font-family: var(--font-display); font-size: var(--t-micro); }
+.fc-route { stroke: var(--paper); stroke-opacity: 0.6; fill: none; }
+.fc-landmark-pin span { position: absolute; transform: translate(-50%, -160%); white-space: nowrap; font: 500 var(--t-body)/1 var(--font-display); color: var(--paper); text-shadow: 0 0 3px var(--sea), 0 0 3px var(--sea), 0 0 6px var(--sea); pointer-events: none; }
+.fc-legend { position: absolute; right: 14px; top: 12px; z-index: 500; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 8px 12px; background: var(--sea); }
+.fc-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.fc-mapbus, .fc-legend { color: var(--paper); }
+.fc-mapbus--late, .fc-legend__dot--late, .fc-mapbus--quiet, .fc-legend__dot--quiet { color: var(--warn); }
+.fc-mapbus.is-focus { color: var(--bus); }
+.fc-mapbus__arrow, .fc-mapbus__dot, .fc-legend__arrow, .fc-legend__dot { display: block; }
+.fc-mapbus__arrow, .fc-mapbus__dot { position: absolute; left: 0; top: 0; translate: -50% -50%; cursor: pointer; }
+.fc-mapbus__arrow, .fc-legend__arrow { width: 14px; height: 20px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); }
+.fc-legend__arrow { width: 11px; height: 15px; }
+.fc-mapbus__dot, .fc-legend__dot { width: 12px; height: 12px; background: var(--sea); border: 3px solid currentColor; }
+.fc-mapbus--quiet .fc-mapbus__dot, .fc-legend__dot--quiet { border-style: dotted; }
+.fc-mapbus__label { position: absolute; left: 0; top: 0; translate: -50% -190%; white-space: nowrap; font: 600 var(--t-lead)/1 var(--font-display); color: var(--sea); background: var(--bus); padding: 4px 7px; }

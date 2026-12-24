@@ -42,7 +42,7 @@ describe("NowScreen", () => {
     for (const row of rows) {
       const { container, unmount } = show({ hour: row, live: silent });
       const text = container.querySelector(".nb-hour a")!.textContent!;
-      if (row.busesToAdd > 0) expect(text).toMatch(new RegExp(`^Add ${row.busesToAdd} bus`));
+      if (row.busesToAdd > 0) expect(text).toMatch(new RegExp(`^This hour needs ${row.busesToAdd} more trip`));
       else expect(text).toBe("Enough seats this hour, by estimate");
       unmount();
       const day = show({ hour: row });
