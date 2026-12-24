@@ -1,5 +1,7 @@
 import { collectTick, onRequestGet as tickGet } from "../../functions/api/collect/tick";
 import { onRequestPost } from "../../functions/api/collect/gps";
+import { onRequestGet as healthGet } from "../../functions/api/collect/health";
+import { HEALTH_KEY } from "../../shared/collectorHealth";
 import { GPS_HISTORY_TTL_S } from "../../shared/gpsBatch";
 import { recordFleetSample, type FleetKv } from "../../shared/recordFleet";
 import type { GpsBusPing } from "../../shared/gpsBatch";
@@ -150,7 +152,31 @@ describe("GET /api/collect/tick", () => {
     expect(res.status).toBe(502);
     const body = await res.json();
     expect(body.ok).toBe(false);
-    expect(kv.puts).toHaveLength(0);
+    // No sample is written, but the miss is: a stopped record must not look like a quiet day.
+    expect(kv.puts.map((put) => put.key)).toEqual([HEALTH_KEY]);
+    const health = JSON.parse(JSON.stringify(await kv.get(HEALTH_KEY, "json")));
+    expect(health).toMatchObject({ lastOutcome: "tracker-down", consecutiveMisses: 1, lastRecordedMs: null });
+  });
+
+  it("writes a heartbeat on a save, counts a failed archive write, and /health reads it", async () => {
+    const kv = memoryKv();
+    const failingDb = {
+      prepare: () => ({ bind: () => ({}) }),
+      batch: async () => { throw new Error("D1 offline"); },
+    };
+    const res = await collectTick({ GPS_HISTORY: kv, FIXES: failingDb }, router() as unknown as typeof fetch);
+    expect(res.status).toBe(200); // the archive failing never fails the sample
+    const health = (await kv.get(HEALTH_KEY, "json")) as Record<string, unknown>;
+    expect(health).toMatchObject({ lastOutcome: "recorded", consecutiveMisses: 0, archiveFailures: 1, lastArchiveError: "D1 offline" });
+    const verdict = await (await healthGet({ env: { GPS_HISTORY: kv } })).json();
+    expect(verdict).toMatchObject({ ok: true, state: "ok", archiveFailures: 1 });
+    expect(verdict.minutesSinceSave).toBeLessThanOrEqual(1);
+  });
+
+  it("/health says silent, and why, when the ledger is missing", async () => {
+    const res = await healthGet({ env: {} });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ state: "silent", because: "ledger-missing" });
   });
 
   it("/api/collect/tick answers only the collector: no token, a wrong token, or no secret set = 403, nothing fetched", async () => {

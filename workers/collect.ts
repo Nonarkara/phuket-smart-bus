@@ -17,6 +17,12 @@ const TICK_URL = "https://bus.nonarkara.org/api/collect/tick";
 
 export type CollectorEnv = { TICK_TOKEN?: string };
 
+/**
+ * One poke. A non-200 or a thrown fetch used to vanish: the cron kept firing
+ * and nothing anywhere said the record had stopped. The failure is logged here
+ * (Workers Logs is on) and the tick route writes its own heartbeat, so the
+ * outage is visible at /api/collect/health either way.
+ */
 async function ping(token: string): Promise<Response> {
   return fetch(TICK_URL, {
     headers: {
@@ -27,13 +33,23 @@ async function ping(token: string): Promise<Response> {
   });
 }
 
+async function poke(token: string): Promise<void> {
+  try {
+    const res = await ping(token);
+    await res.text();
+    if (!res.ok) console.error(`tick answered ${res.status}`);
+  } catch (e) {
+    console.error(`tick did not answer: ${(e as Error).message}`);
+  }
+}
+
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Two pokes, 30s apart. The wait is a timer, not CPU. */
 export async function collectTwice(token: string, sleep: (ms: number) => Promise<void> = pause): Promise<void> {
-  await ping(token).then((res) => res.text()).catch(() => {});
+  await poke(token);
   await sleep(30_000);
-  await ping(token).then((res) => res.text()).catch(() => {});
+  await poke(token);
 }
 
 export default {
