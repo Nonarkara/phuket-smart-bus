@@ -259,7 +259,7 @@ const stopLL = (name: string): [number, number] => {
 export function TallChart({ d, width, label }: { d: PlanSummary; width: number; label: string }) {
   const big = 64;
   const figH = figureHeight(big, 1);
-  const headY = 2 * figH + 24;
+  const headY = 2 * figH + 44;
   const top = headY + 52;
   const rh = 19;
   const cx = width / 2;
@@ -270,12 +270,12 @@ export function TallChart({ d, width, label }: { d: PlanSummary; width: number; 
   const y = (m: number) => top + (m / 60) * rh;
   return (
     <svg className="pd" width={width} height={bottom + 8} role="img" aria-label={label}>
-      <Figure x={20} y={8} anchor="start" n={d.endTotals.in.missed.central} band={d.endTotals.in.missed} caption="riders missed at the airport" tone="yellow" big={big} tall />
-      <Figure x={20} y={8 + figH + 8} anchor="start" n={d.endTotals.out.missed.central} band={d.endTotals.out.missed} caption="riders who cannot reach the airport" tone="paper" big={big} tall />
-      <text className="pd-place" x={20} y={headY + 8}>Hour by hour</text>
+      <Figure x={0} y={8} anchor="start" n={d.endTotals.in.missed.central} band={d.endTotals.in.missed} caption="riders missed at the airport" tone="yellow" big={big} tall />
+      <Figure x={0} y={8 + figH + 14} anchor="start" n={d.endTotals.out.missed.central} band={d.endTotals.out.missed} caption="riders who cannot reach the airport" tone="paper" big={big} tall />
+      <text className="pd-place" x={0} y={headY + 8}>Hour by hour</text>
       <text className="pd-small is-dim" x={cx - 24} y={top - 8} textAnchor="end">airport</text>
       <text className="pd-small is-dim" x={cx + 24} y={top - 8} textAnchor="start">Rawai</text>
-      {Array.from({ length: 25 }, (_, h) => <path key={h} className={h % 3 === 0 ? "pd-grid is-hour" : "pd-grid"} d={`M20 ${y(h * 60)}H${width - 20}`} />)}
+      {Array.from({ length: 25 }, (_, h) => <path key={h} className={h % 3 === 0 ? "pd-grid is-hour" : "pd-grid"} d={`M0 ${y(h * 60)}H${width}`} />)}
       <Bars d={d} y={y} rh={rh} x0={cx - 22} dir={-1} end="in" scale={scale} />
       <Bars d={d} y={y} rh={rh} x0={cx + 22} dir={1} end="out" scale={scale} />
       {d.hours.map((h) => <text key={h.hour} className="pd-hour" x={cx} y={y(h.hour * 60) + rh / 2 + 4.5} textAnchor="middle">{hh(h.hour)}</text>)}
