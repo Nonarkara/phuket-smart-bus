@@ -190,6 +190,13 @@ export function tierTwo(s: Scenario): TierTwo {
 
 export const MAX_ADDED_BUSES = 24;
 
+/** Added buses leave the airport only inside the hours the published timetable runs (first to last southbound departure). */
+const serviceWindow = () => {
+  const pub = getPublishedAirportDepartures();
+  const north = getPublishedAirportboundTrips().map((t) => t.originDepMin);
+  return { from: Math.min(...pub), to: Math.max(...pub), northFrom: Math.min(...north), northTo: Math.max(...north) };
+};
+
 export type Band = { low: number; central: number; high: number };
 
 export type PlanHour = {
@@ -242,7 +249,7 @@ const band = (f: (scale: number) => number): Band => ({
  */
 export function planDay(dow: number, source: PlanSource, dailyBusCostThb: number, fareThb: number): PlanDay {
   const runs = Array.from({ length: MAX_ADDED_BUSES + 1 }, (_, buses) => {
-    const supply = scenarioSupply(dow, buses);
+    const supply = scenarioSupply(dow, buses, serviceWindow());
     return {
       buses,
       supply,

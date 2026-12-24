@@ -5,7 +5,7 @@
  * typical result and how far it varies.
  *
  *   - a day with too few complete trips (tracker outage) is left out;
- *   - a day recorded far more thinly than that weekday's usual (< 70% of the
+ *   - a day recorded far more thinly than that weekday's usual (< 85% of the
  *     median trip count, either direction) is flagged and left out;
  *   - a service day that has not finished is left out;
  *   - fewer than 3 usable days is not a basis: the plan falls back to the
@@ -18,7 +18,7 @@ import { measuredSupplyFor } from "./measuredSupply";
 import { setMeasuredAirportSupply, type MeasuredAirportSupply } from "./fleetSimulator";
 import { baseScenario, planDay, tierOne, type Band, type PlanDay, type PlanSource, type TierOne } from "./planner";
 
-export const THIN_DAY_SHARE = 0.7;
+export const THIN_DAY_SHARE = 0.85;
 
 export type DayUse = { date: string; used: boolean; southbound: number; northbound: number; why?: string; supply: MeasuredAirportSupply | null };
 
