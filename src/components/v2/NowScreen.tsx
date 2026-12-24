@@ -3,7 +3,7 @@ import type { LiveFeedStatus, LiveOpsSummary, LiveVehicleRow } from "../../engin
 import type { AirportService } from "../../engine/liveService";
 import { FARE_THB } from "../../engine/demandSupplyEngine";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
-import { airportVerdict, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
+import { airportVerdict, flightGapIn, flightGapNote, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
 import type { BusRun } from "../../engine/dayLines";
 import { usePhuketWeather } from "../../engine/weatherFeed";
 import { recordNotice, useRecordHealth } from "../../engine/collectorHealthFeed";
@@ -91,7 +91,7 @@ function HourLine({ hour }: { hour: HourlyBalance | undefined }) {
   if (!hour) return null;
   return (
     <p className="nb-hour">
-      <a href="#seats-by-hour">{hourAdvice(hour.busesToAdd)}</a>
+      <a href="#seats-by-hour">{hourAdvice(hour.busesToAdd, hour.hour)}</a>
       <span>{people(hour.busEligiblePax + hour.outEligiblePax)} riders for {people(hour.busSeats + hour.outSeats)} seats</span>
     </p>
   );
@@ -164,6 +164,7 @@ function ReplayMissed({ replay }: { replay: NowReplay }) {
     <>
       <strong className="nb-figure is-money" ref={replay.refs.missed}>{replay.opening.missed}</strong>
       <p>in fares missed so far, <b><a href="#seats-by-hour">by estimate</a></b></p>
+      {flightGapNote() && <p className="nb-quiet">{flightGapNote()}</p>}
     </>
   );
 }
@@ -171,10 +172,17 @@ function ReplayMissed({ replay }: { replay: NowReplay }) {
 function ReplayHour({ hour }: { hour: HourlyBalance | undefined }) {
   if (!hour) return null;
   const n = hour.busesToAdd;
+  const gap = flightGapIn(hour.hour);
+  const noEstimate = gap !== null && n === 0;
   return (
     <>
-      <strong className={`nb-figure ${n > 0 ? "" : "is-word"}`}>{n > 0 ? n : "Enough"}</strong>
-      <p>{n > 0 ? `more ${n === 1 ? "bus" : "buses"} needed this hour, ` : "seats this hour, "}<b>by estimate</b></p>
+      <strong className={`nb-figure ${n > 0 && !noEstimate ? "" : "is-word"}`}>{noEstimate ? "No data" : n > 0 ? n : "Enough"}</strong>
+      <p>
+        {noEstimate
+          ? `no flight data for ${gap} this hour, `
+          : n > 0 ? `${gap ? "at least " : ""}more ${n === 1 ? "bus" : "buses"} needed this hour, ` : "seats this hour, "}
+        <b>{noEstimate ? "no estimate" : "by estimate"}</b>
+      </p>
       <p className="nb-working"><a href="#seats-by-hour">{people(hour.busEligiblePax + hour.outEligiblePax)} riders for {people(hour.busSeats + hour.outSeats)} seats</a></p>
     </>
   );
@@ -184,7 +192,7 @@ function ReplayRiders({ replay }: { replay: NowReplay }) {
   const { opening: o, refs: r } = replay;
   return (
     <>
-    <p className="nb-quiet">Riders, by estimate</p>
+    <p className="nb-quiet">Riders, by estimate{flightGapNote() ? ", a floor" : ""}</p>
     <dl className="nb-sum">
       <div><dd ref={r.wanted}>{o.wanted}</dd><dt>wanted a bus</dt></div>
       <div><dd ref={r.boarded}>{o.boarded}</dd><dt>boarded</dt></div>

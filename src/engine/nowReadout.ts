@@ -9,6 +9,7 @@
 import type { AirportService, DirectionService } from "./liveService";
 import { hhmm } from "./serviceReadout";
 import { bangkokServiceDate } from "./time";
+import { flightDataGapHours } from "./opsFlightSchedule";
 
 export type RecordStatus = "idle" | "live" | "offline";
 
@@ -106,8 +107,42 @@ export function unseenDepartures(service: AirportService | null, status: RecordS
   };
 }
 
+/** Which direction the flight list has no flights in for this clock hour, if either. */
+export function flightGapIn(hour: number): "arrivals" | "departures" | null {
+  const gaps = flightDataGapHours();
+  if (gaps.arr.includes(hour)) return "arrivals";
+  if (gaps.dep.includes(hour)) return "departures";
+  return null;
+}
+
+function spans(hours: number[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < hours.length; ) {
+    let j = i;
+    while (j + 1 < hours.length && hours[j + 1] === hours[j] + 1) j++;
+    const a = String(hours[i]).padStart(2, "0");
+    const b = String(hours[j] + 1).padStart(2, "0");
+    out.push(`${a}:00 to ${b}:00`);
+    i = j + 1;
+  }
+  return out.join(" and ");
+}
+
+/** Why every rider figure is a floor, in one sentence; null when the flight list has no holes. */
+export function flightGapNote(): string | null {
+  const g = flightDataGapHours();
+  const parts = [
+    g.arr.length ? `no arrivals ${spans(g.arr)}` : "",
+    g.dep.length ? `no departures ${spans(g.dep)}` : "",
+  ].filter(Boolean);
+  return parts.length ? `A floor: the flight list has ${parts.join(" and ")}.` : null;
+}
+
 /** The modelled hour in one line, the same for the live and the replay screen. */
-export function hourAdvice(busesToAdd: number): string {
+export function hourAdvice(busesToAdd: number, hour?: number): string {
+  const gap = hour === undefined ? null : flightGapIn(hour);
+  if (gap && busesToAdd === 0) return `No flight data for ${gap} this hour, so no estimate`;
+  if (gap) return `This hour needs at least ${busesToAdd} more ${busesToAdd === 1 ? "trip" : "trips"}, by estimate`;
   return busesToAdd > 0
     ? `This hour needs ${busesToAdd} more ${busesToAdd === 1 ? "trip" : "trips"}, by estimate`
     : "Enough seats this hour, by estimate";

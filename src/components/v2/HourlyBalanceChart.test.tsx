@@ -30,7 +30,7 @@ describe("HourlyBalanceChart", () => {
     const rows: HourlyBalance[] = [
       // Inbound short by 35 while northbound has 25 empty seats: must flag ADD BUS
       makeRow({
-        hour: 10,
+        hour: 8,
         busEligiblePax: 60,
         busSeats: 25,
         capturedPax: 25,
@@ -50,7 +50,7 @@ describe("HourlyBalanceChart", () => {
       }),
       // Both directions underdemanded: must flag LIGHT
       makeRow({
-        hour: 11,
+        hour: 9,
         busEligiblePax: 5,
         busSeats: 25,
         capturedPax: 5,
@@ -76,6 +76,14 @@ describe("HourlyBalanceChart", () => {
     expect(container.querySelector(".v2-hourly__status--surplus")?.textContent).toContain("LIGHT");
     expect(container.textContent).toContain("2 hrs light (65 empty seats)");
     expect(container.textContent).toContain("฿3,500");
+  });
+
+  it("reads an hour with no flights in the list as no flight data, not as a light hour", () => {
+    const rows = [makeRow({ hour: 15, busesToAdd: 0, emptySeatsPax: 50, status: "surplus" })];
+    const { container } = render(<HourlyBalanceChart rows={rows} simMinutes={15 * 60} mode="all" />);
+    expect(container.querySelector(".v2-hourly__status")?.textContent).toBe("NO FLIGHT DATA");
+    expect(container.textContent).toContain("0 hrs light (0 empty seats)");
+    expect(container.textContent).toContain("A floor:");
   });
 
   it("renders priority mode with the top bottleneck total", () => {
