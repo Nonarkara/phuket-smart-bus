@@ -397,17 +397,17 @@ Owner's decision, 2026-12-24 ("learn from boarding passes … different fonts or
 - **Pages Functions only run on the production branch.** So `cloudflare/toolkit-domain-router.ts` — the Worker that holds the `depa-usdot.nonarkara.org` custom domain — routes `/api/*` to the production deployment and everything else to the toolkit's preview deployment. That split is why the published domain can serve the real tracker relay and the research archive at all.
 - **Test-data injection does not exist in a production build.** The DEVICES console's "Inject Live GPS Pulse" fabricates positions for real PKSB plate numbers; on a dev machine that is a fixture, on a published wall it is a lie. It is behind `import.meta.env.DEV`.
 
-## /plan — the planner (package 5–6)
+## /opsim/day — the planner (package 5–6)
 
-- **No map on `/plan`, on purpose.** The planner's job is a comparison across 24 hours and across two timetables; a map would sit beside the answer and say nothing about it. The map rule belongs to the surfaces that locate buses. `/plan` links to `/ops` and `/fleet` for those.
+- **No map on `/opsim/day`, on purpose.** The planner's job is a comparison across 24 hours and across two timetables; a map would sit beside the answer and say nothing about it. The map rule belongs to the surfaces that locate buses. `/opsim/day` links to `/ops` and `/fleet` for those.
 - **Direction 2 palette**, approved by the owner: deep teal ground `#0c2630`, one yellow `#ffe03d` for the figure that matters, salmon `#f4a584` for what is still unserved. Dark by the same reasoning as the wall (a room that runs all day); it declares all eight type tokens on `.plan`.
-- **One recorded day is one day's luck, so `/plan` runs on all of them.** Each usable recorded day of the weekday is planned on its own supply; the page shows the typical (median) result and the spread, names the days left out (outage, thinly recorded, unfinished) and why, and falls back to the timetable with fewer than 3 usable days. A single day gave +4 buses where the timetable gave +16.
-- **Riders are a range, always.** Every rider figure on `/plan` is "half to double" of the model's capture rates and says "Modelled". The central value is the note, not the headline. A bus is only recommended for the round trips its riders pay for at HALF the modelled demand (`payingShifts`, at the cost in `tripCost.ts`); if the timetable runs out of free slots before the riders run out, the page says it cannot settle the number instead of showing a cap as an answer.
+- **One recorded day is one day's luck, so `/opsim/day` runs on all of them.** Each usable recorded day of the weekday is planned on its own supply; the page shows the typical (median) result and the spread, names the days left out (outage, thinly recorded, unfinished) and why, and falls back to the timetable with fewer than 3 usable days. A single day gave +4 buses where the timetable gave +16.
+- **Riders are a range, always.** Every rider figure on `/opsim/day` is "half to double" of the model's capture rates and says "Modelled". The central value is the note, not the headline. A bus is only recommended for the round trips its riders pay for at HALF the modelled demand (`payingShifts`, at the cost in `tripCost.ts`); if the timetable runs out of free slots before the riders run out, the page says it cannot settle the number instead of showing a cap as an answer.
 - **Added buses leave only inside the published running hours** (southbound first to last airport departure, northbound first to last Rawai departure). The first planner placed them at 00:47 to 02:13 where the queue was longest, which made new gaps in the dead hours and left the longest gap hardly shorter. A day recorded under 85% of its weekday's usual trip count (either direction) is left out as thin: a missing trip reads as a missed rider, so thin days overstate the buses needed.
 
-## The planner's drawing (`/plan`)
+## The planner's drawing (`/opsim/day`)
 
-Owner's decision, 2026-12-24 ("Let's build it"), replacing the page of figures and bars. `/plan` is a relative of Now and the rider's page, not of a report.
+Owner's decision, 2026-12-24 ("Let's build it"), replacing the page of figures and bars. `/opsim/day` is a relative of Now and the rider's page, not of a report.
 
 - **One family, Kanit**, as on Now and the rider's page, scoped to `.plan`. Eight tokens declared on `.plan`.
 - **The airport road lies across the island, north on the left, and the day runs down the page under it.** Between the two ends the day's buses are straight lines (yellow to Rawai, white to the airport; thin = runs today, thick = added). At each end the riders nobody carried hang outward from the road they wait at, hour by hour: yellow is what the added buses carry, salmon what is still missed, a hairline the half-to-double range.
@@ -415,3 +415,13 @@ Owner's decision, 2026-12-24 ("Let's build it"), replacing the page of figures a
 - **The Rawai bars are booked at the hour a rider would have to set off by road** (the check-in deadline less an hour), not at the flight's hour. The page says so.
 - **The drawing scales, it does not stretch.** It is laid out at up to 1600 design pixels and enlarged with `zoom` beyond that, as the wall does, so a 2560-wide window shows the same page larger. Hour names are drawn last, with a halo, so no line or bar runs over them. Below 900 design pixels the island is a band and the hours are a butterfly down the middle; the lines are left out.
 - **"+N buses" counts vehicles** (the timetable's buses before and after), never added round trips. The round-trip count is in the working underneath.
+
+## The fleet simulator (`/opsim`)
+
+Asked for by the owner on 2026-12-24: add buses, see what a bank needs to see, find the sweet spot, and make the case for going past it. The drawing itself awaits the owner's yes.
+
+- **Two figures lead: the fleet in yellow, its price in white**, at the two ends of the airport road. The road shows buses as close as that fleet can run them.
+- **One column for each added bus**, yellow for the fares its riders pay and sea green for what they save and the CO₂. One white line is what a bus costs. Where yellow falls under the line is the sweet spot; where the whole column does is the island's number.
+- **Two questions, never one score.** The bank's figures never contain savings or CO₂.
+- **Riders are a range on the first screen**: the sweet spot at half and at double stands beside the controls.
+- **Every assumption is on the page, open to change, with its source and date, or the word "Assumed" in yellow.** The input grounds are the page's only filled shapes.

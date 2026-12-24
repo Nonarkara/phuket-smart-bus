@@ -1,0 +1,78 @@
+/* The fleet simulator (/opsim). The frame, tables and shared words are in sea.css. */
+.os-band { position: relative; }
+.os-total, .os-money { font-size: var(--t-lead); line-height: 1.3; }
+.os-band :is(.os-total, .os-money) { position: absolute; top: 24px; text-shadow: 0 0 10px var(--sea), 0 0 10px var(--sea), 0 0 4px var(--sea); }
+.os-band .os-total { left: var(--gutter); }
+.os-band .os-money { right: var(--gutter); text-align: right; }
+.os-total p:first-of-type { margin-top: 18px; }
+.os-price { display: block; font-size: var(--t-hero); font-weight: 500; line-height: 1; letter-spacing: -0.02em; color: #fff; }
+.os-money p:first-of-type { margin-top: 12px; }
+.os :is(.os-total, .os-money, .os-say) b:not(.is-warn) { color: #fff; }
+
+.os-row { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 50px; padding: 20px var(--gutter) 0; }
+.os-side { display: flex; flex-direction: column; gap: 8px; }
+.os-say { font-size: var(--t-lead); line-height: 1.36; }
+.os-levers { display: grid; }
+.os-slider, .os-choice { display: grid; grid-template-columns: 168px minmax(0, 1fr); align-items: center; }
+.os-slider b { color: #fff; }
+.os-slider input { width: 100%; height: 44px; margin: 0; accent-color: var(--bus); cursor: pointer; }
+.os-choice .sea__seg { margin-left: -8px; }
+.os .os-choice button { font-size: var(--t-body); padding: 0 8px; }
+
+.os-range { font-size: var(--t-label); }
+
+.os-bus { cursor: pointer; }
+.os-fares { fill: var(--bus); }
+.os-gain { fill: var(--line); }
+.os-bus:not(.is-on) :is(.os-fares, .os-gain) { opacity: 0.32; }
+.os-bus:hover :is(.os-fares, .os-gain) { opacity: 0.75; }
+.os-bus:not(.is-on) .pi-body { fill: none; stroke: var(--quiet); }
+.os-bus:not(.is-on) .pi-glass { stroke: var(--quiet); }
+.os .os-count { font-size: var(--t-label); stroke-width: 0; fill: var(--quiet); }
+.os .is-on .os-count { fill: var(--paper); font-weight: 600; }
+.os-cost { stroke: #fff; stroke-width: 2.5; }
+.os-mark { stroke: var(--paper); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.os .os-markname { font-size: var(--t-body); font-weight: 600; fill: #fff; }
+.os-key { display: flex; flex-wrap: wrap; gap: 4px 28px; padding-top: 6px; font-size: var(--t-label); }
+.os-key span { display: inline-flex; align-items: center; gap: 8px; }
+.os-key i { width: 18px; height: 12px; background: var(--bus); }
+.os-key i.is-gain { background: var(--line); }
+.os-key i.is-cost { height: 2.5px; background: #fff; }
+
+.os-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 20px var(--gutter) 0; padding-top: 14px; border-top: 1px solid var(--hair); }
+.os .os-facts { margin: 20px var(--gutter) 0; padding-top: 14px; }
+.os-facts dt { font-size: var(--t-label); }
+.os-facts dd:nth-of-type(1) { font-size: var(--t-figure); font-weight: 500; line-height: 1.2; color: #fff; }
+.os-facts dd.is-warn:nth-of-type(1) { color: var(--warn); }
+.os-facts .is-quiet { font-size: var(--t-label); }
+
+.os-prose { max-width: 72ch; }
+.sea__scroll + .os-prose, .os-under + .os-prose { margin-top: 12px; }
+.os h2 + .os-prose { margin-bottom: 16px; }
+.os-under { display: flex; flex-wrap: wrap; gap: 0 20px; align-items: center; }
+.os-under + .os-fields { margin-top: 20px; }
+.os-cash :is(th, td) { padding-right: 14px; }
+.os-cash .is-strong > * { font-weight: 600; color: #fff; border-color: var(--quiet); }
+.os-stress th[scope="row"], .os-goals th[scope="row"] { white-space: normal; }
+.os-guess { color: var(--bus); }
+.os-notes { display: grid; gap: 14px 56px; }
+.sea.is-wide .os-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.os-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 56px; margin-bottom: 20px; }
+.os-fields fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.os-fields legend { padding: 0 0 6px; font-weight: 600; font-size: var(--t-lead); color: #fff; }
+.os-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--hair); }
+.os-field > .is-quiet { grid-column: 1 / -1; font-size: var(--t-label); }
+.os-entry { display: inline-flex; align-items: center; gap: 7px; font-size: var(--t-label); }
+.os .os-entry input { width: 7.4em; min-height: 44px; padding: 0 8px; font-size: var(--t-body); text-align: right; background: #123642; border-bottom: 1.5px solid var(--quiet); }
+
+.sea.is-tall .os-top { display: grid; gap: 18px; }
+.sea.is-tall .os-top > :is(.os-pair, .os-slider, .os-say, .os-levers, .os-range, .os-chart) { margin: 0 var(--gutter); }
+.sea.is-tall .os-pair { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-top: 18px; }
+.sea.is-tall .os-pair .sea__figure { font-size: 84px; }
+.sea.is-tall .os-price { font-size: var(--t-figure); }
+.sea.is-tall :is(.os-total, .os-money) { font-size: var(--t-body); }
+.sea.is-tall .os-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; margin-top: 0; }
+.sea.is-tall .os-fields { grid-template-columns: minmax(0, 1fr); }
+.sea.is-tall .os-choice { grid-template-columns: 120px minmax(0, 1fr); }
+.sea.is-tall .os-slider { grid-template-columns: 158px minmax(0, 1fr); }

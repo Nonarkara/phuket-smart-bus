@@ -379,7 +379,7 @@ export function getHourPeaks(): HourPeak {
 //   4. what ±N buses would have done to the day's money (whole-day re-run)
 // Every field is an engine fact: HourlyBalance rows, the day model's
 // combined totals, and getFleetScenario. Costs come from tripCost.ts —
-// the same running cost /roi and /plan use.
+// the same running cost /roi and /opsim use.
 // ---------------------------------------------------------------------------
 
 /** Running cost of one trip that carried nobody. */
