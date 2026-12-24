@@ -14,10 +14,10 @@ import { ems, matrixOf, noseTurn, toKm, toPage, type View } from "../passenger/v
 
 export type DrawnBus = { id: string; plate: string; lat: number; lng: number; heading: number; moving: boolean; airportLine: boolean };
 
-const LAND = ["#17424a", "#1d4f54", "#255e5f", "#306f6b", "#40817a", "#57968c", "#76aea2"];
+export const LAND = ["#17424a", "#1d4f54", "#255e5f", "#306f6b", "#40817a", "#57968c", "#76aea2"];
 /** The road's reach in kilometres: south from the airport, and west from 98.28 E. */
-const SOUTH_KM = 37.27;
-const WEST_KM = [-6.42, 0.57] as const;
+export const SOUTH_KM = 37.27;
+export const WEST_KM = [-6.42, 0.57] as const;
 /** Named places in the order they keep their name when room is short. */
 const PLACES: [stop: string, name: string][] = [
   ["Phuket Airport", "Airport"], ["Rawai Beach", "Rawai"], ["Patong PEA", "Patong"], ["Big C Kamala", "Kamala"],
@@ -25,7 +25,7 @@ const PLACES: [stop: string, name: string][] = [
 ];
 
 /** Kilometres south of the airport at a distance along the road. */
-const southAt = (() => {
+export const southAt = (() => {
   const { poly, cum } = AIRPORT_LINE;
   const south = poly.map((p) => toKm(p[0]!, p[1]!).x);
   return (along: number) => {
