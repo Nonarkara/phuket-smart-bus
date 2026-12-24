@@ -14,13 +14,11 @@ try {
       page.on("pageerror", (error) => errors.push(error.message));
       const response = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 25000 });
       assert.equal(response?.status(), 200);
-      await page.locator(".hub-nav").waitFor({ timeout: 20000 });
-      await page.getByRole("tab", { name: "Phuket", exact: false }).click({ timeout: 10000 });
-      await page.getByRole("heading", { name: "Same island, different trip" }).waitFor({ timeout: 10000 });
-      await page.getByRole("button", { name: /Chen/ }).click();
-      await page.getByText(/No direct Smart Bus trip to Phuket Old Town/).waitFor({ timeout: 5000 });
-      await page.getByRole("button", { name: "Taxi / Grab", exact: true }).click();
-      await page.getByRole("region", { name: "Trip outcome" }).getByText("฿550", { exact: true }).waitFor({ timeout: 5000 });
+      await page.getByRole("heading", { name: "How to build a public transit system" }).waitFor({ timeout: 20000 });
+      await page.getByLabel("You are going to").selectOption({ label: "Rawai Beach" });
+      await page.locator(".tkt-answer").getByText("Reaches Rawai Beach").waitFor({ timeout: 5000 });
+      await page.getByRole("tab", { name: "Phuket", exact: true }).click({ timeout: 10000 });
+      await page.locator(".tkt-fares .is-bus").getByText("฿200", { exact: true }).waitFor({ timeout: 10000 });
       if (viewport.width === 390) {
         // An earlier release served the toolkit and tracker correctly while
         // its research requests went around the canonical gate and hit 403.
@@ -45,7 +43,7 @@ try {
         await page.getByRole("group", { name: "Line", exact: true }).waitFor();
       }
       assert.deepEqual(errors, []);
-      console.log(`ok: toolkit root and Phuket journey at ${viewport.width}px`);
+      console.log(`ok: ticket and Phuket fares at ${viewport.width}px`);
     } finally {
       await context.close();
     }

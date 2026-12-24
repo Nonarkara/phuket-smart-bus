@@ -31,7 +31,7 @@ The public site is a Cloudflare Pages app. Pages Functions relay the public trac
 | Surface | Path | Who it is for |
 |---|---|---|
 | Rider front door | [`/`](https://bus.nonarkara.org/) on `bus.nonarkara.org` | Phone: passenger app. Wide window: desktop shell. |
-| Studio hub | [`/`](https://bus.nonarkara.org/) on any other host, and [`/toolkit`](https://bus.nonarkara.org/toolkit) everywhere | Research archive and the US-ASEAN method notes |
+| Studio hub | [`/`](https://bus.nonarkara.org/) on any other host, and [`/toolkit`](https://bus.nonarkara.org/toolkit) everywhere | The research as one bus ticket: Phuket, evidence, building and paying for it, field notes, the paper |
 | Operations wall | [`/ops`](https://bus.nonarkara.org/ops) | Dispatch and the owner |
 | Same wall, older URL | [`/v2`](https://bus.nonarkara.org/v2) | `DashboardV2`, same component as `/ops` |
 | Fleet | [`/fleet`](https://bus.nonarkara.org/fleet) | One strip per line, map, buses that need a look |
@@ -225,7 +225,7 @@ These are the caps in the repo, covered by `src/engine/cloudflareLimits.test.ts`
 | Guard | Where | What it does |
 |---|---|---|
 | Collector CPU | `wrangler.collector.toml` `[limits] cpu_ms = 30000` | Cloudflare’s ceiling for a minute cron. The worker fetches `/api/collect/tick` twice. The 30-second gap is a timer, not CPU. Observability logs are on. |
-| Toolkit router CPU | `wrangler.toolkit.jsonc` `limits.cpu_ms = 50` | Host rewrite for `depa-usdot.nonarkara.org`. Logs on. |
+| Toolkit router CPU | `wrangler.toolkit.jsonc` `limits.cpu_ms = 50` | Host rewrite for `usdot.nonarkara.org` and `depa-usdot.nonarkara.org`. Logs on. |
 | Research rate limit | `wrangler.research.toml`, `shared/researchLimit.ts` | 90 requests per 60 seconds per `cf-connecting-ip`. One `/research` view is the selected day plus a seven-day strip. Over the limit: HTTP 429 `{ "ok": false, "error": "rate_limited" }`. Missing or throwing binding on the gate worker: HTTP 503, and the origin is not fetched. |
 | Pages and rate limits | `wrangler.toml` | Do not add a `[[ratelimits]]` binding there. `wrangler pages deploy` rejects that key. The binding lives on the research-gate worker, whose route is `bus.nonarkara.org/api/research/*`. |
 | Express ingest | `server/config.ts` | Body limit `256kb`. Batch max 250 records. 60 requests per 60 seconds, HTTP 429 `rate_limited`. |
