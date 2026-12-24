@@ -1,3 +1,4 @@
+import { exclusionMin } from "./demandSupplyEngine";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyEdit, baseScenario, busesForGap, CAPTURE_SCALES, gapMidpoint, planDay, tierOne, tierTwo, type Scenario } from "./planner";
 import { getFleetScenario, runDayScenario } from "./demandSupplyEngine";
@@ -206,5 +207,17 @@ describe("planDay: three questions, hour by hour", () => {
         expect(after[dir].longestGapMin!).toBeLessThanOrEqual(before[dir].longestGapMin!);
       }
     }
+  });
+});
+
+describe("the planner's room for an added bus follows the headway", () => {
+  it("a bus every 30 min leaves a free slot between buses; the old flat ±20 left none", () => {
+    const half = Array.from({ length: 29 }, (_, i) => 9 * 60 + i * 30); // 09:00 … 23:00
+    const clear = exclusionMin(half);
+    expect(clear).toBeLessThan(15);
+    // Midway between two departures must be free: 15 min from each neighbour.
+    expect(15).toBeGreaterThan(clear);
+    // And with the old, sparser timetable the clearance is the old 20.
+    expect(exclusionMin([495, 540, 600, 660, 720, 780])).toBe(20);
   });
 });
