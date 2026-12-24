@@ -85,7 +85,9 @@ const INVENTORY = () => {
     // The rider's page, Now and the planner are one family, Kanit (owner's
     // decisions 2026-12-23 and 2026-12-24, STYLE.md): in there nothing else, and nowhere else.
     const onKanit = !!e.closest(".pa-shell, .v2.now, .plan, .sea");
-    const isBody = onKanit ? /^Kanit$/.test(fam) : /Source Sans|Plex Sans Thai/i.test(fam);
+    // The instruction sheet beside the arrival page's phone is Noto Sans, and only it (2026-12-24).
+    const onSheet = !!e.closest(".mn");
+    const isBody = onSheet ? /^Noto Sans( Thai)?$/.test(fam) : onKanit ? /^Kanit$/.test(fam) : /Source Sans|Plex Sans Thai/i.test(fam);
     const label = e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
     // THE FLOOR. The smallest text a reader can be asked to read is 11px.
     // The rider phone app's rule has said so since 2026-10-21 ("the smallest

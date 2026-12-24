@@ -1,0 +1,36 @@
+{
+  "checked": "2026-12-24",
+  "note": "Baht for one car, lowest and highest price found. No official fare list was found, so these are ranges from published guides. An area with no entry gets an estimate from the 2014 meter tariff.",
+  "sources": [
+    { "name": "Phuket 101", "url": "https://www.phuket101.net/phuket-airport-transfers/" },
+    { "name": "Patong Thailand", "url": "https://patong-thailand.com/" },
+    { "name": "Phuket Travels", "url": "https://phukettravels.com/airport-transfer" },
+    { "name": "BS Airport Hotel", "url": "https://bsairporthotel.com/" },
+    { "name": "Eve Phuket", "url": "https://evephuket.com/" }
+  ],
+  "areas": {
+    "patong":  { "taxi": [700, 1000], "app": [570, 950], "van": [180, 250] },
+    "karon":   { "taxi": [800, 1200], "app": [820, 1150], "van": [200, 250] },
+    "kata":    { "taxi": [800, 1200], "app": [820, 1150], "van": [200, 250] },
+    "kamala":  { "taxi": [700, 800], "app": [510, 920] },
+    "surin":   { "taxi": [600, 700], "app": [450, 750] },
+    "bangtao": { "taxi": [600, 700], "app": [450, 750] },
+    "layan":   { "taxi": [600, 700] },
+    "oldtown": { "taxi": [600, 800], "app": [500, 700], "van": [180, 180] },
+    "rawai":   { "taxi": [900, 1000], "app": [1100, 1400] },
+    "naiharn": { "taxi": [900, 1000], "app": [1100, 1400] },
+    "chalong": { "taxi": [510, 1540], "app": [580, 1330] },
+    "panwa":   { "taxi": [510, 1540], "app": [410, 920] },
+    "naiyang": { "taxi": [300, 600], "app": [200, 480] },
+    "maikhao": { "taxi": [300, 600] },
+    "naithon": { "taxi": [300, 600] }
+  },
+  "townBus": {
+    "source": "https://phuketbusroutes.com/",
+    "checked": "2026-10-15",
+    "departures": ["06:30", "08:30", "09:30", "10:30", "11:30", "12:30", "13:30", "14:30", "15:30", "16:00", "17:00", "18:00", "19:00", "19:45", "20:30", "21:15"],
+    "toTerminalMin": 75,
+    "fareTown": 100,
+    "fareMin": 30
+  }
+}

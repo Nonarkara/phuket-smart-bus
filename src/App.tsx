@@ -52,6 +52,7 @@ const Plan = lazy(() => import("./components/v2/Plan").then((m) => ({ default: m
 const RoadSafety = lazy(() => import("./components/v2/RoadSafety").then((m) => ({ default: m.RoadSafety })));
 const DriverTablet = lazy(() => import("./components/v2/DriverTablet").then((m) => ({ default: m.DriverTablet })));
 const TripEarns = lazy(() => import("./components/v2/TripEarns").then((m) => ({ default: m.TripEarns })));
+const Arrive = lazy(() => import("./components/passenger/Arrive"));
 const PassengerApp = lazy(() =>
   import("./components/passenger/PassengerApp").then((module) => ({ default: module.PassengerApp }))
 );
@@ -278,14 +279,18 @@ export default function App() {
   // legacy /tourist shell instead.
   const host = typeof window === "undefined" ? "" : window.location.hostname;
   const isFrontDoor = pathname === "/" || pathname === "";
-  // The six old rider links (/stops /info /more /pass /ride /compare) open the
-  // front door at the part each one names. On this host they used to open the
+  // Five of the six old rider links (/stops /info /more /pass /ride) open the
+  // board for a rider at a stop, at the part each one names. On this host they used to open the
   // legacy shell: a 440px column on a black desktop page, five of the six on
   // the same stops screen, showing simulated buses as "Healthy live service"
   // with seat counts no tracker sends.
-  const riderEntry = (["stops", "info", "more", "pass", "ride", "compare"] as const)
+  const riderEntry = (["stops", "info", "more", "pass", "ride"] as const)
     .find((name) => pathname === `/${name}` || pathname.startsWith(`/${name}/`));
-  if ((isFrontDoor || riderEntry) && host.startsWith("bus.")) {
+  // The front door is for somebody who has just landed; /compare asked the same question.
+  if ((isFrontDoor || pathname.startsWith("/compare")) && host.startsWith("bus.")) {
+    return <Suspense fallback={<RouteLoading />}><Arrive /></Suspense>;
+  }
+  if (riderEntry && host.startsWith("bus.")) {
     return <Suspense fallback={<RouteLoading />}><PassengerApp entry={riderEntry} /></Suspense>;
   }
 

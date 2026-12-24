@@ -17,7 +17,7 @@ const open = (page: Page, path: string) =>
   page.goto(path, { waitUntil: "commit" });
 
 test("rider front door labels modelled figures honestly", async ({ page }) => {
-  await open(page, "/");
+  await open(page, "/more");
 
   // The headline says which kind of time it is, on every width.
   await expect(page.locator(".pn")).toContainText(/by the timetable|from the bus’s GPS/);
@@ -281,9 +281,43 @@ test("the USDOT hostname opens the toolkit and the journey distinguishes service
   await expect(result).toContainText("Misses the 07:00 airport target");
 });
 
+test("somebody who has just landed gets an answer, and a group of four another one", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date("2026-12-24T05:00:00Z")); // 12:00 Bangkok
+  await open(page, "/");
+  await page.getByRole("button", { name: "Patong", exact: true }).click(); // its beach on the drawing
+  await expect(page.getByRole("heading", { name: "Take the bus." })).toBeVisible();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "One traveller more" }).click();
+  await expect(page.getByRole("heading", { name: "Take a car." })).toBeVisible();
+  await page.getByRole("searchbox", { name: "Your hotel" }).fill("holiday inn express");
+  await page.getByRole("button", { name: /^Holiday Inn Express/ }).click();
+  await expect(page.getByRole("link", { name: "Open the walk in Google Maps" })).toBeVisible();
+  await page.getByRole("button", { name: "How to use this page" }).click();
+  await expect(page.getByRole("dialog")).toContainText("Go to Domestic, Exit 3");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+for (const [width, height] of [[2560, 1200], [1440, 789], [1024, 768], [390, 844], [320, 568]] as const) {
+  test(`the arrival page keeps inside ${width}x${height} in three languages`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await open(page, "/");
+    for (const lang of ["EN", "ไทย", "中文"]) {
+      await page.getByRole("button", { name: lang, exact: true }).click();
+      await page.getByRole("combobox").selectOption("rawai");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      // The last language button is the first thing a narrow phone pushes off its edge.
+      const last = (await page.getByRole("button", { name: "中文" }).boundingBox())!;
+      expect(last.x + last.width).toBeLessThanOrEqual(width + 0.5);
+      expect(await page.evaluate(() => { const s = document.querySelector(".ar")!; return s.scrollWidth - s.clientWidth; })).toBeLessThanOrEqual(0);
+    }
+    await expect(page.locator(".mn")).toHaveCount(width >= 900 ? 1 : 0);
+  });
+}
+
 test("the airport goes one way, and paying is on the first screen", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, "/");
+  await open(page, "/more");
   await expect(page.locator(".pn")).toContainText("to Rawai Beach");
   await expect(page.getByRole("group", { name: "Which way are you going?" })).toHaveCount(0);
   await page.evaluate(async () => { await document.fonts.ready; });
@@ -300,7 +334,7 @@ test("the airport goes one way, and paying is on the first screen", async ({ pag
 test("a two-way stop shows both times, then the chosen way's", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.clock.setFixedTime(new Date("2026-12-01T08:30:00Z")); // 15:30 Bangkok
-  await open(page, "/");
+  await open(page, "/more");
   await page.getByRole("button", { name: "I am at another stop" }).click();
   await page.getByRole("button", { name: "Surin Beach" }).click();
   await expect(page.getByRole("button", { name: /^To Rawai Beach/ })).toContainText("in 15 min");
@@ -315,7 +349,7 @@ test("a two-way stop shows both times, then the chosen way's", async ({ page }) 
 
 test("the street map opens over the page, closes with Escape, and gives the page back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, "/");
+  await open(page, "/more");
   await page.getByRole("button", { name: "Street map" }).click();
   await expect(page.getByRole("dialog", { name: "Street map" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Satellite" })).toBeVisible();
@@ -329,7 +363,7 @@ for (const [width, height] of [[1440, 789], [1366, 657], [1024, 768], [390, 844]
     await page.setViewportSize({ width, height });
     for (const [index, dir] of [[0, null], [10, "To Rawai Beach"], [16, "To Phuket Airport"], [29, null]] as const) {
       await page.addInitScript((i) => localStorage.setItem("pksb-rider-stop", JSON.stringify({ routeId: "rawai-airport", index: i })), index);
-      await open(page, "/");
+      await open(page, "/more");
       if (dir) await page.getByRole("button", { name: new RegExp(`^${dir}`) }).click();
       await expect(page.locator(".pn-now")).toBeVisible();
       await page.evaluate(async () => { await document.fonts.ready; });
@@ -375,7 +409,7 @@ test("a bus waiting at the airport is on the airport list, on the drawing and on
     status: "live", source: "pksb-tracker", fetchedAt: new Date().toISOString(), sources: { keyless: true, token: true },
     vehicles: [lineBus("10-1288", 8.108095, 98.306701, 0, "Phuket Airport"), lineBus("10-1207", 7.976, 98.2867, 32, "Rawai")],
   } }));
-  await open(page, "/");
+  await open(page, "/more");
   const row = page.locator(".pa-way li");
   await expect(row).toContainText("Bus 10-1288");
   await expect(row).toContainText("Waiting");

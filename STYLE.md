@@ -10,6 +10,7 @@ The reference is Braun's control surfaces and civil-aviation operations boards �
 
 - Display: **Josefin Sans**. Geometric, high x-height, drawn-on-a-device feel. Used for the few display moments only.
 - **Exception — the research hub (`/toolkit`, `.toolkit-site`):** its display face is **Source Serif 4** at weight 500, by the owner's decision of 2026-11-05 (see "The depa · USDOT toolkit" below). It replaces Josefin there, so the hub still carries two families. Source Serif 4 anywhere outside the hub is a leak, and the audits fail it.
+- **Exception — the arrival page's instruction sheet (`.mn`):** one family, **Noto Sans**, by the owner's request of 2026-12-24 (see "The arrival page").
 - **Exception — the rider's page (`.pa-shell`) and the four console places (`.v2.now`, `.sea`, `.plan`):** one family, **Kanit**, by the owner's decision of 2026-12-23 (see "The rider's island" and "The Now drawing"). Kanit anywhere else is a leak.
 - Body: **Source Sans 3**. Humanist, warm, legible at 17px on a phone in sunlight. Thai: **IBM Plex Sans Thai** (non-looped — Sarabun is banned). Chinese: Simplified, falls back to the system CJK face.
 - **No third family. There is no monospace UI face.** JetBrains Mono was removed 2026-10-19: it set "4 min" in a code-editor face at 44px on the rider's phone and read as a developer console, which is what it is. Figures that must line up use `font-variant-numeric: tabular-nums` in the body face. Do not reintroduce a monospace as a typographic voice — weight and colour do that job.
@@ -276,6 +277,7 @@ node scripts/design/space.mjs "/v2?view=toolkit" /ops --base http://127.0.0.1:41
 - font "Josefin Sans": display face, geometric, chosen
 - font "Source Sans 3": body face, humanist, chosen
 - font "IBM Plex Sans Thai": non-looped Thai, required — Sarabun is banned
+- font "Noto Sans": the instruction sheet beside the phone, owner's request 2026-12-24; scoped to `.mn`
 - font "Kanit": the rider's page, Thai and Latin in one family — owner's decision 2026-12-23; scoped to `.pa-shell`, Now (`.v2.now`), `.plan` and `.sea`
 - colour #8fd4cd: the sea, ground of the rider's page
 - colour #ffdf2b: the bus on the rider's page: its road and its line of time
@@ -350,6 +352,18 @@ Owner's decision, 2026-12-24 ("Build all six"). Each belongs to a place and uses
 - **Plan, what a trip earns (`/roi`)**: a bus from above, each seat coloured by what its fare pays for. The figure is the riders that pay for a trip. Costs are one warm family, what is left is yellow, a seat still needed is a dashed salmon outline. The page says "by estimate" and lists what is recorded, what is a dated price and what is assumed.
 - **Plan, road safety (`/governor`)**: one salmon mark for each person killed, in the district and not at the spot, with the dates and the source. What a bus could change is by estimate, with its working below.
 - **The driver's screen (`/driver`)** has no masthead: the next stop, the minutes, the road ahead spaced by its minutes. Its own larger type values. It always says the bus is simulated, and shows no lateness and no passenger count.
+
+## The arrival page
+
+Owner's request, 2026-12-24. `bus.nonarkara.org/` is for somebody whose plane has just landed: is the bus the better way to where I sleep? The rider's island below is now the board for a rider at a stop, one link away (`/stops`).
+
+- **The phone is the product.** One question (a list of places, or the hotel's name), one answer, then the lines that support it. Before a place is chosen the island is the first screen and its beaches are buttons in the sea.
+- **Yellow is the bus, so a yellow answer means bus and a dark one means car.** The words say it too. The page says "Take a car" whenever that is true: a stop too far with a bag, no bus until tomorrow, or a group that shares a taxi.
+- **Each way to go is one line of time**, all starting at the kerb on one scale: thin is waiting, thick is riding, dots are walking, a hatched end is the spread of our estimate. No table and no cards.
+- **A price is a range with its source**, never one figure. An estimate says so beside it. A time we placed between two printed stops is explained under "Where this comes from".
+- **On a laptop the same phone stands at the right of its instruction sheet**, and the two are enlarged together with `zoom` on a big display. The phone's outline has rounded corners because it is a drawing of a phone; that radius belongs to nothing else. The sheet holds still; only the underline moves to the step the reader is on. On a phone the sheet opens from the question mark.
+- **The sheet (`.mn`) is black line on white in Noto Sans** (Noto Sans Thai for Thai), by the owner's request for a furniture-leaflet manual: a large number, one drawing and two short lines for each step, a parts list, and one "not this, but this". The drawings are ours. No furniture maker's name, logo, typeface or figure. Noto Sans anywhere else is a leak. The only colour is the yellow of the bus answer in step 2.
+- **The Thai and Chinese have not been read by a fluent speaker yet.**
 
 ## The rider's island
 
