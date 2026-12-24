@@ -72,6 +72,17 @@ export function tripCost({ riders, diesel = DIESEL.baht, fare = 100 }: { riders:
   return { costs, total: sum, perKm: sum / TRIP_KM, breakEven, left: riders * fare - sum, seats };
 }
 
+/** What driving one trip costs at today's diesel price, whoever is aboard. */
+export const TRIP_BAHT = tripCost({ riders: 0 }).total;
+
+/**
+ * What an added departure from the airport costs: the bus has to come back, with
+ * riders or empty, so it is charged both ways. Running costs only: the bus
+ * itself (a purchase or a loan) is not in it. Plan and the day report judge
+ * added buses by this figure, and "What a trip earns" shows its parts.
+ */
+export const ROUND_TRIP_BAHT = Math.round(2 * TRIP_BAHT);
+
 /** The level monthly payment that clears a loan. */
 export function loanPayment(principal: number, pctPerYear: number, years: number): number {
   const n = years * 12;

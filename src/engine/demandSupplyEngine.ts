@@ -364,8 +364,8 @@ function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[], ca
 export const TURNAROUND_MIN = 20;
 const DUTY_CYCLE_MIN = AIRPORT_PUBLISHED.fwd + AIRPORT_PUBLISHED.rev + TURNAROUND_MIN;
 
-/** Minutes of the day in which an added bus may leave the airport. */
-export type ServiceWindow = { from: number; to: number; northFrom?: number; northTo?: number };
+/** Minutes of the day in which an added bus may leave the airport, and may leave Rawai. */
+export type ServiceWindow = { from: number; to: number; northFrom: number; northTo: number };
 
 function dutyCycleDepartures(startMin: number, endMin = DAY_MIN): number[] {
   const deps: number[] = [];
@@ -398,8 +398,7 @@ export function exclusionMin(departures: readonly number[]): number {
 function planExtraBuses(
   inflow: number[],
   baseDepartures: number[],
-  n: number,
-  window?: ServiceWindow
+  n: number
 ): { departures: number[]; startedAt: number[] } {
   let departures = [...baseDepartures];
   const startedAt: number[] = [];
@@ -409,7 +408,6 @@ function planExtraBuses(
   for (let k = 0; k < n; k++) {
     const run = simulateDay(inflow, departures);
     const blocked = new Array<boolean>(DAY_MIN).fill(false);
-    if (window) for (let i = 0; i < DAY_MIN; i++) if (i < window.from || i > window.to) blocked[i] = true;
     for (const d of departures) {
       const m = Math.round(d);
       for (let i = Math.max(0, m - clear); i <= Math.min(DAY_MIN - 1, m + clear); i++) blocked[i] = true;
@@ -420,7 +418,7 @@ function planExtraBuses(
     }
     if (bestMin < 0) break;
     startedAt.push(bestMin);
-    departures = [...departures, ...dutyCycleDepartures(bestMin, window ? window.to + 1 : DAY_MIN)];
+    departures = [...departures, ...dutyCycleDepartures(bestMin)];
   }
 
   return { departures, startedAt: startedAt.sort((a, b) => a - b) };
@@ -736,6 +734,8 @@ export type FleetScenario = {
   deltaBoarded: number;
   deltaRevenueThb: number;
   deltaLostThb: number;
+  /** Round trips the change adds (or withdraws): what it costs to drive. */
+  deltaRoundTrips: number;
 };
 
 /** First-fit partition of departure times into per-bus duty chains: a bus
@@ -846,7 +846,7 @@ export function runDayScenario(dow: number, input: DayScenarioInput): DayScenari
 }
 
 /** The Airport-line departures after adding (+) or withdrawing (−) whole buses: the supply behind getFleetScenario. */
-export function scenarioSupply(dow: number, delta: number, window?: ServiceWindow): { southbound: number[]; northbound: AirportboundTrip[] } {
+function scenarioSupply(dow: number, delta: number): { southbound: number[]; northbound: AirportboundTrip[] } {
   const baseline = getDayModelFor(dow);
   const arrivals = getOpsFlightScheduleFor(dow).filter((f) => f.type === "arr" && f.mode === "flight");
   const inflow = buildInflow(arrivals);
@@ -855,7 +855,7 @@ export function scenarioSupply(dow: number, delta: number, window?: ServiceWindo
 
   if (delta > 0) {
     // Southbound legs target the worst arrival-queue moments…
-    const plan = planExtraBuses(inflow, southbound, delta, window);
+    const plan = planExtraBuses(inflow, southbound, delta);
     southbound = plan.departures;
     // …and the same physical buses run northbound half a duty cycle later.
     const HALF_CYCLE = Math.round(DUTY_CYCLE_MIN / 2);
@@ -863,8 +863,6 @@ export function scenarioSupply(dow: number, delta: number, window?: ServiceWindo
     const TRIP_MIN = Math.round(getMeasuredAirportSupply(dow)?.medianTripMin ?? AIRPORT_PUBLISHED.rev);
     for (const start of plan.startedAt) {
       for (let t = start + HALF_CYCLE; t < DAY_MIN; t += DUTY_CYCLE_MIN) {
-        if (window && (t > window.to || t > (window.northTo ?? Infinity))) break;
-        if (window && t < (window.northFrom ?? -Infinity)) continue;
         northbound = [...northbound, { originDepMin: t, airportArriveMin: t + TRIP_MIN }];
       }
     }
@@ -885,6 +883,67 @@ export function scenarioSupply(dow: number, delta: number, window?: ServiceWindo
   }
 
   return { southbound, northbound };
+}
+
+/** One added bus's day: when it leaves the airport, and the trips it brings back. */
+type Shift = { southbound: number[]; northbound: AirportboundTrip[] };
+
+export type PayingShifts = {
+  /** The timetable with 0, 1, 2… paying shifts added. The first entry is the day as it stands. */
+  steps: Shift[];
+  /** Did the search turn at least one shift away because its riders would not pay for it? If not, it ran out of free slots, not of riders. */
+  settled: boolean;
+};
+
+/**
+ * Add shifts to a day for as long as each one's own riders pay for the round
+ * trips it drives. Starts are tried from the longest queue down, 20 minutes
+ * clear of every other departure, and each at every length from one round trip
+ * to the end of the day: a bus that fills up in the morning can be worth
+ * running even when the same bus kept out all evening is not.
+ */
+export function payingShifts(dow: number, captureScale: number, roundTripThb: number, window: ServiceWindow, max: number): PayingShifts {
+  const arrivals = getOpsFlightScheduleFor(dow).filter((f) => f.type === "arr" && f.mode === "flight");
+  const inflow = buildInflow(arrivals, captureScale);
+  const runMin = Math.round(getMeasuredAirportSupply(dow)?.medianTripMin ?? AIRPORT_PUBLISHED.rev);
+  const halfCycle = Math.round(DUTY_CYCLE_MIN / 2);
+  const carried = (s: Shift) => runDayScenario(dow, { ...s, captureScale }).boarded;
+
+  let day: Shift = { southbound: getAirportDepartures(dow), northbound: getAirportboundTrips(dow) };
+  let boarded = carried(day);
+  const steps = [day];
+  const turnedAway: number[] = [];
+
+  while (steps.length <= max) {
+    const { waiting } = simulateDay(inflow, day.southbound);
+    const taken = [...day.southbound, ...turnedAway];
+    let start = -1;
+    for (let t = window.from; t <= window.to; t++) {
+      if (waiting[t]! > (start < 0 ? 0 : waiting[start]!) && taken.every((m) => Math.abs(Math.round(m) - t) > 20)) start = t;
+    }
+    if (start < 0) break;
+
+    let best: { day: Shift; boarded: number; net: number } | null = null;
+    const out = dutyCycleDepartures(start, window.to + 1);
+    for (let rounds = 1; rounds <= out.length; rounds++) {
+      const back = out.slice(0, rounds).map((t) => t + halfCycle).filter((t) => t >= window.northFrom && t <= window.northTo);
+      const trial: Shift = {
+        southbound: [...day.southbound, ...out.slice(0, rounds)].sort((a, b) => a - b),
+        northbound: [...day.northbound, ...back.map((t) => ({ originDepMin: t, airportArriveMin: t + runMin }))].sort((a, b) => a.originDepMin - b.originDepMin),
+      };
+      const riders = carried(trial);
+      const net = (riders - boarded) * FARE_THB - rounds * roundTripThb;
+      if (net >= 0 && (!best || net > best.net)) best = { day: trial, boarded: riders, net };
+    }
+    if (!best) {
+      turnedAway.push(start);
+      continue;
+    }
+    day = best.day;
+    boarded = best.boarded;
+    steps.push(day);
+  }
+  return { steps, settled: turnedAway.length > 0 };
 }
 
 const scenarioCache = new Map<string, FleetScenario>();
@@ -922,7 +981,8 @@ export function getFleetScenario(deltaBuses: number): FleetScenario {
     lostRevenueThb: lost * FARE_THB,
     deltaBoarded: boarded - baseline.combined.boarded,
     deltaRevenueThb: (boarded - baseline.combined.boarded) * FARE_THB,
-    deltaLostThb: (lost - baselineUnserved) * FARE_THB
+    deltaLostThb: (lost - baselineUnserved) * FARE_THB,
+    deltaRoundTrips: southbound.length - getAirportDepartures(dow).length
   };
   scenarioCache.set(key, scenario);
   return scenario;

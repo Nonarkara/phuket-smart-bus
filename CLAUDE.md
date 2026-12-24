@@ -288,7 +288,7 @@ Tuk-tuk range is intentionally wide — they're unmetered, unregulated, and the 
 - **Below the first screen a striped panel is modelled, a plain one is measured.** On the first screen a modelled figure says "by estimate".
 - One PKSB bus count everywhere: the fleet table excludes the Orange Line 8411 competitor (it shares the airport route id). Trips/km are bus figures: both directions, full 54 km line, measured trip length when AS RAN.
 - Below 960 px, or on a tall page, the drawing stands up: north up, time to the left. The Leaflet map (`V2LiveMap`) opens full screen from "Street map".
-- **Day report** (in the replay controls, and auto-opens when DAY·60s freezes on 24:00): `getDayDebrief()` — 3-term conservation `collected + lost + waiting = couldHave` at midnight (the 22:30 curb queue is a different, larger number), hours short of seats (฿ missed there), hours with empty trips (× ฿217 opex), and −2…+8 whole-day fleet re-runs netted against ฿2,192/bus-day (฿800k/yr ÷ 365 ÷ 16 h, same constant as /roi).
+- **Day report** (in the replay controls, and auto-opens when DAY·60s freezes on 24:00): `getDayDebrief()` — 3-term conservation `collected + lost + waiting = couldHave` at midnight (the 22:30 curb queue is a different, larger number), hours short of seats (฿ missed there), hours with empty trips (× ฿1,467, `TRIP_OPEX_THB`), and −2…+8 whole-day fleet re-runs netted against the round trips each one drives (`ROUND_TRIP_BAHT` in `tripCost.ts`, about ฿2,930, the same cost /plan and /roi use).
 - LIVE and REPLAY words carry distinct React `key`s — the replay cells are ref-written per frame, and reused DOM froze a stale ฿ once.
 - Basemap is plain OpenStreetMap + a "smart invert" CSS filter (`invert(1) hue-rotate(180deg)`, never `grayscale` first). **Not CARTO** — CARTO's raster tiles started demanding an API key and watermarked the whole map. The design reference is 1440×900 css px scaled by `zoom`; every ops surface must fit above the fold at that size — the left column may scroll, the map column never does.
 - Type floor in `.v2--operations`: 13 px labels, 14–15 px data, 17 px body, 30 px+ hero figures. Do not reintroduce 9–11 px microcopy on the wall.
@@ -482,7 +482,7 @@ Still carrying 95 (recorded, not hidden): `fleetEfficiency.ts` was fixed the sam
 
 ## What Needs Work
 
-0. **Two costs for a bus-day** — `/plan` and the day report charge ฿2,192 (`ROI_CONSTANTS.operatingCostPerBusYear`, 35,000 km a year); `/roi` works out about ฿5,870 for four full 54 km trips. One of them must go before `/plan`'s number of buses is quoted to anyone.
+0. **Running costs are assumed, not the operator's** — `src/engine/tripCost.ts` is the one place (since 2026-12-24; before that `/plan` charged ฿2,192 a bus-day for 96 km while a bus drives about 217). `/plan` leaves out the price of the bus itself.
 
 1. **Boat schedules** — ferry stops have updated times from phi-phi.com but the simulation doesn't model ferry passenger demand. Boat mode flights appear in the schedule rail as "BOAT" but contribute 0 to the bus queue.
 2. **i18n** — 919 lines of hardcoded strings. Should eventually be JSON files. The /ops page is English-only today.

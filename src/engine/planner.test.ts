@@ -1,7 +1,8 @@
 import { exclusionMin } from "./demandSupplyEngine";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyEdit, baseScenario, busesForGap, CAPTURE_SCALES, gapMidpoint, planDay, tierOne, tierTwo, type Scenario } from "./planner";
-import { getFleetScenario, runDayScenario } from "./demandSupplyEngine";
+import { getFleetScenario, payingShifts, runDayScenario } from "./demandSupplyEngine";
+import { ROUND_TRIP_BAHT } from "./tripCost";
 import { getPublishedAirportDepartures } from "./fleetSimulator";
 import { getSimulationDay, setSimulationDay } from "./opsFlightSchedule";
 
@@ -110,8 +111,10 @@ describe("tier two: the engine's demand, as a range", () => {
   });
 });
 
+const WINDOW = { from: 495, to: 1410, northFrom: 330, northTo: 1170 };
+
 describe("planDay: three questions, hour by hour", () => {
-  const FARE = 100, COST = 2192;
+  const FARE = 100, COST = ROUND_TRIP_BAHT;
   it("the two ends add up to the hour, and the on-demand trips are whole loads at each end", () => {
     for (const dow of [1, 4]) {
       setSimulationDay(dow);
@@ -144,29 +147,25 @@ describe("planDay: three questions, hour by hour", () => {
       expect(p.missedTotal.central).toBeLessThanOrEqual(p.missedTotal.high);
     }
   });
-  it("each recommended bus pays for itself at the demand it is judged at; the next one would not", () => {
-    setSimulationDay(6);
-    const p = planDay(6, "published", COST, FARE);
-    for (const key of ["low", "central", "high"] as const) {
-      const gain = (k: number) => (p.curve[k]!.boarded[key] - p.curve[k - 1]!.boarded[key]) * FARE;
-      const n = p.recommendedBand[key];
-      for (let k = 1; k <= n; k++) expect(gain(k)).toBeGreaterThanOrEqual(COST);
-      if (n < 24) expect(gain(n + 1)).toBeLessThan(COST);
-    }
-    expect(p.recommendedBand.low).toBeLessThanOrEqual(p.recommendedBand.central);
-    expect(p.recommendedBand.central).toBeLessThanOrEqual(p.recommendedBand.high);
-    expect(p.recommendedBuses).toBe(p.recommendedBand.low);
-  });
-  it("says a band is unsettled exactly when the engine ran out of slots before the demand ran out of riders", () => {
-    for (const dow of [0, 1, 6]) {
+  it("each recommended bus pays for the round trips it drives, at half the modelled demand", () => {
+    for (const dow of [1, 4, 6]) {
       const p = planDay(dow, "published", COST, FARE);
-      expect(p.scheduleFullAt).toBeGreaterThan(0);
-      for (const key of ["low", "central", "high"] as const) {
-        expect(p.settled[key]).toBe(p.recommendedBand[key] < p.scheduleFullAt);
+      const { steps } = payingShifts(dow, CAPTURE_SCALES.low, COST, WINDOW, 24);
+      expect(p.recommendedBuses).toBe(steps.length - 1);
+      expect(p.recommendedBuses).toBeGreaterThan(0);
+      for (let k = 1; k < steps.length; k++) {
+        const rounds = steps[k]!.southbound.length - steps[k - 1]!.southbound.length;
+        expect(rounds).toBeGreaterThan(0);
+        expect((p.curve[k]!.boarded.low - p.curve[k - 1]!.boarded.low) * FARE).toBeGreaterThanOrEqual(rounds * COST);
       }
-      // Past the point the schedule is full, a bigger fleet changes nothing.
-      expect(p.curve.at(-1)!.boarded.central).toBe(p.curve[p.scheduleFullAt]!.boarded.central);
     }
+  });
+  it("a bus that cannot pay is not added, and a free one is added until the timetable is full", () => {
+    // 25 seats each way at ฿100 is ฿5,000: no round trip can earn more.
+    expect(payingShifts(4, 2, 5001, WINDOW, 24)).toMatchObject({ settled: true, steps: { length: 1 } });
+    const free = payingShifts(4, 1, 0, WINDOW, 40);
+    expect(free.settled).toBe(false);
+    expect(free.steps.length).toBeGreaterThan(planDay(4, "published", COST, FARE).recommendedBand.central);
   });
   it("on-demand trips are whole bus loads of what is still missed at each end", () => {
     setSimulationDay(6);

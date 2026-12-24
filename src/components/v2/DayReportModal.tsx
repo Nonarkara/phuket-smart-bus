@@ -14,7 +14,8 @@
  */
 
 import { useEffect, useMemo } from "react";
-import { getDayDebrief, DAILY_OPEX_PER_BUS_THB, TRIP_OPEX_THB, type DebriefHour } from "../../engine/v2OpsPanel";
+import { ROUND_TRIP_BAHT } from "../../engine/tripCost";
+import { getDayDebrief, TRIP_OPEX_THB, type DebriefHour } from "../../engine/v2OpsPanel";
 import { BUS_CAPACITY, FARE_THB } from "../../engine/demandSupplyEngine";
 import { appPath } from "../../lib/paths";
 import { scrubToHour } from "./scrubToHour";
@@ -148,7 +149,7 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
             <section className="v2-report__table" aria-label="Hours with empty buses">
               <header>
                 <span className="v2-report__eyebrow is-light">Empty trips here</span>
-                <small>whole {BUS_CAPACITY}-seat trips carried nobody · ฿{TRIP_OPEX_THB} opex per trip</small>
+                <small>whole {BUS_CAPACITY}-seat trips carried nobody · about ฿{TRIP_OPEX_THB.toLocaleString()} to drive each one</small>
               </header>
               {lightTop.length === 0 ? (
                 <p className="v2-report__empty">No hour ran a whole bus empty.</p>
@@ -178,7 +179,7 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
           <section className="v2-report__fleet" aria-label="Fleet what-if">
             <header>
               <span className="v2-report__eyebrow">What ±N buses would have done</span>
-              <small>whole day re-run against the same flights · opex ฿{DAILY_OPEX_PER_BUS_THB.toLocaleString()} per bus-day (฿800k/yr ÷ 365 ÷ 16 h)</small>
+              <small>whole day re-run against the same flights · ฿{ROUND_TRIP_BAHT.toLocaleString()} for each round trip driven, by estimate</small>
             </header>
             <div className="v2-report__ladder">
               {report.fleet.map((f) => (
@@ -186,7 +187,7 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
                   <b>{fmtSigned(f.deltaBuses)} bus{Math.abs(f.deltaBuses) === 1 ? "" : "es"}</b>
                   <span>{fmtSigned(f.deltaBoarded)} riders</span>
                   <span>{fmtThb(f.deltaRevenueThb)} fares</span>
-                  <span>{fmtThb(-f.deltaOpexThb)} opex</span>
+                  <span>{fmtThb(-f.deltaOpexThb)} running cost</span>
                   <strong>{fmtThb(f.netThb)} net</strong>
                 </div>
               ))}

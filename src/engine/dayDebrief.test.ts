@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { BUS_CAPACITY, FARE_THB, getDayModel, getDayModelFor } from "./demandSupplyEngine";
-import { getDayDebrief, getHourlyBalance, DAILY_OPEX_PER_BUS_THB } from "./v2OpsPanel";
+import { getDayDebrief, getHourlyBalance } from "./v2OpsPanel";
+import { getFleetScenario } from "./demandSupplyEngine";
+import { ROUND_TRIP_BAHT } from "./tripCost";
 import { getAirportDepartures, DAY_TARGET_END, SERVICE_END } from "./fleetSimulator";
 import { getLiveTotals } from "./simulation";
 import { getSimulationDay, setSimulationDay } from "./opsFlightSchedule";
@@ -84,7 +86,7 @@ describe("end-of-day debrief", () => {
     const d = getDayDebrief();
     expect(d.fleet.map((f) => f.deltaBuses)).toEqual([-2, -1, 1, 2, 3, 5, 8]);
     for (const f of d.fleet) {
-      expect(f.deltaOpexThb).toBe(f.deltaBuses * DAILY_OPEX_PER_BUS_THB);
+      expect(f.deltaOpexThb).toBe(getFleetScenario(f.deltaBuses).deltaRoundTrips * ROUND_TRIP_BAHT);
       expect(f.netThb).toBe(f.deltaRevenueThb - f.deltaOpexThb);
       expect(f.deltaRevenueThb).toBe(f.deltaBoarded * FARE_THB);
     }

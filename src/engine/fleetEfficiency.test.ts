@@ -7,6 +7,7 @@ import {
   resetFleetEfficiencyLedger,
   exportFleetEfficiencyJson,
   exportFleetEfficiencyCsv,
+  OPEX_PER_KM_THB,
 } from "./fleetEfficiency";
 import type { LiveGpsPing } from "./liveGpsReceiver";
 
@@ -224,8 +225,8 @@ describe("fleetEfficiency engine", () => {
     expect(bus!.paxServed).toBe(0);
     expect(bus!.revenueThb).toBe(0);
     expect(summary.countersReporting).toBe(0);
-    // Cost ~37 km × ฿35 = ~฿1,295 — kilometres are measured, the rate is a stated assumption.
-    expect(bus!.operatingCostThb).toBeGreaterThan(1200);
+    // Cost ~37 km × ~฿27 = ~฿1,000 — kilometres are measured, the rate is a stated assumption.
+    expect(bus!.operatingCostThb).toBeCloseTo(bus!.totalDistanceKm * OPEX_PER_KM_THB, 0);
   });
 });
 

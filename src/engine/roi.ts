@@ -1,7 +1,7 @@
 /**
- * Factors the console's figures share: CO₂, the usual trip's length, the taxi
- * fare a rider saves, and what a bus costs a year. Each names its source.
- * What one trip costs is in tripCost.ts.
+ * Factors the console's figures share: CO₂, the usual trip's length and the taxi
+ * fare a rider saves. Each names its source. What a bus costs to run is in
+ * tripCost.ts, and nowhere else.
  */
 
 export const ROI_CONSTANTS = {
@@ -9,16 +9,6 @@ export const ROI_CONSTANTS = {
   // off-peak (~2,400) days. Source: Phuket International Airport
   // arrivals statistics 2024 (peak-day-flights.json fixture).
   avgArrivingPaxPerDay: 4350,
-
-  // Annual operating cost per bus: fuel + driver salary + insurance +
-  // maintenance + depreciation. Source: PKSB 2024 statement +
-  // Bangkok Mass Transit Authority cost benchmarks.
-  // Fuel:        ~฿340k  (35,000 km × 9 km/L × ฿29/L diesel)
-  // Driver:      ~฿310k  (1.5 drivers × ฿165k base + benefits)
-  // Maintenance: ~฿80k   (parts + service contracts)
-  // Insurance:   ~฿70k   (commercial policy)
-  // Total:       ~฿800k
-  operatingCostPerBusYear: 800_000,
 
   // Per-bus capex for telemetry hardware + dispatch software seat.
   // Source: GoSwift commercial transit telemetry quote 2024.
