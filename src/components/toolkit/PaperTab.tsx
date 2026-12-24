@@ -127,10 +127,10 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
   return (
     <section className={`paper${inline ? " paper--spread" : ""}`} id="paper" aria-labelledby="paper-title">
       <div className="paper__head">
-        <p className="tk-kicker">
+        <p className="paper__status-line">
           {m.status} · {m.version} · {longDate(m.issued)}
         </p>
-        <h2 id="paper-title" className="paper__title">{m.title}</h2>
+        <h1 id="paper-title" className="paper__title">{m.title}</h1>
         <p className="paper__authors">
           {m.authors.map((a, i) => (
             <span key={a.name}>
@@ -167,7 +167,7 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
       </div>
 
       <div className="paper__details">
-        <h3 className="paper__label">Abstract</h3>
+        <h2 className="paper__label">Abstract</h2>
         <div className="paper__abstract">
           {m.abstract.map((p) => {
             // "Background. Phuket, …" → the structured-abstract label in bold.
@@ -180,7 +180,7 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
           })}
         </div>
 
-        <h3 className="paper__label">The record</h3>
+        <h2 className="paper__label">The record</h2>
         <p className="paper__note">
           {m.record.fixes.toLocaleString("en-GB")} GPS fixes over {m.record.serviceDays} service days,{" "}
           {longDate(m.record.firstDay)} to {longDate(m.record.lastDay)}, from the operator’s public trackers.
@@ -200,14 +200,14 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
           })}
         </ul>
 
-        <h3 className="paper__label">Cite as</h3>
+        <h2 className="paper__label">Cite as</h2>
         <p className="paper__note paper__citation" ref={citationRef}>{m.citation}</p>
         <p className="paper__note">
           {m.version === "v2"
             ? <a href="?paper=v1#paper">Read the November 2026 preprint and data (v1)</a>
             : <a href="?paper=v2#paper">Read the December 2026 preprint and data (v2)</a>}
         </p>
-        <h3 className="paper__label">Author affiliations</h3>
+        <h2 className="paper__label">Author affiliations</h2>
         <ol className="paper__affiliations">
           {m.affiliations.map((af) => (
             <li key={af.n}>

@@ -58,8 +58,8 @@ function Fares() {
 
 const RUNNERS: { id: string; road?: string; name: string; where: string; fare: string; airport: boolean; beaches: boolean; note: string }[] = [
   { id: "airport", road: "rawai-airport", name: "Airport line", where: "Airport, west coast beaches, Rawai", fare: "฿100", airport: true, beaches: true, note: "The only bus that goes from the airport to the beaches. Phuket Smart Bus runs it, and it is the line this research is about." },
-  { id: "patong", road: "patong-old-bus-station", name: "Patong line", where: "Patong to Phuket Old Town", fare: "Not confirmed", airport: false, beaches: true, note: "Phuket Smart Bus runs it over the hill between the biggest beach and the town. It opened in October 2024." },
-  { id: "dragon", road: "dragon-line", name: "Dragon line", where: "A loop through Phuket Old Town", fare: "Not confirmed", airport: false, beaches: false, note: "Small electric buses round the old town. The province counted about 230 riders a day in 2024." },
+  { id: "patong", road: "patong-old-bus-station", name: "Patong line", where: "Patong to Phuket Old Town", fare: "฿50", airport: false, beaches: true, note: "Phuket Smart Bus runs it over the hill between the biggest beach and the town. It opened in October 2024." },
+  { id: "dragon", road: "dragon-line", name: "Dragon line", where: "A loop through Phuket Old Town", fare: "Free", airport: false, beaches: false, note: "Small electric buses round the old town, every 30 minutes from 07:00 to 19:00. The province counted about 230 riders a day in 2024." },
   { id: "orange", name: "Orange line, 8411", where: "Airport to Phuket Town", fare: "฿85 to ฿100", airport: true, beaches: false, note: "A government service every 60 to 90 minutes from 08:00 to 21:00. It takes 80 minutes and does not go to Patong, Kata, Karon or Rawai." },
   { id: "mahanakorn", name: "Phuket Mahanakorn", where: "Phuket Town", fare: "฿15 to ฿30", airport: false, beaches: false, note: "The older town buses, mostly used by residents. They do not reach the airport." },
   { id: "songthaew", name: "Songthaew", where: "Town to each beach", fare: "฿30 to ฿50", airport: false, beaches: true, note: "Open trucks with benches. Cheap, with no airport service, no fixed timetable and little information in English." },
@@ -138,11 +138,11 @@ const Permission = () => (
 
 type Bar = { key: string; name: string; value: number; says: string; strong?: boolean };
 /** Upright bars, one of which is always read out. A bar is a button, so it works by touch and by keyboard. */
-function Bars({ bars, pick, set, line, label }: { bars: Bar[]; pick: string; set: (k: string) => void; line?: { at: number; says: string }; label: string }) {
+function Bars({ bars, pick, set, line, label }: { bars: Bar[]; pick: string; set: (k: string) => void; line?: { at: number; says: string; left?: string }; label: string }) {
   const top = Math.max(...bars.map((b) => b.value)) * 1.08;
   return (
     <div className="tkt-bars" role="group" aria-label={label}>
-      {line && <p className="tkt-bars__line" style={{ bottom: `calc(34px + (100% - 34px) * ${line.at / top})` }}><span>{line.says}</span></p>}
+      {line && <p className="tkt-bars__line" style={{ bottom: `calc(34px + (100% - 34px) * ${line.at / top})` }}><span style={{ left: line.left }}>{line.says}</span></p>}
       {bars.map((b) => (
         <button key={b.key} type="button" className={b.strong ? "is-strong" : undefined} aria-pressed={b.key === pick} aria-label={`${b.key}: ${b.says}`} onClick={() => set(b.key)} onMouseEnter={() => set(b.key)}>
           <span className="tkt-bars__room"><i style={{ height: `${(b.value / top) * 100}%` }}><b>{b.key === pick ? b.says : ""}</b></i></span>
@@ -165,7 +165,7 @@ function Airport() {
       ["Airports of Thailand, Air Traffic Report 2025", "https://www.airportthai.co.th/", "17,474,051 passengers, 106,585 flights"],
       ["Earlier years", "https://en.wikipedia.org/wiki/Phuket_International_Airport", "Collected from the airport’s annual figures"],
     ]} stub={<><h3>Why it matters here</h3><p>Of 2025’s passengers, 10.8 million were on international flights. Arriving and leaving passengers are both counted, so about half of any year’s figure walks out to the kerb.</p></>}>
-      <Bars label="Passengers a year" pick={pick} set={set} line={{ at: BUILT_FOR, says: "Built for 12.5 million" }}
+      <Bars label="Passengers a year" pick={pick} set={set} line={{ at: BUILT_FOR, says: "Built for 12.5 million", left: "47%" }}
         bars={PASSENGERS.map(([y, v]) => ({ key: String(y), name: String(y).slice(2).replace(/^/, "’"), value: v, says: `${v.toFixed(1)} million`, strong: v > BUILT_FOR }))} />
     </Sheet>
   );

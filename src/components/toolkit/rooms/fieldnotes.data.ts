@@ -12,12 +12,12 @@ export const STATIONS: Station[] = [
   {
     id: "origins",
     date: "Nov 2021",
-    place: "Virtual · the pairing",
+    place: "Online",
     title: "Two cities are paired",
     summary: "Washington paired Phuket with Las Vegas, two places that live on visitors. The plan for the work was written by both cities, and everyone who runs, licenses or depends on Phuket’s transport was asked to comment.",
     detail: "On 19 November 2021, Roshan Desai (USDOT) informed Phuket officials of the partnership. The January 2022 kick-off established the peer-city structure. By 28 January, Roshan circulated a draft workplan. On 20 February, Non delivered consolidated comments: 'I made sure to speak with all key stakeholders in order to compile these comments.' Roshan thanked him — the workplan was jointly revised, not imposed.",
     photos: [
-      { src: `${FIELD}singapore-2022.jpg`, alt: "The U.S.-ASEAN Smart Cities Partnership booth in Singapore, 2022", caption: "Singapore · 2022 · the partnership's public face — the U.S.-ASEAN Smart Cities booth" }
+      { src: `${FIELD}singapore-2022.jpg`, alt: "The U.S.-ASEAN Smart Cities Partnership booth in Singapore, 2022", caption: "Singapore, 2022, the partnership’s booth" }
     ],
     quotes: [
       { who: "Roshan Desai, USDOT — after the January 2022 kick-off", text: "The presentations and remarks delivered gave us all a better understanding of how to effectively move this partnership forward." },
@@ -32,7 +32,7 @@ export const STATIONS: Station[] = [
     summary: "Eight cities came to the first workshop. Phuket was represented by Dr Non, Pracha Asawateera and Ton Jaitong.",
     detail: "USDOT described the workshop's objectives: advancing city-pair workplans, strengthening understanding of smart mobility, creating networking opportunities among ASEAN and U.S. officials, and accelerating implementation. Non and Pracha presented Phuket's mobility challenges, smart-city ambitions and the partnership's goals. Non positioned Phuket as a tourism-intensive city and a place to try new kinds of transport. Ahead of Jakarta, Non supplied biography information, staff profiles and descriptions of Phuket Smart City initiatives. The workshop attachments included formal invitation letters, agendas, city presentation templates and participant briefing packages.",
     photos: [
-      { src: `${HISTORY}jakarta-2022.jpg`, alt: "USDOT Smart Mobility Workshop participants in Jakarta, December 2022", caption: "Jakarta · December 2022 · the first in-person workshop" }
+      { src: `${HISTORY}jakarta-2022.jpg`, alt: "USDOT Smart Mobility Workshop participants in Jakarta, December 2022", caption: "Jakarta, December 2022, the first in-person workshop" }
     ]
   },
   {
@@ -43,8 +43,8 @@ export const STATIONS: Station[] = [
     summary: "The Los Angeles workshop followed a trip from the first plan to the last step. Its exercises on kinds of traveller shaped the survey in Phuket.",
     detail: "Roshan stated the objective was to 'continue conversations begun in Jakarta, advance city-pair workplans and strengthen relationships between U.S. and ASEAN cities.' Agenda materials covered stakeholder participation, community engagement, transit coordination and user experience. The Complete Trip Framework explored mobility from trip planning through navigation, transfers, accessibility, payments and final-destination arrival. Breakout exercises asked participants to analyse business travelers, tourists, transportation preferences, modal choices, accessibility concerns and mobility data gaps. These discussions substantially influenced the eight personas that later emerged from the Phuket survey.",
     photos: [
-      { src: `${HISTORY}los-angeles-2023.jpg`, alt: "USDOT Smart Mobility Workshop in Los Angeles, July 2023", caption: "Los Angeles · July 2023 · transit service design on a flipchart" },
-      { src: `${HISTORY}la-bike-tour-2023.jpg`, alt: "LA bike tour during the USDOT workshop, 2023", caption: "Los Angeles · July 2023 · bike tour — first-mile/last-mile is not an abstract concept" }
+      { src: `${HISTORY}los-angeles-2023.jpg`, alt: "USDOT Smart Mobility Workshop in Los Angeles, July 2023", caption: "Los Angeles, July 2023, transit service design on a flipchart" },
+      { src: `${HISTORY}la-bike-tour-2023.jpg`, alt: "LA bike tour during the USDOT workshop, 2023", caption: "Los Angeles, July 2023, the bike tour" }
     ]
   },
   {
@@ -55,7 +55,7 @@ export const STATIONS: Station[] = [
     summary: "The Governor, the industry association, Grab, scooter companies and tourism groups joined. Cable cars, shared rides and small vehicles were all discussed.",
     detail: "Roshan coordinated workshop agendas, transportation logistics, speaker invitations and site visits. Email records show planned participation by the Phuket Governor, the Phuket Sustainable Foundation, the Phuket Industry Association, Grab, e-scooter operators, tourism stakeholders and public agencies. Topics included tourism mobility, smart mobility for tourism, cable car concepts, ridesharing, micromobility and sustainability. Roshan specifically allocated time for 'DEPA's role in Thailand and Phuket around mobility and transportation' — depa had become the central Thai institutional partner.",
     photos: [
-      { src: `${HISTORY}phuket-2023.jpg`, alt: "Phuket city systems field workshop, 2024", caption: "Phuket · March 2024 · back on the island" }
+      { src: `${HISTORY}phuket-2023.jpg`, alt: "Phuket city systems field workshop, 2024", caption: "Phuket, March 2024" }
     ],
     quotes: [
       { who: "Roshan Desai, USDOT — workshop agenda allocation", text: "DEPA's role in Thailand and Phuket around mobility and transportation." }
@@ -69,8 +69,8 @@ export const STATIONS: Station[] = [
     summary: "Dr Non argued that residents were tired of questionnaires, and that watching people travel would explain what a form could not. The survey changed as a result.",
     detail: "Roshan described Boston as the fourth workshop, focused heavily on final toolkits, operational recommendations, project implementation and city-pair deliverables. Non was deeply involved in travel planning and workshop participation, managing itinerary conflicts with Smart City Expo Miami and Shanghai commitments. USDOT regarded his participation as strategically important because of his 'expertise and knowledge.' The major intellectual contribution: Non argued that Phuket residents were suffering survey fatigue, that existing studies lacked actionable insights, and that qualitative methods — ethnographic observation, focus groups, user shadowing and stakeholder interviews — should complement questionnaires. This shaped the mixed-methods design that produced the eight personas.",
     photos: [
-      { src: `${HISTORY}boston-2024.jpg`, alt: "Boston tour with USDOT, September 2024", caption: "Boston · September 2024 · a wider cohort, a harder standard" },
-      { src: `${HISTORY}boston-2024-detail.jpg`, alt: "Boston workshop session, 2024", caption: "Boston · September 2024 · the toolkit takes its final shape" }
+      { src: `${HISTORY}boston-2024.jpg`, alt: "Boston tour with USDOT, September 2024", caption: "Boston, September 2024, a walk through the city" },
+      { src: `${HISTORY}boston-2024-detail.jpg`, alt: "Boston workshop session, 2024", caption: "Boston, September 2024, everyone at the fourth workshop" }
     ],
     quotes: [
       { who: "Dr Non — survey methodology critique, Boston 2024", text: "Phuket residents were suffering survey fatigue. Existing studies lacked actionable insights. Qualitative methods — ethnographic observation, focus groups, user shadowing — should complement questionnaires. Stakeholder engagement was essential. Incentives could improve participation." }
@@ -79,7 +79,7 @@ export const STATIONS: Station[] = [
   {
     id: "survey",
     date: "Late 2024",
-    place: "Phuket · the fieldwork",
+    place: "Phuket",
     title: "Asking the riders, and the people who never ride",
     summary: "A survey of about US$20,000 along the Patong corridor and a workshop of about US$5,000 with regulators, operators and hotels. They found eight kinds of traveller and ranked fifteen things to do.",
     detail: "The travel survey cost approximately $20,000, including $4,000 for survey design and development, $8,000 for the survey fee and $8,000 for respondent incentives. The co-design workshop cost approximately $5,000, including $1,500 for pre-workshop preparation and $3,500 for direct implementation. The workshop convened the Department of Land Transport Phuket, Phuket City Development (PKCD), Phuket Mahanakorn, the Phuket PAO, the Federation of Thai Industries, the Patong Hotel Association and the Thai Hotels Association Southern Chapter. The impact–effort framework produced fifteen recommendations spanning boarding convenience, service frequency, timetable transparency, driver training, digital integration, route design and first–last mile connectivity."
@@ -87,7 +87,7 @@ export const STATIONS: Station[] = [
   {
     id: "suspension",
     date: "27 Jan 2025",
-    place: "Distributed · the pause",
+    place: "All eight cities",
     title: "The programme is paused, and the work goes on",
     summary: "A review of foreign assistance paused every activity, and a workshop planned in Cambodia was postponed. In Phuket the team kept building.",
     detail: "Roshan informed participants that new U.S. Executive Orders required review of foreign assistance programs; all USDOT Smart Mobility Program activities were immediately paused; meetings and workshops were suspended; the planned Cambodia workshop was postponed. Non responded by emphasising the value of ASEAN-U.S. collaboration, the importance of mobility innovation, the willingness to provide evidence supporting the programme, and the desire to see the partnership resume. The suspension effectively closed the official chapter — but the toolkit was complete, the method was proven, and the system you are reading was built from it.",
@@ -103,16 +103,16 @@ export const STATIONS: Station[] = [
     summary: "Seven months later the teams met in Johor Bahru. The city showed its operations centre, and Phuket showed a working model of its buses. It was the first meeting without Ton.",
     detail: "The August 2025 reunion brought the network back together on Johor's own ground — IRDA hosting, the city's operations centre running live traffic detection on the wall while visitors compared notes on what had actually shipped since Boston. The agenda that once traded workplans now traded working systems. A follow-up in 2026 continued the thread.",
     photos: [
-      { src: `${HISTORY}johor-2025.jpg`, alt: "USDOT reunion in Johor Bahru, August 2025", caption: "Johor Bahru · August 2025 · the reunion" },
-      { src: `${FIELD}johor-usdot-2025.jpg`, alt: "Johor Bahru's screen wall welcoming the U.S. Department of Transportation, 2025", caption: "Johor Bahru · 2025 · the city welcomes USDOT" },
-      { src: `${FIELD}johor-ops-2025.jpg`, alt: "Inside Johor Bahru's Intelligent Operations Centre during the USDOT visit, August 2025", caption: "Johor Bahru · 12 August 2025 · inside the Intelligent Operations Centre" }
+      { src: `${HISTORY}johor-2025.jpg`, alt: "USDOT reunion in Johor Bahru, August 2025", caption: "Johor Bahru, August 2025, the reunion" },
+      { src: `${FIELD}johor-usdot-2025.jpg`, alt: "Johor Bahru's screen wall welcoming the U.S. Department of Transportation, 2025", caption: "Johor Bahru, 2025, the city welcomes USDOT" },
+      { src: `${FIELD}johor-ops-2025.jpg`, alt: "Inside Johor Bahru's Intelligent Operations Centre during the USDOT visit, August 2025", caption: "Johor Bahru, 12 August 2025, inside the Intelligent Operations Centre" }
     ]
   }
 ];
 
 export const PEOPLE_BY_TEAM: TeamGroup[] = [
   {
-    team: "USDOT · Programme management",
+    team: "USDOT, Programme management",
     people: [
       { name: "Joseph Traini", org: "USDOT OST" },
       { name: "Stephanie Fischer", org: "Volpe" },
@@ -188,7 +188,7 @@ export const PEOPLE_BY_TEAM: TeamGroup[] = [
     ]
   },
   {
-    team: "Boston · Research & university partners",
+    team: "Boston, Research & university partners",
     people: [
       { name: "Marlon Boarnet", org: "USC" },
       { name: "Andre Comandon", org: "USC" },

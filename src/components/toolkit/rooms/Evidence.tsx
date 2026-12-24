@@ -19,10 +19,10 @@ function Strip() {
     <Sheet first id="vegas-demand" title={now.title} from={[NEVADA]}
       stub={<><h3>What Phuket should take from it</h3><p>Grab and Bolt already work here. Phuket starts where Las Vegas ended up, so the bus has to be easy to find and on time from the first day.</p></>}>
       <Choose legend="The Strip bus" value={when} set={set} options={[["before", "Before September 2015"], ["after", "In 2019"]]} />
-      <svg className="tkt-deuce" viewBox="0 0 1080 290" role="img" aria-label={`A double-deck bus with ${now.foot}`}>
-        <path className="is-body" d="M14 250V46Q14 14 46 14H1010Q1052 14 1058 56L1066 160V250Z" />
+      <svg className="tkt-deuce" viewBox="0 0 1080 306" role="img" aria-label={`A double-deck bus with ${now.foot}`}>
+        <path className="is-body" d="M14 268V46Q14 14 46 14H1010Q1052 14 1058 56L1066 160V268Z" />
         <path className="is-deck" d="M14 132H1062" />
-        <circle className="is-wheel" cx="180" cy="250" r="34" /><circle className="is-wheel" cx="850" cy="250" r="34" />
+        <circle className="is-wheel" cx="180" cy="272" r="32" /><circle className="is-wheel" cx="850" cy="272" r="32" />
         {Array.from({ length: 100 }, (_, i) => {
           const deck = Math.floor(i / 50);
           const col = Math.floor((i % 50) / 2);

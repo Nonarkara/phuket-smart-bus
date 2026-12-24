@@ -286,7 +286,7 @@ function FleetCopy({ card, trip, failed }: { card: PunchCard | null; trip: Trip 
 /* ── 4. Operator ──────────────────────────────────────────────────────── */
 
 /** The wording every page shares for a rider estimate. */
-const BASIS = "Typical day: one captured flight list, and a guess at how many travellers from each region choose a bus. Hours with no flight data are blank. A late-December day is probably busier.";
+const BASIS = "Typical day: one captured flight list, scaled to AOT’s 2025 average of 47,874 passengers a day. How many of them choose a bus is a guess. Hours with no flight data are blank. A late-December day is probably busier.";
 
 function OperatorCopy({ queue, departs }: { queue: Queue; departs: number }) {
   const [buses, setBuses] = useState(1);

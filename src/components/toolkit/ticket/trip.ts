@@ -31,7 +31,8 @@ const TRIPS: (number | null)[][] = timetable.departures.map((d) => {
   });
 });
 export const DEPARTURES = TRIPS.map((t) => t[0]!);
-const NORTH = northbound.departures.map((d) => minutes((d.times as (string | null)[]).find(Boolean)!));
+/** Only the trips that start at Rawai: some northbound buses start at Kata Palm. */
+const NORTH = northbound.departures.flatMap((d) => (d.times[0] ? [minutes(d.times[0])] : [])).sort((a, b) => a - b);
 
 export type Trip = { times: (number | null)[]; departs: number; arrives: number; waits: number };
 

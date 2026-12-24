@@ -21,6 +21,7 @@ import { BUS, usePage } from "./ticket/parts";
 import { TicketPage } from "./ticket/TicketPage";
 import "./ticket/ticket.css";
 import "./rooms/rooms.css";
+import "./rooms/paper.css";
 
 const TITLE = "How to Build a Public Transit System · The Case of Phuket Smart Bus";
 const base = import.meta.env.BASE_URL;
