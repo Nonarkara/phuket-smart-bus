@@ -55,7 +55,7 @@ function useIsland(width: number, side: number, pad: number) {
     const air = at("Phuket Airport");
     const raw = at("Rawai Beach");
     const height = k * (WEST_KM[1] - WEST_KM[0]) + pad * 2;
-    return { k, view, air: air!, raw: raw!, height, at };
+    return { view, air: air!, raw: raw!, height, at };
   }, [width, side, pad]);
 }
 
@@ -121,7 +121,7 @@ const barLen = (n: number, scale: number) => Math.max(n > 0 ? 1.5 : 0, n * scale
 function Wide({ d, width, label }: { d: PlanSummary; width: number; label: string }) {
   const side = width < 1200 ? 196 : 244;
   const pad = 14;
-  const { k, view, air, raw, height: islandH, at } = useIsland(width, side, pad);
+  const { view, air, raw, height: islandH, at } = useIsland(width, side, pad);
   const rh = width < 1200 ? 18 : 21;
   // The band is as tall as the island or the figures at its ends, whichever is taller.
   const bandH = Math.max(islandH, 26 + figureHeight("display"));
@@ -160,7 +160,7 @@ function Wide({ d, width, label }: { d: PlanSummary; width: number; label: strin
 
   const note = (() => {
     if (early.missed < 25) return null;
-    const first = `About ${n0(about(early.missed))} riders with early flights cannot get to the airport by bus.`;
+    const first = `About ${n0(about(early.missed))} riders with early flights have no bus that gets them to the airport in time.`;
     const second = `The first bus reaches the airport at about ${early.arrival}, so no bus makes a flight before ${clock(d.firstAirportArrivalMin + 60)}. ${early.carried < 10 ? "The added buses carry none of them." : `The added buses carry about ${n0(about(early.carried))} of them.`}`;
     return { first, rest: [second] };
   })();
@@ -239,7 +239,7 @@ function Wide({ d, width, label }: { d: PlanSummary; width: number; label: strin
 
 function Tall({ d, width, label }: { d: PlanSummary; width: number; label: string }) {
   const side = 20;
-  const { k, view, air, raw, height: islandH } = useIsland(width, side, 10);
+  const { view, air, raw, height: islandH } = useIsland(width, side, 10);
   const nameY = islandH + 22;
   const figY = nameY + 22;
   const figH = figureHeight("hero");
@@ -250,7 +250,6 @@ function Tall({ d, width, label }: { d: PlanSummary; width: number; label: strin
   const peak = Math.max(1, ...d.hours.flatMap((h) => [h.end.in.missed.central, h.end.out.missed.central]));
   const room = cx - 28 - 16;
   const scale = room / peak;
-  void k;
 
   return (
     <svg className="pd" width={width} height={bottom + 8} role="img" aria-label={label}>

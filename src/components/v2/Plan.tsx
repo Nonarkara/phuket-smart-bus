@@ -156,7 +156,7 @@ export function Plan() {
           ) : (
             <>
               <PlanDrawing d={d} width={drawW} label={`A typical ${word}: the airport road on the island, the day's buses as lines, and the riders missed at each end by the hour. Modelled.`} />
-              <Key wide={design >= 900} />
+              <Key wide={drawW >= 900} />
               <Answers d={d} word={word} source={source} />
               <Details d={d} word={word} rows={rows} source={source} />
             </>
@@ -281,7 +281,7 @@ function Details({ d, word, rows, source }: { d: PlanSummary; word: string; rows
         <h2 className="plan__h">The timetable, before and after</h2>
         <table>
           <thead>
-            <tr><th scope="col"><span className="plan__sr">Measure</span></th><th scope="col">Now</th><th scope="col">+{d.recommendedBuses} buses</th></tr>
+            <tr><th scope="col"><span className="plan__sr">Measure</span></th><th scope="col">Now</th><th scope="col">With the added trips</th></tr>
           </thead>
           <tbody>
             <Row label="Airport → Rawai departures" a={d.ledger.before.fwd.departures} b={d.ledger.after.fwd.departures} />
@@ -312,7 +312,7 @@ function Details({ d, word, rows, source }: { d: PlanSummary; word: string; rows
               </tbody>
             </table>
           </div>
-          <p className="plan__note">“Left” is what is still missed after the added buses. “Trips” are whole on-demand buses of {BUS_CAPACITY} seats at that end. The Rawai side is booked at the hour a rider would have to set off by road to make the check-in.</p>
+          <p className="plan__note">“Left” is what is still missed after the added buses. “Trips” are whole on-demand buses of {BUS_CAPACITY} seats at that end. The Rawai side is booked at the hour a rider would have to set off by road to make the check-in. At the airport side, hour 23 also holds riders still queued when the last bus has gone.</p>
         </details>
 
         {source === "as-ran" && (
