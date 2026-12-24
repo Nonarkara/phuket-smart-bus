@@ -111,7 +111,7 @@ describe("App", () => {
       { timeout: 15_000 }
     );
     expect(
-      screen.queryByRole("heading", { name: "Can you find the airport bus in one minute?" })
+      screen.queryByRole("heading", { name: "How to build a public transit system" })
     ).not.toBeInTheDocument();
   }, 30_000);
 
@@ -121,13 +121,12 @@ describe("App", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Can you find the airport bus in one minute?"
+        name: "How to build a public transit system"
       }, { timeout: 15_000 })
     ).toBeInTheDocument();
-    expect(screen.getByText(/Ten questions/i)).toBeInTheDocument();
-    const evidence = screen.getByRole("complementary", { name: "How to read the evidence" });
-    expect(evidence).toHaveTextContent(/Observed.*tracker or other measured record/i);
-    expect(evidence).toHaveTextContent(/Published.*timetable or documented figure/i);
+    for (const copy of ["Driver", "Fleet", "Operator", "City and bank"]) {
+      expect(screen.getAllByText(copy).length).toBeGreaterThan(0);
+    }
     expect(screen.getByRole("tab", { name: /Field Notes/i })).toBeInTheDocument();
   }, 30_000);
 
@@ -169,7 +168,7 @@ describe("App", () => {
       expect(screen.getByRole("button", { name: "Street map" })).toBeInTheDocument();
       // Toolkit hub heading must NOT appear at / on the rider domain.
       expect(
-        screen.queryByRole("heading", { name: "Can you find the airport bus in one minute?" })
+        screen.queryByRole("heading", { name: "How to build a public transit system" })
       ).not.toBeInTheDocument();
     } finally {
       window.matchMedia = originalMatchMedia;

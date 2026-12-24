@@ -67,7 +67,7 @@ describe("cloudflare cost guard", () => {
     vi.stubGlobal("fetch", fetchMock);
     try {
       const before = cpuMs();
-      const res = await toolkit.fetch(new Request("https://depa-usdot.nonarkara.org/path?q=1"));
+      const res = await toolkit.fetch(new Request("https://usdot.nonarkara.org/path?q=1"));
       const spent = cpuMs() - before;
       expect(res.status).toBe(200);
       expect(res.headers.get("x-robots-tag")).toBeNull();

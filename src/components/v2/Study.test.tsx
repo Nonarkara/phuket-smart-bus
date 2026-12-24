@@ -24,14 +24,14 @@ const trips = (date: string) => ({
   }) }],
 });
 
-function answer(days: unknown[], period: unknown[] | null = []) {
+function answer(days: unknown[], period: unknown[] | null = [], pending: string[] = []) {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     const failed = String(url).includes("/period") && period === null;
     return {
       ok: !failed,
       status: failed ? 503 : 200,
       headers: new Headers({ "content-type": "application/json" }),
-      json: async () => (String(url).includes("/period") ? { ok: true, days: period, pending: [] } : { ok: true, days }),
+      json: async () => (String(url).includes("/period") ? { ok: true, days: period, pending } : { ok: true, days }),
     };
   }));
 }
@@ -44,6 +44,13 @@ describe("Study", () => {
     render(<Study />);
     expect(await screen.findByText("Not counted.")).toBeInTheDocument();
     expect(within(screen.getByRole("region", { name: "Day by day" })).getByText("not counted")).toBeInTheDocument();
+  });
+
+  it("never calls a day empty while the server is still working it out", async () => {
+    answer([ledger(yesterday)], [], [yesterday]);
+    render(<Study />);
+    expect((await screen.findAllByText("still being worked out")).length).toBeGreaterThan(0);
+    expect(screen.getAllByText("being worked out").length).toBeGreaterThan(0);
   });
 
   it("reports the count when a counter worked", async () => {

@@ -3,9 +3,7 @@
 //   BASE=http://localhost:4399 node scripts/design/interactcheck.mjs
 //
 // Checks three things that each shipped broken once:
-//   1. The toolkit ticker must PIN open on click, so a reader can move the
-//      mouse away and still read it. It was hover-only, and the focus/click
-//      pair fired in the same gesture and fought itself.
+//   1. The USDOT ticket must follow the place the reader picks.
 //   2. Every deep link into the INFO view must land on a panel. Six paths
 //      (/more /info /stops /pass /ride /compare) rendered a blank column
 //      because the panel started as null and neither panel rendered.
@@ -23,40 +21,13 @@ const c = await b.newContext({ viewport: { width: 1440, height: 900 }, serviceWo
 const p = await c.newPage();
 let fails = 0;
 
-// --- 1. the ticker must stay open after the mouse leaves -------------------
+// --- 1. the ticket must follow the reader's place --------------------------
 await p.goto(BASE + "/toolkit", { waitUntil: "load", timeout: 30000 });
-await p.waitForTimeout(3000);
-await p.evaluate(() => window.scrollTo(0, 900));
-await p.waitForTimeout(800);
-const pill = await p.$(".lst__pill");
-if (!pill) {
-  console.log("TICKER: no pill found — FAIL");
-  fails++;
-} else {
-  await pill.click();
-  await p.waitForTimeout(300);
-  await p.mouse.move(200, 200); // move the mouse far away
-  await p.waitForTimeout(600);
-  const state = await p.evaluate(() => {
-    const d = document.querySelector(".lst__detail");
-    const cs = d ? getComputedStyle(d) : null;
-    const a = document.querySelector(".lst");
-    return { opacity: cs?.opacity, visibility: cs?.visibility, expanded: a?.classList.contains("is-expanded") };
-  });
-  const ok = state.opacity === "1" && state.visibility === "visible";
-  console.log(`TICKER pinned after mouse-out: ${ok ? "PASS" : "FAIL"} (opacity=${state.opacity} vis=${state.visibility} expanded=${state.expanded})`);
-  if (!ok) fails++;
-  await pill.click();
-  await p.waitForTimeout(400);
-  await p.mouse.move(200, 200);
-  await p.waitForTimeout(400);
-  const closed = await p.evaluate(() => {
-    const d = document.querySelector(".lst__detail");
-    return d ? getComputedStyle(d).opacity : "none";
-  });
-  console.log(`TICKER closes on second click: ${closed === "0" ? "PASS" : "FAIL"} (opacity=${closed})`);
-  if (closed !== "0") fails++;
-}
+await p.getByLabel("You are going to").selectOption({ label: "Rawai Beach" });
+const reaches = (await p.locator(".tkt-answer").textContent()) ?? "";
+const follows = reaches.includes("Reaches Rawai Beach");
+console.log(`TICKET follows the chosen place: ${follows ? "PASS" : "FAIL"} (${reaches.trim().slice(0, 60)})`);
+if (!follows) fails++;
 
 // --- 2. deep links must land on a panel, not a blank column ----------------
 // The stops panel fills from /api/routes/<id>/stops, and the page fetches

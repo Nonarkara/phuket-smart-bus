@@ -40,7 +40,7 @@ import { DemoCaption, buildTuesdayDemoClock } from "./components/DemoCaption";
 import "./components/passenger/PassengerApp.css";
 import { setClockOverride } from "./engine/fleetSimulator";
 import { haversineDistanceMeters } from "./lib/geo";
-import { appPath, routePath } from "./lib/paths";
+import { appPath, isToolkitHost, routePath } from "./lib/paths";
 
 const DashboardV2 = lazy(() => import("./DashboardV2"));
 const ToolkitHub = lazy(() => import("./components/toolkit/ToolkitHub"));
@@ -291,7 +291,7 @@ export default function App() {
 
   // The same bundle serves two front doors. The preview branch no longer
   // needs its own fork of App; the browser's hostname selects the product.
-  const isToolkitDomain = host === "depa-usdot.nonarkara.org"
+  const isToolkitDomain = isToolkitHost(host)
     || host === "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev"
     || host === "depa-usdot.localhost";
   if ((isFrontDoor && isToolkitDomain) || pathname === "/toolkit" || pathname.startsWith("/toolkit/")) {
