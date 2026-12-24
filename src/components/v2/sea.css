@@ -1,0 +1,95 @@
+/* The drawn pages that are not Now: Buses and Trips. Rules: STYLE.md, "The Now
+   drawing". The sea is the ground for every word; no boxes, hairlines between
+   groups. Same colours and the same single family, Kanit, as Now and Plan. */
+.sea {
+  --t-display: 104px;
+  --t-hero:    56px;
+  --t-figure:  30px;
+  --t-title:   24px;
+  --t-lead:    18px;
+  --t-body:    16px;
+  --t-label:   15px;
+  --t-micro:   14px;
+
+  --sea: #0a2630;
+  --paper: #eaf5f2;
+  --quiet: #a9c4c2;
+  --line: #7fd6cf;
+  --hair: #25454f;
+  --bus: #ffdf2b;
+  --warn: #ff9d7a;
+  --gutter: 28px;
+  --font-display: "Kanit", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden auto;
+  background: var(--sea);
+  color: var(--paper);
+  font: 400 var(--t-body)/1.38 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.sea *, .sea *::before, .sea *::after { box-sizing: border-box; }
+.sea :where(h1, h2, h3, p, ul, dl, dd, dt, figure) { margin: 0; padding: 0; font-family: var(--font-display); letter-spacing: 0; }
+.sea :where(ul) { list-style: none; }
+.sea :where(a) { color: inherit; text-underline-offset: 0.22em; }
+.sea :where(button, input, select) { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; }
+.sea :where(button, summary, select) { cursor: pointer; }
+.sea :focus-visible { outline: 3px solid var(--bus); outline-offset: 2px; }
+.sea b { font-weight: 600; }
+.sea__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The strip along the top */
+.sea__mast { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; min-height: 58px; padding: 0 var(--gutter); }
+.sea__brand { font-weight: 600; font-size: var(--t-title); line-height: 1; white-space: nowrap; color: #fff; text-decoration: none; }
+.sea .now-nav { display: flex; gap: 4px; }
+.sea .now-nav a, .sea__seg button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: var(--t-lead); text-decoration: none; white-space: nowrap; }
+.sea .now-nav a[aria-current="page"], .sea__seg button[aria-pressed="true"] { font-weight: 600; color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
+.sea :is(.now-nav a:not([aria-current]), .sea__seg button[aria-pressed="false"]):hover { color: #fff; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 9px; }
+.sea__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-left: auto; font-size: var(--t-lead); }
+.sea__seg { display: flex; gap: 4px; }
+.sea.is-tall { --gutter: 20px; }
+.sea.is-tall .sea__mast { padding-top: 8px; }
+.sea.is-tall .sea__brand { flex: 1 0 100%; padding: 8px 0 2px; }
+.sea.is-tall .now-nav { margin-left: -10px; }
+.sea.is-tall .sea__controls { margin: 0 0 0 -10px; }
+
+/* The land, the roads and the buses */
+.sea__map { position: relative; }
+.sd { display: block; }
+.sd .pi-water { fill: none; stroke: var(--line); stroke-width: 1.1px; vector-effect: non-scaling-stroke; }
+.sd-road { fill: none; stroke: var(--paper); stroke-width: 3.4px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.sd-road.is-casing { stroke: var(--sea); stroke-width: 8px; }
+.sd-road.is-other { stroke-opacity: 0.62; stroke-width: 2.4px; }
+.sd text { fill: var(--paper); paint-order: stroke; stroke: var(--sea); stroke-width: 6px; stroke-linejoin: round; font-family: var(--font-display); }
+.sd-place { font-size: var(--t-lead); font-weight: 500; }
+.sd-lead { stroke: var(--paper); stroke-opacity: 0.6; }
+.sd-stop { fill: var(--sea); stroke: var(--paper); stroke-width: 2; }
+.sd .sd-plate { font-size: var(--t-lead); font-weight: 600; fill: var(--bus); }
+.sd-bus { cursor: pointer; }
+.sd-hit { fill: transparent; }
+.sea .pi-body { fill: #fff; stroke: var(--sea); stroke-width: 1.6; }
+.sea .pi-glass { fill: none; stroke: var(--sea); stroke-width: 2.4; }
+.sea .pi-square { fill: var(--sea); stroke: #fff; stroke-width: 1.8; }
+.sea .is-late :is(.pi-body, .pi-square) { stroke: var(--warn); }
+.sea .is-late .pi-body { fill: var(--warn); }
+.sea :is(.sd-bus:hover, .is-picked) .pi-body { fill: var(--bus); }
+.sea :is(.sd-bus:hover, .is-picked) .pi-square { stroke: var(--bus); }
+@media (prefers-reduced-motion: no-preference) { .sd-bus { transition: transform 1s linear; } }
+
+/* Words shared by the pages */
+.sea .is-quiet { color: var(--quiet); }
+.sea .is-warn { color: var(--warn); }
+.sea__figure { display: block; font-weight: 500; font-size: var(--t-display); line-height: 0.86; letter-spacing: -0.035em; color: var(--bus); }
+.sea__h { font-size: var(--t-title); font-weight: 500; line-height: 1.2; color: #fff; }
+.sea__foot { margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--hair); font-size: var(--t-label); color: var(--quiet); display: flex; flex-wrap: wrap; gap: 4px 28px; justify-content: space-between; }
+.sea__foot p { max-width: 80ch; }
+.sea__foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); }
+
+/* A sheet over the page: the street map */
+.sea .pa-sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--sea); color: var(--paper); display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.sea .pa-sheet__top { display: flex; align-items: center; justify-content: space-between; padding: 8px var(--gutter); background: var(--sea); }
+.sea .pa-sheet__top h2 { color: var(--paper); font-size: var(--t-title); font-weight: 600; }
+.sea .pa-sheet__top .pa-button { min-height: 44px; padding: 0 18px; background: #1b4a57; font-weight: 500; }
+.sea .pa-sheet__body { position: relative; min-height: 0; }
+.sea.is-tall .sea__foot { flex-direction: column; }

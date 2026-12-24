@@ -1,0 +1,54 @@
+/**
+ * The frame of the drawn pages: the sea, the name, the four places and a slot
+ * for the page's own controls. The page inside is told how much room it has.
+ * It is drawn at up to 1600 design pixels and scaled from there, so a wall
+ * screen sees the same page, larger.
+ */
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { appPath } from "../../lib/paths";
+import { MainNav, type Place } from "./MainNav";
+import "@fontsource/kanit/latin-400.css";
+import "@fontsource/kanit/latin-500.css";
+import "@fontsource/kanit/latin-600.css";
+import "@fontsource/kanit/thai-400.css";
+import "@fontsource/kanit/thai-600.css";
+import "./sea.css";
+
+export type Room = { w: number; h: number; tall: boolean };
+
+export function SeaFrame({ place, title, controls, className, children }: {
+  place: Place;
+  /** The page's name, for a reader who hears the page. */
+  title: string;
+  controls?: ReactNode;
+  className?: string;
+  children: (room: Room) => ReactNode;
+}) {
+  const el = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
+  useEffect(() => {
+    if (!el.current) return;
+    const read = () => el.current && setBox({ w: el.current.clientWidth, h: el.current.clientHeight });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el.current);
+    return () => ro.disconnect();
+  }, []);
+  const zoom = Math.min(3, Math.max(1, box.w / 1600));
+  const room: Room = { w: Math.floor(box.w / zoom), h: Math.floor(box.h / zoom), tall: box.w / zoom < 900 };
+  return (
+    <div className={`sea ${room.tall ? "is-tall" : "is-wide"} ${className ?? ""}`} ref={el}>
+      <div className="sea__zoom" style={{ zoom }}>
+        <header className="sea__mast">
+          <a className="sea__brand" href={appPath("/ops")}>Phuket Smart Bus</a>
+          <MainNav current={place} />
+          {controls && <div className="sea__controls">{controls}</div>}
+        </header>
+        <main>
+          <h1 className="sea__sr">{title}</h1>
+          {children(room)}
+        </main>
+      </div>
+    </div>
+  );
+}

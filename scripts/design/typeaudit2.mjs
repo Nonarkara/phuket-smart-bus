@@ -84,7 +84,7 @@ const INVENTORY = () => {
     const isDisplay = /Josefin/.test(fam) || hubSerif;
     // The rider's page, Now and the planner are one family, Kanit (owner's
     // decisions 2026-12-23 and 2026-12-24, STYLE.md): in there nothing else, and nowhere else.
-    const onKanit = !!e.closest(".pa-shell, .v2.now, .plan");
+    const onKanit = !!e.closest(".pa-shell, .v2.now, .plan, .sea");
     const isBody = onKanit ? /^Kanit$/.test(fam) : /Source Sans|Plex Sans Thai/i.test(fam);
     const label = e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
     // THE FLOOR. The smallest text a reader can be asked to read is 11px.

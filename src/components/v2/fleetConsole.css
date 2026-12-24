@@ -1,213 +1,58 @@
-/* /fleet — live fleet console. Axiom: hairlines, zero radius, zero shadow, one accent.
-   Everything is in em off one root size that grows with the screen, so a 4K wall
-   reads like a laptop. Three sizes: 1.6em (title) · 1em (body) · 0.8em (small). */
+/* Buses (/fleet). The frame, the land and the marks are in sea.css. */
+.fb-link { min-height: 44px; padding: 0 10px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.fb-link:hover { text-decoration-thickness: 2.5px; }
+.fb-clock { font-size: var(--t-figure); font-weight: 500; color: #fff; }
 
-/* Type scale — the eight names, this console's values. The file was written
-   with three sizes in mind (1.6em title, 1em body, 0.8em small) and grew to
-   nine ratios; the scale is the three, named. Every font-size below is one
-   of these. See STYLE.md, "The type scale". */
-.v2--operations.fc {
-  --t-display: 32px;
-  --t-hero:    21px;
-  --t-figure:  19.5px;
-  --t-title:   18px;
-  --t-lead:    17.5px;
-  --t-body:    17px;
-  --t-label:   13.5px;
-  --t-micro:   12px;
+.fb-read { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 56px; align-items: start; padding: 14px var(--gutter) 0; }
+.fb-count { display: flex; align-items: center; gap: 22px; }
+.fb-count .is-word { font-size: var(--t-hero); line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
+.sea .fb-count .is-word { color: var(--warn); }
+.fb-say { display: grid; gap: 5px; font-size: var(--t-lead); }
+.fb-key { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.fb-key span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.fb :is(.fb-key, .fb-bus) svg { overflow: visible; flex: none; }
+.fb-looks ul { display: grid; gap: 0; margin-top: 4px; }
+.fb-looks li { max-width: 74ch; padding: 5px 0; }
+.fb-looks li button { padding: 0; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+.fb-looks li button:hover { color: var(--bus); }
+.fb-looks .is-quiet { margin-top: 6px; }
+.fb-plate { font-size: var(--t-hero); font-weight: 500; line-height: 1; color: var(--bus); }
+.fb-picked { display: grid; gap: 6px; font-size: var(--t-lead); justify-items: start; }
+.fb-picked .fb-link { padding: 0; }
+
+.fb-lines { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: 40px 36px; padding: 48px var(--gutter) 0; align-items: start; }
+.fb.is-wide .fb-line.is-first { grid-row: 1 / 3; }
+.fb.is-wide .fb-line.is-nameless { grid-column: 3 / 5; grid-row: 1 / 3; }
+.fb.is-wide .fb-line.is-nameless ul { columns: 2; column-gap: 36px; border-top: 0; }
+.fb.is-wide .fb-line.is-nameless li { break-inside: avoid; }
+.fb-line > .is-quiet { margin-top: 4px; min-height: 2.76em; font-size: var(--t-label); }
+.fb-line > ul { margin-top: 10px; border-top: 1px solid var(--hair); }
+.fb-bus { display: grid; grid-template-columns: 26px auto minmax(0, 1fr); align-items: baseline; gap: 0 10px; width: 100%; min-height: 44px; padding: 9px 0; text-align: left; border-bottom: 1px solid var(--hair); }
+.fb-bus svg { align-self: center; }
+.fb-bus b, .fb-rest b { white-space: nowrap; min-width: 62px; }
+.fb-bus i { font-style: normal; color: var(--quiet); }
+.fb-bus:hover, .fb-bus.is-picked { color: var(--bus); }
+.fb-bus.is-late i { color: var(--warn); }
+.fb-line summary { min-height: 44px; display: flex; align-items: center; color: var(--quiet); text-decoration: underline; text-underline-offset: 0.22em; list-style: none; }
+.fb-line summary::-webkit-details-marker { display: none; }
+.fb-rest { display: flex; gap: 10px; padding: 4px 0; font-size: var(--t-label); color: var(--quiet); }
+.fb .sea__foot { margin-inline: var(--gutter); padding-bottom: 40px; }
+
+@media (max-width: 1240px) {
+  .fb-lines { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fb.is-wide .fb-line.is-nameless { grid-column: 1 / -1; grid-row: 3; }
 }
-
-/* html/body/#root hide overflow (app shell), so the console is its own scroller. */
-.v2.fc {
-  position: fixed;
-  inset: 0;
-  display: block;
-  overflow-x: hidden;
-  overflow-y: auto;
-  font-size: clamp(16px, calc(100vw / 85), 40px);
-  line-height: 1.45;
-}
-/* A button is plain text that happens to be clickable. `font: inherit` keeps
-   its weight and family from the text around it — but the SIZE must name a
-   token: the root below is a fluid em unit, so an inherited size renders at
-   16.94px on a 1440 screen, a size no token names and the page does not
-   admit to.
-   The selector is `.fc button`, not `:where(.fc) button`: the product's own
-   `button, input, a { font: inherit }` is a type selector and ties with
-   `:where()` on specificity, so the outcome would have been decided by
-   which stylesheet happened to load last. */
-.fc button { font: inherit; font-size: var(--t-body); color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
-.fc button:focus-visible, .fc a:focus-visible, .fc summary:focus-visible { outline: 2px solid var(--ax-accent); outline-offset: 2px; }
-
-/* Shell. Phuket is long and thin, so the map gets the full height: on a wide screen it is
-   a column from the top edge to the bottom edge and everything else scrolls in a rail beside
-   it; on a phone the map comes first and takes most of the screen. */
-.fc-shell { display: flex; flex-direction: column; }
-.fc-rail { padding: 0 1em 3em; }
-
-/* header */
-.fc-head { min-height: 4.5em; display: flex; flex-direction: column; gap: 0.8em; justify-content: space-between; padding: 0.75em 0; border-bottom: 2px solid var(--ax-line-2); }
-.fc-identity { display: flex; align-items: baseline; gap: 1em; }
-.fc-eyebrow { margin: 0; font-size: var(--t-label); font-weight: 700; letter-spacing: 0.08em; color: var(--ax-ink); }
-.fc-system-id { font: 700 var(--t-micro)/1 var(--font-body); letter-spacing: 0.08em; color: var(--ax-accent); }
-.fc-title { margin: 0.16em 0 0.24em; max-width: 18ch; font-size: var(--t-display); line-height: 1.02; font-weight: 500; letter-spacing: -0.045em; color: var(--ax-ink); text-wrap: balance; }
-.fc-sub { margin: 0; font-size: var(--t-body); color: var(--ax-ink-2); max-width: 48em; }
-.fc-sub.is-dead { color: var(--ax-neg); font-weight: 700; }
-.fc-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--ax-line-2); border: 1px solid var(--ax-line-2); }
-/* Small-text controls: 3.45em × 0.8em = 44 px tap height at the 16 px floor. */
-.fc-nav a { display: flex; align-items: center; min-height: 3.45em; padding: 0 1em; font-size: var(--t-label); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ax-ink-2); text-decoration: none; background: var(--ax-paper); white-space: nowrap; }
-.fc-nav a:hover { color: var(--ax-ink); background: var(--ax-panel); }
-@media (min-width: 960px) {
-  .fc-nav { display: flex; flex-wrap: wrap; gap: 0 1.2em; background: transparent; border: 0; }
-  .fc-nav a { min-height: 2.4em; padding: 0; background: transparent; }
-  .fc-nav a:hover { background: transparent; text-decoration: underline; }
-}
-
-/* briefing: one operational statement, then the evidence contract */
-.fc-briefing { display: grid; gap: 1.5em; padding: 2.2em 0 1.6em; border-bottom: 1px solid var(--ax-line); }
-.fc-kicker { margin: 0; font-size: var(--t-label); color: var(--ax-accent); }
-.fc-evidence { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 1px solid var(--ax-line-2); border-left: 1px solid var(--ax-line-2); }
-.fc-evidence > div { min-width: 0; padding: 0.75em 0.85em; border-right: 1px solid var(--ax-line-2); border-bottom: 1px solid var(--ax-line-2); }
-.fc-evidence dt { margin: 0 0 0.3em; font-size: var(--t-micro); font-weight: 700; color: var(--ax-ink-3); }
-.fc-evidence dd { margin: 0; font-size: var(--t-label); color: var(--ax-ink); font-variant-numeric: tabular-nums; }
-.fc-evidence dd.is-neg { color: var(--ax-neg); }
-
-/* map stage: header strip + map filling the rest */
-.fc-mapstage { min-width: 0; display: flex; flex-direction: column; height: 78svh; min-height: 22em; border-top: 3px solid var(--ax-accent); }
-.fc-mapstage__head { min-height: 3.4em; padding: 0.65em 1em; display: flex; align-items: center; justify-content: space-between; gap: 1em; border-bottom: 1px solid var(--ax-line); }
-.fc-mapstage__head div { display: flex; align-items: baseline; gap: 0.8em; min-width: 0; }
-.fc-mapstage__head strong { font-size: var(--t-body); color: var(--ax-ink); }
-.fc-mapstage__head span { font-size: var(--t-label); color: var(--ax-ink-3); }
-.fc-mapstage__head > span { white-space: nowrap; flex-shrink: 0; }
-.fc-mapwrap { position: relative; flex: 1; min-height: 0; background: var(--ax-paper); }
-.fc-map { position: absolute; inset: 0; background: var(--ax-paper); }
-/* Filter the whole tile pane, not each tile: per-tile filters leave a seam grid. */
-.fc-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.72) contrast(0.85) saturate(0.5); }
-.fc-route { stroke: #c9d2da; stroke-opacity: 0.55; fill: none; }
-.fc-terminal span, .fc-landmark-pin span {
-  position: absolute; transform: translate(-50%, -150%); white-space: nowrap;
-  font: 700 var(--t-label)/1 var(--font-body, sans-serif); color: var(--ax-ink); background: var(--ax-paper);
-  padding: 0.2em 0.45em; border: 1px solid var(--ax-line-2); border-radius: 2px;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.3); pointer-events: none;
-}
-.fc-landmark-pin--airport span { border-color: var(--ax-accent); color: var(--ax-accent); font-weight: 800; }
-.fc-landmark-pin--terminus span { border-color: #2dd4bf; color: #2dd4bf; }
-.fc-landmark-pin--town span { border-color: #93c5fd; color: #93c5fd; }
-.fc-legend {
-  position: absolute; left: 0.6em; bottom: 0.6em; z-index: 500; display: flex; flex-wrap: wrap; gap: 0.4em 1em;
-  padding: 0.4em 0.7em; background: var(--ax-paper); border: 1px solid var(--ax-line-2); font-size: var(--t-label); color: var(--ax-ink-2);
-}
-@media (max-width: 720px) {
-  .fc-legend { bottom: 2.2em; right: 0.6em; }
-}
-.fc-legend span { display: inline-flex; align-items: center; gap: 0.4em; }
-
-/* bus markers — sized in em, centred on the point */
-.fc-mapbus { color: var(--ax-ink-2); }
-.fc-mapbus--driving { color: var(--ax-accent); }
-.fc-mapbus--late { color: var(--ax-warn); }
-.fc-mapbus--quiet { color: var(--ax-neg); }
-.fc-mapbus__arrow, .fc-mapbus__dot, .fc-legend__arrow, .fc-legend__dot { display: block; }
-.fc-mapbus__arrow, .fc-mapbus__dot { position: absolute; left: 0; top: 0; translate: -50% -50%; cursor: pointer; }
-.fc-mapbus__arrow, .fc-legend__arrow {
-  width: 0; height: 0; border-left: 0.6em solid transparent; border-right: 0.6em solid transparent;
-  border-bottom: 1.35em solid currentColor;
-}
-.fc-legend__arrow { color: var(--ax-accent); border-left-width: 0.35em; border-right-width: 0.35em; border-bottom-width: 0.8em; }
-.fc-mapbus__dot, .fc-legend__dot { width: 0.85em; height: 0.85em; border-radius: 50%; background: currentColor; box-shadow: inset 0 0 0 1px var(--ax-paper); }
-.fc-legend__dot { color: var(--ax-ink-2); }
-.fc-legend__dot--late { color: var(--ax-warn); }
-.fc-legend__dot--quiet { color: var(--ax-neg); background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
-.fc-mapbus--quiet .fc-mapbus__dot { background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
-.fc-mapbus.is-focus .fc-mapbus__arrow { border-left-width: 0.75em; border-right-width: 0.75em; border-bottom-width: 1.6em; }
-.fc-mapbus.is-focus .fc-mapbus__dot { width: 1.1em; height: 1.1em; }
-.fc-mapbus__label {
-  position: absolute; left: 0; top: 0; translate: -50% -230%; white-space: nowrap;
-  font: 700 var(--t-label)/1 var(--font-body, sans-serif); color: var(--ax-paper); background: var(--ax-accent); padding: 0.25em 0.45em;
-}
-
-/* board */
-.fc-board { display: grid; gap: 1px; align-content: start; margin-top: 1em; background: var(--ax-line); border: 1px solid var(--ax-line); border-top: 3px solid var(--ax-line-2); }
-.fc-line, .fc-attn, .fc-detail, .fc-posture { background: var(--ax-panel); padding: 0.9em 1em; }
-.fc-posture { border-left: 3px solid var(--ax-accent); }
-.fc-posture.has-exception { border-left-color: var(--ax-warn); }
-.fc-posture__label { display: block; margin-bottom: 0.5em; font-size: var(--t-micro); font-weight: 700; color: var(--ax-ink-3); }
-.fc-posture > strong { display: block; font-size: var(--t-figure); line-height: 1.25; color: var(--ax-ink); }
-.fc-posture dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 1em 0 0; border-top: 1px solid var(--ax-line); }
-.fc-posture dl div { padding-top: 0.7em; }
-.fc-posture dt { font-size: var(--t-micro); color: var(--ax-ink-3); }
-.fc-posture dd { margin: 0.15em 0 0; font: 700 var(--t-hero)/1 var(--font-body); color: var(--ax-ink); }
-.fc-record { background: var(--ax-panel); padding: 0.9em 1em; border-left: 3px solid var(--ax-accent); }
-.fc-record h2 { margin: 0 0 0.5em; font-size: var(--t-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-accent); }
-.fc-record ul { margin: 0 0 0.6em; padding: 0; list-style: none; display: grid; gap: 0.45em; font-size: var(--t-body); color: var(--ax-ink); }
-.fc-record strong { font-weight: 700; }
-.fc-record a { display: inline-flex; align-items: center; min-height: 2.75em; color: var(--ax-accent); font-size: var(--t-body); }
-.fc-line__head, .fc-detail header { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; }
-.fc-line__head h3, .fc-detail h2 { margin: 0; font-size: var(--t-body); font-weight: 700; color: var(--ax-ink); }
-.fc-line__head strong { font-size: var(--t-body); color: var(--ax-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.fc-line__say { margin: 0.5em 0 0; font-size: var(--t-body); color: var(--ax-ink); }
-.fc-line__say--quiet { color: var(--ax-ink-2); font-size: var(--t-label); }
-
-.fc-line__diagram { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6em; margin-top: 0.7em; }
-.fc-line__end { font-size: var(--t-label); font-weight: 700; color: var(--ax-ink-2); white-space: nowrap; }
-.fc-line__track { position: relative; height: 2.75em; }
-.fc-line__rail { position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--ax-line-2); }
-.fc-line__bus { position: absolute; top: 0; height: 2.75em; width: 1.6em; margin-left: -0.8em; display: flex; align-items: center; justify-content: center; color: var(--ax-ink-2); }
-.fc .fc-line__bus--driving { color: var(--ax-accent); }
-.fc .fc-line__bus--late { color: var(--ax-warn); }
-.fc-line__bus.is-focus { outline: 2px solid var(--ax-accent); outline-offset: -2px; }
-.fc-arrow { display: block; width: 0; height: 0; border-top: 0.45em solid transparent; border-bottom: 0.45em solid transparent; }
-.fc-arrow--right { border-left: 0.85em solid currentColor; }
-.fc-arrow--left { border-right: 0.85em solid currentColor; }
-.fc-arrow--dot { width: 0.6em; height: 0.6em; border: 0; border-radius: 50%; background: currentColor; }
-
-.fc-attn h2 { margin: 0 0 0.4em; font-size: var(--t-label); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ax-warn); }
-.fc-attn ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4em; }
-.fc-attn li { font-size: var(--t-body); border-left: 3px solid var(--ax-warn); padding-left: 0.7em; }
-.fc-attn li.is-neg { border-left-color: var(--ax-neg); }
-.fc-attn button { min-height: 2.75em; color: var(--ax-ink); }
-
-.fc-detail { border-left: 3px solid var(--ax-accent); }
-.fc-detail header button { min-height: 3.45em; padding: 0 0.9em; border: 1px solid var(--ax-line-2); font-size: var(--t-label); text-transform: uppercase; letter-spacing: 0.08em; color: var(--ax-ink-2); }
-.fc-detail details { margin-top: 0.5em; font-size: var(--t-label); color: var(--ax-ink-2); }
-.fc-detail summary { min-height: 3.45em; display: flex; align-items: center; cursor: pointer; }
-.fc-detail pre { overflow-x: auto; background: var(--ax-paper); padding: 0.8em; border: 1px solid var(--ax-line); }
-
-/* all buses */
-.fc-all { margin-top: 1.5em; border: 1px solid var(--ax-line); background: var(--ax-panel); }
-.fc-all summary { min-height: 2.75em; display: flex; align-items: center; padding: 0 1em; cursor: pointer; font-weight: 700; color: var(--ax-ink); font-size: var(--t-body); }
-.fc-all__table { overflow-x: auto; }
-.fc-all__table:focus-visible { outline: 2px solid var(--ax-accent); outline-offset: -2px; }
-.fc-all table { width: 100%; border-collapse: collapse; font-size: var(--t-label); }
-.fc-all th { text-align: left; padding: 0.6em 1em; color: var(--ax-ink-3); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; border-bottom: 1px solid var(--ax-line-2); }
-.fc-all td { padding: 0.5em 1em; border-bottom: 1px solid var(--ax-line); color: var(--ax-ink-2); font-variant-numeric: tabular-nums; }
-.fc-all td button { min-height: 3.45em; font-weight: 700; color: var(--ax-ink); }
-.fc-all tr.is-focus td { background: var(--ax-paper); }
-.fc-state-word--driving { color: var(--ax-accent) !important; }
-.fc-state-word--late { color: var(--ax-warn) !important; }
-.fc-state-word--quiet { color: var(--ax-neg) !important; }
-.fc-state-word--off { color: var(--ax-ink-3) !important; }
-.fc-foot { margin: 1.5em 0 0; padding: 1em 0; border-top: 1px solid var(--ax-line); font-size: var(--t-label); color: var(--ax-ink-3); max-width: 80em; }
-.fc-foot strong { color: var(--ax-ink-2); }
-
-/* phone: the bus table hides the least-needed columns */
-@media (max-width: 719px) {
-  .fc-all th:nth-child(3), .fc-all td:nth-child(3), .fc-all th:nth-child(6), .fc-all td:nth-child(6) { display: none; }
-}
-@media (min-width: 720px) {
-  .fc-rail { padding: 0 2em 3em; }
-  .fc-head { flex-direction: row; justify-content: space-between; align-items: flex-start; }
-  .fc-nav { grid-template-columns: repeat(4, auto); flex-shrink: 0; }
-  .fc-briefing { grid-template-columns: minmax(0, 1.55fr) minmax(22em, 0.85fr); align-items: end; }
-}
-@media (min-width: 1000px) {
-  .v2.fc { overflow: hidden; }
-  .fc-shell { display: grid; grid-template-columns: minmax(0, 1fr) clamp(24em, 34vw, 38em); height: 100vh; }
-  .fc-mapstage { height: 100vh; min-height: 0; }
-  .fc-rail { height: 100vh; overflow-y: auto; padding: 0 1.5em 3em; border-left: 1px solid var(--ax-line-2); }
-  /* The rail is narrow: stack what the full-width page laid side by side. */
-  .fc-rail .fc-head { flex-direction: column; align-items: stretch; }
-  .fc-rail .fc-nav { grid-template-columns: 1fr 1fr; }
-  .fc-rail .fc-briefing { grid-template-columns: 1fr; padding-top: 1.4em; }
-  .fc-rail .fc-title { font-size: var(--t-display); }
-}
+.fb.is-tall .fb-read { grid-template-columns: minmax(0, 1fr); }
+.fb.is-tall .sea__map { order: 2; }
+.fb.is-tall .fb-lines { grid-template-columns: minmax(0, 1fr); }
+.fb.is-tall .fb-line > .is-quiet { min-height: 0; }
+.fb.is-tall .fb-clock { display: none; }
+.fb.is-tall main { display: flex; flex-direction: column; }
+.fb.is-tall .fb-read { order: 0; padding-bottom: 12px; }
+.fb.is-tall .fb-lines { order: 3; }
+.fb.is-tall .sea__foot { order: 4; }
+.fb.is-tall .sea__figure { font-size: 76px; }
+.fb.is-tall .fb-key { flex-direction: column; }
+.fb.is-tall .sea__brand { flex: 1 0 auto; }
+.fb.is-tall .now-nav { order: 2; flex: 1 0 100%; }
+.fb.is-tall .sea__controls { margin: 0 -10px 0 0; }

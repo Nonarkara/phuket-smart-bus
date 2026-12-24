@@ -469,7 +469,7 @@ Still carrying 95 (recorded, not hidden): `fleetEfficiency.ts` was fixed the sam
 - **Branches**: only `main` plus `depa-usdot.nonarkara.org` (deploy branch for the toolkit site — keep). Retired work is kept as `archive/*` tags, not branches.
 - **Live URL**: https://bus.nonarkara.org (https://bus.nonarkara.org/ops = DashboardV2)
 - **Routes**: `/` (tourist app, v1 chain), `/ops` (DashboardV2), `/v2` (legacy v1 dashboard), `/roi` (investor), `/governor` (God-mode), `/driver` (driver tablet)
-- **Real-fleet screens**: `/fleet` (FleetConsole — people read this: state counts, a strip per line with every bus at its position and heading, map, "needs a look", one card per bus), `/fleet/raw` (FleetDetail — every tracker field, sort/filter/export), `/research` (trips, Marey, schedule running times), `/study` (week/month archive).
+- **Real-fleet screens**: `/fleet` (FleetConsole + FleetDrawing — the island with every bus, the count, "needs a look", the buses of each line in road order), `/fleet/raw` (FleetDetail — every tracker field, sort/filter/export), `/research` (Research + TripsDrawing — one recorded day beside the road, waits, trip times, schedule running times), `/study` (week/month archive).
 - **Deploying from a clean worktree** (when another agent has uncommitted work in the main tree): `git worktree add <dir> HEAD`, symlink `node_modules`, build there, and pass `--branch main` — a detached HEAD otherwise deploys as a *Preview* named "HEAD".
 
 ---

@@ -125,12 +125,12 @@ test("research clears old trips immediately and recovers a failed service day", 
   await expect(trips).toHaveCount(0);
   releaseSecond();
   await expect(page.getByText(/Archive temporarily unavailable/)).toBeVisible();
-  await page.getByRole("button", { name: "Retry the record" }).click();
-  await expect(page.getByText(/Record still being collected or analysed/)).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByText("Still recording.")).toBeVisible();
   await trips.getByText("Read the trip data (1)").click();
   await expect(trips.getByText("1 h 45", { exact: true })).toBeVisible();
-  await page.getByLabel("Highlight bus").selectOption("1001");
-  await expect(page.locator(".rs-trace.is-focus")).toHaveCount(1);
+  await page.getByLabel("Follow one bus").selectOption("1001");
+  await expect(page.locator(".td-run.is-picked")).toHaveCount(1);
   await input.fill(mismatched);
   await expect(page.getByText(/archive returned a different or incomplete record/i)).toBeVisible();
   await expect(trips).toHaveCount(0);
@@ -523,7 +523,7 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, hei
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Phuket conditions" })).toContainText("Modelled sea and weather");
-    await expect(page.getByRole("link", { name: "Plan", exact: true }).filter({ visible: true })).toHaveAttribute("href", "/capacity");
+    await expect(page.getByRole("link", { name: "Plan", exact: true }).filter({ visible: true })).toHaveAttribute("href", "/plan");
   });
 }
 
@@ -552,13 +552,31 @@ test("a 320px phone can replay a day and open the card of one bus", async ({ pag
   await expect(page.locator(".nd-bus:focus")).toHaveCount(1);
 });
 
-test("fleet monitor leads with evidence and states its blind spot", async ({ page }) => {
+test("Buses says how many are out, or that no tracker answers, and never counts riders", async ({ page }) => {
   await open(page, "/fleet");
+  await expect(page.getByRole("group", { name: /^Phuket with \d+ buses on it$/ })).toBeVisible();
+  await expect(page.getByLabel("How many buses")).toContainText(/buses are out|not answering/);
+  await expect(page.getByRole("link", { name: "Plan", exact: true })).toHaveAttribute("href", "/plan");
 
-  await expect(page.getByText("Phuket Mobility Observatory")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /fleet is outside our field of view|buses are visible on the road/i })).toBeVisible();
-  await expect(page.getByText("Passenger load not measured")).toBeVisible();
-  await expect(page.getByText(/does not claim occupancy, ridership, revenue, or demand/i)).toBeVisible();
+  await page.route("**/api/live-buses*", (route) => route.fulfill({ status: 503, body: "unavailable" }));
+  await open(page, "/fleet");
+  const count = page.getByLabel("How many buses");
+  await expect(count).toContainText("not answering");
+  await expect(count).not.toContainText("0");
+});
+
+test("picking a bus in the list marks it on the island", async ({ page }) => {
+  const now = new Date().toISOString();
+  await page.route("**/api/live-buses*", (route) => route.fulfill({ json: {
+    status: "live", source: "pksb-tracker", fetchedAt: now,
+    vehicles: [{ id: "1", vehicleId: "1", plate: "10-1286", lat: 7.8962, lng: 98.2966, heading: 180, speedKph: 32, routeId: "rawai-airport", destination: "Rawai", paxOnBoard: 0, updatedAt: now, feed: "token" }],
+  } }));
+  await open(page, "/fleet");
+  await page.locator(".fb-bus", { hasText: "10-1286" }).click();
+  await expect(page.locator(".sd-bus.is-picked")).toHaveCount(1);
+  await expect(page.locator(".fb-picked")).toContainText("Driving at 32 km/h");
+  await page.getByRole("button", { name: "Back to all buses" }).click();
+  await expect(page.locator(".sd-bus.is-picked")).toHaveCount(0);
 });
 
 test("compact live ops does not turn an unavailable feed into observed zeroes", async ({ page }) => {
