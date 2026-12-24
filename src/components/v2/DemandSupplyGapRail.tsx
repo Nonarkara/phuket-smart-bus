@@ -1,7 +1,7 @@
 import type { OpsFlight } from "../../engine/opsFlightSchedule";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
 import { appPath } from "../../lib/paths";
-import { scrubToHour } from "./DemandPanel";
+import { scrubToHour } from "./scrubToHour";
 import { DemandSupplyBalanceChart } from "./DemandSupplyBalanceChart";
 
 type Props = {

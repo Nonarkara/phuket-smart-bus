@@ -2,7 +2,7 @@
 // Same route, same viewport, different moments.
 import { chromium } from "playwright";
 const BASE = process.env.BASE || "https://bus.nonarkara.org";
-const ROUTES = (process.env.ROUTES || "/ops,/fleet,/fleet/raw,/study,/v2,/toolkit,/governor,/roi,/capacity,/").split(",");
+const ROUTES = (process.env.ROUTES || "/ops,/fleet,/fleet/raw,/study,/v2,/toolkit,/governor,/roi,/").split(",");
 const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
 const p = await c.newPage();

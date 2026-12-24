@@ -187,26 +187,17 @@ test("ops console separates the replay from the live fleet", async ({ page }) =>
   await expect(page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link")).toHaveText(["Now", "Buses", "Trips", "Plan"]);
 });
 
-test("Insights navigation, data source and tracker remain separate on a phone", async ({ page }) => {
+test("Toolkit navigation and data source fit a phone, one above the other", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, "/v2?view=insights&source=live");
+  await open(page, "/v2?view=toolkit&source=live");
   const tabs = page.getByRole("tablist", { name: "Dashboard views" });
   const source = page.getByRole("group", { name: "Data source" });
-  const tracker = page.locator(".v2-livebar");
-  await expect(tracker).toBeVisible();
+  await expect(source).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
-  const [tabBox, sourceBox, trackerBox] = await Promise.all([tabs.boundingBox(), source.boundingBox(), tracker.boundingBox()]);
+  const [tabBox, sourceBox] = await Promise.all([tabs.boundingBox(), source.boundingBox()]);
   expect(tabBox!.y + tabBox!.height).toBeLessThanOrEqual(sourceBox!.y + 1);
-  expect(sourceBox!.y + sourceBox!.height).toBeLessThanOrEqual(trackerBox!.y + 1);
-  const capacity = source.getByRole("link", { name: "Capacity" });
-  const capacityBox = (await capacity.boundingBox())!;
-  expect(capacityBox.x + capacityBox.width).toBeLessThanOrEqual(390);
-  await tracker.getByRole("button", { name: "Devices" }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.getByRole("button", { name: "Close modal" }).click();
-  await expect(page.getByRole("dialog")).not.toBeVisible();
-  await source.getByRole("button", { name: "Replay" }).click();
-  await expect(page.getByRole("slider", { name: "Simulation time" })).toBeVisible();
+  const studyBox = (await source.getByRole("link", { name: "Study" }).boundingBox())!;
+  expect(studyBox.x + studyBox.width).toBeLessThanOrEqual(390);
 });
 
 test("the phone preprint leads with the abstract and leaves page images available on request", async ({ page, baseURL }) => {
@@ -595,45 +586,13 @@ test("compact live ops does not turn an unavailable feed into observed zeroes", 
   await expect(page.locator(".now-totals").getByText("—", { exact: true })).toHaveCount(4);
 });
 
-test("capacity monitor keeps modelled demand separate from live telemetry", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/api/live-buses*", (route) => route.fulfill({ status: 503, body: "unavailable" }));
-  await page.clock.install({ time: new Date("2026-12-01T08:30:00Z") });
+test("old links to the retired pages open the pages that replaced them", async ({ page }) => {
   await open(page, "/capacity?source=live");
-
-  await expect(page.getByText("Modelled airport queue")).toBeVisible();
-  await expect(page.getByText("Unknown · no fresh fixes", { exact: true })).toBeVisible();
-  const fleet = (await page.getByRole("link", { name: /^fleet$/i }).boundingBox({ timeout: 5000 }))!;
-  expect(fleet.x + fleet.width).toBeLessThanOrEqual(390);
-  await page.getByLabel("Inspect hour").selectOption("13");
-  await expect(page.getByRole("button", { name: /^replay$/i })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("heading", { name: "Capacity at 13:00" })).toBeVisible();
-  await expect(page.getByRole("rowheader", { name: "Toward airport" })).toBeVisible();
-  await page.clock.fastForward(90_000);
-  await expect(page.getByRole("heading", { name: "Capacity at 13:00" })).toBeVisible();
-  await page.getByRole("button", { name: /^live fleet$/i }).click();
-  await expect(page.getByRole("heading", { name: "Capacity at 15:00" })).toBeVisible();
-});
-
-test("capacity counts only fresh fixes and rolls over at Bangkok midnight", async ({ page }) => {
-  // Leave two minutes for a cold browser to hydrate before midnight;
-  // pausing the browser clock before navigation can stall app startup.
-  const now = new Date("2026-12-01T16:58:00Z");
-  await page.clock.install({ time: now });
-  await page.route("**/api/live-buses*", (route) => route.fulfill({ json: {
-    status: "live", source: "pksb-tracker", fetchedAt: now.toISOString(),
-    vehicles: [
-      { id: "1", vehicleId: "1", plate: "10-1230", lat: 7.98, lng: 98.3, heading: 10, speedKph: 0, routeId: "rawai-airport", destination: "", paxOnBoard: 0, updatedAt: now.toISOString() },
-      { id: "2", vehicleId: "2", plate: "10-1231", lat: 7.99, lng: 98.3, heading: 12, speedKph: 50, routeId: null, destination: "", paxOnBoard: null, updatedAt: new Date(+now - 181_000).toISOString() },
-    ],
-  } }));
-  await open(page, "/capacity");
-  await expect(page.getByText("0 moving · 1 reporting", { exact: true })).toBeVisible();
-  await expect(page.getByRole("row", { name: /10-1231/ })).toContainText("stale");
-  await page.clock.fastForward(181_000);
-  await expect(page.getByText("Unknown · no fresh fixes", { exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Capacity at 00:00" })).toBeVisible();
-  await expect(page.locator(".capacity__meta")).toContainText(/wed/i);
+  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page.locator(".plan")).toBeVisible();
+  await open(page, "/v2?view=insights&source=sim");
+  await expect(page).toHaveURL(/\/ops\?source=sim$/);
+  await expect(page.locator(".nd")).toBeVisible();
 });
 
 test("live ops shows the gap open now and absences as no departure recorded, with the drawing still the first screen", async ({ page }) => {

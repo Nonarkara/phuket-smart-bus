@@ -2,7 +2,7 @@
 // elements (not only those owning a text node), at 0.5px and at 1px.
 import { chromium } from "playwright";
 const BASE = process.env.BASE || "https://bus.nonarkara.org";
-const ROUTES = ["/","/ops","/fleet","/fleet/raw","/study","/research","/capacity","/toolkit","/roi","/driver","/v2","/governor","/info","/more","/stops","/pass","/ride","/compare"];
+const ROUTES = ["/","/ops","/fleet","/fleet/raw","/study","/research","/toolkit","/roi","/driver","/v2","/governor","/info","/more","/stops","/pass","/ride","/compare"];
 const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
 const p = await c.newPage();

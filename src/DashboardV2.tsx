@@ -8,7 +8,6 @@
  *
  * Two views on the same engine:
  *   · Operations (default) — three columns: demand / map+fleet / supply
- *   · Insights             — full-width queue timeline + cumulative chart
  *
  * Switching views does NOT alter the simulation clock — both views share it.
  */
@@ -47,17 +46,14 @@ import {
 } from "./engine/opsFlightSchedule";
 import { getHeadlineMetrics } from "./engine/headlineMetrics";
 import { BUS_LINES, countOnMap, getOwnMapVehicles } from "./engine/mapVehicleSnapshot";
-import { getHourlyBalance, getOperatorFleet, getQueueTimeline, getHourPeaks } from "./engine/v2OpsPanel";
+import { getHourlyBalance, getOperatorFleet, getHourPeaks } from "./engine/v2OpsPanel";
 import { Counter } from "./components/v2/V2Shared";
 import { AlsoHere, Evidence, LiveBusCard, LiveTotals, NowScreen, type NowLive } from "./components/v2/NowScreen";
 import { V2LiveMap, type V2MapHandle } from "./components/v2/V2LiveMap";
 import { SimulationControls } from "./components/v2/SimulationControls";
 import { OperatingEquation, HourAnalysis } from "./components/v2/DemandSupplyGapRail";
 import { FlightTimeline } from "./components/v2/FlightTimeline";
-import { HourlyBalanceChart } from "./components/v2/HourlyBalanceChart";
 import { OperatorFleetPanel } from "./components/v2/OperatorFleetPanel";
-import { InsightsTimeline } from "./components/v2/InsightsTimeline";
-import { InsightsSummaryPanel } from "./components/v2/InsightsSummaryPanel";
 import { ToolkitPanel } from "./components/v2/ToolkitPanel";
 import { PhuketConditionsStrip } from "./components/v2/PhuketConditionsStrip";
 import { BusPlanPanel } from "./components/v2/BusPlanPanel";
@@ -68,7 +64,7 @@ import { LiveFeedBar } from "./components/v2/LiveFeedBar";
 import { LiveServiceBlock } from "./components/v2/LiveServiceBlock";
 import { appPath, researchPath } from "./lib/paths";
 
-type ViewMode = "operations" | "insights" | "toolkit" | "live";
+type ViewMode = "operations" | "toolkit" | "live";
 
 /** LIVE = real PKSB buses on the real clock; SIMULATION = the replay engine. */
 type OpsSource = "live" | "sim";
@@ -91,7 +87,7 @@ function hhmm(min: number): string {
 function getInitialViewMode(): ViewMode {
   if (typeof window === "undefined") return "operations";
   const requested = new URLSearchParams(window.location.search).get("view");
-  return requested === "insights" || requested === "toolkit" ? requested : "operations";
+  return requested === "toolkit" ? requested : "operations";
 }
 
 /** 1440×900 is the design reference; wall screens scale up, never down.
@@ -227,7 +223,6 @@ export default function DashboardV2() {
   const focusedRow = focus.id ? operatorRows.find((r) => r.vehicleId === focus.id) ?? null : null;
 
   // Queue timeline snapshots
-  const queueTimeline = getQueueTimeline();
 
   // Wall-screen scaling: zoom the .v2 element itself. `zoom` on the document
   // root is unreliable in current Chrome (standardized zoom ignores it),
@@ -663,12 +658,6 @@ export default function DashboardV2() {
             aria-selected={false}
           >Now</button>
           <button
-            className={`v2-mode-btn ${viewMode === 'insights' ? 'is-active' : ''}`}
-            onClick={() => handleViewModeChange('insights')}
-            role="tab"
-            aria-selected={viewMode === 'insights'}
-          >Insights</button>
-          <button
             className={`v2-mode-btn ${viewMode === 'toolkit' ? 'is-active' : ''}`}
             onClick={() => handleViewModeChange('toolkit')}
             role="tab"
@@ -729,51 +718,25 @@ export default function DashboardV2() {
           >
             STUDY
           </a>
-          {/* Capacity command — the single-screen dispatcher view. Live
-              operation + live gap + live recommendation, one number per
-              decision. */}
-          <a
-            className="v2-source__btn v2-source__btn--fleet"
-            href={appPath("/capacity")}
-            title="Capacity by direction — tracker evidence and a published-timetable scenario"
-          >
-            CAPACITY
-          </a>
         </div>
 
         {source === "live" ? feedBar : replayControls("bar")}
       </header>
 
-      {viewMode === 'toolkit' ? (
-        // TOOLKIT view — the research this console was built to serve
-        <ToolkitPanel
-          clockLabel={state.clockLabel}
-          flightsLanded={state.landedFlights.length}
-          arrivingPax={state.totalArrPax}
-          likelyRiders={state.paxWantBus}
-          boarded={state.paxBoarded}
-          waiting={state.paxAtAirport}
-          walkedAway={state.paxAbandoned}
-          revenueThb={state.revenueThb}
-          missedThb={state.lostRevenueThb}
-          movingBuses={metrics.fleet.movingBuses}
-          onOpenSystem={() => handleViewModeChange('operations')}
-        />
-      ) : (
-        // INSIGHTS view — one-screen bridge from toolkit evidence to decision
-        <main className="v2-body v2-body--insights">
-          <InsightsSummaryPanel
-            rows={hourlyBalance}
-            points={queueTimeline}
-            currentWaiting={state.paxAtAirport}
-            expandNotes={width >= 1200}
-          />
-          <section className="v2-insights-main">
-            <InsightsTimeline points={queueTimeline} simMinutes={state.simMinutes} />
-            <HourlyBalanceChart rows={hourlyBalance} simMinutes={state.simMinutes} mode="priority" supplyBasis={supplyBasis} />
-          </section>
-        </main>
-      )}
+      {/* TOOLKIT view — the research this console was built to serve */}
+      <ToolkitPanel
+        clockLabel={state.clockLabel}
+        flightsLanded={state.landedFlights.length}
+        arrivingPax={state.totalArrPax}
+        likelyRiders={state.paxWantBus}
+        boarded={state.paxBoarded}
+        waiting={state.paxAtAirport}
+        walkedAway={state.paxAbandoned}
+        revenueThb={state.revenueThb}
+        missedThb={state.lostRevenueThb}
+        movingBuses={metrics.fleet.movingBuses}
+        onOpenSystem={() => handleViewModeChange('operations')}
+      />
 
       <footer className="v2-footer">
         {source === "live" ? (

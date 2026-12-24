@@ -52,7 +52,6 @@ const FleetConsole = lazy(() => import("./components/v2/FleetConsole").then((m) 
 const Study = lazy(() => import("./components/v2/Study").then((m) => ({ default: m.Study })));
 const Research = lazy(() => import("./components/v2/Research").then((m) => ({ default: m.Research })));
 const Plan = lazy(() => import("./components/v2/Plan").then((m) => ({ default: m.Plan })));
-const Capacity = lazy(() => import("./components/v2/Capacity").then((m) => ({ default: m.Capacity })));
 const PassengerApp = lazy(() =>
   import("./components/passenger/PassengerApp").then((module) => ({ default: module.PassengerApp }))
 );
@@ -87,13 +86,12 @@ type MapRouteFilter = RouteId | "all-core";
 
 const VIEW_PATHS: Record<AppView, string> = { map: appPath("/"), more: appPath("/more") };
 
-function getInitialView(): AppView | "ops" | "fleet" | "study" | "capacity" | "plan" {
+function getInitialView(): AppView | "ops" | "fleet" | "study" | "plan" {
   if (typeof window === "undefined") return "map";
   const p = routePath(window.location.pathname);
   if (p.startsWith("/ops")) return "ops";
   if (p.startsWith("/fleet")) return "fleet";
   if (p.startsWith("/study") || p.startsWith("/research")) return "study";
-  if (p.startsWith("/capacity")) return "capacity";
   if (p.startsWith("/plan")) return "plan";
   if (p.startsWith("/info") || p.startsWith("/more") || p.startsWith("/stops") || p.startsWith("/pass") || p.startsWith("/ride") || p.startsWith("/compare")) return "more";
   return "map";
@@ -269,14 +267,8 @@ export default function App() {
     return <Suspense fallback={<RouteLoading />}><Research /></Suspense>;
   }
 
-  // /capacity — one-screen capacity command: live operation + live gap +
-  // live recommendation. Hero KPIs, the operating equation, 24h forecast
-  // strip, what-to-do-next queue. The screen a dispatcher would keep open.
   if (pathname.startsWith("/plan")) {
     return <Suspense fallback={<RouteLoading />}><Plan /></Suspense>;
-  }
-  if (pathname.startsWith("/capacity")) {
-    return <Suspense fallback={<RouteLoading />}><Capacity /></Suspense>;
   }
 
   // bus.nonarkara.org is the passenger front door. PassengerApp owns both
@@ -338,7 +330,7 @@ export default function App() {
   // leave. The mobile TouristApp is responsive — its map fills the
   // viewport on any size, its hero stays anchored, and the route pills
   // work at any width. So a desktop visitor lands ON the app, not on a
-  // brochure for it. The header offers the four corners (OPS / INSIGHTS /
+  // brochure for it. The header offers the four corners (OPS / PLAN /
   // TOOLKIT / ROI) without crowding the surface.
   return (
     <div className="desktop-rider">
@@ -351,7 +343,7 @@ export default function App() {
       </a>
       <nav className="desktop-rider__nav" aria-label="Other surfaces">
         <a href={appPath("/ops")}>OPS</a>
-        <a href={`${appPath("/v2")}?view=insights`}>INSIGHTS</a>
+        <a href={appPath("/plan")}>PLAN</a>
         <a href={`${appPath("/v2")}?view=toolkit`}>TOOLKIT</a>
         <a href={appPath("/roi")}>ROI</a>
         <a href={appPath("/governor")}>IMPACT</a>
@@ -424,11 +416,11 @@ function LiveStatsWidget() {
 function TouristApp({ onToggle }: { onToggle: () => void }) {
   const [lang, setLang] = useState<Lang>(getStoredLang);
   const [view, setView] = useState<AppView>(() => {
-    // Parent routes /ops /fleet /study /capacity /toolkit /v2 /governor /roi
+    // Parent routes /ops /fleet /study /toolkit /v2 /governor /roi
     // /driver before reaching TouristApp, so TouristApp only renders on
     // "/" or /more* paths.
     const init = getInitialView();
-    return init === "ops" || init === "fleet" || init === "study" || init === "capacity" || init === "plan" ? "map" : init;
+    return init === "ops" || init === "fleet" || init === "study" || init === "plan" ? "map" : init;
   });
   const [morePanel, setMorePanel] = useState<MorePanel>(() => getInitialMorePanel());
   const [routes, setRoutes] = useState<Route[]>([]);
@@ -581,8 +573,8 @@ function TouristApp({ onToggle }: { onToggle: () => void }) {
   useEffect(() => {
     function handlePopState() {
       const init = getInitialView();
-      // TouristApp only mounts on / or /more* paths, so ignore ops/fleet/study/capacity.
-      if (init === "ops" || init === "fleet" || init === "study" || init === "capacity" || init === "plan") return;
+      // TouristApp only mounts on / or /more* paths, so ignore ops/fleet/study.
+      if (init === "ops" || init === "fleet" || init === "study" || init === "plan") return;
       setView(init);
       setMorePanel(getInitialMorePanel());
     }

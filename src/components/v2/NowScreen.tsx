@@ -416,11 +416,10 @@ export function LiveBusCard({ row, pinned, onClose }: { row: LiveVehicleRow | nu
 }
 
 /** The screens that are not one of the four places. */
-export function AlsoHere({ onView, onDevices }: { onView: (view: "insights" | "toolkit") => void; onDevices?: () => void }) {
+export function AlsoHere({ onView, onDevices }: { onView: (view: "toolkit") => void; onDevices?: () => void }) {
   return (
     <nav className="now-also" aria-label="More screens">
       <a className="now-button" href={appPath("/study")}>Weekly archive</a>
-      <button type="button" className="now-button" onClick={() => onView("insights")}>Demand insights</button>
       <button type="button" className="now-button" onClick={() => onView("toolkit")}>Research toolkit</button>
       {onDevices && <button type="button" className="now-button" onClick={onDevices}>Tracker devices</button>}
     </nav>

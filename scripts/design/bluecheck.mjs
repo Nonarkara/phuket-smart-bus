@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 const BASE = process.env.BASE || "https://bus.nonarkara.org";
-const ROUTES = (process.env.ROUTES || "/roi,/toolkit,/capacity,/study,/research,/governor").split(",");
+const ROUTES = (process.env.ROUTES || "/roi,/toolkit,/study,/research,/governor").split(",");
 const PROPS = ["color","backgroundColor","borderTopColor","borderRightColor","borderBottomColor","borderLeftColor","outlineColor","textDecorationColor","columnRuleColor","caretColor"];
 const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });

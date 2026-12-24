@@ -26,7 +26,7 @@ import { chromium } from "playwright";
 
 const BASE = process.env.BASE || "http://localhost:4399";
 const ROUTES = [
-  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/capacity",
+  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research",
   "/toolkit", "/roi", "/driver", "/v2", "/governor", "/info", "/more",
   "/stops", "/pass", "/ride", "/compare",
 ];

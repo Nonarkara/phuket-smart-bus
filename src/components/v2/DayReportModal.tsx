@@ -17,7 +17,7 @@ import { useEffect, useMemo } from "react";
 import { getDayDebrief, DAILY_OPEX_PER_BUS_THB, TRIP_OPEX_THB, type DebriefHour } from "../../engine/v2OpsPanel";
 import { BUS_CAPACITY, FARE_THB } from "../../engine/demandSupplyEngine";
 import { appPath } from "../../lib/paths";
-import { scrubToHour } from "./DemandPanel";
+import { scrubToHour } from "./scrubToHour";
 import { getMeasuredAirportSupply } from "../../engine/fleetSimulator";
 
 interface Props {

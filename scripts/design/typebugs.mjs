@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const ROUTES = ['/', '/ops', '/fleet', '/study', '/research', '/capacity', '/toolkit'];
+const ROUTES = ['/', '/ops', '/fleet', '/study', '/research', '/toolkit'];
 const b = await chromium.launch();
 const c = await b.newContext({ viewport: { width: 1440, height: 900 } });
 const p = await c.newPage();

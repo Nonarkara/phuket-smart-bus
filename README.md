@@ -34,7 +34,6 @@ The public site is a Cloudflare Pages app. Pages Functions relay the public trac
 | Studio hub | [`/`](https://bus.nonarkara.org/) on any other host, and [`/toolkit`](https://bus.nonarkara.org/toolkit) everywhere | Research archive and the US-ASEAN method notes |
 | Operations wall | [`/ops`](https://bus.nonarkara.org/ops) | Dispatch and the owner |
 | Same wall, older URL | [`/v2`](https://bus.nonarkara.org/v2) | `DashboardV2`, same component as `/ops` |
-| Capacity | [`/capacity`](https://bus.nonarkara.org/capacity) | Live fleet beside modelled demand |
 | Fleet | [`/fleet`](https://bus.nonarkara.org/fleet) | One strip per line, map, buses that need a look |
 | Every tracker field | [`/fleet/raw`](https://bus.nonarkara.org/fleet/raw) | Sort, filter, export |
 | Study | [`/study`](https://bus.nonarkara.org/study) | Day and week archive |

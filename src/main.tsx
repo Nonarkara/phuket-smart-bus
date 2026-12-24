@@ -1,3 +1,4 @@
+import { retiredTarget } from "./lib/paths";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -32,6 +33,10 @@ window.addEventListener("vite:preloadError", (event) => {
   event.preventDefault();
   window.location.reload();
 });
+
+// An old link to a retired page opens the page that took over its job.
+const retired = retiredTarget(window.location.pathname, window.location.search);
+if (retired) window.history.replaceState(null, "", retired);
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

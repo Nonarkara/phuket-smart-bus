@@ -14,7 +14,7 @@
 import { useMemo, type CSSProperties } from "react";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
 import { BUS_CAPACITY } from "../../engine/demandSupplyEngine";
-import { scrubToHour } from "./DemandPanel";
+import { scrubToHour } from "./scrubToHour";
 
 interface Props {
   rows: HourlyBalance[];
