@@ -32,7 +32,7 @@ export function routePath(pathname: string): string {
 /** Pages retired 2026-12-24 and where their readers go now. Null = not retired. */
 export function retiredTarget(pathname: string, search: string): string | null {
   const path = routePath(pathname);
-  if (/^\/capacity(\/|$)/.test(path)) return appPath("/plan");
+  if (/^\/(capacity|plan)(\/|$)/.test(path)) return appPath("/opsim");
   const params = new URLSearchParams(search);
   if (path === "/v2" && params.get("view") === "insights") {
     return appPath("/ops") + (params.get("source") === "sim" ? "?source=sim" : "");

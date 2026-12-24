@@ -186,7 +186,7 @@ export function PlanWide({ d, width, height, mode, label }: { d: PlanSummary; wi
   const noteW = Math.min(chartW - 56, 700);
   const note = early.missed < 25 ? null : {
     first: `${hh(early.from)}:00 to ${hh(early.cut)}:00: about ${n0(about(early.missed))} riders need an early flight, and no bus reaches the airport in time.`,
-    second: `The first bus lands at about ${early.arrival}. ${early.carried < 10 ? "The added buses carry none of them." : `The added buses carry about ${n0(about(early.carried))} of them.`}`,
+    second: `The first bus lands at about ${early.arrival}. ${!lines.some((l) => l.added) ? "" : early.carried < 10 ? "The added buses carry none of them." : `The added buses carry about ${n0(about(early.carried))} of them.`}`,
   };
 
   return (

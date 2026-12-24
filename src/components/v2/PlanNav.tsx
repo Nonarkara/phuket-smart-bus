@@ -1,14 +1,15 @@
 import { appPath } from "../../lib/paths";
 
-export type PlanPage = "buses" | "money" | "roads";
+export type PlanPage = "fleet" | "day" | "money" | "roads";
 
 const PAGES: [PlanPage, string, string][] = [
-  ["buses", "Buses to add", "/plan"],
-  ["money", "What a trip earns", "/roi"],
+  ["fleet", "Add buses", "/opsim"],
+  ["day", "Missed riders", "/opsim/day"],
+  ["money", "One trip", "/roi"],
   ["roads", "Road safety", "/governor"],
 ];
 
-/** The three pages of Plan. */
+/** The pages of Plan. */
 export function PlanNav({ current, className }: { current: PlanPage; className: string }) {
   return (
     <nav className={className} aria-label="Plan">

@@ -514,7 +514,7 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, hei
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Phuket conditions" })).toContainText("Modelled sea and weather");
-    await expect(page.getByRole("link", { name: "Plan", exact: true }).filter({ visible: true })).toHaveAttribute("href", "/plan");
+    await expect(page.getByRole("link", { name: "Plan", exact: true }).filter({ visible: true })).toHaveAttribute("href", "/opsim");
   });
 }
 
@@ -547,7 +547,7 @@ test("Buses says how many are out, or that no tracker answers, and never counts 
   await open(page, "/fleet");
   await expect(page.getByRole("group", { name: /^Phuket with \d+ buses on it$/ })).toBeVisible();
   await expect(page.getByLabel("How many buses")).toContainText(/buses are out|not answering/);
-  await expect(page.getByRole("link", { name: "Plan", exact: true })).toHaveAttribute("href", "/plan");
+  await expect(page.getByRole("link", { name: "Plan", exact: true })).toHaveAttribute("href", "/opsim");
 
   await page.route("**/api/live-buses*", (route) => route.fulfill({ status: 503, body: "unavailable" }));
   await open(page, "/fleet");
@@ -588,8 +588,10 @@ test("compact live ops does not turn an unavailable feed into observed zeroes", 
 
 test("old links to the retired pages open the pages that replaced them", async ({ page }) => {
   await open(page, "/capacity?source=live");
-  await expect(page).toHaveURL(/\/plan$/);
-  await expect(page.locator(".plan")).toBeVisible();
+  await expect(page).toHaveURL(/\/opsim$/);
+  await expect(page.locator(".os")).toBeVisible();
+  await open(page, "/plan");
+  await expect(page).toHaveURL(/\/opsim$/);
   await open(page, "/v2?view=insights&source=sim");
   await expect(page).toHaveURL(/\/ops\?source=sim$/);
   await expect(page.locator(".nd")).toBeVisible();

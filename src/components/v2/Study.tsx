@@ -143,7 +143,7 @@ export function Study() {
               </ul>
             </details>
             <footer className="sea__foot">
-              <p>Everything here was recorded. Estimates of riders and money are on <a href={appPath("/plan")}>Plan</a>.</p>
+              <p>Everything here was recorded. Estimates of riders and money are on <a href={appPath("/opsim/day")}>Plan</a>.</p>
               <a href={`${appPath("/research")}`}>One day at a time</a>
             </footer>
           </div>

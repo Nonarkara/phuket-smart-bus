@@ -1,5 +1,5 @@
 /**
- * /plan — the planner, drawn. The airport road lies across the island and the
+ * /opsim/day — the planner, drawn. The airport road lies across the island and the
  * day runs down the page under it: the buses as lines, and at each end the
  * riders nobody carried, by the hour. Three answers sit under the drawing:
  *
@@ -129,10 +129,10 @@ export function Plan() {
       <a href={appPath("/ops")}>Now</a>
       <a href={appPath("/fleet")}>Buses</a>
       <a href={appPath("/research")}>Trips</a>
-      <a href={appPath("/plan")} aria-current="page">Plan</a>
+      <a href={appPath("/opsim")} aria-current="page">Plan</a>
     </nav>
   );
-  const pages = <PlanNav current="buses" className="plan__seg plan__pages" />;
+  const pages = <PlanNav current="day" className="plan__seg plan__pages" />;
   const controls = (
     <div className="plan__controls">
       <div role="group" aria-label="Weekday" className="plan__seg">
@@ -250,6 +250,8 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
   const before = d.ledger.before;
   const after = d.ledger.after;
   const vehicles = Math.max(0, after.busesRequired - before.busesRequired);
+  /** No bus pays for itself at half the modelled riders, so none is added. */
+  const none = d.busesLow !== null && carriedIn < 1 && after.fwd.departures === before.fwd.departures;
   const min = (v: number | null) => (v === null ? "unknown" : n0(v));
   const change = (a: number | null, b: number | null) => (min(a) === min(b) ? `stays ${min(a)} min` : `${min(a)} to ${min(b)} min`);
   const oneWay = BUS_CAPACITY * FARE_THB;
@@ -260,18 +262,21 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
       <div className="plan__answer">
         <h2 className="plan__q">What fixes it at the airport</h2>
         <p className="plan__note">
-          The added buses carry about {n0(about(carriedIn))} of them. The rest is on-demand work: about {n0(Math.round(sum("in")))} trips
+          {none ? "No added bus is sure to pay for itself, so this day adds none. It is on-demand work: about" : `The added buses carry about ${n0(about(carriedIn))} of them. The rest is on-demand work: about`} {n0(Math.round(sum("in")))} trips
           of {BUS_CAPACITY} seats, mostly {spansOf(trips("in"))}.
         </p>
       </div>
       <div className="plan__answer">
         <h2 className="plan__q">What the buses can do</h2>
         <p className="plan__note">
-          {d.busesLow
-            ? `${vehicles > 0 ? `+${vehicles} bus${vehicles === 1 ? "" : "es"}` : "No extra bus"} (${n0(before.busesRequired)} to ${n0(after.busesRequired)}) ${vehicles === 1 ? "runs" : "run"} ${n0(after.fwd.departures)} departures from the airport and ${n0(after.rev.departures)} from Rawai, not ${n0(before.fwd.departures)} each. `
+          {none
+            ? `${source === "published" ? "The timetable" : "A typical recorded day"} needs ${n0(before.busesRequired)} buses for its ${n0(before.fwd.departures)} departures from the airport and ${n0(before.rev.departures)} from Rawai. If only half the modelled riders came, one more bus would lose money. “Add buses” shows what pays if they all come. `
+            : d.busesLow
+            ? `${vehicles > 0 ? `+${vehicles} bus${vehicles === 1 ? "" : "es"}` : "No extra bus"} (${n0(before.busesRequired)} to ${n0(after.busesRequired)}) ${vehicles === 1 ? "runs" : "run"} ${n0(after.fwd.departures)} departures from the airport and ${n0(after.rev.departures)} from Rawai, not ${n0(before.fwd.departures)} and ${n0(before.rev.departures)}. `
             : "The data cannot settle how many buses to add: even at half the modelled riders every bus the timetable has room for would still pay. "}
-          {`Average wait ${change(before.fwd.averageWaitMin, after.fwd.averageWaitMin)}, longest gap ${change(before.fwd.longestGapMin, after.fwd.longestGapMin)}.`}
+          {none ? `Average wait ${min(before.fwd.averageWaitMin)} min, longest gap ${min(before.fwd.longestGapMin)} min.` : `Average wait ${change(before.fwd.averageWaitMin, after.fwd.averageWaitMin)}, longest gap ${change(before.fwd.longestGapMin, after.fwd.longestGapMin)}.`}
           {oneWay < ROUND_TRIP_BAHT ? ` A full bus one way earns ฿${n0(oneWay)} and the round trip costs about ฿${n0(ROUND_TRIP_BAHT)}, so a bus that comes back empty does not pay.` : ""}
+          {none ? "" : " This counts the driving only. “Add buses” counts buying them too."}
           {source === "published" ? " On the published timetable, not on recorded days." : ""}
         </p>
       </div>
@@ -279,7 +284,7 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
         <h2 className="plan__q">What fixes it at Rawai</h2>
         <p className="plan__note">
           {early.missed >= 25
-            ? `About ${n0(about(early.missed))} set off before ${hh(early.cut)}:00 and no bus lands at the airport before about ${early.arrival}, so the added buses carry ${early.carried < 10 ? "none" : `only about ${n0(about(early.carried))}`}. `
+            ? `About ${n0(about(early.missed))} set off before ${hh(early.cut)}:00 and no bus lands at the airport before about ${early.arrival}${none ? "" : `, so the added buses carry ${early.carried < 10 ? "none" : `only about ${n0(about(early.carried))}`}`}. `
             : `The first bus lands at the airport at about ${early.arrival}. `}
           The rest is about {n0(Math.round(sum("out", early.cut)))} on-demand trips, mostly {spansOf(trips("out", early.cut))}.
         </p>

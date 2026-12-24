@@ -43,7 +43,7 @@ export const CUSTOMS_MAX = 45;
  * The day basis. The flight list is one busy-day capture (27 Dec 2025): its
  * passengers average 70,919 a day across the week against AOT's 2025 average
  * of 47,874 (17,474,051 / 365), so every capture is held to 47,874 / 70,919.
- * One export, one place: /ops, /plan and /opsim all read it, and none of them
+ * One export, one place: /ops and /opsim both read it, and neither
  * may scale the day a second time. A relative `captureScale` (the planner's
  * half-to-double range) multiplies on top of it. This fixes the day's total,
  * not its hour-by-hour shape.
