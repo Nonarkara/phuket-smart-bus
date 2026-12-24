@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { getEnvironmentSnapshot, getWeatherIntelligence } from "../../engine/environmentSimulator";
 import { usePhuketWeather } from "../../engine/weatherFeed";
-import { gaugeAgeMin, isGaugeFresh } from "../../../shared/weather";
+import { floodReading } from "../../../shared/weather";
 
 /**
  * Compact Phuket living & operational conditions:
@@ -17,26 +17,12 @@ export function PhuketConditionsStrip() {
 
   const live = usePhuketWeather();
   const flood = live?.flood ?? null;
-  const nowMs = Date.now();
-  const allGauges = live?.gauges ?? [];
-  // Freshness is judged against the clock now, never the snapshot's own time.
-  const gauges = allGauges.filter((g) => isGaugeFresh(g, nowMs) && g.rain24hMm !== null);
-  const wettest = gauges.reduce<(typeof gauges)[number] | null>(
-    (best, g) => (best === null || (g.rain24hMm ?? 0) > (best.rain24hMm ?? 0) ? g : best),
+  // Judged against the clock now, never the snapshot's own time.
+  const reading = floodReading(live, Date.now());
+  const wettest = reading.fresh.reduce<number | null>(
+    (most, g) => (g.rain24hMm === null ? most : Math.max(most ?? 0, g.rain24hMm)),
     null,
   );
-  const newestAge = allGauges.reduce<number | null>((m, g) => {
-    const a = gaugeAgeMin(g, nowMs);
-    return a === null ? m : m === null ? a : Math.min(m, a);
-  }, null);
-  // Every gauge old (or none reporting): FloodDash's verdict rests on stale readings.
-  const gaugesStale = !!flood && gauges.length === 0;
-  // "As of" is the newest GAUGE reading, not FloodDash's own snapshot clock (which is always "now").
-  const newestObs = allGauges.reduce<string | null>(
-    (m, g) => (g.obsTime && (m === null || g.obsTime > m) ? g.obsTime : m),
-    null,
-  );
-  const asOfTime = newestObs ? newestObs.slice(11, 16) : null;
 
   const aqiTone = env.aqi <= 50 ? "good" : env.aqi <= 100 ? "moderate" : "poor";
   const maritimeTone = env.maritimeFlag ?? "unknown";
@@ -80,27 +66,21 @@ export function PhuketConditionsStrip() {
       </div>
 
       {/* 4. Flood — real FloodDash reading. Never the rain model: unavailable says so. */}
-      <div className={`v2-conditions__item v2-conditions__item--flood-wide v2-conditions__item--flood-${gaugesStale ? "unknown" : (flood?.band ?? "unknown")}`}>
+      <div className={`v2-conditions__item v2-conditions__item--flood-wide v2-conditions__item--flood-${reading.state === "current" ? flood!.band : "unknown"}`}>
         <span className="v2-conditions__label">Flood · FloodDash · measured</span>
         <strong className="v2-conditions__value">
-          {!flood
-            ? "Flood reading unavailable"
-            : gaugesStale
-              ? "Gauge readings are stale"
-              : `${flood.headEn || flood.band}${flood.score !== null ? ` · score ${flood.score}` : ""}`}
+          {reading.state === "current"
+            ? `${reading.headline}${flood!.score !== null ? ` · score ${flood!.score}` : ""}`
+            : reading.state === "old" ? "Not known now: the rain gauges are late" : "Flood reading unavailable"}
         </strong>
         <span className="v2-conditions__detail">
-          {flood ? (
+          {reading.state === "none" ? "No answer from FloodDash. " : (
             <>
-              {gaugesStale
-                ? `Newest Phuket gauge read ${newestAge === null ? "at an unknown time" : `${newestAge} min ago`}; FloodDash's last verdict "${flood.headEn || flood.band}" is not current`
-                : flood.reasonEn}
-              {wettest ? ` · ${gauges.length} of ${allGauges.length} gauges fresh, wettest ${wettest.rain24hMm} mm/24 h` : ""}
-              {asOfTime ? ` · newest gauge ${asOfTime}` : ""}
-              {" · "}
+              {reading.state === "old" ? `FloodDash last said “${flood!.headEn || flood!.band}”. ` : `${flood!.reasonEn}. `}
+              {reading.total > 0 && `${reading.fresh.length} of ${reading.total} Phuket gauges reported in the last 90 minutes. `}
+              {wettest !== null && `Wettest: ${wettest} mm in 24 hours. `}
+              {reading.readAt ? `Newest gauge reading: ${reading.readAt}. ` : "The gauge times did not arrive. "}
             </>
-          ) : (
-            "No answer from FloodDash. "
           )}
           <a
             href="https://flood.nonarkara.org/"

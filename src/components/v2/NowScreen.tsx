@@ -7,6 +7,7 @@ import { airportVerdict, flightGapIn, flightGapNote, hourAdvice, unseenDeparture
 import type { BusRun } from "../../engine/dayLines";
 import { usePhuketWeather } from "../../engine/weatherFeed";
 import { recordNotice, useRecordHealth } from "../../engine/collectorHealthFeed";
+import { floodReading } from "../../../shared/weather";
 import { appPath } from "../../lib/paths";
 import { directionLabel } from "./DemandSupplyGapRail";
 import { ROUTE_SHORT, seen } from "./LiveFleetPanel";
@@ -139,7 +140,7 @@ function LiveEndDay({ live, side }: { live: NowLive; side: "southbound" | "north
 
 function LiveFacts({ live }: { live: NowLive }) {
   const { summary, feed } = live;
-  const flood = usePhuketWeather()?.flood ?? null;
+  const flood = floodReading(usePhuketWeather(), Date.now());
   const tracked = feed === "live" || feed === "quiet";
   // Counted riders only. The ledger also carries modelled ones, and those are
   // never shown as measured.
@@ -154,7 +155,8 @@ function LiveFacts({ live }: { live: NowLive }) {
       <p className="nb-quiet">
         {riders > 0 ? `${people(riders)} riders counted` : tracked ? "Riders: no counter" : "Riders: unknown"}
       </p>
-      <p><a href="#conditions">Flood: {flood ? (flood.headEn || flood.band).toLowerCase() : "unknown"}</a></p>
+      <p><a href="#conditions">Flood: {flood.headline.toLowerCase()}</a></p>
+      {flood.state === "old" && flood.readAt && <p className="nb-quiet">rain gauges last read {flood.readAt}</p>}
     </>
   );
 }

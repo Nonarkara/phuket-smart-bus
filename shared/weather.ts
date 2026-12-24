@@ -63,6 +63,36 @@ export function isGaugeFresh(g: PhuketGauge, nowMs: number): boolean {
   return age !== null && age <= GAUGE_FRESH_MIN && g.confidence !== "absent";
 }
 
+/** What may be said about flooding now, the same for every screen. */
+export interface FloodReading {
+  /** "old": the all-clear rests on gauges that have not reported lately, so it is not repeated as current. */
+  state: "none" | "old" | "current";
+  headline: string;
+  /** Bangkok wall time of the newest Phuket gauge; null when unknown. */
+  readAt: string | null;
+  fresh: PhuketGauge[];
+  total: number;
+}
+
+/**
+ * An all-clear is only passed on while at least one Phuket gauge is fresh.
+ * A warning is never held back for its age: it is shown with its time.
+ */
+export function floodReading(w: Pick<PhuketWeather, "flood" | "gauges"> | null, nowMs: number): FloodReading {
+  const gauges = w?.gauges ?? [];
+  const fresh = gauges.filter((g) => isGaugeFresh(g, nowMs));
+  const newest = gauges
+    .filter((g) => gaugeAgeMin(g, nowMs) !== null)
+    .reduce((m, g) => (g.obsTime > m ? g.obsTime : m), "");
+  const base = { readAt: newest ? newest.slice(11, 16) : null, fresh, total: gauges.length };
+  const flood = w?.flood;
+  if (!flood || flood.band === "unknown") return { ...base, state: "none", headline: "Unknown" };
+  const headline = flood.headEn || flood.band;
+  const old = Array.isArray(w?.gauges) && fresh.length === 0;
+  if (old && flood.band === "normal") return { ...base, state: "old", headline: "Unknown" };
+  return { ...base, state: "current", headline };
+}
+
 export interface RadarFrame {
   /** unix seconds */
   time: number;
@@ -73,7 +103,8 @@ export interface RadarFrame {
 export interface PhuketWeather {
   generatedAt: string;
   flood: PhuketFlood | null;
-  gauges: PhuketGauge[];
+  /** Null when the station list did not arrive; empty when it holds none for Phuket. */
+  gauges: PhuketGauge[] | null;
   warnings: { source: string; titleTh: string; titleEn: string }[] | null;
   radar: { source: "RainViewer"; host: string; frames: RadarFrame[] } | null;
   /** Filled when a forecast token is configured (TMD). Null = not configured / unavailable. */
@@ -116,9 +147,9 @@ export function parsePhuketFlood(twin: unknown, asOf: string): PhuketFlood | nul
   };
 }
 
-export function parsePhuketGauges(snapshot: unknown): PhuketGauge[] {
+export function parsePhuketGauges(snapshot: unknown): PhuketGauge[] | null {
   const rain = (snapshot as { rain?: unknown[] } | null)?.rain;
-  if (!Array.isArray(rain)) return [];
+  if (!Array.isArray(rain)) return null;
   const out: PhuketGauge[] = [];
   for (const r of rain as Record<string, unknown>[]) {
     if (r?.province_code !== PHUKET_PROVINCE_CODE) continue;

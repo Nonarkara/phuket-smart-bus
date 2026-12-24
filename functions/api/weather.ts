@@ -29,10 +29,14 @@ const FLOOD = "https://flood.nonarkara.org/api";
 const RADAR = "https://api.rainviewer.com/public/weather-maps.json";
 const EDGE_TTL_S = 60;
 const TIMEOUT_MS = 6_000;
+/** The snapshot is 4 MB and takes 5 to 12 s when FloodDash has not built it lately. */
+const SNAPSHOT_TIMEOUT_MS = 25_000;
+/** Without the gauges the answer is kept only briefly: the next one has them. */
+const PARTIAL_TTL_S = 10;
 
-async function getJson(url: string): Promise<unknown | null> {
+async function getJson(url: string, timeoutMs = TIMEOUT_MS): Promise<unknown | null> {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     const res = await fetch(url, { signal: ctl.signal, headers: { accept: "application/json" } });
     return res.ok ? await res.json() : null;
@@ -51,9 +55,14 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
     if (hit) return hit;
   }
 
+  // The rest of the answer does not wait for a slow snapshot. The read carries
+  // on in the background, so FloodDash has it ready for the next request.
+  const snapshotRead = getJson(`${FLOOD}/snapshot`, SNAPSHOT_TIMEOUT_MS);
+  context.waitUntil(snapshotRead);
+  const inTime = Promise.race([snapshotRead, new Promise<null>((done) => setTimeout(() => done(null), TIMEOUT_MS))]);
   const [twin, snapshot, warnings, radar] = await Promise.all([
     getJson(`${FLOOD}/twin`),
-    getJson(`${FLOOD}/snapshot`),
+    inTime,
     getJson(`${FLOOD}/warnings`),
     getJson(RADAR),
   ]);
@@ -72,7 +81,7 @@ export async function onRequestGet(context: PagesContext): Promise<Response> {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": "*",
-      "cache-control": `public, max-age=${EDGE_TTL_S}`,
+      "cache-control": `public, max-age=${body.gauges ? EDGE_TTL_S : PARTIAL_TTL_S}`,
     },
   });
   if (edge) context.waitUntil(edge.put(key, res.clone()));
