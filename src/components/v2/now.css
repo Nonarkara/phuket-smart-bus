@@ -208,6 +208,11 @@
 .now-mapctl { display: flex; flex-wrap: wrap; gap: 10px; }
 .now-mapctl .now-seg, .now-layers__toggle, .now-layers__list { background: var(--now-dark); }
 .now-layers { position: relative; background: var(--now-dark); }
+/* Rain radar, one more item in the map's own row (wraps under it on a phone). */
+.now-radar { display: flex; align-items: center; gap: 12px; padding: 0 12px; background: var(--now-dark); color: var(--paper); font: 500 var(--t-body)/1.2 var(--font-body); }
+.now-radar button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; cursor: pointer; }
+.now-radar input[type="range"] { width: 140px; min-width: 0; flex: 0 1 140px; accent-color: var(--paper); }
+.now-radar span { font-variant-numeric: tabular-nums; }
 .now-layers__list { position: absolute; left: 0; bottom: 50px; display: grid; min-width: 150px; }
 .now-layers__list button { text-align: left; }
 .v2.now .v2-map__legend { position: absolute; inset: 12px 14px auto auto; z-index: 1000; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 18px; width: auto; max-width: calc(100% - 28px); padding: 6px 10px; border: 0; background: var(--now-dark); color: var(--ax-ink); font-size: var(--t-body); letter-spacing: 0; text-transform: none; }
@@ -350,3 +355,12 @@
 }
 @media (prefers-reduced-motion: reduce) { .v2.now { scroll-behavior: auto; } }
 .nb-basis { max-width: 65ch; margin: 0 0 16px; color: var(--now-quiet, inherit); }
+
+/* Phone: the radar line is a third row of controls. Lift the stack clear of Leaflet's attribution strip,
+   and let the radar's words take their own line under Play and the slider rather than wrap mid-sentence. */
+@media (max-width: 560px) {
+  .v2.now .v2-map__top-controls:has(.now-radar) { bottom: 32px; }
+  .now-radar { flex-wrap: wrap; gap: 0 12px; padding: 0 12px 6px; }
+  .now-radar input[type="range"] { flex: 1 1 100px; }
+  .now-radar span { flex: 1 1 100%; }
+}
