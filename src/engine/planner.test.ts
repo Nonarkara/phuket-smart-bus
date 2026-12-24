@@ -111,6 +111,26 @@ describe("tier two: the engine's demand, as a range", () => {
 
 describe("planDay: three questions, hour by hour", () => {
   const FARE = 100, COST = 2192;
+  it("the two ends add up to the hour, and the on-demand trips are whole loads at each end", () => {
+    for (const dow of [1, 4]) {
+      setSimulationDay(dow);
+      const p = planDay(dow, "published", COST, FARE);
+      for (const h of p.hours) {
+        for (const k of ["low", "central", "high"] as const) {
+          expect(h.end.in.missed[k] + h.end.out.missed[k]).toBeCloseTo(h.missed[k], 6);
+          expect(h.end.in.residual[k] + h.end.out.residual[k]).toBeCloseTo(h.residual[k], 6);
+          expect(h.end.in.onDemandTrips[k] + h.end.out.onDemandTrips[k]).toBe(h.onDemandTrips[k]);
+        }
+      }
+      for (const end of ["in", "out"] as const) {
+        expect(p.endTotals[end].missed.central).toBeCloseTo(p.hours.reduce((a, h) => a + h.end[end].missed.central, 0), 6);
+      }
+      expect(p.endTotals.in.missed.central + p.endTotals.out.missed.central).toBeCloseTo(p.missedTotal.central, 6);
+      expect(p.start.southbound.length).toBeLessThanOrEqual(p.recommended.southbound.length);
+      expect(p.firstAirportArrivalMin).toBeGreaterThan(0);
+    }
+  });
+
   it("hours sum to the day, in every band, and the band is ordered", () => {
     for (const dow of [0, 2, 6]) {
       setSimulationDay(dow);
@@ -147,10 +167,28 @@ describe("planDay: three questions, hour by hour", () => {
       expect(p.curve.at(-1)!.boarded.central).toBe(p.curve[p.scheduleFullAt]!.boarded.central);
     }
   });
-  it("on-demand trips are whole bus loads of what is still missed", () => {
+  it("on-demand trips are whole bus loads of what is still missed at each end", () => {
     setSimulationDay(6);
     const p = planDay(6, "published", COST, FARE);
-    for (const h of p.hours) expect(h.onDemandTrips.central).toBe(Math.floor(h.residual.central / 25));
+    // A bus carries one end's queue, not the airport's and Rawai's together: whole loads at each end.
+    for (const h of p.hours) expect(h.onDemandTrips.central).toBe(Math.floor(h.end.in.residual.central / 25) + Math.floor(h.end.out.residual.central / 25));
+  });
+  it("added buses leave only inside the hours the published timetable runs, and more buses never lengthen a gap", () => {
+    for (const dow of [1, 4]) {
+      setSimulationDay(dow);
+      const pub = getPublishedAirportDepartures();
+      const [from, to] = [Math.min(...pub), Math.max(...pub)];
+      const p = planDay(dow, "published", COST, FARE);
+      const before = tierOne(baseScenario(dow, "published"));
+      const after = tierOne(p.recommended);
+      for (const m of p.recommended.southbound) {
+        expect(m).toBeGreaterThanOrEqual(from);
+        expect(m).toBeLessThanOrEqual(to);
+      }
+      for (const dir of ["fwd", "rev"] as const) {
+        expect(after[dir].longestGapMin!).toBeLessThanOrEqual(before[dir].longestGapMin!);
+      }
+    }
   });
   it("added buses leave only inside the hours the published timetable runs, and more buses never lengthen a gap", () => {
     for (const dow of [1, 4]) {

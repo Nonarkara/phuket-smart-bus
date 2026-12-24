@@ -767,6 +767,12 @@ export type DayScenarioResult = {
   demand: number;
   /** Riders the service did not carry, by clock hour (24 values): inbound who gave up, outbound who found no seat, and anyone still queued at close in hour 23. Sums to `lost`. */
   lostByHour: number[];
+  /**
+   * The same riders split by the end they stand at: `in` waits at the airport curb (gave up, or still queued at close, in hour 23);
+   * `out` is on the island with no seat to the airport, booked at the hour they would have had to set off by road.
+   * `in[h] + out[h] === lostByHour[h]`.
+   */
+  lostByHourEnd: { in: number[]; out: number[] };
 };
 
 export function runDayScenario(dow: number, input: DayScenarioInput): DayScenarioResult {
@@ -784,15 +790,20 @@ export function runDayScenario(dow: number, input: DayScenarioInput): DayScenari
     waiting: inRun.waiting[last],
   };
   const outbound = { demand: outRun.totals.demand, boarded: outRun.totals.boarded, lost: outRun.totals.lost };
-  const lostByHour = new Array<number>(24).fill(0);
+  const lostIn = new Array<number>(24).fill(0);
+  const lostOut = new Array<number>(24).fill(0);
   for (let t = 1; t < DAY_MIN; t++) {
     const h = Math.min(23, Math.floor(t / 60));
-    lostByHour[h] += inRun.abandonedCum[t] - inRun.abandonedCum[t - 1] + outRun.lostCum[t] - outRun.lostCum[t - 1];
+    lostIn[h] += inRun.abandonedCum[t] - inRun.abandonedCum[t - 1];
+    lostOut[h] += outRun.lostCum[t] - outRun.lostCum[t - 1];
   }
-  lostByHour[0] += inRun.abandonedCum[0] + outRun.lostCum[0];
-  lostByHour[23] += inbound.waiting;
+  lostIn[0] += inRun.abandonedCum[0];
+  lostOut[0] += outRun.lostCum[0];
+  lostIn[23] += inbound.waiting;
+  const lostByHour = lostIn.map((v, h) => v + lostOut[h]!);
   return {
     lostByHour,
+    lostByHourEnd: { in: lostIn, out: lostOut },
     captureScale: scale,
     inbound,
     outbound,

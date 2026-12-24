@@ -205,8 +205,13 @@ export type PlanHour = {
   missed: Band;
   /** What is still missed after the recommended regular buses. Modelled. */
   residual: Band;
-  /** Whole 25-seat trips of on-demand service that residual would fill. Modelled. */
+  /** Whole 25-seat trips of on-demand service that residual would fill, both ends together. Modelled. */
   onDemandTrips: Band;
+  /** The same, split by the end the riders stand at. `in` = airport curb, `out` = the island, booked at the hour they would set off by road. */
+  end: {
+    in: { missed: Band; residual: Band; onDemandTrips: Band };
+    out: { missed: Band; residual: Band; onDemandTrips: Band };
+  };
 };
 
 export type PlanDay = {
@@ -226,9 +231,14 @@ export type PlanDay = {
   missedTotal: Band;
   residualTotal: Band;
   onDemandTotal: Band;
+  /** The day's totals at each end: riders missed now, still missed after the recommended buses, and on-demand trips. */
+  endTotals: Record<"in" | "out", { missed: Band; residual: Band; onDemandTrips: Band }>;
+  /** Minute the first Rawai → Airport trip of the starting timetable reaches the airport. */
+  firstAirportArrivalMin: number;
   /** Hours (0–23) in which central on-demand trips are at least one. */
   onDemandHours: number[];
-  /** The timetable after the recommended buses, for tier one. */
+  /** The timetable before any bus is added, and after the recommended ones. */
+  start: Scenario;
   recommended: Scenario;
 };
 
@@ -282,12 +292,23 @@ export function planDay(dow: number, source: PlanSource, dailyBusCostThb: number
 
   const base = runs[0]!;
   const rec = runs[recommendedBuses]!;
-  const hours: PlanHour[] = Array.from({ length: 24 }, (_, hour) => ({
-    hour,
-    missed: band((s) => base.at(s).lostByHour[hour]!),
-    residual: band((s) => rec.at(s).lostByHour[hour]!),
-    onDemandTrips: band((s) => Math.floor(rec.at(s).lostByHour[hour]! / BUS_CAPACITY)),
-  }));
+  const trips = (n: number) => Math.floor(n / BUS_CAPACITY);
+  const endOf = (key: "in" | "out", hour: number) => ({
+    missed: band((s) => base.at(s).lostByHourEnd[key][hour]!),
+    residual: band((s) => rec.at(s).lostByHourEnd[key][hour]!),
+    onDemandTrips: band((s) => trips(rec.at(s).lostByHourEnd[key][hour]!)),
+  });
+  const hours: PlanHour[] = Array.from({ length: 24 }, (_, hour) => {
+    const end = { in: endOf("in", hour), out: endOf("out", hour) };
+    return {
+      hour,
+      missed: band((s) => base.at(s).lostByHour[hour]!),
+      residual: band((s) => rec.at(s).lostByHour[hour]!),
+      // Whole loads at each end: a bus does not carry the airport's queue and Rawai's together.
+      onDemandTrips: band((s) => trips(rec.at(s).lostByHourEnd.in[hour]!) + trips(rec.at(s).lostByHourEnd.out[hour]!)),
+      end,
+    };
+  });
   const sum = (pick: (h: PlanHour) => Band): Band => ({
     low: hours.reduce((a, h) => a + pick(h).low, 0),
     central: hours.reduce((a, h) => a + pick(h).central, 0),
@@ -303,10 +324,16 @@ export function planDay(dow: number, source: PlanSource, dailyBusCostThb: number
     recommendedBuses,
     curve,
     hours,
+    endTotals: {
+      in: { missed: sum((h) => h.end.in.missed), residual: sum((h) => h.end.in.residual), onDemandTrips: sum((h) => h.end.in.onDemandTrips) },
+      out: { missed: sum((h) => h.end.out.missed), residual: sum((h) => h.end.out.residual), onDemandTrips: sum((h) => h.end.out.onDemandTrips) },
+    },
+    firstAirportArrivalMin: Math.min(...baseScenario(dow, source).northbound.map((t) => t.airportArriveMin)),
     missedTotal: sum((h) => h.missed),
     residualTotal: sum((h) => h.residual),
     onDemandTotal: sum((h) => h.onDemandTrips),
     onDemandHours: hours.filter((h) => h.onDemandTrips.central >= 1).map((h) => h.hour),
+    start: { ...baseScenario(dow, source), southbound: base.supply.southbound, northbound: base.supply.northbound },
     recommended: { ...baseScenario(dow, source), southbound: rec.supply.southbound, northbound: rec.supply.northbound },
   };
 }

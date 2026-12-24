@@ -76,6 +76,11 @@ export type PlanSummary = {
   missedCentral: Spread;
   onDemandTotal: Band;
   onDemandCentral: Spread;
+  endTotals: PlanDay["endTotals"];
+  /** One typical day's timetable before and after the recommended buses, for drawing the runs. */
+  example: { start: PlanDay["start"]; recommended: PlanDay["recommended"] };
+  /** Typical minute the first Rawai bus reaches the airport. */
+  firstAirportArrivalMin: number;
   /** Typical hour: the median of each band across the days. */
   hours: PlanDay["hours"];
   /** Buses that pay at half the modelled demand, over the days where the engine found a stopping point. */
@@ -102,6 +107,19 @@ const typicalTier = (xs: TierOne[]): TierOne => {
   return { fwd: dir("fwd"), rev: dir("rev"), busesRequired: q((t) => t.busesRequired) ?? 0 };
 };
 
+const endMedian = (xs: PlanDay["endTotals"]["in"][]) => ({
+  missed: bandMedian(xs.map((x) => x.missed)),
+  residual: bandMedian(xs.map((x) => x.residual)),
+  onDemandTrips: bandMedian(xs.map((x) => x.onDemandTrips)),
+});
+
+/** The recorded day whose answer is nearest the typical one: the day the runs are drawn from. */
+function exampleOf(plans: PlanDay[], typicalBuses: number) {
+  const centre = median(plans.map((p) => p.missedTotal.central));
+  const pick = [...plans].sort((a, b) => Math.abs(a.recommendedBuses - typicalBuses) - Math.abs(b.recommendedBuses - typicalBuses) || Math.abs(a.missedTotal.central - centre) - Math.abs(b.missedTotal.central - centre))[0]!;
+  return { start: pick.start, recommended: pick.recommended };
+}
+
 export function summarise(dow: number, runs: { plan: PlanDay; before: TierOne; after: TierOne }[]): PlanSummary {
   const plans = runs.map((r) => r.plan);
   const settledOf = (key: "low" | "central") => {
@@ -118,11 +136,21 @@ export function summarise(dow: number, runs: { plan: PlanDay; before: TierOne; a
     missedCentral: spreadOf(plans.map((p) => p.missedTotal.central)),
     onDemandTotal: bandMedian(plans.map((p) => p.onDemandTotal)),
     onDemandCentral: spreadOf(plans.map((p) => p.onDemandTotal.central)),
+    endTotals: {
+      in: endMedian(plans.map((p) => p.endTotals.in)),
+      out: endMedian(plans.map((p) => p.endTotals.out)),
+    },
+    example: exampleOf(plans, busesLow ? busesLow.typical : median(plans.map((p) => p.recommendedBuses))),
+    firstAirportArrivalMin: median(plans.map((p) => p.firstAirportArrivalMin)),
     hours: Array.from({ length: 24 }, (_, hour) => ({
       hour,
       missed: bandMedian(plans.map((p) => p.hours[hour]!.missed)),
       residual: bandMedian(plans.map((p) => p.hours[hour]!.residual)),
       onDemandTrips: bandMedian(plans.map((p) => p.hours[hour]!.onDemandTrips)),
+      end: {
+        in: endMedian(plans.map((p) => p.hours[hour]!.end.in)),
+        out: endMedian(plans.map((p) => p.hours[hour]!.end.out)),
+      },
     })),
     busesLow,
     busesCentral: settledOf("central"),
