@@ -45,7 +45,7 @@ const Monorail = () => (
   ]} stub={<><h3>Before anyone proposes rails</h3><p>A bus can start on the road that is already there, and stop if nobody rides. A track has to be paid for first.</p></>}>
     <div className="tkt-scale" role="img" aria-label="Two squares to the same scale: 650 million dollars and 24 million dollars">
       <div className="is-cost"><b>US$650m</b><span>to build 3.9 miles of monorail, open since 2004</span></div>
-      <div className="is-sold"><i /><p><b>US$24.26m</b><span>what it sold for in 2020, after two bankruptcies</span></p></div>
+      <div className="is-sold"><i /><p><b>US$24m</b><span>what it sold for in 2020, after two bankruptcies</span></p></div>
     </div>
     <div className="tkt-photos">
       <figure><img src={photo("deuce-strip.jpg")} alt="A double-deck Deuce bus in traffic on the Las Vegas Strip" loading="lazy" /><figcaption>The bus shares the road that was there. It carried 5.75 million riders in the year to June 2023. Photo: Eric Fischer, CC BY 2.0</figcaption></figure>
@@ -97,7 +97,7 @@ const Transfer = () => (
   ]}>
     <table className="tkt-table">
       <thead><tr><th scope="col"><span className="tkt-sr">Compared</span></th><th scope="col">Phuket</th><th scope="col">Las Vegas</th></tr></thead>
-      <tbody>{TWO.map(([what, a, b]) => <tr key={what}><th scope="row">{what}</th><td>{a}</td><td>{b}</td></tr>)}</tbody>
+      <tbody>{TWO.map(([what, a, b]) => <tr key={what}><th scope="row">{what}</th><td data-as="Phuket">{a}</td><td data-as="Las Vegas">{b}</td></tr>)}</tbody>
     </table>
   </Sheet>
 );

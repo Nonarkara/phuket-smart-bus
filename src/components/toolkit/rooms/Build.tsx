@@ -56,7 +56,7 @@ function Loan() {
   );
 }
 const Dial = ({ label, says, value, set, min, max, step = 1 }: { label: string; says: string; value: number; set: (n: number) => void; min: number; max: number; step?: number }) => (
-  <label className="tkt-field"><span>{label}</span><output>{says}</output>
+  <label className="tkt-field"><span>{label}</span><b className="tkt-field__says" aria-hidden="true">{says}</b>
     <input type="range" min={min} max={max} step={step} value={value} aria-valuetext={says} onChange={(e) => set(Number(e.target.value))} /></label>
 );
 
@@ -144,7 +144,7 @@ const Riders = () => (
       <thead><tr><th scope="col">Kind of traveller</th><th scope="col">Who they are</th><th scope="col">What they need</th></tr></thead>
       {[true, false].map((r) => <tbody key={String(r)}>
         <tr className="is-group"><th scope="rowgroup" colSpan={3}>{r ? "Ride today" : "Do not ride, and could"}</th></tr>
-        {PEOPLE.filter(([rides]) => rides === r).map(([, who, locals, wants]) => <tr key={who}><th scope="row">{who}</th><td>{locals}</td><td>{wants}</td></tr>)}
+        {PEOPLE.filter(([rides]) => rides === r).map(([, who, locals, wants]) => <tr key={who}><th scope="row">{who}</th><td>{locals}</td><td data-as="Needs">{wants}</td></tr>)}
       </tbody>)}
     </table>
   </Sheet>
@@ -274,7 +274,7 @@ function Contract() {
       <p className="tkt-lead">{now.pays} <b>{now.fit}</b></p>
       <table className="tkt-table is-who">
         <thead><tr><th scope="col">If this goes wrong</th><th scope="col">City pays</th><th scope="col">Operator pays</th></tr></thead>
-        <tbody>{Object.entries(now.risks).map(([risk, who]) => <tr key={risk}><th scope="row">{risk}</th><td className={who !== "Operator" ? "is-yes" : undefined}>{who !== "Operator" ? "Yes" : "No"}</td><td className={who !== "City" ? "is-yes" : undefined}>{who !== "City" ? "Yes" : "No"}</td></tr>)}</tbody>
+        <tbody>{Object.entries(now.risks).map(([risk, who]) => <tr key={risk}><th scope="row">{risk}</th><td data-as="City pays" className={who !== "Operator" ? "is-yes" : undefined}>{who !== "Operator" ? "Yes" : "No"}</td><td data-as="Operator pays" className={who !== "City" ? "is-yes" : undefined}>{who !== "City" ? "Yes" : "No"}</td></tr>)}</tbody>
       </table>
       <dl className="tkt-two"><div><dt>In its favour</dt><dd>{now.good}</dd></div><div><dt>Against it</dt><dd>{now.bad}</dd></div></dl>
     </Sheet>

@@ -28,34 +28,23 @@ test("rider front door labels modelled figures honestly", async ({ page }) => {
   await expect(page.getByText(/model replay|timetable buses modelled|modelled riders/i)).toHaveCount(0);
 });
 
-test("the toolkit puts the two front-door actions before its evidence note", async ({ page, baseURL }) => {
+test("the USDOT ticket answers on a phone's first screen, and its tabs work from the keyboard", async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const url = new URL(baseURL!);
   url.hostname = "depa-usdot.localhost";
   await open(page, url.href);
-  const follow = page.getByRole("link", { name: "Follow the whole system" });
-  const tryRider = page.locator(".lp-hero").getByRole("link", { name: "Try the passenger screen" });
-  await expect(follow).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How to build a public transit system" })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  for (const action of [follow, tryRider]) {
-    const box = (await action.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(844);
+  // The first sheet's times stand clear of the four copies underneath.
+  const copies = (await page.locator(".tkt-edge").first().boundingBox())!;
+  for (const time of await page.locator(".tkt-answer .is-big dd").all()) {
+    const box = (await time.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(copies.y + 1);
   }
-  await follow.focus();
-  await page.keyboard.press("Enter");
-  const chain = page.getByRole("list", { name: /handoffs from a passenger request/i });
-  await expect(chain.getByRole("listitem")).toHaveCount(5);
-  await expect(chain.getByRole("link", { name: "Observed GPS" })).toHaveAttribute("href", "https://bus.nonarkara.org/research");
-  await chain.getByRole("link", { name: "Proposed pilot" }).click();
-  await expect(page.getByRole("heading", { name: /more than a report/i })).toBeVisible();
-  await page.goBack();
-  await expect(chain).toBeVisible();
-  await page.getByRole("link", { name: "Read the source register" }).click();
-  await expect(page).toHaveURL(/#dp-title$/);
   await page.getByRole("tab", { selected: true }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: "Phuket" })).toBeFocused();
-  await expect(page).toHaveURL(/#dp-title$/);
+  await expect(page).not.toHaveURL(/#phuket$/);
   await page.keyboard.press("Home");
   await expect(page.getByRole("tab", { selected: true })).toBeFocused();
   await page.keyboard.press("ArrowRight");
@@ -79,7 +68,7 @@ test("paper deep links explain a pending or unavailable manifest", async ({ page
   finishManifest();
   await expect(page.getByText("The paper is unavailable on this site.")).toBeVisible();
   await page.getByRole("link", { name: "Return to the toolkit overview" }).click();
-  await expect(page.getByRole("heading", { name: /find the airport bus/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "How to build a public transit system" })).toBeVisible();
 });
 
 test("research clears old trips immediately and recovers a failed service day", async ({ page }) => {
@@ -210,15 +199,18 @@ test("the phone preprint leads with the abstract and leaves page images availabl
   const abstract = paper.locator(".paper__abstract").locator("p").first();
   await expect(abstract).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
-  expect((await abstract.boundingBox())!.y).toBeLessThan(844);
+  // The correction comes first, then the abstract: no page image in between.
+  await expect(paper.locator(".paper__correction")).toBeInViewport();
+  expect((await abstract.boundingBox())!.y).toBeLessThan(844 * 1.5);
   await expect(paper.getByRole("link", { name: /Download the PDF/ })).toHaveAttribute("href", /\.pdf$/);
   await expect(paper.getByRole("link", { name: "Trips", exact: true })).toHaveAttribute("href", /trips\.csv$/);
   await expect(paper.locator(".paper__pages img")).toHaveCount(0);
   await paper.getByText("Preview the paper", { exact: true }).click();
   await expect(paper.getByRole("link", { name: /^Page 1 of/ })).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 900 });
-  const title = (await paper.locator("h2").boundingBox())!;
-  expect(Math.abs(title.x + title.width / 2 - 720)).toBeLessThan(3);
+  const title = (await paper.locator("h1").boundingBox())!;
+  const words = (await abstract.boundingBox())!;
+  expect(Math.abs(title.x - words.x)).toBeLessThan(3); // one left edge
   await paper.getByRole("button", { name: "Open page images" }).press("Enter");
   await expect(paper.getByText("Preview the paper", { exact: true })).toBeFocused();
 });
@@ -255,30 +247,30 @@ test("desktop ops gives the drawing the whole first screen without losing the fl
   expect(await chart.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(4);
 });
 
-test("the USDOT hostname opens the toolkit and the journey distinguishes service from assumptions", async ({ page, baseURL }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test("the USDOT ticket follows the reader's landing time and place", async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   const url = new URL(baseURL!);
   url.hostname = "depa-usdot.localhost";
   await open(page, url.href);
-  await expect(page.locator(".hub-nav")).toBeVisible();
-  await page.getByRole("tab", { name: "Phuket" }).click();
-  const result = page.getByRole("region", { name: "Trip outcome" });
-  const firstPrice = result.getByText("฿100", { exact: true });
-  await expect(firstPrice).toBeVisible();
-  await page.evaluate(async () => { await document.fonts.ready; });
-  const priceBox = (await firstPrice.boundingBox())!;
-  expect(priceBox.y + priceBox.height).toBeLessThanOrEqual(844);
-  await page.getByRole("button", { name: /Somchai/ }).click();
-  await expect(result.getByText("฿400", { exact: true })).toBeVisible();
-  await expect(result).toContainText("Kata Palm");
-  await page.getByRole("button", { name: /Chen/ }).click();
-  await expect(result).toContainText("No direct Smart Bus trip to Phuket Old Town");
-  await page.getByRole("button", { name: "Taxi / Grab" }).click();
-  await expect(result.getByText("฿550", { exact: true })).toBeVisible();
-  await expect(result).toContainText("฿275 / person");
-  await page.getByRole("button", { name: /Liam/ }).click();
-  await page.getByRole("button", { name: "Smart Bus", exact: true }).click();
-  await expect(result).toContainText("Misses the 07:00 airport target");
+  const answer = page.locator(".tkt-answer");
+  // Lands 12:10, 45 minutes for bags and passport: the 13:00 bus, by the published timetable.
+  await expect(answer).toContainText("13:00");
+  await expect(answer).toContainText("14:57");
+  await page.getByLabel("You are going to").selectOption({ label: "Rawai Beach" });
+  await expect(answer).toContainText("Reaches Rawai Beach");
+  await expect(answer).toContainText("15:20");
+  await page.getByRole("slider", { name: "Your plane lands at" }).fill(String(14 * 60));
+  await expect(answer).toContainText("15:00");
+  // The flight list has no landings that fill this bus: say so, never zero.
+  await expect(page.locator(".tkt-edge", { hasText: "Operator" })).toContainText("No flight data");
+});
+
+test("an old link into the USDOT site still lands on its sheet", async ({ page, baseURL }) => {
+  const url = new URL("/#phuket", baseURL!);
+  url.hostname = "depa-usdot.localhost";
+  await open(page, url.href);
+  await page.getByRole("group", { name: "People travelling together" }).getByText("4", { exact: true }).click();
+  await expect(page.locator(".tkt-fares .is-bus")).toContainText("฿400");
 });
 
 test("the airport goes one way, and paying is on the first screen", async ({ page }) => {

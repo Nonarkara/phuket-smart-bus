@@ -23,7 +23,15 @@ import "./ticket.css";
 const FIRST_LAND = 6 * 60;
 const LAST_LAND = 22 * 60 + 45;
 /** Stops named on the map; the list has them all. */
-const NAMED: Record<number, string> = { 0: "Airport", 5: "Surin", 8: "Kamala", 9: "Patong", 10: "Karon", 13: "Kata", 15: "Rawai" };
+const at = (id: string) => STOPS.findIndex((s) => s.id === id);
+const END = STOPS.length - 1;
+const KATA = at("kata-palm");
+const NAMED: Record<number, string> = {
+  0: "Airport", [at("surin-beach")]: "Surin", [at("bigc-kamala")]: "Kamala", [at("pea-patong")]: "Patong",
+  [at("karon-circle")]: "Karon", [KATA]: "Kata", [END]: "Rawai",
+};
+/** Which names win when the page is too narrow for all of them. */
+const NAMES_FIRST = [0, END, at("pea-patong"), KATA, at("karon-circle"), at("surin-beach"), at("bigc-kamala")];
 const ROAD = LINES.find((l) => l.routeId === "rawai-airport")!.poly.map((p) => toKm(p[0]!, p[1]!));
 const ROAD_TOP = Math.min(...ROAD.map((p) => p.y));
 const ROAD_FOOT = Math.max(...ROAD.map((p) => p.y));
@@ -39,7 +47,7 @@ const LANDS = Array.from({ length: (LAST_LAND - FIRST_LAND) / 5 + 1 }, (_, i) =>
 export function TicketPage({ record, room, first }: { record?: SlimDay[]; room: number; first: number }) {
   const query = useMemo(() => new URLSearchParams(window.location.search), []);
   const asked = (key: string, ok: number[], or: number) => { const n = Number(query.get(key)); return ok.includes(n) ? n : or; };
-  const [to, setTo] = useState(() => asked("to", STOPS.map((_, i) => i).slice(1), 13));
+  const [to, setTo] = useState(() => asked("to", STOPS.map((_, i) => i).slice(1), KATA));
   const [land, setLand] = useState(() => asked("land", LANDS, 12 * 60 + 10));
   const [days, setDays] = useState<SlimDay[] | null | undefined>(record);
 
@@ -104,7 +112,7 @@ function PassengerCopy({ to, setTo, land, setLand, trip, place, room }: { to: nu
         <div className="tkt-fill">
           <label className="tkt-field is-land">
             <span>Your plane lands at</span>
-            <output>{clock(land)}</output>
+            <b className="tkt-field__says" aria-hidden="true">{clock(land)}</b>
             <input type="range" min={FIRST_LAND} max={LAST_LAND} step={5} value={land} onChange={(e) => setLand(Number(e.target.value))} aria-valuetext={clock(land)} />
           </label>
           <label className="tkt-field is-to">
@@ -142,7 +150,7 @@ function Island({ to, setTo, room }: { room: number; to: number; setTo: (n: numb
   // As wide as the paper, or as tall as the first screen leaves for it.
   const words = narrow ? 50 : 62;
   const tall = w / (SOUTH_KM + (narrow ? 4 : 5)) * (ROAD_FOOT - ROAD_TOP) + words + 14;
-  const h = Math.round(narrow ? tall : Math.max(190, Math.min(tall, room)));
+  const h = Math.round(narrow ? tall : Math.max(130, Math.min(tall, room)));
   const k = (h - words - 14) / (ROAD_FOOT - ROAD_TOP);
   const view: View = { turned: true, k, ox: (w - SOUTH_KM * k) / 2, oy: 14 - ROAD_TOP * k };
   const m = matrixOf(view);
@@ -150,7 +158,7 @@ function Island({ to, setTo, room }: { room: number; to: number; setTo: (n: numb
   const xOf = (i: number) => toPage(view, AT[i]!).x;
   // A name too close to one already placed gives way; the ends and the chosen stop come first.
   const named: number[] = [];
-  for (const i of [0, to, 15, 9, 13, 10, 5, 8]) if (i in NAMED && named.every((j) => j !== i && Math.abs(xOf(i) - xOf(j)) >= 62)) named.push(i);
+  for (const i of [0, to, ...NAMES_FIRST.slice(1)]) if (i in NAMED && named.every((j) => j !== i && Math.abs(xOf(i) - xOf(j)) >= 62)) named.push(i);
   return (
     <div className="tkt-island" ref={el} style={{ height: h }}>
       {w > 0 && <svg width={w} height={h} role="group" aria-label="The airport bus road, north on the left">
@@ -162,7 +170,7 @@ function Island({ to, setTo, room }: { room: number; to: number; setTo: (n: numb
         {named.map((i) => {
           const p = toPage(view, AT[i]!);
           const on = i === to || i === 0;
-          const x = i === 0 ? Math.max(p.x, narrow ? 47 : 30) : i === 15 ? Math.min(p.x, w - (narrow ? 40 : 26)) : p.x;
+          const x = i === 0 ? Math.max(p.x, narrow ? 47 : 30) : i === END ? Math.min(p.x, w - (narrow ? 40 : 26)) : p.x;
           return (
             <g key={i} className={`tkt-stop${on ? " is-on" : ""}`} onClick={i ? () => setTo(i) : undefined}>
               <path d={`M${p.x} ${p.y}V${names - 18}`} />

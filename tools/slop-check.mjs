@@ -32,7 +32,7 @@ const ops = route === "/ops" || route === "/v2";
 const mode = target?.searchParams.get("source");
 const opsSource = mode === "live" || mode === "sim" ? `[data-source="${mode}"]` : "";
 const expected = argVal("--expect", riderHome ? ".pa-tray .pa-pass" :
-  toolkit ? `.toolkit-hub ${toolkitTab ? `#panel-${toolkitTab}` : ".hub-panel"} > *` :
+  toolkit ? `.tkt ${toolkitTab ? `#panel-${toolkitTab}` : "main"} > *` :
     ops ? `.v2${opsSource} > main` : null);
 const MAP_SELECTOR = "#map,[data-map],.leaflet-container,.maplibregl-map";
 
@@ -329,14 +329,14 @@ const PAGE_FN = function (opts) {
   }
 
   if (opts.toolkit) {
-    const masthead = document.querySelector(".toolkit-hub .hub-nav");
+    const masthead = document.querySelector(".tkt-tabs");
     if (masthead && rendered(masthead)) {
       const height = Math.round(masthead.getBoundingClientRect().height);
-      const budget = vw <= 560 ? 100 : vw < 960 ? 104 : 95;
+      const budget = Math.ceil(56 * Math.max(1, vw / 1600));
       const evidence = { height, budget };
       if (height > budget) {
-        F.push({ pattern: "CH-TOOLKIT", severity: "S1", selector: ".hub-nav", evidence,
-          fix: "Keep the host marks and live link in one row, with section navigation immediately below" });
+        F.push({ pattern: "CH-TOOLKIT", severity: "S1", selector: ".tkt-tabs", evidence,
+          fix: "Keep the tabs in one row; everything else belongs on the ticket" });
       } else {
         A.push({ pattern: "CH-TOOLKIT", evidence: { ...evidence, status: "pass" } });
       }

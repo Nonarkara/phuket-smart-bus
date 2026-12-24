@@ -102,7 +102,7 @@ function Runners() {
           {RUNNERS.map((r) => (
             <tr key={r.id} className={r.id === pick ? "is-on" : undefined} onClick={() => setPick(r.id)}>
               <th scope="row"><button type="button" aria-pressed={r.id === pick} onClick={() => setPick(r.id)}>{r.name}</button></th>
-              <td>{r.where}</td><td>{r.fare}</td><td>{r.airport ? "Yes" : "No"}</td><td>{r.beaches ? "Yes" : "No"}</td>
+              <td>{r.where}</td><td>{r.fare}</td><td data-as="Airport">{r.airport ? "Yes" : "No"}</td><td data-as="Beaches">{r.beaches ? "Yes" : "No"}</td>
             </tr>
           ))}
         </tbody>
@@ -129,7 +129,7 @@ const Permission = () => (
   ]}>
     <table className="tkt-table">
       <thead><tr><th scope="col">Who</th><th scope="col">Can</th><th scope="col">Cannot</th></tr></thead>
-      <tbody>{SAY.map(([who, can, cannot]) => <tr key={who}><th scope="row">{who}</th><td>{can}</td><td>{cannot}</td></tr>)}</tbody>
+      <tbody>{SAY.map(([who, can, cannot]) => <tr key={who}><th scope="row">{who}</th><td data-as="Can">{can}</td><td data-as="Cannot">{cannot}</td></tr>)}</tbody>
     </table>
   </Sheet>
 );
