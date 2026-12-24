@@ -77,7 +77,7 @@ export function usePage() {
   const read = () => {
     const zoom = Math.max(1, window.innerWidth / 1600);
     const tall = window.innerHeight / zoom;
-    return { zoom, room: tall - 578 - TABS_PX, first: tall - 4 * 46 - TABS_PX };
+    return { zoom, room: tall - 582 - TABS_PX, first: Math.min(tall - 4 * 46 - TABS_PX, 900) };
   };
   const [page, setPage] = useState(read);
   useEffect(() => {

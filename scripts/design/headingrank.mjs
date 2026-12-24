@@ -41,7 +41,8 @@ for (const [w, h] of WIDTHS) {
       const vis = (e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.display !== "none" && c.visibility !== "hidden"; };
       const px = (e) => parseFloat(getComputedStyle(e).fontSize);
       const panel = document.getElementById(`panel-${tab}`);
-      const h1 = [...panel.querySelectorAll("h1")].filter(vis);
+      // On the ticket's front page the largest thing is the time, not the title.
+      const h1 = [...panel.querySelectorAll(tab === "overview" ? "h1:not(#tkt-title)" : "h1")].filter(vis);
       const h2s = [...panel.querySelectorAll("h2")].filter(vis);
       for (const a of h1) for (const c of h2s) if (px(a) < px(c) * STEP) out.push(`h1 ${px(a)}px is not a step above h2 "${c.textContent.trim().slice(0, 40)}" ${px(c)}px`);
       for (const h2 of h2s) {

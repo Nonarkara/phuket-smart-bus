@@ -118,10 +118,7 @@ const INVENTORY = () => {
     } else if (!isBody && !/ui-monospace|system-ui|Helvetica|Arial|Georgia|Times/i.test(fam)) {
       offenders.push({ rule: "unknown face", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
     }
-    if (hubSerif && size >= 18 && w >= 600) {
-      offenders.push({ rule: "hub serif heavier than 500", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
-    }
-    if (!hubSerif && /Times|Georgia|serif/i.test(fam)) {
+    if (/Times|Georgia|serif/i.test(fam)) {
       offenders.push({ rule: "serif leaking", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
     }
   }

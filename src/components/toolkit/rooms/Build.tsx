@@ -218,11 +218,11 @@ const Letters = () => (
 /* ── What if ──────────────────────────────────────────────────────────── */
 
 const IFS: Record<string, { tab: string; happens: string; move: string; measure: string }> = {
-  wave: { tab: "Several big planes land together", happens: "The queue grows faster than the next two buses can empty it.", move: "Have a spare bus and driver ready before the wave, not after the complaint.", measure: "Minutes waited, people left behind" },
+  wave: { tab: "Planes land together", happens: "The queue grows faster than the next two buses can empty it.", move: "Have a spare bus and driver ready before the wave, not after the complaint.", measure: "Minutes waited, people left behind" },
   half: { tab: "Half the riders come", happens: "The new buses run emptier than the bank was told.", move: "Rent for 90 days first. Buy no more until the seats fill.", measure: "Fares earned by each bus in a day" },
-  rain: { tab: "Rain adds 20 minutes", happens: "Riders lose trust before any bus breaks down.", move: "Build spare minutes into the wet months, and tell people before they give up.", measure: "Promised time against real time, wet days against dry" },
+  rain: { tab: "Heavy rain", happens: "Riders lose trust before any bus breaks down.", move: "Build spare minutes into the wet months, and tell people before they give up.", measure: "Promised time against real time, wet days against dry" },
   charger: { tab: "A charger fails", happens: "An electric bus is on the books and not on the road.", move: "Keep one charging slot free and one bus in reserve.", measure: "Trips missed, buses ready each morning" },
-  contract: { tab: "The city pays nothing", happens: "Good for the island can still fail a bank’s test.", move: "Start smaller, put in more of your own money, or sell the city a result it can check.", measure: "Whether fares alone cover the loan" },
+  contract: { tab: "No city money", happens: "Good for the island can still fail a bank’s test.", move: "Start smaller, put in more of your own money, or sell the city a result it can check.", measure: "Whether fares alone cover the loan" },
 };
 function WhatIf() {
   const [at, set] = useState("wave");
@@ -260,7 +260,7 @@ const DEALS: Record<string, { tab: string; pays: string; good: string; bad: stri
   concession: { tab: "Concession", pays: "The operator raises the money, runs the buses for a fixed number of years and then hands them over.", good: "Private money is at stake, so there is a strong reason to perform.", bad: "Hard to write, and it needs steady rules.", fit: "This is the one the study recommends, bought in stages.", risks: { "Too few riders": "Both", "Buses break down": "Operator", "No route licence": "City", "Fares do not cover the loan": "Both" } },
   gross: { tab: "Fee for each trip", pays: "The city pays the operator a fixed fee for each trip or kilometre and keeps the fares.", good: "Simple to budget, and quiet hours stay covered.", bad: "The operator earns nothing by filling seats.", fit: "Suits a line whose riders nobody has counted yet.", risks: { "Too few riders": "City", "Buses break down": "Operator", "No route licence": "City", "Fares do not cover the loan": "City" } },
   net: { tab: "Operator keeps the fares", pays: "The operator keeps the fares, and the city may top them up below a floor.", good: "The operator gains from every extra rider.", bad: "Quiet hours and repairs are the first to be cut.", fit: "Suits a line with a proven crowd.", risks: { "Too few riders": "Operator", "Buses break down": "Operator", "No route licence": "City", "Fares do not cover the loan": "Operator" } },
-  manage: { tab: "City owns, operator manages", pays: "The city owns the buses and pays a company a fee and a bonus to run them.", good: "The city can change the company without losing the buses.", bad: "The weakest reason to win riders.", fit: "Suits a city that means to run buses itself one day.", risks: { "Too few riders": "City", "Buses break down": "City", "No route licence": "City", "Fares do not cover the loan": "City" } },
+  manage: { tab: "City owns the buses", pays: "The city owns the buses and pays a company a fee and a bonus to run them.", good: "The city can change the company without losing the buses.", bad: "The weakest reason to win riders.", fit: "Suits a city that means to run buses itself one day.", risks: { "Too few riders": "City", "Buses break down": "City", "No route licence": "City", "Fares do not cover the loan": "City" } },
 };
 function Contract() {
   const [at, set] = useState("concession");

@@ -30,6 +30,7 @@
 .tkt-sheet .tkt-main { padding: 56px var(--pad) 64px; }
 .tkt-sheet .tkt-stub { padding-top: 64px; }
 .tkt-says { font-size: var(--t-hero); font-weight: 800; line-height: 1.06; letter-spacing: -.02em; max-width: 24ch; text-wrap: balance; margin-bottom: 32px !important; }
+.tkt h2.tkt-says { font-size: var(--t-figure); }
 .tkt h1.tkt-says { min-height: 2.12em; }
 .tkt-lead { font-size: var(--t-lead); max-width: 58ch; margin: 24px 0 0 !important; }
 .tkt-pick + .tkt-lead { margin-top: 0 !important; }
@@ -131,7 +132,7 @@
 .tkt :is(.tkt-bus, .tkt-keys) i.is-empty { border-style: dashed; }
 .tkt-bus i.is-loan.is-empty, .tkt-bus i.is-cover.is-empty { border-color: var(--carbon); color: var(--carbon); }
 .tkt-dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; margin-top: 32px; }
-.tkt-gates { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px; }
+.tkt-gates { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 28px; align-items: start; }
 .tkt-gates li { display: flex; flex-direction: column; border-top: 6px solid var(--ink); padding-top: 14px; }
 .tkt-gates h3 { font-size: var(--t-lead); font-weight: 800; margin-bottom: 10px; line-height: 1.2; }
 .tkt-gates .is-gate { margin-top: 16px; color: var(--carbon); font-weight: 600; }
@@ -164,7 +165,8 @@
 .tkt-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; margin-top: 28px !important; }
 .tkt-two dt { font-weight: 800; }
 .tkt-two dd { font-size: var(--t-lead); max-width: 34ch; }
-.tkt-instead { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 56px; }
+.tkt-instead { columns: 2; column-gap: 56px; }
+.tkt-instead > div { break-inside: avoid; padding-bottom: 32px; }
 .tkt-instead dt { font-size: var(--t-lead); font-weight: 800; line-height: 1.25; margin-bottom: 4px; }
 .tkt-instead dd { max-width: 50ch; }
 .tkt-steps { columns: 1; }
@@ -266,7 +268,7 @@
   .tkt-ten { gap: 6px; }
   .tkt-bus { gap: 5px; padding: 8px; }
   .tkt-bus i { height: 40px; }
-  .tkt-dials, .tkt-know, .tkt-letters, .tkt-two, .tkt-instead { grid-template-columns: 1fr; gap: 20px; }
+  .tkt-dials, .tkt-know, .tkt-letters, .tkt-two { grid-template-columns: 1fr; gap: 20px; }
   .tkt-gates li { grid-template-columns: 1fr; }
   .tkt-gates li > :not(span) { grid-column: 1; }
   .tkt-gates li > span { grid-row: auto; }
@@ -276,6 +278,7 @@
   .tkt-log__when { margin-bottom: 8px; }
   .tkt-people, .tkt-refs { columns: 1; }
   .tkt-foot { grid-template-columns: 1fr; }
-  .tkt-foot__go { font-size: var(--t-lead); }
+  .tkt-foot__go { font-size: var(--t-lead); flex-direction: column; }
+  .tkt-instead { columns: 1; }
   .tkt-hosts { justify-self: start; }
 }
