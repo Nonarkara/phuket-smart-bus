@@ -12,8 +12,8 @@
     .transparent .cover { background: rgb(255 255 255 / 20%); }
     .pa-maptile__open { display: inline-flex; align-items: center; min-height: 44px; }
     [data-step] #rider-map { margin-top: 60vh; }
-    .hub-nav { height: 196px; }
-    @media (min-width: 960px) { .hub-nav { height: 96px; } }
+    .tkt-tabs { height: 196px; }
+    @media (min-width: 960px) { .tkt-tabs { height: 96px; } }
     @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
   </style>
 </head>
@@ -40,9 +40,9 @@
     </div>
   </template>
   <template id="toolkit">
-    <div class="toolkit-hub">
-      <header class="hub-nav"><a href="/toolkit">Live system</a></header>
-      <main class="hub-panel"><h1>Overview</h1></main>
+    <div class="tkt">
+      <nav class="tkt-tabs"><a href="/toolkit">Ticket</a></nav>
+      <main><h1>Overview</h1></main>
     </div>
   </template>
   <script>

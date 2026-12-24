@@ -9699,7 +9699,7 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
   .v2-accum,
   .v2-source,
   .v2-mode-toggle,
-  .hub-nav {
+  .tkt-tabs {
     display: none !important;
   }
   figure,
