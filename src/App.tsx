@@ -36,9 +36,6 @@ import { AdvisoryStack } from "./components/AdvisoryStack";
 import { PassPanel } from "./components/PassPanel";
 import { HeroSection } from "./components/HeroSection";
 import { WelcomeSheet } from "./components/WelcomeSheet";
-import { DriverTablet } from "./components/DriverTablet";
-import { RoiCalculator } from "./components/RoiCalculator";
-import { GovernorDashboard } from "./components/GovernorDashboard";
 import { DemoCaption, buildTuesdayDemoClock } from "./components/DemoCaption";
 import "./components/passenger/PassengerApp.css";
 import { setClockOverride } from "./engine/fleetSimulator";
@@ -52,6 +49,9 @@ const FleetConsole = lazy(() => import("./components/v2/FleetConsole").then((m) 
 const Study = lazy(() => import("./components/v2/Study").then((m) => ({ default: m.Study })));
 const Research = lazy(() => import("./components/v2/Research").then((m) => ({ default: m.Research })));
 const Plan = lazy(() => import("./components/v2/Plan").then((m) => ({ default: m.Plan })));
+const RoadSafety = lazy(() => import("./components/v2/RoadSafety").then((m) => ({ default: m.RoadSafety })));
+const DriverTablet = lazy(() => import("./components/v2/DriverTablet").then((m) => ({ default: m.DriverTablet })));
+const TripEarns = lazy(() => import("./components/v2/TripEarns").then((m) => ({ default: m.TripEarns })));
 const PassengerApp = lazy(() =>
   import("./components/passenger/PassengerApp").then((module) => ({ default: module.PassengerApp }))
 );
@@ -216,9 +216,9 @@ export default function App() {
 
   const pathname = typeof window !== "undefined" ? routePath(window.location.pathname) : "/";
 
-  // /governor — Governor's impact dashboard
+  // /governor — road safety on the island
   if (pathname.startsWith("/governor")) {
-    return <GovernorDashboard />;
+    return <Suspense fallback={<RouteLoading />}><RoadSafety /></Suspense>;
   }
 
   // /driver and /driver/[plate] tablet view (single-bus driver perspective)
@@ -234,12 +234,12 @@ export default function App() {
         return <main className="route-loading">This driver link is invalid. <a href={appPath("/fleet")}>Open fleet monitoring</a></main>;
       }
     }
-    return <DriverTablet plate={plate} />;
+    return <Suspense fallback={<RouteLoading />}><DriverTablet plate={plate} /></Suspense>;
   }
 
-  // /roi page (financial model for buyers)
+  // /roi — what a trip costs and how many riders pay for it
   if (pathname.startsWith("/roi")) {
-    return <RoiCalculator />;
+    return <Suspense fallback={<RouteLoading />}><TripEarns /></Suspense>;
   }
 
   // /fleet — every data point about every real bus on the live tracker.

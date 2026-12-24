@@ -61,7 +61,7 @@
   .hub-tabs .hub-tab { justify-content: center; padding: 4px 1px; overflow-wrap: anywhere; }
 }
 .hub-tab:hover { color: var(--tk-ink); background: rgba(17,24,32,0.04); }
-.hub-tab.is-active { color: #fff; background: var(--tk-ink); }
+.hub-tab.is-active { color: var(--tk-ink); box-shadow: inset 0 -3px var(--tk-red); }
 .hub-tab__label { display: inline; }
 .hub-tab__short { display: none; font-size: var(--t-micro); }
 

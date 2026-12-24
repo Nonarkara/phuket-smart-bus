@@ -1,8 +1,7 @@
 /**
- * ROI math for the contract-pitch page at /roi.
- *
- * Every constant here is sourced. The buyer's CFO will check this; nothing
- * fudged. When you cite a number to a buyer, it has to come from somewhere.
+ * Factors the console's figures share: CO₂, the usual trip's length, the taxi
+ * fare a rider saves, and what a bus costs a year. Each names its source.
+ * What one trip costs is in tripCost.ts.
  */
 
 export const ROI_CONSTANTS = {
@@ -48,84 +47,3 @@ export const ROI_CONSTANTS = {
   // Weighted: ~฿620.
   grabMarkupOverBus: 620
 } as const;
-
-export type RoiInputs = {
-  fleetSize: number;       // 10..80 buses
-  captureRate: number;     // 0.05..0.35 (fraction of arriving pax)
-  averageFareTHB: number;  // 50..150 THB
-};
-
-export type RoiOutputs = {
-  // Demand
-  annualRiders: number;
-
-  // P&L
-  annualRevenueTHB: number;
-  annualOperatingCostTHB: number;
-  annualProfitTHB: number;
-  profitMarginPct: number;
-
-  // Capex / payback
-  systemCapexTHB: number;
-  paybackYears: number; // months = paybackYears * 12
-
-  // Externalities
-  annualCO2AvoidedTons: number;
-  annualTouristSavingsTHB: number;
-};
-
-export function computeRoi(inputs: RoiInputs): RoiOutputs {
-  const c = ROI_CONSTANTS;
-
-  // Demand
-  const annualArrivingPax = c.avgArrivingPaxPerDay * 365;
-  const annualRiders = Math.round(annualArrivingPax * inputs.captureRate);
-
-  // P&L
-  const annualRevenueTHB = annualRiders * inputs.averageFareTHB;
-  const annualOperatingCostTHB = inputs.fleetSize * c.operatingCostPerBusYear;
-  const annualProfitTHB = annualRevenueTHB - annualOperatingCostTHB;
-  const profitMarginPct = annualRevenueTHB > 0
-    ? Math.round((annualProfitTHB / annualRevenueTHB) * 100)
-    : 0;
-
-  // Capex / payback
-  const systemCapexTHB = inputs.fleetSize * c.systemCapexPerBus;
-  const paybackYears = annualProfitTHB > 0
-    ? systemCapexTHB / annualProfitTHB
-    : Infinity;
-
-  // Externalities
-  const co2KgAvoided = annualRiders * c.avgTripKm * (c.co2KgPerPaxKmCar - c.co2KgPerPaxKmBus);
-  const annualCO2AvoidedTons = Math.round(co2KgAvoided / 1000);
-  const annualTouristSavingsTHB = annualRiders * c.grabMarkupOverBus;
-
-  return {
-    annualRiders,
-    annualRevenueTHB,
-    annualOperatingCostTHB,
-    annualProfitTHB,
-    profitMarginPct,
-    systemCapexTHB,
-    paybackYears,
-    annualCO2AvoidedTons,
-    annualTouristSavingsTHB
-  };
-}
-
-/** Format THB amounts with K/M suffix for display. ฿182,500,000 → "฿182.5M" */
-export function formatTHB(value: number): string {
-  if (!Number.isFinite(value)) return "—";
-  if (Math.abs(value) >= 1_000_000) return `฿${(value / 1_000_000).toFixed(1)}M`;
-  if (Math.abs(value) >= 1_000) return `฿${(value / 1_000).toFixed(0)}K`;
-  return `฿${Math.round(value)}`;
-}
-
-/** Format payback period in months (or "—" / ">10y" for edge cases). */
-export function formatPayback(years: number): string {
-  if (!Number.isFinite(years)) return "never (operating loss)";
-  if (years > 10) return ">10 years";
-  const months = Math.round(years * 12);
-  if (months < 24) return `${months} months`;
-  return `${years.toFixed(1)} years`;
-}

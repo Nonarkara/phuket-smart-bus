@@ -53,6 +53,8 @@
 .sea.is-tall .sea__brand { flex: 1 0 100%; padding: 8px 0 2px; }
 .sea.is-tall .now-nav { margin-left: -10px; }
 .sea.is-tall .sea__controls { margin: 0 0 0 -10px; }
+.sea.is-tall nav.sea__seg { gap: 0; }
+.sea.is-tall nav.sea__seg a { font-size: var(--t-label); padding: 0 8px 0 10px; }
 
 /* The land, the roads and the buses */
 .sea__map { position: relative; }

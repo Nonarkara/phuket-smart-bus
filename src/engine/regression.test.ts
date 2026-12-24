@@ -289,18 +289,13 @@ describe("getVehicleDetail (driver tablet helper)", () => {
     expect(detail.vehicle.licensePlate).toBe(bus.licensePlate);
     expect(detail.stops.length).toBeGreaterThan(0);
     expect(detail.directionLabel).toBeTruthy();
-    expect(detail.paxCount).toBeGreaterThanOrEqual(0);
-    expect(detail.paxCount).toBeLessThanOrEqual(detail.paxCapacity);
+    // Minutes never fall as the road goes on, and a stop behind has none.
+    const ahead = detail.stops.filter((s) => !s.passed).map((s) => s.etaMinutes!);
+    expect(ahead).toEqual([...ahead].sort((a, b) => a - b));
+    expect(detail.stops.filter((s) => s.passed).every((s) => s.etaMinutes === null)).toBe(true);
 
     // The driver should always know which stop is next (or be at the terminal)
     expect(detail.nextStopIdx).toBeGreaterThanOrEqual(-1);
-  });
-
-  it("paxCount is deterministic per plate per simHour", () => {
-    setSimMinute(720);
-    const a = getVehicleDetail("กข 1001");
-    const b = getVehicleDetail("กข 1001");
-    if (a && b) expect(a.paxCount).toBe(b.paxCount);
   });
 });
 

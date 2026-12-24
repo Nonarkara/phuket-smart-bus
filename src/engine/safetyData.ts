@@ -60,17 +60,6 @@ export const THAIRSC_2026_FOREIGNERS = {
   }
 };
 
-/** Historical trend — full-year figures (all victims, not foreigners only).
- *  Source: ThaiRSC annual reports and WHO 2023 Thailand profile. */
-export const THAILAND_ANNUAL_TREND = [
-  { year: 2020, deaths: 16_961, injured: 921_599 },
-  { year: 2021, deaths: 19_520, injured: 960_180 },
-  { year: 2022, deaths: 22_491, injured: 1_028_840 },
-  { year: 2023, deaths: 20_853, injured: 987_420 },
-  { year: 2024, deaths: 19_210, injured: 941_300 },
-  { year: 2025, deaths: 18_742, injured: 908_100 }  // preliminary
-];
-
 // ---------------------------------------------------------------------------
 // ACCIDENT RATE MODEL
 // Used to compute "accidents prevented" from Smart Bus ridership.
@@ -95,63 +84,14 @@ export const THAILAND_ANNUAL_TREND = [
 export const TOURIST_INJURY_RATE_PER_TRIP = 0.00143;
 
 /**
- * Average economic cost per road-accident injury in Phuket.
- * Includes: Thai public hospital treatment (฿45k) + tourism disruption
- * (missed booked activities, flight changes, repatriation assistance: ฿85k)
- * + economic multiplier (lost tourism spend from the injured traveller
- * and word-of-mouth deterrent effect: ฿170k).
- *
- * Source: WHO road-safety economic cost framework applied to Thailand;
- * Phuket hospital cost index.
- */
-export const ECONOMIC_COST_PER_INJURY_THB = 300_000;
-
-/**
  * Estimated fraction of bus passengers who would otherwise have rented
  * a personal vehicle (motorbike or car) for the same trip.
  * Conservative: only 60% — the rest would have taken taxis/ride-hail.
  */
 export const MODAL_SHIFT_RATE = 0.60;
 
-// ---------------------------------------------------------------------------
-// COMPUTATION
-// ---------------------------------------------------------------------------
-
-export type SafetyImpact = {
-  /** Injuries prevented today (fractional; accumulates through the day). */
-  injuriesPreventedToday: number;
-  /** Injuries prevented this year (annualised from today's pace). */
-  injuriesPreventedAnnual: number;
-  /** Economic value of today's prevention in THB. */
-  economicValueTodayThb: number;
-  /** Economic value annualised. */
-  economicValueAnnualThb: number;
-  /** Number of riders shifted from personal vehicles today. */
-  riderShiftedToday: number;
-  /** Equivalent motorcycle trips avoided today. */
-  motorcycleTripsAvoided: number;
-};
-
-/** Compute safety impact from today's served-passenger count. */
-export function computeSafetyImpact(ridersToday: number): SafetyImpact {
-  const shifted = Math.round(ridersToday * MODAL_SHIFT_RATE);
-  const motoTrips = Math.round(shifted * (THAIRSC_2026_FOREIGNERS.byVehicle.motorcyclePct / 100));
-  const injuriesPreventedToday = shifted * TOURIST_INJURY_RATE_PER_TRIP;
-  const economicValueTodayThb = Math.round(injuriesPreventedToday * ECONOMIC_COST_PER_INJURY_THB);
-
-  // Annual projection: daily pace × 365
-  const injuriesPreventedAnnual = injuriesPreventedToday * 365;
-  const economicValueAnnualThb = Math.round(injuriesPreventedAnnual * ECONOMIC_COST_PER_INJURY_THB);
-
-  return {
-    injuriesPreventedToday: Math.round(injuriesPreventedToday * 100) / 100,
-    injuriesPreventedAnnual: Math.round(injuriesPreventedAnnual * 10) / 10,
-    economicValueTodayThb,
-    economicValueAnnualThb,
-    riderShiftedToday: shifted,
-    motorcycleTripsAvoided: motoTrips
-  };
-}
+/** Riders whose trips by bus, by the two assumptions above, mean one injury fewer. */
+export const RIDERS_PER_INJURY = 1 / (MODAL_SHIFT_RATE * TOURIST_INJURY_RATE_PER_TRIP);
 
 /**
  * Return the ThaiRSC injury figure for a given browser-language code.

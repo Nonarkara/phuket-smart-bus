@@ -1598,37 +1598,14 @@ export type DriverStopRow = {
 
 export type DriverTabletData = {
   vehicle: VehiclePosition;
-  routeName: { en: string; th: string; zh: string };
   directionLabel: string;
   stops: DriverStopRow[];
   nextStopIdx: number; // -1 when at terminal
   etaToNextStopMin: number | null;
-  /** On-time delta in minutes. Positive = ahead of schedule, negative = behind. */
-  deltaMin: number;
-  paxCount: number;
-  paxCapacity: number;
-  /** sim minutes since trip departure (for the "age" indicator). */
-  ageMin: number;
 } | null;
 
-/** Deterministic mocked passenger count. Peaks 07:00–10:00 and 16:00–19:00,
- *  varies by plate so different buses on the same trip don't show identical
- *  numbers. Replaced when seat sensors are integrated. */
-function mockPaxCount(plate: string, simMin: number, capacity: number): number {
-  const hour = Math.floor(simMin / 60) % 24;
-  const peak = (hour >= 7 && hour <= 10) || (hour >= 16 && hour <= 19);
-  // Deterministic hash of plate so the same bus always shows similar numbers
-  let h = 0;
-  for (let i = 0; i < plate.length; i++) h = (h * 31 + plate.charCodeAt(i)) | 0;
-  const noise = ((Math.abs(h) % 7) - 3); // -3..+3
-  const base = peak ? capacity * 0.85 : capacity * 0.4;
-  return clamp(Math.round(base + noise), 0, capacity);
-}
-
 export function getVehicleDetail(plate: string): DriverTabletData {
-  const nowMin = getSimulatedMinutes();
-  const vehicles = getVehiclesNow();
-  const vehicle = vehicles.find((v) => v.licensePlate === plate);
+  const vehicle = getVehiclesNow().find((v) => v.licensePlate === plate);
   if (!vehicle || vehicle.polylineMeters == null || !vehicle.polylineFirstStop) {
     return null;
   }
@@ -1646,27 +1623,22 @@ export function getVehicleDetail(plate: string): DriverTabletData {
   });
   if (!profile) return null;
 
-  // Use the route's average speed (total meters / trip minutes) as the
-  // baseline for ETA calculation. When the bus is dwelling at a stop or
-  // creeping in traffic, instantaneous speedKph drops to 0–10 and the
-  // ETA balloons unrealistically. The driver tablet should show what
-  // the trip's pace says, not what the last 200ms of telemetry says.
-  const tripAvgKph = profile.polylineTotalMeters > 0 && profile.tripDurationMinutes > 0
-    ? (profile.polylineTotalMeters / 1000) / (profile.tripDurationMinutes / 60)
-    : 30;
-  const etaSpeedKph = Math.max(vehicle.speedKph, tripAvgKph * 0.7);
+  // Minutes into the trip's timetable at the bus's place on the road. The
+  // minutes to a stop are the timetable's, so a bus standing at one stop does
+  // not push the next one further away.
+  const here = vehicle.polylineMeters;
+  const at = profile.stopPolylineMeters;
+  const when = profile.stopOffsets;
+  const after = at.findIndex((m) => m > here);
+  const elapsed = after <= 0
+    ? when[after === 0 ? 0 : when.length - 1] ?? 0
+    : when[after - 1]! + ((here - at[after - 1]!) / Math.max(1, at[after]! - at[after - 1]!)) * (when[after]! - when[after - 1]!);
 
   // Build per-stop rows with scheduled + ETA
   const stops: DriverStopRow[] = profile.stops.map((stop, i) => {
     const meters = profile.stopPolylineMeters[i] ?? 0;
     const scheduled = profile.stopOffsets[i] ?? 0;
-    const passed = (vehicle.polylineMeters ?? 0) >= meters - 5;
-    const remainingMeters = meters - (vehicle.polylineMeters ?? 0);
-    const etaMinutes = passed
-      ? null
-      : remainingMeters > 0
-        ? remainingMeters / 1000 / (etaSpeedKph / 60)
-        : null;
+    const passed = here >= meters - 5;
     return {
       stopId: stop.id,
       name: {
@@ -1676,7 +1648,7 @@ export function getVehicleDetail(plate: string): DriverTabletData {
       },
       meters,
       scheduledMinFromTripStart: scheduled,
-      etaMinutes: etaMinutes != null ? Math.round(etaMinutes) : null,
+      etaMinutes: passed ? null : Math.max(0, Math.round(scheduled - elapsed)),
       passed
     };
   });
@@ -1684,48 +1656,11 @@ export function getVehicleDetail(plate: string): DriverTabletData {
   const nextStopIdx = stops.findIndex((s) => !s.passed);
   const etaToNextStopMin = nextStopIdx >= 0 ? stops[nextStopIdx]!.etaMinutes : null;
 
-  // On-time delta. We don't know the exact trip-start time the bus is on,
-  // so we derive it from the first stop's expected position vs current
-  // position progress. Simpler: compare the bus's *meters progress* to
-  // what it should be if perfectly on the trip's schedule curve.
-  // age_at_now = (polylineMeters / totalMeters) * tripDuration
-  // delta = (current "schedule age" implied by position) vs (actual elapsed)
-  // We approximate elapsed via the closest scheduled stop already passed.
-  const lastPassed = stops.filter((s) => s.passed).at(-1);
-  let deltaMin = 0;
-  let ageMin = 0;
-  if (lastPassed) {
-    // Expected age based on bus position relative to last-passed stop
-    const expectedAgeAtLastStop = lastPassed.scheduledMinFromTripStart;
-    const metersBeyond = (vehicle.polylineMeters ?? 0) - lastPassed.meters;
-    const speedMpm = (vehicle.speedKph * 1000) / 60; // meters per min
-    const expectedExtra = speedMpm > 1 ? metersBeyond / speedMpm : 0;
-    ageMin = expectedAgeAtLastStop + expectedExtra;
-    // Compare to "what time is it on the trip" — we don't know trip start
-    // exactly, so deltaMin defaults to 0. A real GPS feed would carry trip_id.
-    // Keep this null-safe; mark as 0 ± 1 noise from plate for variety.
-    let h = 0;
-    for (let i = 0; i < plate.length; i++) h = (h * 17 + plate.charCodeAt(i)) | 0;
-    deltaMin = ((Math.abs(h) % 7) - 3); // -3..+3
-  }
-
-  const paxCapacity = vehicle.routeId === "dragon-line" ? 15 : 25;
-  const paxCount = mockPaxCount(plate, nowMin, paxCapacity);
-
   return {
     vehicle,
-    routeName: {
-      en: profile.directionLabel || vehicle.routeId,
-      th: profile.directionLabel || vehicle.routeId,
-      zh: profile.directionLabel || vehicle.routeId
-    },
     directionLabel: profile.directionLabel,
     stops,
     nextStopIdx,
-    etaToNextStopMin,
-    deltaMin,
-    paxCount,
-    paxCapacity,
-    ageMin
+    etaToNextStopMin
   };
 }

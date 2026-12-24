@@ -42,8 +42,9 @@
 .plan__nav a[aria-current="page"] { font-weight: 600; color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
 .plan__controls { display: flex; flex-wrap: wrap; gap: 0 28px; margin-left: auto; }
 .plan__seg { display: flex; gap: 2px; }
-.plan__seg button { min-height: 44px; min-width: 44px; padding: 0 10px; font-size: var(--t-lead); color: var(--quiet); }
-.plan__seg button[aria-pressed="true"] { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
+.plan__seg a { display: inline-flex; align-items: center; text-decoration: none; }
+.plan__seg :is(button, a) { min-height: 44px; min-width: 44px; padding: 0 10px; font-size: var(--t-lead); color: var(--quiet); }
+.plan__seg :is([aria-pressed="true"], [aria-current="page"]) { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
 .plan__seg button:disabled { opacity: 0.4; cursor: default; }
 
 .plan__main { padding: 0 var(--plan-gutter, 40px) 72px; }
@@ -145,11 +146,14 @@
 .plan__top { position: relative; }
 .plan__top .plan__bar { position: absolute; z-index: 2; top: 0; left: 0; right: 0; padding-top: 14px; pointer-events: none; }
 .plan__top .plan__bar > * { pointer-events: auto; }
-.plan__top.is-wall .plan__bar { align-items: flex-start; }
-.plan__top.is-wall .plan__controls { flex-direction: column; align-items: flex-end; gap: 0; }
-.plan__top .plan__brand, .plan__top .plan__nav a, .plan__top .plan__seg button { text-shadow: 0 0 10px var(--sea), 0 0 3px var(--sea); }
+.plan__top.is-wall .plan__controls { position: absolute; z-index: 2; top: 4px; right: var(--plan-gutter, 40px); flex-direction: column; align-items: flex-end; gap: 0; }
+.plan__top .plan__brand, .plan__top .plan__nav a, .plan__top .plan__seg :is(button, a) { text-shadow: 0 0 10px var(--sea), 0 0 3px var(--sea); }
 .plan__top.is-tall .plan__bar { flex-direction: column; align-items: flex-start; }
-.plan__top.is-wall .plan__seg button { min-width: 40px; padding: 0 8px; }
+.plan__top.is-wall .plan__seg :is(button, a) { min-width: 40px; padding: 0 8px; }
+.plan__pages { margin-left: auto; }
+.plan__tall-controls .plan__pages { margin: 0 0 0 -8px; gap: 0; }
+.plan__tall-controls .plan__pages a { font-size: var(--t-label); padding: 0 8px; white-space: nowrap; }
+.plan__top.is-tall .plan__nav { margin-left: -10px; }
 .plan__tall-controls { padding: 4px var(--plan-gutter, 20px) 0; }
 .plan__tall-controls .plan__controls { margin-left: 0; width: 100%; gap: 0; flex-direction: column; align-items: flex-start; }
 .plan__basis { margin: 8px 0 0; max-width: none; font-size: var(--t-micro); }
@@ -161,11 +165,7 @@
 .plan__answer .plan__note { font-size: var(--t-body); max-width: 56ch; color: var(--paper); }
 .plan__top.is-tall + .plan__tall-controls + .plan__main .plan__answers { margin-top: 20px; }
 
-.plan__top.is-wall .plan__bar { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: start; gap: 0 28px; }
-.plan__top.is-wall .plan__brand { grid-area: 1 / 1; padding-top: 8px; }
-.plan__top.is-wall .plan__nav { grid-area: 2 / 1; margin-left: -10px; }
-.plan__top.is-wall .plan__controls { grid-area: 1 / 2 / 3 / 3; justify-self: end; }
-.plan__top.is-wall .plan__seg button { font-size: var(--t-label); min-width: 36px; padding: 0 6px; }
+.plan__top.is-wall .plan__seg :is(button, a) { font-size: var(--t-label); min-width: 36px; padding: 0 6px; }
 
 .plan__top.is-tall + .plan__tall-controls + .plan__main { padding-top: 22px; }
 @media (max-width: 899px) { .plan__answer, .plan__answer + .plan__answer { padding: 18px 0 8px; } }

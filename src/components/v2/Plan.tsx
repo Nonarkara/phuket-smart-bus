@@ -12,6 +12,7 @@
  * MODELLED — the passenger counters read zero — so every rider figure is a
  * range (half to double the model's capture rates) and says so.
  */
+import { PlanNav } from "./PlanNav";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setMeasuredAirportSupply } from "../../engine/fleetSimulator";
 import { CAPTURE_SCALES, type Band } from "../../engine/planner";
@@ -130,6 +131,7 @@ export function Plan() {
       <a href={appPath("/plan")} aria-current="page">Plan</a>
     </nav>
   );
+  const pages = <PlanNav current="buses" className="plan__seg plan__pages" />;
   const controls = (
     <div className="plan__controls">
       <div role="group" aria-label="Weekday" className="plan__seg">
@@ -144,7 +146,7 @@ export function Plan() {
     </div>
   );
   const bar = (withControls: boolean) => (
-    <header className="plan__bar">{brand}{nav}{withControls && controls}</header>
+    <header className="plan__bar">{brand}{nav}{mode !== "tall" && pages}{withControls && controls}</header>
   );
   const oneLine = d && (
     <p className="plan__basis">
@@ -164,9 +166,10 @@ export function Plan() {
           </>
         ) : mode === "wall" ? (
           <>
+            {bar(false)}
             <div className="plan__top is-wall">
-              {bar(true)}
-              <PlanWide d={d} width={Math.floor(design)} height={vh} mode="wall" label={aria} />
+              {controls}
+              <PlanWide d={d} width={Math.floor(design)} height={vh - 58} mode="wall" label={aria} />
             </div>
             <main className="plan__main">
               <Key wide />
@@ -192,7 +195,7 @@ export function Plan() {
               {bar(false)}
               <TallIsland width={Math.floor(design)} label="The island and the airport road, Airport at the north end and Rawai at the south." />
             </div>
-            <div className="plan__tall-controls">{controls}</div>
+            <div className="plan__tall-controls">{pages}{controls}</div>
             <main className="plan__main">
               <TallChart d={d} width={drawW} label={aria} />
               <Key wide={false} />

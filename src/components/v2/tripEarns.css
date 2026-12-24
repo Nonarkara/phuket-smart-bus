@@ -1,0 +1,35 @@
+/* What a trip earns (/roi). The frame, the tables and the words are in sea.css. */
+.te-top { display: flex; flex-direction: column; }
+.te-row { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 40px; padding: 28px var(--gutter) 0; }
+.te-words { display: grid; gap: 16px; align-content: start; font-size: var(--t-lead); line-height: 1.36; }
+.te-words b:not(.is-warn) { color: #fff; }
+.te-bus { display: block; }
+.te-body { fill: #0f323e; stroke: var(--paper); stroke-width: 2.5; }
+.te-screen { stroke: var(--paper); stroke-width: 6; }
+.te-seat { stroke-width: 2; }
+/* Costs are one warm family, darkest first; what is left is the bus's yellow. */
+.te-seat.is-diesel { fill: #ff9d7a; stroke: #ff9d7a; }
+.te-seat.is-driver { fill: #ffb79c; stroke: #ffb79c; }
+.te-seat.is-repairs { fill: #ffcdb9; stroke: #ffcdb9; }
+.te-seat.is-insurance { fill: #ffe0d3; stroke: #ffe0d3; }
+.te-seat.is-left { fill: var(--bus); stroke: var(--bus); }
+.te-seat.is-unpaid { fill: none; stroke: var(--warn); stroke-dasharray: 5 4; }
+.te-seat.is-empty { fill: none; stroke: var(--quiet); }
+.te-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; padding-top: 18px; }
+.te-key li { display: flex; gap: 9px; }
+.te-key li > svg { flex: none; margin-top: 3px; }
+.te-key li > span > * { display: block; }
+.te-key .is-quiet { font-size: var(--t-label); }
+.te-sliders { display: flex; flex-wrap: wrap; gap: 0 40px; padding: 14px var(--gutter); }
+.te-slider { display: flex; align-items: center; gap: 14px; }
+.te-slider b { color: #fff; }
+.te-slider input { width: 220px; height: 44px; accent-color: var(--bus); cursor: pointer; }
+.te-road { margin-top: auto; }
+.te-assume ul { display: grid; gap: 10px; }
+
+.te-top.is-tall .te-words { padding: 20px var(--gutter) 0; }
+.te-top.is-tall .te-sliders { flex-direction: column; }
+.te-top.is-tall .te-slider { justify-content: space-between; }
+.te-top.is-tall .te-slider input { flex: 0 1 170px; min-width: 0; }
+.te-pair { display: flex; gap: 24px; padding: 14px var(--gutter) 24px; }
+.te-pair .te-key { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: 16px; padding-top: 24px; }
