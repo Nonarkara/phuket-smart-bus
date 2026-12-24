@@ -356,9 +356,9 @@ function buildOutbound(departures: OpsFlight[], schedule: AirportboundTrip[], ca
 // ---------------------------------------------------------------------------
 
 /** One physical extra bus = a duty cycle, not a single departure.
- *  Airport → Rawai is 130 min and Rawai → Airport 147 min on the official
+ *  Airport → Rawai is 140 min and Rawai → Airport 152 min on the official
  *  timetable; with a 20 min turnaround the same vehicle is back at the
- *  airport curb every ~297 min. (This was 210 — built on 95-min trips, which
+ *  airport curb every ~312 min. (This was 210 — built on 95-min trips, which
  *  is the taxi-comparison figure — and overstated what an added bus could carry by 40%.) */
 /** Minutes a bus waits at the airport curb between its northbound arrival and its next southbound departure. */
 export const TURNAROUND_MIN = 20;
@@ -719,7 +719,7 @@ export function getHourlyCorridor(): HourlyCorridor[] {
 //     (planExtraBuses greedy) and the interleaved northbound legs (half a
 //     cycle later) carry departing pax.
 //   −N buses: the schedule is partitioned into per-bus duty chains (first-fit
-//     at ≥210 min spacing — the same physics as computeMinimumFleet) and the
+//     one duty cycle apart — the same physics as computeMinimumFleet) and the
 //     N lowest-yield chains in each direction are withdrawn. Removing a bus
 //     removes its whole day of trips, not one departure.
 //
@@ -759,8 +759,7 @@ function withdrawChains(
   const chains = partitionDutyChains(times)
     .map((ch) => ({ ch, yield: ch.reduce((s, t) => s + loadOf(t), 0) }))
     .sort((a, b) => a.yield - b.yield);
-  const removed = new Set(chains.slice(0, Math.min(n, Math.max(0, chains.length - 1))).flatMap((c) => c.ch));
-  return times.filter((t) => !removed.has(t));
+  return chains.slice(Math.min(n, Math.max(0, chains.length - 1))).flatMap((c) => c.ch).sort((a, b) => a - b);
 }
 
 // ---------------------------------------------------------------------------
@@ -860,7 +859,7 @@ export function scenarioSupply(dow: number, delta: number, window?: ServiceWindo
     southbound = plan.departures;
     // …and the same physical buses run northbound half a duty cycle later.
     const HALF_CYCLE = Math.round(DUTY_CYCLE_MIN / 2);
-    // An added bus runs as long as that day's real trips took (published: 147 up).
+    // An added bus runs as long as that day's real trips took (published: 152 up).
     const TRIP_MIN = Math.round(getMeasuredAirportSupply(dow)?.medianTripMin ?? AIRPORT_PUBLISHED.rev);
     for (const start of plan.startedAt) {
       for (let t = start + HALF_CYCLE; t < DAY_MIN; t += DUTY_CYCLE_MIN) {
@@ -877,8 +876,12 @@ export function scenarioSupply(dow: number, delta: number, window?: ServiceWindo
     const nbLoad = (t: number) =>
       baseline.outbound.returnTrips.find((x) => Math.abs(x.originDepMin - t) <= 1)?.boarded ?? 0;
     southbound = withdrawChains(southbound, n, sbLoad);
-    const keptNb = new Set(withdrawChains(northbound.map((x) => x.originDepMin), n, nbLoad));
-    northbound = northbound.filter((x) => keptNb.has(x.originDepMin));
+    // Two trips can leave at the same minute from different stops, so take one trip per kept time.
+    const keptNb = withdrawChains(northbound.map((x) => x.originDepMin), n, nbLoad);
+    northbound = northbound.filter((x) => {
+      const i = keptNb.indexOf(x.originDepMin);
+      return i >= 0 && keptNb.splice(i, 1).length === 1;
+    });
   }
 
   return { southbound, northbound };

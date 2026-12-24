@@ -419,7 +419,7 @@ export function getScheduleSupply(): {
   };
 }
 
-/** Published Airport → Rawai departures (PKSB timetable, 18 Jan 2025). */
+/** Published Airport → Rawai departures (PKSB timetable, 16 Jan 2026). */
 export function getPublishedAirportDepartures(): number[] {
   const profiles = profilesByRoute["rawai-airport"];
   if (!profiles) return [];
@@ -457,7 +457,7 @@ export type PublishedTrip = { departMin: number; arriveMin: number; minutes: num
  * The end-to-end minutes are FORWARD differences: a trip that leaves the
  * airport at 23:30 and reaches Rawai at 00:57 ran 87 minutes, not −1293.
  * That distinction is not cosmetic — the published end-to-end on this
- * corridor is 120–147 minutes, and a naive subtraction would report three
+ * corridor is two to two and a half hours, and a naive subtraction would report three
  * late-night trips as negative and pull the median down by an hour.
  */
 export function getPublishedAirportTrips(): { southbound: PublishedTrip[]; northbound: PublishedTrip[] } {

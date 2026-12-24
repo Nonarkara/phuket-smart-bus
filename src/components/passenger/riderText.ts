@@ -12,7 +12,7 @@ export const RIDER_LANGS: { id: RiderLang; label: string; html: string }[] = [
 
 const en = {
   stopsPrivate: "Your location stays on this device.",
-  lineName: (id: string): string => (id === "rawai-airport" ? "Airport and beaches, ฿100" : id === "dragon-line" ? "Old Town loop, ฿50" : "Old Town and Patong, ฿50"),
+  lineName: (id: string): string => (id === "rawai-airport" ? "Airport and beaches, ฿100" : id === "dragon-line" ? "Old Town loop, free" : "Old Town and Patong, ฿50"),
   change: "Change",
   anotherStop: "I am at another stop",
   whereAreYou: "Where are you?",
@@ -23,7 +23,7 @@ const en = {
   streetMap: "Street map",
   loading: "Loading…",
   toBeach: "฿100 to any beach.",
-  fareLine: (n: number) => `฿${n} for any distance.`,
+  fareLine: (n: number) => (n ? `฿${n} for any distance.` : "This bus is free."),
   taxiAbout: "A taxi is about ฿750.",
   srcTable: "Times are from the published timetable.",
   srcLive: (when: string) => `“${when}” is from the bus’s own GPS.`,
@@ -133,7 +133,7 @@ export type RiderText = typeof en;
 
 const th: RiderText = {
   stopsPrivate: "ตำแหน่งของคุณอยู่ในเครื่องนี้เท่านั้น",
-  lineName: (id) => (id === "rawai-airport" ? "สนามบินและชายหาด ฿100" : id === "dragon-line" ? "วนรอบเมืองเก่า ฿50" : "เมืองเก่าและป่าตอง ฿50"),
+  lineName: (id) => (id === "rawai-airport" ? "สนามบินและชายหาด ฿100" : id === "dragon-line" ? "วนรอบเมืองเก่า ฟรี" : "เมืองเก่าและป่าตอง ฿50"),
   change: "เปลี่ยน",
   anotherStop: "ฉันอยู่ป้ายอื่น",
   whereAreYou: "คุณอยู่ที่ไหน",
@@ -144,7 +144,7 @@ const th: RiderText = {
   streetMap: "แผนที่ถนน",
   loading: "กำลังโหลด…",
   toBeach: "฿100 ไปได้ทุกหาด",
-  fareLine: (n) => `฿${n} ทุกระยะ`,
+  fareLine: (n) => (n ? `฿${n} ทุกระยะ` : "รถสายนี้ฟรี"),
   taxiAbout: "แท็กซี่ราว ฿750",
   srcTable: "เวลามาจากตารางเดินรถที่ประกาศไว้",
   srcLive: (when) => `“${when}” มาจาก GPS บนรถ`,
@@ -253,7 +253,7 @@ const th: RiderText = {
 
 const zh: RiderText = {
   stopsPrivate: "您的位置只留在本设备上。",
-  lineName: (id) => (id === "rawai-airport" ? "机场与海滩，฿100" : id === "dragon-line" ? "老城环线，฿50" : "老城与芭东，฿50"),
+  lineName: (id) => (id === "rawai-airport" ? "机场与海滩，฿100" : id === "dragon-line" ? "老城环线，免费" : "老城与芭东，฿50"),
   change: "更换",
   anotherStop: "我在别的车站",
   whereAreYou: "您在哪里？",
@@ -264,7 +264,7 @@ const zh: RiderText = {
   streetMap: "街道地图",
   loading: "加载中…",
   toBeach: "฿100 可到任何海滩。",
-  fareLine: (n) => `不限距离，฿${n}。`,
+  fareLine: (n) => (n ? `不限距离，฿${n}。` : "这条线路免费。"),
   taxiAbout: "出租车约 ฿750。",
   srcTable: "时间来自公布的时刻表。",
   srcLive: (when) => `“${when}”来自车载 GPS。`,

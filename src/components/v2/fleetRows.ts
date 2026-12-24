@@ -24,8 +24,8 @@ export const TERMINAL_ZONE_M = 1_000;
 /** Where each fleet sleeps (from the parked positions in the feed). */
 export const DEPOTS: [number, number][] = [[7.8814, 98.4093], [7.8930, 98.3622]];
 /**
- * Published PKSB end-to-end running time (timetable effective 18 Jan 2025), read
- * from the timetable itself — 130 min Airport → Rawai, 147 min the other way.
+ * Published PKSB end-to-end running time (timetable effective 16 Jan 2026), read
+ * from the timetable itself — 140 min Airport → Rawai, 152 min the other way.
  * Only the Airport line publishes per-trip times. (This said 95 until 2026-10-29:
  * the taxi-vs-bus comparison figure, not the timetable's.)
  */

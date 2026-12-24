@@ -59,9 +59,9 @@ describe("when the bus reaches the places down the road", () => {
     for (const road of [south, north]) for (let i = 1; i < road.length; i++) expect(road[i]!.atMin!).toBeGreaterThan(road[i - 1]!.atMin!);
   });
 
-  it("leaves out a time the published last run prints twice", () => {
+  it("follows the last run past midnight to its end", () => {
     const last = downTheRoad(airport, airport.stops[0]!, "fwd", 23 * 60 + 30);
-    expect(last.at(-2)!.atMin).toBe(24 * 60 + 77);
-    expect(last.at(-1)!.atMin).toBeNull();
+    expect(last.at(-2)!.atMin).toBe(24 * 60 + 87);
+    expect(last.at(-1)!.atMin).toBe(24 * 60 + 110);
   });
 });

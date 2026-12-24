@@ -64,8 +64,8 @@ export const ROUTE_DEFINITIONS: Record<
     defaultStopName: "Phuket Airport",
     timetableSource: {
       label: text("Official Phuket Smart Bus timetable", "ตารางเวลาอย่างเป็นทางการของภูเก็ตสมาร์ทบัส", "普吉智能巴士官方时刻表", "Offizieller Phuket Smart Bus Fahrplan", "Horaire officiel Phuket Smart Bus", "Horario oficial Phuket Smart Bus"),
-      url: "https://phuketsmartbus.com/time-table/",
-      updatedAt: "2025-01-18",
+      url: "https://phuketsmartbus.com/timetable",
+      updatedAt: "2026-01-16",
       notes: text("Airport line schedule published on the official timetable page.", "ตารางเวลาสายสนามบินที่เผยแพร่บนหน้าตารางเวลาอย่างเป็นทางการ")
     }
   },
@@ -190,9 +190,9 @@ export const ROUTE_DEFINITIONS: Record<
 // Wide tuk-tuk range implies "you WILL have to bargain" — plus luggage fees, tips.
 // Smart Bus: 100 THB flat fare for airport line, 50 THB for local lines.
 // Real travel times (from official timetable):
-// Airport → Patong: 100 min (1h40m) via Surin/Kamala
+// Airport → Patong: 90 min via Surin/Kamala
 // Airport → Old Town: 56 min
-// Airport → Rawai: 95 min (full route end to end)
+// Airport → Rawai: 140 min (full route end to end; 95 below is the older comparison figure)
 // Patong → Old Town: 35 min
 // Patong → Promthep Cape: 48 min
 export const PRICE_COMPARISONS = [

@@ -312,13 +312,13 @@ test("a two-way stop shows both times, then the chosen way's", async ({ page }) 
   await open(page, "/");
   await page.getByRole("button", { name: "I am at another stop" }).click();
   await page.getByRole("button", { name: "Surin Beach" }).click();
-  await expect(page.getByRole("button", { name: /^To Rawai Beach/ })).toContainText("in 5 min");
-  await expect(page.getByRole("button", { name: /^To Phuket Airport/ })).toContainText("in 47 min");
+  await expect(page.getByRole("button", { name: /^To Rawai Beach/ })).toContainText("in 15 min");
+  await expect(page.getByRole("button", { name: /^To Phuket Airport/ })).toContainText("in 17 min");
   await page.getByRole("button", { name: /^To Rawai Beach/ }).click();
-  await expect(page.locator(".pn-now")).toContainText("in 5 min");
+  await expect(page.locator(".pn-now")).toContainText("in 15 min");
   await expect(page.locator(".pn-fare")).not.toContainText("taxi"); // that figure is the airport road's
   await page.getByRole("button", { name: "To Phuket Airport instead" }).click();
-  await expect(page.locator(".pn-now")).toContainText("in 47 min");
+  await expect(page.locator(".pn-now")).toContainText("in 17 min");
   await expect(page.locator(".pn-fare")).toContainText("taxi");
 });
 

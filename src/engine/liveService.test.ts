@@ -8,6 +8,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDayModelFor } from "./demandSupplyEngine";
+import { AIRPORT_PUBLISHED } from "./publishedRunning";
 import * as flights from "./opsFlightSchedule";
 import type { ServiceDay, ServiceDeparture, ServiceTrip } from "@shared/research";
 import {
@@ -203,7 +204,7 @@ describe("liveSupplyFrom — the supply in force", () => {
     expect(parsed?.lines[0].trips).toHaveLength(3);
     expect(liveSupplyFrom(parsed!, 600)?.northbound).toContainEqual({
       originDepMin: 590,
-      airportArriveMin: 737,
+      airportArriveMin: 590 + AIRPORT_PUBLISHED.rev,
     });
     expect(parsed?.lines[0].trips.some((t) => t.plate === "10-1205")).toBe(false);
   });

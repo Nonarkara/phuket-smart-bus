@@ -108,8 +108,8 @@ export const ROUTE_DEFINITIONS: Record<
     defaultStopName: "Phuket Airport",
     timetableSource: {
       label: text("Official Phuket Smart Bus timetable", "ตารางเวลาอย่างเป็นทางการของภูเก็ตสมาร์ทบัส", "普吉智能巴士官方时刻表", "Offizieller Phuket Smart Bus Fahrplan", "Horaire officiel Phuket Smart Bus", "Horario oficial Phuket Smart Bus"),
-      url: "https://phuketsmartbus.com/time-table/",
-      updatedAt: "2025-01-18",
+      url: "https://phuketsmartbus.com/timetable",
+      updatedAt: "2026-01-16",
       notes: text("Airport line schedule published on the official timetable page.", "ตารางเวลาสายสนามบินที่เผยแพร่บนหน้าตารางเวลาอย่างเป็นทางการ")
     }
   },
