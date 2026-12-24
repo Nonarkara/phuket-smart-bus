@@ -16,7 +16,7 @@ vi.mock("../../engine/liveOps", () => ({
 }));
 vi.mock("./RiderMap", () => ({ RiderMap: () => null }));
 
-const stopAt = (index: number, routeId = "rawai-airport") => localStorage.setItem("pksb-rider-stop", JSON.stringify({ routeId, index }));
+const stopAt = (index: number, routeId = "rawai-airport") => localStorage.setItem("pksb-rider-stop", JSON.stringify({ routeId, index, name: LINES.find((l) => l.routeId === routeId)!.stops[index]!.name }));
 
 describe("PassengerApp", () => {
   beforeEach(() => {
@@ -72,9 +72,9 @@ describe("PassengerApp", () => {
 
   it("carries a GPS bus down the road at the timetable's ride time, not onto the next published run", async () => {
     // Old Town line, 12:30. A bus 2 km before Vachira is minutes away; the next published one is later.
-    stopAt(12, "patong-old-bus-station");
+    stopAt(4, "patong-old-bus-station");
     const line = LINES.find((l) => l.routeId === "patong-old-bus-station")!;
-    const at = line.stops[15]!;
+    const at = line.stops[7]!;
     live.buses = [{ id: "a", plate: "10-1200", vehicleId: "a", lat: at.lat, lng: at.lng, heading: 90, speedKph: 30, routeId: line.routeId, destination: "Old Town", paxOnBoard: null, updatedAt: new Date().toISOString(), feed: "token" }];
     globalThis.fetch = vi.fn(async () => new Response(JSON.stringify({ pace: { [line.routeId]: 3 }, trips: 9 }))) as unknown as typeof fetch;
     render(<PassengerApp />);
@@ -84,6 +84,12 @@ describe("PassengerApp", () => {
     const town = min(within(screen.getByRole("list", { name: /to Old Town/ })).getAllByRole("listitem")[0]!.textContent!);
     expect(town - here).toBeGreaterThan(0);
     expect(town - here).toBeLessThanOrEqual(20);
+  });
+
+  it("does not trust a Patong-line stop saved by its old place in the list", () => {
+    localStorage.setItem("pksb-rider-stop", JSON.stringify({ routeId: "patong-old-bus-station", index: 12 }));
+    render(<PassengerApp />);
+    expect(screen.getByRole("heading", { name: /^Phuket Airport/ })).toBeInTheDocument();
   });
 
   it("leaves the airport taxi fare off the local lines", () => {

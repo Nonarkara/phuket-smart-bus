@@ -781,7 +781,7 @@ function buildDirectionProfiles(routeId: OperationalRouteId) {
       let tripDurationMinutes = deriveTripDuration(stops, departures, stopOffsets);
 
       // Get polyline for this direction
-      const polyline = getDirectionPolyline(routeId, stops[0].coordinates);
+      const polyline = getDirectionPolyline(routeId, stops[0].coordinates, routeId === "patong-old-bus-station" ? stops[stops.length - 1].coordinates : undefined);
       const usePolyline = polyline.length >= 2 && polylineMatchesStops(polyline, stops, routeId);
 
       let polylineCumMeters: number[];

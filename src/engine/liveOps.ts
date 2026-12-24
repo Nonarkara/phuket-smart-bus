@@ -88,7 +88,8 @@ function lines(): LineGeo[] {
     for (let i = 1; i < poly.length; i++) lengthM += haversineDistanceMeters(poly[i - 1]!, poly[i]!);
     const [a, b] = [poly[0]!, poly[poly.length - 1]!];
     const terminals = seed.loop
-      ? [{ name: seed.names[0], lat: a[0], lng: a[1] }]
+      ? // Where its buses wait. The loop comes back within 400 m of its drawn start halfway round.
+        [{ name: seed.names[0], lat: seed.firstStop[0], lng: seed.firstStop[1] }]
       : [{ name: seed.names[0], lat: a[0], lng: a[1] }, { name: seed.names[1], lat: b[0], lng: b[1] }];
     return [{ routeId: seed.routeId, poly, terminals, loop: seed.loop, lengthM }];
   });

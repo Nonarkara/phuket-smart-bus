@@ -11,8 +11,10 @@ export const JSON_HEADERS = { "content-type": "application/json; charset=utf-8",
  * Bump here so every research endpoint invalidates and shares the same KV keys together:
  * - v2 (2026-10-04): real terminals, reverse loops, off-line detours, ground-speed trips.
  * - v3 (2026-11-22): a departure the bus returns from within 2 h is withdrawn (excursion).
+ * - v4 (2026-12-24): the Patong line is Terminal 1 to Patong (it held a 3.1 km jump and 8 km of
+ *   another service), and the Dragon loop is closed.
  */
-export const RESEARCH_RULES = "v3";
+export const RESEARCH_RULES = "v4";
 
 /** First full service day of the two-fleet record (token feed wired 2026-10-01 late evening). */
 export const RESEARCH_FIRST_DAY = "2026-10-02";

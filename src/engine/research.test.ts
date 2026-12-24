@@ -52,10 +52,10 @@ describe("schedule research", () => {
     expect(analyzeDay("2026-10-02", rows).lines[0]!.trips).toHaveLength(0);
   });
 
-  it("a loop line counts laps between wraps — 4 driven laps, 3 wraps, 2 bounded laps", () => {
+  it("a loop line counts laps between wraps — 4 driven laps, 4 returns to the start, 3 laps between them", () => {
     const rows = [0, 1, 2, 3].flatMap((k) => drive("10-1207", dragon.poly, at(10, k * 25), 24, false, "dragon-line"));
     const line = analyzeDay("2026-10-02", rows).lines.find((l) => l.routeId === "dragon-line")!;
-    expect(line.trips.filter((t) => t.dir === "lap")).toHaveLength(2);
+    expect(line.trips.filter((t) => t.dir === "lap")).toHaveLength(3);
   });
 
   it("a town bus off every line is listed, not forced onto one", () => {
@@ -116,7 +116,7 @@ describe("schedule research", () => {
   it("a loop run backwards counts laps too (Dragon runs its loop in reverse)", () => {
     const rows = [0, 1, 2, 3].flatMap((k) => drive("10-1265", dragon.poly, at(10, k * 25), 24, true, "dragon-line"));
     const line = analyzeDay("2026-10-02", rows).lines.find((l) => l.routeId === "dragon-line")!;
-    expect(line.trips.filter((t) => t.dir === "lap")).toHaveLength(2);
+    expect(line.trips.filter((t) => t.dir === "lap")).toHaveLength(3);
   });
 
   it("real day (2026-10-04): Patong trips from Bus Terminal 1, Dragon laps run backwards, airport return trips that leave the drawn line", () => {

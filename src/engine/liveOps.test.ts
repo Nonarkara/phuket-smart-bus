@@ -241,7 +241,9 @@ describe("trips", () => {
   });
 
   it("counts a lap of the Dragon loop at line occupancy", () => {
-    const { ledger } = drive(emptyLedger(T0), DRAGON_LINE, T0, { steps: 40, everyMs: 45_000 });
+    const off = (p: LatLngTuple) => Math.hypot(p[0] - 7.885774, p[1] - 98.39478);
+    const wait = DRAGON_LINE.reduce((best, p, i) => (off(p) < off(DRAGON_LINE[best]!) ? i : best), 0); // PKCD Parking
+    const { ledger } = drive(emptyLedger(T0), [...DRAGON_LINE.slice(wait), ...DRAGON_LINE.slice(0, wait + 1)], T0, { steps: 40, everyMs: 45_000 });
     expect(ledger.trips).toHaveLength(1);
     expect(ledger.trips[0]).toMatchObject({ routeId: "dragon-line", riders: 5, basis: "line-occupancy" });
   });
