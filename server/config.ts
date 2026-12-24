@@ -11,9 +11,19 @@ import type {
 import { text } from "./lib/i18n.js";
 
 export const BANGKOK_TIME_ZONE = "Asia/Bangkok";
-export const APP_VERSION = (
-  JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version?: string }
-).version ?? "0.1.0";
+// Source runs from server/, the build from dist/server/server/: look in both places, and never fail to boot over a version label.
+function readAppVersion(): string {
+  for (const relative of ["../package.json", "../../../package.json"]) {
+    try {
+      const parsed = JSON.parse(readFileSync(new URL(relative, import.meta.url), "utf8")) as { version?: string };
+      if (parsed.version) return parsed.version;
+    } catch {
+      // try the next place
+    }
+  }
+  return "0.1.0";
+}
+export const APP_VERSION = readAppVersion();
 export const IS_PRODUCTION_DEPLOY =
   process.env.NODE_ENV === "production" || Boolean(process.env.RENDER);
 export const DATA_MODE: DataMode = process.env.DATA_MODE === "live" ? "live" : "demo";

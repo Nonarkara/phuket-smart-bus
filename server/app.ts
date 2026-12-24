@@ -450,6 +450,8 @@ export function createApp() {
   app.use("/api/integrations", requireIngestKey, ingestRateLimit);
   // Raw rows of the vehicle store. No screen reads them, so they need the same key.
   app.use(["/api/vehicle-history", "/api/db-snapshot"], requireIngestKey);
+  // No screen calls the demand-request routes; an open POST here let anyone write to the store.
+  app.use(["/api/demand-request", "/api/ops/demand-requests"], requireIngestKey, ingestRateLimit);
 
   /**
    * A device hands over telemetry and gets 202 Accepted. That answer is a
