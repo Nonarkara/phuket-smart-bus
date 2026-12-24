@@ -142,11 +142,10 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
           ))}
         </p>
         <p className="paper__correction" role="note">
-          <b>A correction is being prepared.</b> The paper compares the buses with the operator’s 2025 timetable. The one in force since
-          16 January 2026 lists 30 departures a day from the airport, not 20, and 23 from Rawai, not 18. Recounted on the same record, 99 of
-          every 100 recorded trips from the airport left within 15 minutes of a published time, so the finding that the buses run to an
-          unpublished timetable does not hold. The shortfall is larger than stated: on a median day 17 of 30 published trips were recorded
-          all the way to Rawai, not 17 of 20.
+          <b>A correction is being prepared.</b> The paper used the operator’s 2025 timetable. The one in force since 16 January 2026
+          lists 30 departures a day from the airport, not 20, and 23 from Rawai, not 18. Recounted, 99 of every 100 recorded trips from
+          the airport left within 15 minutes of a published time, so the finding of an unpublished timetable does not hold. The shortfall is
+          larger than stated: on a median day 17 of 30 trips were recorded all the way to Rawai, not 17 of 20.
         </p>
         <div className="paper__actions">
           <a className="paper__download" href={pdfUrl} download={m.pdf.file}>
