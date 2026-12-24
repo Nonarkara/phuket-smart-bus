@@ -32,7 +32,7 @@ import {
   getReturnTripLoad,
   BUS_CAPACITY
 } from "./demandSupplyEngine";
-import { ROI_CONSTANTS } from "./roi";
+import { ROUND_TRIP_BAHT, TRIP_BAHT } from "./tripCost";
 import { AIRPORT_PUBLISHED } from "./publishedRunning";
 
 // ---------------------------------------------------------------------------
@@ -378,18 +378,12 @@ export function getHourPeaks(): HourPeak {
 //   3. how many riders were collected vs could have been collected
 //   4. what ±N buses would have done to the day's money (whole-day re-run)
 // Every field is an engine fact: HourlyBalance rows, the day model's
-// combined totals, and getFleetScenario. Costs come from ROI_CONSTANTS —
-// the same ฿800k/bus/year the /roi page and the line P&L use.
+// combined totals, and getFleetScenario. Costs come from tripCost.ts —
+// the same running cost /roi and /plan use.
 // ---------------------------------------------------------------------------
 
-/** ฿ per bus per service hour (฿800k ÷ 365 days ÷ 16 service hours ≈ ฿137). */
-export const HOURLY_OPEX_PER_BUS_THB = ROI_CONSTANTS.operatingCostPerBusYear / 365 / 16;
-/** One Airport↔Rawai trip is 140 min pooled on the published timetable (140 down, 152 up). */
-const TRIP_MIN = AIRPORT_PUBLISHED.line;
-/** Opex of one extra trip (both directions are separate trips). */
-export const TRIP_OPEX_THB = Math.round(HOURLY_OPEX_PER_BUS_THB * TRIP_MIN / 60);
-/** Opex of one extra bus for a full 16-hour service day. */
-export const DAILY_OPEX_PER_BUS_THB = Math.round(HOURLY_OPEX_PER_BUS_THB * 16);
+/** Running cost of one trip that carried nobody. */
+export const TRIP_OPEX_THB = Math.round(TRIP_BAHT);
 
 export type DebriefHour = {
   hour: number;
@@ -409,7 +403,7 @@ export type FleetDelta = {
   deltaBuses: number;
   deltaBoarded: number;
   deltaRevenueThb: number;
-  /** Daily opex change: +buses cost money, −buses save it. */
+  /** Running cost of the round trips added; negative when buses are taken away. */
   deltaOpexThb: number;
   /** Revenue change minus opex change — the number the owner acts on. */
   netThb: number;
@@ -500,7 +494,7 @@ export function getDayDebrief(): DayDebrief {
 
   const fleet: FleetDelta[] = [-2, -1, 1, 2, 3, 5, 8].map((delta) => {
     const s = getFleetScenario(delta);
-    const deltaOpexThb = delta * DAILY_OPEX_PER_BUS_THB;
+    const deltaOpexThb = s.deltaRoundTrips * ROUND_TRIP_BAHT;
     return {
       deltaBuses: delta,
       deltaBoarded: s.deltaBoarded,

@@ -3,10 +3,11 @@ import type { LiveFeedStatus, LiveOpsSummary, LiveVehicleRow } from "../../engin
 import type { AirportService } from "../../engine/liveService";
 import { FARE_THB } from "../../engine/demandSupplyEngine";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
-import { airportVerdict, flightGapIn, flightGapNote, flightGapShort, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
+import { airportVerdict, flightGapIn, flightGapShort, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
 import type { BusRun } from "../../engine/dayLines";
 import { usePhuketWeather } from "../../engine/weatherFeed";
 import { recordNotice, useRecordHealth } from "../../engine/collectorHealthFeed";
+import { floodReading } from "../../../shared/weather";
 import { appPath } from "../../lib/paths";
 import { directionLabel } from "./DemandSupplyGapRail";
 import { ROUTE_SHORT, seen } from "./LiveFleetPanel";
@@ -139,7 +140,7 @@ function LiveEndDay({ live, side }: { live: NowLive; side: "southbound" | "north
 
 function LiveFacts({ live }: { live: NowLive }) {
   const { summary, feed } = live;
-  const flood = usePhuketWeather()?.flood ?? null;
+  const flood = floodReading(usePhuketWeather(), Date.now());
   const tracked = feed === "live" || feed === "quiet";
   // Counted riders only. The ledger also carries modelled ones, and those are
   // never shown as measured.
@@ -154,7 +155,8 @@ function LiveFacts({ live }: { live: NowLive }) {
       <p className="nb-quiet">
         {riders > 0 ? `${people(riders)} riders counted` : tracked ? "Riders: no counter" : "Riders: unknown"}
       </p>
-      <p><a href="#conditions">Flood: {flood ? (flood.headEn || flood.band).toLowerCase() : "unknown"}</a></p>
+      <p><a href="#conditions">Flood: {flood.headline.toLowerCase()}</a></p>
+      {flood.state === "old" && flood.readAt && <p className="nb-quiet">rain gauges last read {flood.readAt}</p>}
     </>
   );
 }
@@ -180,7 +182,7 @@ function ReplayHour({ hour }: { hour: HourlyBalance | undefined }) {
       <p>
         {noEstimate
           ? `no flight data for ${gap} this hour, `
-          : n > 0 ? `more ${n === 1 ? "bus" : "buses"} needed this hour, ` : "seats this hour, "}
+          : n > 0 ? `${n === 1 ? "trip" : "trips"} short this hour, ` : "seats this hour, "}
         <b>{noEstimate ? "no estimate" : "by estimate"}</b>
       </p>
       <p className="nb-working"><a href="#seats-by-hour">{people(hour.busEligiblePax + hour.outEligiblePax)} riders for {people(hour.busSeats + hour.outSeats)} seats</a></p>
@@ -414,11 +416,10 @@ export function LiveBusCard({ row, pinned, onClose }: { row: LiveVehicleRow | nu
 }
 
 /** The screens that are not one of the four places. */
-export function AlsoHere({ onView, onDevices }: { onView: (view: "insights" | "toolkit") => void; onDevices?: () => void }) {
+export function AlsoHere({ onView, onDevices }: { onView: (view: "toolkit") => void; onDevices?: () => void }) {
   return (
     <nav className="now-also" aria-label="More screens">
       <a className="now-button" href={appPath("/study")}>Weekly archive</a>
-      <button type="button" className="now-button" onClick={() => onView("insights")}>Demand insights</button>
       <button type="button" className="now-button" onClick={() => onView("toolkit")}>Research toolkit</button>
       {onDevices && <button type="button" className="now-button" onClick={onDevices}>Tracker devices</button>}
     </nav>

@@ -54,10 +54,10 @@ export function recordedDaysOf(days: SlimDay[], dow: number, today: string): Day
 }
 
 /** Run one recorded day (or the timetable, with `null`) through the planner. */
-export function planOne(dow: number, supply: MeasuredAirportSupply | null, costThb: number, fareThb: number): { plan: PlanDay; before: TierOne; after: TierOne } {
+export function planOne(dow: number, supply: MeasuredAirportSupply | null, roundTripCostThb: number, fareThb: number): { plan: PlanDay; before: TierOne; after: TierOne } {
   setMeasuredAirportSupply(supply ? { [dow]: supply } : {});
   const source: PlanSource = supply ? "as-ran" : "published";
-  const plan = planDay(dow, source, costThb, fareThb);
+  const plan = planDay(dow, source, roundTripCostThb, fareThb);
   return { plan, before: tierOne(baseScenario(dow, source)), after: tierOne(plan.recommended) };
 }
 
@@ -86,8 +86,6 @@ export type PlanSummary = {
   /** Buses that pay at half the modelled demand, over the days where the engine found a stopping point. */
   busesLow: { typical: number; min: number; max: number; settledDays: number } | null;
   busesCentral: { typical: number; min: number; max: number; settledDays: number } | null;
-  /** The engine's own limit (free 20-minute slots), typical and range. */
-  scheduleFullAt: Spread;
   /** The ledger: typical measures of the timetable now, and after the buses recommended. */
   ledger: { before: TierOne; after: TierOne };
   recommendedBuses: number;
@@ -154,7 +152,6 @@ export function summarise(dow: number, runs: { plan: PlanDay; before: TierOne; a
     })),
     busesLow,
     busesCentral: settledOf("central"),
-    scheduleFullAt: spreadOf(plans.map((p) => p.scheduleFullAt)),
     ledger: { before: typicalTier(runs.map((r) => r.before)), after: typicalTier(runs.map((r) => r.after)) },
     recommendedBuses: busesLow ? Math.round(busesLow.typical) : Math.round(median(plans.map((p) => p.recommendedBuses))),
   };

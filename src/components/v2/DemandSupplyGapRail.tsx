@@ -1,6 +1,7 @@
 import type { OpsFlight } from "../../engine/opsFlightSchedule";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
-import { scrubToHour } from "./DemandPanel";
+import { appPath } from "../../lib/paths";
+import { scrubToHour } from "./scrubToHour";
 import { DemandSupplyBalanceChart } from "./DemandSupplyBalanceChart";
 
 type Props = {
@@ -66,7 +67,7 @@ export function OperatingEquation({ rows, simMinutes, flights, supplyBasis }: Pr
   const scheduledBuses = Math.round(seats / 25);
 
   return (
-    <section className="v2-equation-block" aria-label={`Model: ${demand} riders, ${seats} seats. Shortfall by direction: ${now.busesToAdd} departures to add`}>
+    <section className="v2-equation-block" aria-label={`Model: ${demand} riders, ${seats} seats. Short by ${now.busesToAdd} trips, counted by direction`}>
       <header className="v2-decision-rail__head">
         <span>Riders against seats, {hourLabel(hour)}</span>
       </header>
@@ -88,7 +89,7 @@ export function OperatingEquation({ rows, simMinutes, flights, supplyBasis }: Pr
         <section className={`v2-equation__term v2-equation__term--gap ${now.busesToAdd > 0 ? "is-short" : "is-covered"}`}>
           <span className="v2-equation__step">Short by</span>
           <strong>{now.busesToAdd}</strong>
-          <p>{now.busesToAdd === 1 ? "bus" : "buses"} to add</p>
+          <p>{now.busesToAdd === 1 ? "trip" : "trips"} of 25 seats</p>
           <small>{directionLabel(now)}</small>
         </section>
       </div>
@@ -119,7 +120,7 @@ export function HourAnalysis({ rows, simMinutes }: Props) {
           <small>Tap an hour to replay it</small>
         </header>
         <div className="v2-hour-plan__legend" aria-hidden="true">
-          <span>Time</span><span>Riders</span><span>Buses</span><span>Add</span>
+          <span>Time</span><span>Riders</span><span>Trips</span><span>Short</span>
         </div>
         <div className="v2-hour-plan__rows">
           {windowRows.map((row) => {
@@ -136,7 +137,7 @@ export function HourAnalysis({ rows, simMinutes }: Props) {
                 <strong>{hourLabel(row.hour)}</strong>
                 <span>{rowDemand}</span>
                 <span>{Math.round(rowSeats / 25)}</span>
-                <b>{row.busesToAdd > 0 ? `+${row.busesToAdd}` : "OK"}</b>
+                <b>{row.busesToAdd > 0 ? row.busesToAdd : "OK"}</b>
               </button>
             );
           })}
@@ -151,7 +152,7 @@ export function HourAnalysis({ rows, simMinutes }: Props) {
           flight demand is modelled.
         </p>
         <p className="v2-decision-rail__now">
-          Right now the gap is {now.busesToAdd} {now.busesToAdd === 1 ? "bus" : "buses"} · {directionLabel(now)}.
+          This hour is {now.busesToAdd} {now.busesToAdd === 1 ? "trip" : "trips"} short · {directionLabel(now)}. <a href={appPath("/plan")}>How many buses that takes over a day</a>.
         </p>
       </footer>
     </aside>

@@ -1,0 +1,33 @@
+/* Trips, four weeks (/study). The frame, the tables and the marks are in sea.css. */
+.ar-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 28px; padding: 0 var(--gutter); min-height: 44px; font-size: var(--t-lead); }
+.ar-when button { min-height: 44px; padding: 0 0 0 20px; text-decoration: underline; text-underline-offset: 0.22em; }
+.ar-when button:first-child { padding-left: 0; }
+.ar-when button:disabled { opacity: 0.4; cursor: default; text-decoration: none; }
+.ar-words { padding: 10px var(--gutter) 0; }
+.ar-words.is-pair { display: flex; justify-content: space-between; gap: 60px; min-height: 122px; }
+.ar-say { display: flex; align-items: center; gap: 22px; font-size: var(--t-lead); line-height: 1.32; }
+.ar-say > div { max-width: 21em; }
+.ar .ar-say .sea__figure { flex: none; color: var(--warn); }
+.ar-words.is-pair .ar-say:last-child { flex-direction: row-reverse; text-align: right; }
+.ar-chart { padding: 10px var(--gutter) 0; }
+.ar-key { padding: 8px var(--gutter) 0; color: var(--quiet); }
+.ar-key .is-bus { color: var(--bus); }
+.ar-one + .ar-one { margin-top: 32px; }
+.ar.is-tall .ar-say { font-size: var(--t-body); gap: 16px; }
+.ar.is-tall .ar-say .sea__figure { font-size: 76px; }
+
+.ar-grid { stroke: var(--line); stroke-opacity: 0.17; }
+.ar-svg text { font-size: var(--t-micro); }
+.ar-svg .ar-small { fill: var(--quiet); }
+.ar-svg .ar-date { font-size: var(--t-label); fill: var(--quiet); }
+.ar-svg .ar-date.is-weekend { fill: #fff; font-weight: 600; }
+.ar.is-tall .ar-svg .ar-date { font-size: var(--t-micro); }
+.ar-svg a:is(:hover, :focus-visible) .ar-date { fill: var(--bus); text-decoration: underline; }
+.ar-svg a:focus-visible { outline: 3px solid var(--bus); }
+.ar-mark { fill: #fff; }
+.ar-side:not(.is-rev) .ar-mark { fill: var(--bus); }
+.ar-wait { fill: var(--warn); }
+
+.ar-kept ul { display: grid; gap: 8px; }
+.ar-prose { max-width: 60ch; }
+.ar-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 28px; }

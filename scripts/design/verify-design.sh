@@ -72,15 +72,14 @@ start() {
 # The routes the type checks cover. Every route the app serves, so a rule
 # that holds on seven of nineteen is not a rule.
 #
-# The two /v2 VIEWS are in the list as well as /v2 itself: the console is one
-# route, but the toolkit briefing and the insights bridge are different
-# surfaces with different geometry, and a check that only ever saw the
-# console had never seen them.
+# The /v2 toolkit VIEW is in the list as well as /v2 itself: the console is
+# one route, but the toolkit briefing is a different surface with different
+# geometry, and a check that only ever saw the console had never seen it.
 ROUTES=(
-  "/" "/ops" "/fleet" "/fleet/raw" "/study" "/research" "/capacity" "/plan"
+  "/" "/ops" "/fleet" "/fleet/raw" "/study" "/research" "/plan"
   "/toolkit" "/toolkit#phuket" "/toolkit#evidence" "/toolkit#build"
   "/toolkit#fieldnotes" "/toolkit#paper"
-  "/roi" "/driver" "/v2" "/v2?view=insights" "/v2?view=toolkit"
+  "/roi" "/driver" "/v2" "/v2?view=toolkit"
   "/governor" "/info" "/more" "/stops" "/pass" "/ride" "/compare"
 )
 

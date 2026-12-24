@@ -115,7 +115,8 @@ function servedRoutes() {
     const txt = readFileSync(red, "utf8");
     for (const line of txt.split("\n")) {
       const m = line.match(/^\/([a-z0-9-]+)(?:\s|\/)/);
-      if (m) redirects.add("/" + m[1]);
+      // A 301 sends the reader to another route: there is no page here to measure.
+      if (m && !/\s30[1278]\s*$/.test(line)) redirects.add("/" + m[1]);
     }
   }
   return { code, redirects };

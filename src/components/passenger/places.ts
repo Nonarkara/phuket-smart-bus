@@ -27,12 +27,12 @@ const PLACES: Record<string, Place[]> = {
     same(29, "Rawai Beach", "Rawai", "ราไวย์", "拉威"),
   ],
   "patong-old-bus-station": [
-    same(0, "Sanamchai", "Old Town", "เมืองเก่า", "老城"),
-    same(12, "Vachira Phuket Hospital", "Vachira", "วชิระ", "瓦奇拉"),
-    same(15, "Lotus Samkong", "Samkong", "สามกอง", "三孔"),
-    same(17, "Kathu Fresh Market", "Kathu", "กะทู้", "卡图"),
-    same(20, "Kathu Police Station", "Kathu Police", "สภ.กะทู้", "卡图警局"),
-    same(23, "Malin Plaza", "Patong", "ป่าตอง", "芭东"),
+    same(1, "Sanamchai", "Old Town", "เมืองเก่า", "老城"),
+    same(4, "Vachira Phuket Hospital", "Vachira", "วชิระ", "瓦奇拉"),
+    same(7, "Lotus Samkong", "Samkong", "สามกอง", "三孔"),
+    same(9, "Kathu Fresh Market", "Kathu", "กะทู้", "卡图"),
+    same(12, "Kathu Police Station", "Kathu Police", "สภ.กะทู้", "卡图警局"),
+    same(15, "Malin Plaza", "Patong", "ป่าตอง", "芭东"),
   ],
 };
 /** The loop doubles back on itself, so its landmarks are named on the drawing: which side of the dot has room. */

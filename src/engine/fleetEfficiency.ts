@@ -15,6 +15,7 @@
  * 5. Data Export (JSON & CSV) for operator & owner analysis
  */
 
+import { TRIP_BAHT, TRIP_KM } from "./tripCost";
 import type { LatLngTuple } from "@shared/types";
 import { haversineDistanceMeters } from "../lib/geo";
 import type { LiveGpsPing } from "./liveGpsReceiver";
@@ -133,7 +134,8 @@ const TARGET_AIRPORT_HEADWAY_MIN = 30;
 
 // Financial constants from Phuket Smart Bus tariff & operational model
 export const FARE_THB = 100;
-export const OPEX_PER_KM_THB = 35;
+/** Diesel, driver, repairs and insurance for a kilometre: the same estimate the finance page and Plan use. */
+export const OPEX_PER_KM_THB = TRIP_BAHT / TRIP_KM;
 export const NOMINAL_CORRIDOR_KM = 35;
 export const GRAB_EQUIV_FARE_THB = 720;
 export const CO2_KG_PER_PAX_TRIP = 4.2; // 28 km * 0.15 kg/pax-km

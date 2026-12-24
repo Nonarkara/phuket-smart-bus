@@ -152,34 +152,14 @@ const REGION_COLORS: Record<string, string> = {
 };
 
 // ---------------------------------------------------------------------------
-// Line profitability model
+// What each line's trips carry
 // ---------------------------------------------------------------------------
-
-export type LineMetrics = {
-  lineId: string;
-  lineName: string;
-  passengersServed: number;
-  revenueThb: number;
-  operatingCostThb: number;
-  profitThb: number;
-  profitMargin: number; // 0-100
-  carbonSavedKg: number;
-  kmDriven: number;
-};
 
 const LINE_CONFIG: Record<string, { name: string; kmDaily: number; fare: number; capacity: number; tripDurationMinutes: number }> = {
   "rawai-airport":         { name: "Airport → Patong", kmDaily: 600, fare: 100, capacity: 25, tripDurationMinutes: 95 },  // official PKSB timetable
   "patong-old-bus-station":{ name: "Patong → Old Town", kmDaily: 200, fare: 100, capacity: 25, tripDurationMinutes: 35 }, // Patong → Bus Terminal 1
   "dragon-line":           { name: "Dragon Loop",       kmDaily:  50, fare: 100, capacity: 15, tripDurationMinutes: 50 }, // estimated loop time
 };
-
-// Realistic per-bus cost from the same financial model the /roi page uses.
-// ROI_CONSTANTS.operatingCostPerBusYear = ฿800,000 (PKSB 2024 statement +
-// BMTA benchmarks: ฿340k fuel + ฿310k driver + ฿80k maintenance + ฿70k
-// insurance). Spread over 365 × 16 service hours = ฿137/hour/bus.
-// The line P&L is now derived from the SAME number that drives the
-// investor-facing payback calculation on /roi — no parallel cost model.
-const HOURLY_OPEX_PER_BUS_THB = 800_000 / 365 / 16;
 
 // CO₂ factors — sourced from roi.ROI_CONSTANTS (APTA "Public Transportation's
 // Role in Responding to Climate Change" 2018 update) so the /ops dashboard
@@ -195,14 +175,6 @@ const CO2_KG_PER_PAX_KM_SAVED = CO2_KG_PER_PAX_KM_CAR - CO2_KG_PER_PAX_KM_BUS; /
 // number the /roi page uses — keeps the live CO₂ math identical to the
 // pitch.
 const AVG_TRIP_KM = ROI_CONSTANTS.avgTripKm; // 28 km
-
-// Buses assigned per line (matches the fleet roster in fleetSimulator.ts).
-// Used to scale each line's daily opex.
-const BUSES_PER_LINE: Record<string, number> = {
-  "rawai-airport":           10,
-  "patong-old-bus-station":   7,
-  "dragon-line":              3
-};
 
 function getRegion(origin: string): string {
   return regionFor(origin);
@@ -455,67 +427,13 @@ const LOCAL_OCCUPANCY: Record<string, number> = {
 };
 
 /** Riders + fare for one trip on a local (non-airport) line — the same
- *  capacity × occupancy the line P&L uses. Null for the airport line, whose
+ *  capacity × occupancy for every trip. Null for the airport line, whose
  *  load comes from the flight-driven demand model instead. */
 export function getLocalLineTripEstimate(lineId: string): { riders: number; fareThb: number; tripMinutes: number } | null {
   const occupancy = LOCAL_OCCUPANCY[lineId];
   const config = LINE_CONFIG[lineId];
   if (occupancy === undefined || !config) return null;
   return { riders: Math.round(config.capacity * occupancy), fareThb: config.fare, tripMinutes: config.tripDurationMinutes };
-}
-
-export function getLineMetrics(): LineMetrics[] {
-  const state = computeSimState();
-  const now = simNow();
-
-  // Airport line gets 100% of airport-arrival pax (all DESTINATIONS → rawai-airport).
-  // Patong and Dragon have independent local ridership computed from completed trips
-  // × average occupancy — not from airport passenger flow.
-  const airportAlloc = DESTINATIONS.reduce((sum, d) => sum + d.pct, 0); // = 1.0
-
-  return Object.entries(LINE_CONFIG).map(([lineId, config]) => {
-    // Operating hours and trips completed so far
-    const hoursOperating = now >= 360 ? (now - 360) / 60 : 0;
-    const trips = Math.max(1, Math.ceil(hoursOperating * 60 / config.tripDurationMinutes));
-
-    // Passengers: airport line uses BOARDED count (fare collected at entry,
-    // not delivery — a bus that picked up 25 pax has earned ฿2,500 even if
-    // those pax are still 60 minutes from their destination). Local lines
-    // use trip × occupancy with a 2-hour ramp-up.
-    const localOcc = LOCAL_OCCUPANCY[lineId];
-    const passengersServed = localOcc !== undefined
-      ? Math.round(trips * config.capacity * localOcc * Math.min(1, hoursOperating / 2))
-      : Math.round(state.paxBoarded * airportAlloc);
-
-    // Revenue from fares
-    const revenueThb = passengersServed * config.fare;
-
-    // Operating cost — derived from the SAME ฿800k/bus/year benchmark
-    // that drives the /roi payback calculation. Scales linearly with
-    // hours operating and number of buses on this line.
-    const busesOnLine = BUSES_PER_LINE[lineId] ?? 1;
-    const operatingCostThb = Math.round(busesOnLine * HOURLY_OPEX_PER_BUS_THB * hoursOperating);
-
-    // Profit
-    const profitThb = revenueThb - operatingCostThb;
-    const profitMargin = revenueThb > 0 ? Math.round((profitThb / revenueThb) * 100) : 0;
-
-    // Carbon footprint
-    const avgTripKm = config.kmDaily / Math.max(1, trips);
-    const carbonSavedKg = Math.round(passengersServed * avgTripKm * (0.21 - 0.06));
-
-    return {
-      lineId,
-      lineName: config.name,
-      passengersServed,
-      revenueThb,
-      operatingCostThb,
-      profitThb,
-      profitMargin,
-      carbonSavedKg,
-      kmDriven: config.kmDaily,
-    };
-  });
 }
 
 // ---------------------------------------------------------------------------

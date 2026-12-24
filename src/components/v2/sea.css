@@ -43,16 +43,18 @@
 .sea__mast { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; min-height: 58px; padding: 0 var(--gutter); }
 .sea__brand { font-weight: 600; font-size: var(--t-title); line-height: 1; white-space: nowrap; color: #fff; text-decoration: none; }
 .sea .now-nav { display: flex; gap: 4px; }
-.sea .now-nav a, .sea__seg button { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: var(--t-lead); text-decoration: none; white-space: nowrap; }
-.sea .now-nav a[aria-current="page"], .sea__seg button[aria-pressed="true"] { font-weight: 600; color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
-.sea :is(.now-nav a:not([aria-current]), .sea__seg button[aria-pressed="false"]):hover { color: #fff; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 9px; }
+.sea .now-nav a, .sea__seg :is(button, a) { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: var(--t-lead); text-decoration: none; white-space: nowrap; }
+.sea .now-nav a[aria-current="page"], .sea__seg :is([aria-pressed="true"], [aria-current="page"]) { font-weight: 600; color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
+.sea :is(.now-nav a:not([aria-current]), .sea__seg button[aria-pressed="false"], .sea__seg a:not([aria-current])):hover { color: #fff; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 9px; }
 .sea__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-left: auto; font-size: var(--t-lead); }
 .sea__seg { display: flex; gap: 4px; }
 .sea.is-tall { --gutter: 20px; }
 .sea.is-tall .sea__mast { padding-top: 8px; }
 .sea.is-tall .sea__brand { flex: 1 0 100%; padding: 8px 0 2px; }
 .sea.is-tall .now-nav { margin-left: -10px; }
-.sea.is-tall .sea__controls { margin: 0 0 0 -10px; }
+.sea.is-tall .sea__controls { flex: 1 0 100%; flex-direction: column; align-items: flex-start; margin: 0 0 0 -10px; }
+.sea.is-tall nav.sea__seg { gap: 0; }
+.sea.is-tall nav.sea__seg :is(a, button) { font-size: var(--t-label); padding: 0 8px 0 10px; }
 
 /* The land, the roads and the buses */
 .sea__map { position: relative; }
@@ -85,6 +87,33 @@
 .sea__foot { margin-top: 44px; padding-top: 16px; border-top: 1px solid var(--hair); font-size: var(--t-label); color: var(--quiet); display: flex; flex-wrap: wrap; gap: 4px 28px; justify-content: space-between; }
 .sea__foot p { max-width: 80ch; }
 .sea__foot a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); }
+
+/* A loading or failed answer */
+.sea__state { padding: 24px var(--gutter); font-size: var(--t-lead); color: var(--quiet); }
+.sea__state.is-warn { color: var(--warn); }
+.sea :is(.sea__state button, .sea__link) { display: inline-flex; align-items: center; min-height: 44px; padding: 0; color: var(--paper); text-decoration: underline; text-underline-offset: 0.22em; }
+.sea__link:hover { color: var(--bus); }
+
+/* The working under a drawing: two columns of plain groups, wide things across */
+.sea__body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 56px; align-items: start; padding: 52px var(--gutter) 40px; }
+.sea.is-tall .sea__body { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-top: 36px; }
+.sea__body > * { min-width: 0; }
+.sea__body > :is(.is-wide, .sea__foot, .sea__more) { grid-column: 1 / -1; margin-top: 0; }
+.sea__body h2 { font-size: var(--t-title); font-weight: 500; line-height: 1.2; color: #fff; margin-bottom: 12px; }
+.sea__body li { max-width: 72ch; }
+.sea__more { border-top: 1px solid var(--hair); }
+.sea__more + .sea__more { margin-top: -48px; }
+.sea.is-tall .sea__more + .sea__more { margin-top: -36px; }
+.sea__more summary { min-height: 52px; display: flex; align-items: center; font-weight: 500; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; list-style: none; }
+.sea__more summary::-webkit-details-marker { display: none; }
+.sea__more summary:hover { color: var(--bus); }
+.sea__more ul { display: grid; gap: 8px; padding-bottom: 20px; color: var(--quiet); }
+.sea__scroll { overflow-x: auto; }
+.sea__table { width: 100%; border-collapse: collapse; font-size: var(--t-label); }
+.sea__table :is(th, td) { padding: 7px 24px 7px 0; border-bottom: 1px solid var(--hair); text-align: left; white-space: nowrap; font-weight: 400; }
+.sea__table thead th { vertical-align: bottom; white-space: normal; color: var(--quiet); border-color: var(--quiet); }
+.sea__table .is-num { text-align: right; }
+.sea__table :is(th, td):last-child { padding-right: 0; }
 
 /* A sheet over the page: the street map */
 .sea .pa-sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--sea); color: var(--paper); display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }

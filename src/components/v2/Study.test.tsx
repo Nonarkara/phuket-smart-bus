@@ -1,74 +1,79 @@
 // @vitest-environment jsdom
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
+import { addDays, WINDOW_DAYS } from "../../engine/archive";
+import { bangkokDate } from "../../engine/liveOps";
 import { Study } from "./Study";
 
+const yesterday = addDays(bangkokDate(Date.now()), -1);
+
+const ledger = (date: string, countersReporting = 0, totalPaxServed: number | null = null) => ({
+  date, missing: false, future: false,
+  coverage: { lastSampleAt: new Date().toISOString(), coveragePct: 100 },
+  totalTrackedVehicles: 10, totalKmTracked: 420, countersReporting, totalPaxServed,
+  busesMoved: 8, totalRuns: 14, totalHoursMoving: 32, vehicles: [],
+});
+const missing = (date: string) => ({ ...ledger(date), missing: true, coverage: null, totalKmTracked: null, busesMoved: null, totalRuns: null });
+
+const trips = (date: string) => ({
+  date,
+  lines: [{ routeId: "rawai-airport", trips: [8, 8.5, 9, 9.5, 12].map((h) => {
+    const departMs = Date.parse(`${date}T00:00:00+07:00`) + h * 3_600_000;
+    return { plate: "10-1207", dir: "fwd", departMs, arriveMs: departMs + 7_200_000, minutes: 120 };
+  }) }],
+});
+
+function answer(days: unknown[], period: unknown[] | null = []) {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const failed = String(url).includes("/period") && period === null;
+    return {
+      ok: !failed,
+      status: failed ? 503 : 200,
+      headers: new Headers({ "content-type": "application/json" }),
+      json: async () => (String(url).includes("/period") ? { ok: true, days: period, pending: [] } : { ok: true, days }),
+    };
+  }));
+}
+
 describe("Study", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says riders are not counted when every counter read zero", async () => {
+    answer([ledger(yesterday)]);
+    render(<Study />);
+    expect(await screen.findByText("Not counted.")).toBeInTheDocument();
+    expect(within(screen.getByRole("region", { name: "Day by day" })).getByText("not counted")).toBeInTheDocument();
   });
 
-  it("reports riders as unknown when APC counters read 0 and never leaks literal &gt; entities", async () => {
-    const today = new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
-    const mockResponse = {
-      ok: true,
-      from: today,
-      through: today,
-      days: [
-        {
-          date: today,
-          missing: false,
-          future: false,
-          updatedAt: Date.now(),
-          coverage: {
-            samples: 120,
-            firstSampleAt: `${today}T06:00:00+07:00`,
-            lastSampleAt: `${today}T12:00:00+07:00`,
-            longestGapMin: 2,
-            serviceMinutesSampled: 360,
-            serviceMinutesSoFar: 360,
-            coveragePct: 100,
-          },
-          totalTrackedVehicles: 10,
-          kmBasis: "gps-trace",
-          totalKmTracked: 420,
-          totalGpsTraceKm: 420,
-          countersReporting: 0,
-          unmeteredVehicles: 10,
-          totalPaxServed: null,
-          totalRevenueThb: null,
-          totalOperatingCostThb: 4000,
-          netMarginThb: null,
-          profitMarginPct: null,
-          totalCo2SavedKg: null,
-          revenuePerKm: null,
-          busesMoved: 8,
-          totalRuns: 14,
-          totalHoursMoving: 32,
-          busesReachedAirport: 8,
-          busesNoFix: 0,
-          vehicles: [],
-        },
-      ],
-    };
+  it("reports the count when a counter worked", async () => {
+    answer([ledger(yesterday, 2, 31)]);
+    render(<Study />);
+    expect(await screen.findByText("31 riders")).toBeInTheDocument();
+  });
 
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue({
-        ok: true,
-        headers: new Headers({ "content-type": "application/json" }),
-        json: async () => mockResponse,
-      }),
-    );
+  it("never turns a missing day into zeros", async () => {
+    answer([missing(yesterday)]);
+    render(<Study />);
+    expect(await screen.findByText(/nothing to add up/)).toBeInTheDocument();
+    expect(screen.getByText("no record")).toBeInTheDocument();
+    expect(screen.queryByText("0 km")).toBeNull();
+  });
 
-    const { container } = render(<Study />);
+  it("draws a row for every day, and opens a day in Trips", async () => {
+    answer([], [trips(yesterday), trips(addDays(yesterday, -1)), trips(addDays(yesterday, -2))]);
+    render(<Study />);
+    const links = await screen.findAllByRole("link", { name: /^Open / });
+    expect(new Set(links.map((a) => a.getAttribute("href"))).size).toBe(WINDOW_DAYS);
+    expect(links.at(-1)!.getAttribute("href")).toContain(`date=${yesterday}&line=rawai-airport`);
+    expect(screen.getByText("150")).toBeInTheDocument();
+    expect(screen.getByText("over an hour on every one of the 3 days")).toBeInTheDocument();
+  });
 
-    await waitFor(() => {
-      expect(screen.getByText(/bus-days with a counter reading >0/i)).toBeInTheDocument();
-    });
-
-    expect(screen.getByText("unknown — no counter reported")).toBeInTheDocument();
-    expect(container.textContent).not.toContain("&gt;");
+  it("offers another try when the record of trips does not answer", async () => {
+    answer([ledger(yesterday)], null);
+    render(<Study />);
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(4));
   });
 });

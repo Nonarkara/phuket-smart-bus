@@ -21,18 +21,6 @@ const FILE = "src/styles.css";
 // `before` names a selector the whole rule is placed before — used where the
 // scale belongs to a class that does not exist yet.
 const SCALES = {
-  roi: {
-    inside: ".roi-page {",
-    occurrence: "first",
-    values: { display: "36px", hero: "26px", figure: "24px", lead: "22px", title: "18px", body: "16px", label: "14px", micro: "11px" },
-    comment: "the roi-* rules"
-  },
-  governor: {
-    inside: ".governor {",
-    occurrence: "first",
-    values: { display: "52px", hero: "28px", figure: "26px", title: "22px", lead: "20px", body: "14px", label: "12px", micro: "11px" },
-    comment: "the governor-* rules"
-  },
   ops: {
     inside: ".v2--operations {",
     occurrence: "first",

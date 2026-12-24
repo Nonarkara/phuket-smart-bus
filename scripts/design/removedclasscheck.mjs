@@ -22,7 +22,7 @@ const removed = new Set(
 );
 
 const ROUTES = [
-  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/capacity",
+  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research",
   "/toolkit", "/roi", "/driver", "/v2", "/governor", "/info", "/more",
   "/stops", "/pass", "/ride", "/compare",
 ];

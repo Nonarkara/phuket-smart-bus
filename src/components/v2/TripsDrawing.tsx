@@ -110,6 +110,8 @@ export function TripsDrawing({ line, date, w, h, words, tall, focus, onFocus, wa
   const drawn = [...paths].sort((a, b) => Number(a.plate === focus) - Number(b.plate === focus) || Number(a.dir === "fwd") - Number(b.dir === "fwd"));
   const fits = (name: string) => { const room = (left - words - 14) / NAME; let t = name; while (ems(t) > room && t.includes(" ")) t = t.slice(0, t.lastIndexOf(" ")); return t; };
 
+  const nearEdge = nowMin !== null && sx(nowMin) + 40 > w;
+
   return (
     <svg className={`sd td${focus ? " has-focus" : ""}`} width={w} height={h} role="group" aria-label={label}>
       {island && (
@@ -149,7 +151,7 @@ export function TripsDrawing({ line, date, w, h, words, tall, focus, onFocus, wa
           <path className="td-hit" d={p.seen.map(d).join("")} />
         </g>
       ))}
-      {nowMin !== null && nowMin > x0 && <><path className="td-now" d={`M${sx(nowMin)} ${TOP - 6}V${bottom}`} /><text className="td-hour is-now" x={sx(nowMin) + 7} y={TOP + 6}>now</text></>}
+      {nowMin !== null && nowMin > x0 && <><path className="td-now" d={`M${sx(nowMin)} ${TOP - 6}V${bottom}`} /><text className="td-hour is-now" x={sx(nowMin) + (nearEdge ? -7 : 7)} y={TOP + 6} textAnchor={nearEdge ? "end" : "start"}>now</text></>}
     </svg>
   );
 }

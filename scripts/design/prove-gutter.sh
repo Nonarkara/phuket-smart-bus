@@ -4,7 +4,7 @@
 # carve-out added when the toolkit's source switcher moved into the header's
 # own row, and the DECLARED ROLES that replaced the geometric guess.
 #
-# A gate that has never failed is a gate that might never work. Nine cases:
+# A gate that has never failed is a gate that might never work. Seven cases:
 #
 #   the clean control   → every band on the gutter, the switcher at the
 #                         right of the header's row → must PASS
@@ -20,8 +20,6 @@
 #                         the gutter, which the old guess called a band and
 #                         failed on → must FAIL (the declaration only holds
 #                         while the cluster is IN its band)
-#   the insights bridge→ the replay band starts on its gutter → must PASS
-#                         when it sits on the gutter, FAIL when it does not
 #   the overhung cluster→ a cluster still in the header's row that hangs past
 #                         the right edge of the screen → must FAIL (a cluster
 #                         is exempt from the gutter, never from the viewport)
@@ -33,7 +31,7 @@
 # The fourth case is the hole the geometric guess left open. The fifth is
 # the false positive the same guess produced. Both were found by an
 # independent review; a rule that cannot tell a band from a cluster by its
-# own geometry cannot survive either. The last three cases were found by the
+# own geometry cannot survive either. The last two cases were found by the
 # NEXT independent review, which found the rules working but the PROOF not
 # covering them: a rule that is never exercised cannot be proven.
 #
@@ -95,10 +93,6 @@ run shared-row-band fail
 
 echo "── a control cluster that has left its band ─────────────────────────"
 run cluster-moved fail toolkit
-
-echo "── the insights bridge: header cluster and replay band ────────────────"
-run insights pass insights
-run insights-off fail insights
 
 echo "── a control cluster that hangs past the right edge ───────────────────"
 run overhung fail toolkit

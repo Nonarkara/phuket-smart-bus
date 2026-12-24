@@ -1,756 +1,375 @@
 /**
- * Real-Bus Study — patient, consistent, true numbers from the live tracker.
- *
- * One screen, three honest cuts of the same data:
- *   1. Today's snapshot — what's been observed since 00:00 BKK so far
- *   2. Range view (today / 7d / 14d / 30d) — daily breakdown, per-bus totals
- *   3. Modelled comparison — what the demand model says SHOULD have boarded
- *      (plane arrivals × regional capture × 25-cap bus), side by side with
- *      what the counters actually counted (currently null — the APC hasn't
- *      reported above zero across the fleet, so this view makes that gap
- *      unmistakable).
- *
- * The data path: KV `day:YYYY-MM-DD` aggregates written by `/api/collect/tick`
- * (cron) and `/api/collect/gps` (browser producer). One minute of GPS data
- * per sample; the day ledger accumulates fix-to-fix km, odometer km, and
- * passenger-counter rises. Coverage is shown minute-by-minute so a gap is
- * honest, never papered over.
- *
- * What the user asked for: "patient, consistent, true, accurate, unbiased"
- * — so we never round up to "0 riders" when the counter was silent. Missing
- * is missing. Model is model. Counter is counter. Each labelled.
+ * Trips, four weeks at a time (/study). Every day is a row, every mark a
+ * recorded bus leaving, every salmon bar a long wait. Under it, what the day
+ * ledgers kept. Only recorded figures: nothing on this page is modelled.
  */
-import { useEffect, useMemo, useState } from "react";
-import {
-  getDayModelFor,
-} from "../../engine/demandSupplyEngine";
-import { getOpsFlightScheduleFor } from "../../engine/opsFlightSchedule";
-import { getLiveBusesRaw, getLiveFeedState, startLiveFeed, subscribeLiveFeed } from "../../engine/liveOps";
-import { appPath } from "../../lib/paths";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import type { SlimDay } from "@shared/insights";
+import { addDays, archiveSide, daysText, waitText, WINDOW_DAYS, windowEnding, type ArchiveSide, type Way } from "../../engine/archive";
+import { bangkokDate } from "../../engine/liveOps";
+import { appPath, researchPath } from "../../lib/paths";
+import { SeaFrame } from "./SeaFrame";
+import "./study.css";
 
-type Range = "today" | "7d" | "14d" | "30d";
-
-type Coverage = {
-  samples: number | null;
-  firstSampleAt: string | null;
-  lastSampleAt: string | null;
-  longestGapMin: number | null;
-  serviceMinutesSampled: number | null;
-  serviceMinutesSoFar: number;
-  coveragePct: number | null;
-};
+const LINES = [
+  { id: "rawai-airport", name: "Airport line", ends: { fwd: "from the airport", rev: "from Rawai" } },
+  { id: "patong-old-bus-station", name: "Patong line", ends: { fwd: "from Old Town", rev: "from Patong" } },
+  { id: "dragon-line", name: "Dragon line", ends: { lap: "on the loop" } },
+] as const;
+type Line = (typeof LINES)[number];
+const waysOf = (line: Line) => Object.entries(line.ends) as [Way, string][];
 
 type DayVehicle = {
-  vehicleId: string;
   licensePlate: string;
   totalDistanceKm: number;
-  kmBasis: "odometer" | "gps-trace";
-  gpsTraceKm: number;
-  fixes: number | null;
   paxServed: number | null;
   paxBasis: "apc" | "counter-silent" | "no-counter";
-  revenueThb: number | null;
-  lastState: "parked_depot" | "in_transit" | "dwelling";
-  lastSeenAt: string;
-  lastFixAt: string | null;
   runs?: number;
   hoursMoving?: number;
-  firstMoveAt?: string | null;
-  lastMoveAt?: string | null;
-  reachedAirport?: boolean;
   lostWhileMoving?: boolean;
 };
-
 type Day = {
   date: string;
   missing: boolean;
   future: boolean;
-  updatedAt: number | null;
-  coverage: Coverage | null;
+  coverage: { lastSampleAt: string | null; coveragePct: number | null } | null;
   totalTrackedVehicles: number | null;
-  kmBasis: "odometer" | "mixed" | "gps-trace" | null;
   totalKmTracked: number | null;
-  totalGpsTraceKm: number | null;
   countersReporting: number | null;
-  unmeteredVehicles: number | null;
   totalPaxServed: number | null;
-  totalRevenueThb: number | null;
-  totalOperatingCostThb: number | null;
-  netMarginThb: number | null;
-  profitMarginPct: number | null;
-  totalCo2SavedKg: number | null;
-  revenuePerKm: number | null;
   busesMoved?: number | null;
   totalRuns?: number | null;
   totalHoursMoving?: number | null;
-  busesReachedAirport?: number | null;
-  busesNoFix?: number | null;
   vehicles: DayVehicle[];
 };
+type Loaded<T> = { state: "loading" } | { state: "ready"; value: T } | { state: "failed" };
 
-type WeekResponse = {
-  ok: boolean;
-  from: string;
-  through: string;
-  days: Day[];
-};
-
-const BKK_TZ = "Asia/Bangkok";
-const DAY_MS = 86_400_000;
 /** Service hours when a silent collector is a fault, not night. */
 const SERVICE_START_H = 5;
 const COLLECTOR_STALE_MIN = 5;
 
-function todayBangkokIso(): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: BKK_TZ, year: "numeric", month: "2-digit", day: "2-digit",
-  }).formatToParts(new Date());
-  return `${parts.find((p) => p.type === "year")?.value}-${parts.find((p) => p.type === "month")?.value}-${parts.find((p) => p.type === "day")?.value}`;
-}
+const n0 = (n: number | null | undefined) => (n === null || n === undefined ? "no data" : Math.round(n).toLocaleString("en-GB"));
+const dayText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const isWeekend = (iso: string) => [0, 6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay());
+const bkkTime = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
+const dayHref = (date: string, line: Line) => `${appPath("/research")}?date=${date}&line=${line.id}`;
 
-function bangkokDow(iso: string): number {
-  // `en-CA` → ISO date. Bangkok is +07:00. Noon in Bangkok is the safe noon for any zone.
-  const ms = Date.parse(`${iso}T12:00:00+07:00`);
-  if (!Number.isFinite(ms)) return 0;
-  const wd = new Intl.DateTimeFormat("en-US", { timeZone: BKK_TZ, weekday: "short" }).format(new Date(ms));
-  return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(wd);
-}
-
-function fmtN(n: number | null | undefined, suffix = ""): string {
-  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
-  return `${n.toLocaleString()}${suffix}`;
-}
-
-function fmtThb(n: number | null | undefined): string {
-  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
-  return `฿${Math.round(n).toLocaleString()}`;
-}
-
-function fmtPct(n: number | null | undefined): string {
-  if (n === null || n === undefined || !Number.isFinite(n)) return "—";
-  return `${n.toFixed(1)}%`;
-}
-
-function rangeStart(range: Range, todayIso: string): string {
-  if (range === "today") return todayIso;
-  if (range === "7d") return bangkokAddDays(todayIso, -6);
-  if (range === "14d") return bangkokAddDays(todayIso, -13);
-  return bangkokAddDays(todayIso, -29);
-}
-
-/** 1440×900 is the design reference; wall screens scale up, never down.
- *  Width-only scaling clipped the body on common 16:9 displays because the
- *  header/footer consumed more than their share of the zoomed height. */
-function computeOpsScale(): number {
-  if (typeof window === "undefined") return 1;
-  const widthScale = window.innerWidth / 1440;
-  const heightScale = window.innerHeight / 900;
-  return Math.min(2.5, Math.max(1, Math.min(widthScale, heightScale)));
-}
-
-/** A laptop should get a focused briefing, not a cropped wall console. */
-function shouldUseCompactOps(): boolean {
-  if (typeof window === "undefined") return false;
-  return window.innerWidth < 1360 || window.innerHeight < 820;
-}
-
-function bangkokAddDays(iso: string, delta: number): string {
-  const ms = Date.parse(`${iso}T12:00:00+07:00`);
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: BKK_TZ, year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date(ms + delta * DAY_MS));
-}
-
-function bangkokTimeOf(iso: string | null | undefined): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: BKK_TZ, hour: "2-digit", minute: "2-digit", hour12: false,
-  }).format(d);
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { signal: AbortSignal.timeout(45_000) });
+  if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) throw new Error(String(res.status));
+  const body = await res.json() as T & { ok?: boolean };
+  if (body.ok === false) throw new Error("not ok");
+  return body;
 }
 
 export function Study() {
-  const [range, setRange] = useState<Range>("7d");
-  const [anchorIso, setAnchorIso] = useState<string>(() => todayBangkokIso());
-  const [data, setData] = useState<WeekResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [fetchedAt, setFetchedAt] = useState<number>(0);
-  // Live "right now" panel: pulls the same feed the Ops Wall reads, so an
-  // operator sees buses moving THIS minute alongside the historical aggregates.
-  const [liveFeed, setLiveFeed] = useState(() => getLiveFeedState());
-  const [liveBuses, setLiveBuses] = useState(() => getLiveBusesRaw());
-  const [now, setNow] = useState(() => Date.now());
+  const today = bangkokDate(Date.now());
+  const latest = addDays(today, -1);
+  const [through, setThrough] = useState(latest);
+  const [lineId, setLineId] = useState<Line["id"]>("rawai-airport");
+  const [trips, setTrips] = useState<Loaded<{ days: SlimDay[]; pending: string[] }>>({ state: "loading" });
+  const [ledgers, setLedgers] = useState<Loaded<Day[]>>({ state: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const line = LINES.find((l) => l.id === lineId)!;
+  const dates = useMemo(() => windowEnding(through), [through]);
 
-  // Wall-display scaling: same logic as DashboardV2. Reference is 1440×900,
-  // narrow laptops collapse to the compact OpsBriefing. The Study screen reads
-  // best when the operator can stand back from it, so we scale up by default
-  // rather than letting 13 px type drown on a 4K monitor.
-  const [opsScale, setOpsScale] = useState(() => computeOpsScale());
-  const [isCompact, setIsCompact] = useState(() => shouldUseCompactOps());
   useEffect(() => {
-    const onResize = () => {
-      setOpsScale(computeOpsScale());
-      setIsCompact(shouldUseCompactOps());
-    };
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
-  }, []);
+    let alive = true;
+    setTrips({ state: "loading" });
+    getJson<{ days?: SlimDay[]; pending?: string[] }>(researchPath("/api/research/period"))
+      .then((b) => alive && setTrips({ state: "ready", value: { days: b.days ?? [], pending: b.pending ?? [] } }))
+      .catch(() => alive && setTrips({ state: "failed" }));
+    return () => { alive = false; };
+  }, [attempt]);
 
-  const from = useMemo(() => rangeStart(range, anchorIso), [range, anchorIso]);
-  const days = range === "today" ? 1 : range === "7d" ? 7 : range === "14d" ? 14 : 30;
-
-  async function load() {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const url = `${appPath("/api/collect/week")}?from=${encodeURIComponent(from)}&days=${days}&detail=vehicles`;
-      const res = await fetch(url, { cache: "no-store" });
-      const ct = res.headers.get("content-type") ?? "";
-      if (!ct.includes("json")) {
-        setError(`/api/collect/week returned ${res.status} ${ct || "non-JSON"}`);
-        setIsLoading(false);
-        return;
-      }
-      const body = await res.json() as WeekResponse & { detail?: string };
-      if (!body.ok) {
-        setError(body.detail ?? "study endpoint returned ok=false");
-        setIsLoading(false);
-        return;
-      }
-      setData(body);
-      setFetchedAt(Date.now());
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  useEffect(() => { void load(); }, [from, days]);
-  // Refresh once a minute so the "last seen X min ago" stays honest.
   useEffect(() => {
-    const id = setInterval(() => void load(), 60_000);
-    return () => clearInterval(id);
-  }, [from, days]);
+    let alive = true;
+    setLedgers({ state: "loading" });
+    // One day past the window, so the newest view also reads today's sample.
+    getJson<{ days?: Day[] }>(`${appPath("/api/collect/week")}?from=${dates[0]}&days=${WINDOW_DAYS + 1}&detail=vehicles`)
+      .then((b) => alive && setLedgers({ state: "ready", value: b.days ?? [] }))
+      .catch(() => alive && setLedgers({ state: "failed" }));
+    return () => { alive = false; };
+  }, [dates, attempt]);
 
-  // Ref-counted live feed: the same /api/live-buses the Ops Wall reads.
-  // Stays subscribed while Study is open so the "right now" panel can show
-  // current buses reporting / moving, not just the last sample.
-  useEffect(() => {
-    const stop = startLiveFeed();
-    const refresh = () => {
-      setLiveFeed(getLiveFeedState());
-      setLiveBuses(getLiveBusesRaw());
-    };
-    const unsub = subscribeLiveFeed(refresh);
-    const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => { stop(); unsub(); clearInterval(tick); };
-  }, []);
+  const recorded = trips.state === "ready" ? trips.value.days : [];
+  const oldest = recorded.reduce((a, d) => (d.date < a ? d.date : a), latest);
+  const sides = useMemo(() => waysOf(line).map(([way]) => archiveSide(recorded, dates, line.id, way)), [recorded, dates, line]);
+  const inWindow = ledgers.state === "ready" ? ledgers.value.filter((d) => dates.includes(d.date)) : [];
+  const todays = ledgers.state === "ready" ? ledgers.value.find((d) => d.date === today) : undefined;
 
-  // Modelled boarded: the engine's per-DOW flight demand × regional capture ×
-  // 25-cap queue simulation. Independent of the tracker — what we'd EXPECT
-  // given today's flight schedule. Counter data sits next to it for contrast.
-  const modelledByDate = useMemo(() => {
-    const out: Record<string, { dow: number; flights: number; pax: number; modelledBoarded: number; modelledRevenue: number; modelledKm: number }> = {};
-    if (!data) return out;
-    // Both reads are keyed by dow — the global sim day (/ops picker) is untouched.
-    for (const day of data.days) {
-      const dow = bangkokDow(day.date);
-      const schedule = getOpsFlightScheduleFor(dow);
-      const arrivalsToday = schedule.filter((f) => f.type === "arr");
-      const pax = arrivalsToday.reduce((s, f) => s + f.pax, 0);
-      const model = getDayModelFor(dow);
-      out[day.date] = {
-        dow,
-        flights: arrivalsToday.length,
-        pax,
-        modelledBoarded: model.combined.boarded,
-        modelledRevenue: model.combined.revenueThb,
-        modelledKm: model.combined.demand * 28, // ~airport↔island avg, see roi.ts
-      };
-    }
-    return out;
-  }, [data]);
-
-  // Aggregate the range so we can answer "this week / this month" at a glance.
-  const aggregate = useMemo(() => {
-    if (!data) return null;
-    const present = data.days.filter((d) => !d.missing && !d.future);
-    const totalKm = present.reduce((s, d) => s + (d.totalKmTracked ?? 0), 0);
-    const totalGpsKm = present.reduce((s, d) => s + (d.totalGpsTraceKm ?? 0), 0);
-    const countedVehicles = present.reduce((s, d) => s + (d.countersReporting ?? 0), 0);
-    const totalCountedPax = present.reduce((s, d) => s + (d.totalPaxServed ?? 0), 0);
-    const totalCountedRev = present.reduce((s, d) => s + (d.totalRevenueThb ?? 0), 0);
-    const totalVehiclesEver = present.reduce((s, d) => s + (d.totalTrackedVehicles ?? 0), 0);
-    const modelledBoarders = Object.values(modelledByDate).reduce((s, v) => s + v.modelledBoarded, 0);
-    const modelledRevenue = Object.values(modelledByDate).reduce((s, v) => s + v.modelledRevenue, 0);
-    const modelledFlights = Object.values(modelledByDate).reduce((s, v) => s + v.flights, 0);
-    const modelledPax = Object.values(modelledByDate).reduce((s, v) => s + v.pax, 0);
-    // Observed supply: what the buses actually did, not seats × an assumed trip count.
-    const busDaysMoved = present.reduce((s, d) => s + (d.busesMoved ?? 0), 0);
-    const totalRuns = present.reduce((s, d) => s + (d.totalRuns ?? 0), 0);
-    const totalHoursMoving = present.reduce((s, d) => s + (d.totalHoursMoving ?? 0), 0);
-    const airportBusDays = present.reduce((s, d) => s + (d.busesReachedAirport ?? 0), 0);
-    return {
-      daysObserved: present.length,
-      daysInRange: data.days.length,
-      totalKm, totalGpsKm,
-      countersMovedEver: countedVehicles,
-      totalCountedPax, totalCountedRev,
-      totalVehiclesEver,
-      modelledFlights, modelledPax, modelledBoarders, modelledRevenue,
-      busDaysMoved, totalRuns, totalHoursMoving, airportBusDays,
-    };
-  }, [data, modelledByDate]);
-
-  // Per-bus aggregates across the range.
-  const perBus = useMemo(() => {
-    if (!data) return [];
-    const byPlate: Record<string, {
-      plate: string;
-      daysSeen: number;
-      km: number;
-      gpsKm: number;
-      fixes: number;
-      countedPax: number;
-      countedRevenue: number;
-      lastSeenAt: string;
-      lastState: string;
-      lostWhileMoving: boolean;
-      runs: number;
-      hoursMoving: number;
-      paxBasis: DayVehicle["paxBasis"] | null;
-    }> = {};
-    for (const day of data.days) {
-      if (day.missing || day.future) continue;
-      for (const v of day.vehicles) {
-        const cur = byPlate[v.licensePlate] ?? {
-          plate: v.licensePlate, daysSeen: 0, km: 0, gpsKm: 0, fixes: 0,
-          countedPax: 0, countedRevenue: 0, lastSeenAt: "", lastState: "", lostWhileMoving: false,
-          runs: 0, hoursMoving: 0, paxBasis: null,
-        };
-        cur.runs += v.runs ?? 0;
-        cur.hoursMoving += v.hoursMoving ?? 0;
-        cur.daysSeen += 1;
-        cur.km += v.totalDistanceKm;
-        cur.gpsKm += v.gpsTraceKm;
-        cur.fixes += v.fixes ?? 0;
-        if (v.paxBasis === "apc") cur.paxBasis = "apc";
-        else if (v.paxBasis === "counter-silent" && cur.paxBasis !== "apc") cur.paxBasis = "counter-silent";
-        else if (cur.paxBasis === null) cur.paxBasis = v.paxBasis;
-        cur.countedPax += v.paxServed ?? 0;
-        cur.countedRevenue += v.revenueThb ?? 0;
-        if (!cur.lastSeenAt || (v.lastSeenAt && v.lastSeenAt > cur.lastSeenAt)) {
-          cur.lastSeenAt = v.lastSeenAt;
-          cur.lastState = v.lastState;
-          cur.lostWhileMoving = v.lostWhileMoving ?? false;
-        }
-        byPlate[v.licensePlate] = cur;
-      }
-    }
-    return Object.values(byPlate).sort((a, b) => b.km - a.km);
-  }, [data]);
-
-  const dowShort = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-  const collectionIsLive = fetchedAt > 0 && Date.now() - fetchedAt < 90_000;
-  // Is the collector itself alive? Read from the archive, not from this page's
-  // own fetch — and answer for THE RANGE, not for the world.
-  //
-  // The row used to look for today's row and, on a historical anchor, find
-  // none — so it said "no sample" and "Not recording — check the
-  // phuket-smart-bus-collector cron" about a collector that had archived
-  // that day perfectly well. A range that ended last week is a RECORD. A
-  // record does not go stale.
-  const todayRow = data?.days.find((d) => d.date === todayBangkokIso());
-  const presentDays = (data?.days ?? []).filter((d) => !d.missing && !d.future);
-  const lastPresent = presentDays.length ? presentDays[presentDays.length - 1] : null;
-  const todaySampleMs = todayRow?.coverage?.lastSampleAt ? Date.parse(todayRow.coverage.lastSampleAt) : null;
-  const todayAgeMin = todaySampleMs === null ? null : Math.max(0, Math.round((Date.now() - todaySampleMs) / 60_000));
-  const inService = Number(bangkokTimeOf(new Date().toISOString()).slice(0, 2)) >= SERVICE_START_H;
-  // Stale means: the range covers today, the collector is in service, and
-  // today's sample is missing or old. A range that ended last week is a
-  // record, and a record is not stale.
-  const collectorStale = Boolean(todayRow) && inService && (todayAgeMin === null || todayAgeMin > COLLECTOR_STALE_MIN);
-  const collectorValue = todayRow
-    ? (todayAgeMin === null
-      ? "no sample"
-      : todayAgeMin < 90
-        ? `${todayAgeMin} min ago`
-        : `${Math.round(todayAgeMin / 60)} h ago`)
-    : (lastPresent?.date ?? "no sample");
-  const collectorNote = todayRow
-    ? (collectorStale ? "Not recording — check the phuket-smart-bus-collector cron" : "last archived fleet sample · cron every 30 s")
-    : (lastPresent ? "last sample in this range · cron every 30 s" : "nothing archived in this range");
-  // An empty range is not a fleet that did nothing. A sum over zero days is
-  // arithmetically 0, but it is not a measurement, and the page must never
-  // print a silent zero where the honest answer is "we saw nothing".
-  const noData = aggregate ? aggregate.daysObserved === 0 : false;
-  // Did a counter EVER read above 0 in this range? If so the page must not
-  // claim the counters are silent here.
-  const countersEverMoved = Boolean(data?.days.find((d) => !d.missing && (d.countersReporting ?? 0) > 0));
-  const stateLabel = (state: string, lastSeenAt: string, lost: boolean) =>
-    state === "no_fix" ? `${lost ? "lost signal driving" : "no fix"} since ${bangkokTimeOf(lastSeenAt)}`
-      : state === "parked_depot" ? "at depot" : state || "—";
+  const controls = (
+    <>
+      <div className="sea__seg" role="group" aria-label="Line">
+        {LINES.map((l) => <button key={l.id} type="button" aria-pressed={l.id === lineId} onClick={() => setLineId(l.id)}>{l.name}</button>)}
+      </div>
+      <nav className="sea__seg" aria-label="How long">
+        <a href={appPath("/research")}>One day</a>
+        <a href={appPath("/study")} aria-current="page">Four weeks</a>
+      </nav>
+    </>
+  );
 
   return (
-    <div className={`v2 v2--operations study ${isCompact ? "study--compact" : ""}`} style={{ zoom: opsScale, minHeight: "100vh", overflow: "auto" }}>
-      <header className="v2-header study__header">
-        <div className="v2-header__brand">
-          <span className="v2-header__eyebrow">
-            <span className="v2-header__eyebrow-full">Real-Bus Study</span>
-            <span className="v2-header__eyebrow-compact">Study</span>
-          </span>
-          <h1>Phuket Smart Bus · Study</h1>
-          <span className="v2-header__sub">Patient · consistent · true — every number has a source</span>
-        </div>
-
-        <div className="study__controls">
-          <div className="study__chips" role="group" aria-label="Range">
-            {(["today", "7d", "14d", "30d"] as Range[]).map((r) => (
-              <button
-                key={r}
-                type="button"
-                className={`study__chip ${range === r ? "is-active" : ""}`}
-                onClick={() => setRange(r)}
-              >{r === "today" ? "Today" : r.toUpperCase()}</button>
-            ))}
-          </div>
-          <input
-            type="date"
-            className="study__date"
-            value={anchorIso}
-            onChange={(e) => setAnchorIso(e.target.value)}
-            aria-label="Anchor date (Bangkok)"
-          />
-          <button type="button" className="study__refresh" onClick={() => void load()} disabled={isLoading}>
-            {isLoading ? "Loading…" : "Refresh"}
-          </button>
-        </div>
-
-        <div className="study__actions">
-          <a className="v2-source__btn" href={appPath("/ops")}>← Back to ops</a>
-          <a className="v2-source__btn" href={appPath("/fleet")}>Fleet</a>
-          <a className="v2-source__btn" href={appPath("/research")}>Trips</a>
-        </div>
-      </header>
-
-      {error && (
-        <div className="study__error">
-          <strong>Could not load study data.</strong>
-          <span>{error}</span>
-          <code>GET {appPath("/api/collect/week")}?from={from}&days={days}</code>
-        </div>
-      )}
-
-      {data && aggregate && (
+    <SeaFrame place="trips" title={`Trips: four weeks on the ${line.name}`} className="ar" controls={controls}>
+      {(room) => (
         <>
-          <RightNowPanel feed={liveFeed} buses={liveBuses} now={now} />
-
-          <section className="study__kpis" aria-label="Archive summary">
-            <div className="study__kpis-head">
-              <span className="study__kpis-eyebrow">The archive</span>
-              <span className="study__kpis-note">What the collector recorded across the {data.days.length} days in range — measured, except where the row says otherwise.</span>
+          <section aria-label={`Four weeks on the ${line.name}`}>
+            <div className="ar-when">
+              <p>{dayText(dates[0]!)} to {dayText(through)}</p>
+              <div>
+                <button type="button" disabled={trips.state !== "ready" || dates[0]! <= oldest} onClick={() => setThrough(addDays(through, -7))}>A week earlier</button>
+                <button type="button" disabled={through >= latest} onClick={() => setThrough(addDays(through, 7) > latest ? latest : addDays(through, 7))}>A week later</button>
+              </div>
             </div>
-
-            <div className={`study__kpi${collectorStale ? " study__kpi--alert" : ""}`}>
-              <span className="study__kpi-label">Collector</span>
-              <strong className="study__kpi-value">{collectorValue}</strong>
-              <span className="study__kpi-detail">{collectorNote}</span>
-            </div>
-            <div className="study__kpi">
-              <span className="study__kpi-label">Days observed</span>
-              <strong className="study__kpi-value">{aggregate.daysObserved} / {aggregate.daysInRange}</strong>
-              <span className="study__kpi-detail">out of {data.days.length} days in the range</span>
-            </div>
-            <div className="study__kpi">
-              <span className="study__kpi-label">Tracked km</span>
-              <strong className="study__kpi-value">{noData ? "no data" : fmtN(Math.round(aggregate.totalKm), "")}</strong>
-              <span className="study__kpi-detail">{noData ? "nothing was recorded in this range" : `odometer · GPS trace ${fmtN(Math.round(aggregate.totalGpsKm), "")} km — the odometer is the bus's own count`}</span>
-            </div>
-            <div className="study__kpi">
-              <span className="study__kpi-label">Runs · hours moving</span>
-              <strong className="study__kpi-value">{noData ? "no data" : `${fmtN(aggregate.totalRuns)} · ${fmtN(Math.round(aggregate.totalHoursMoving))} h`}</strong>
-              <span className="study__kpi-detail">{noData ? "no day in this range carries a sample" : `${aggregate.busDaysMoved} bus-days moved · a run = leaving a halt of 10+ min`}</span>
-            </div>
-            <div className="study__kpi">
-              <span className="study__kpi-label">Counters moved (APC)</span>
-              <strong className="study__kpi-value">{noData ? "no data" : aggregate.countersMovedEver}</strong>
-              <span className="study__kpi-detail">{noData ? "no day in this range carries a sample" : "bus-days with a counter reading >0"}</span>
-            </div>
-            <div className="study__kpi">
-              <span className="study__kpi-label">Counted boarders</span>
-              <strong className="study__kpi-value">{noData ? "no data" : aggregate.countersMovedEver > 0 ? fmtN(aggregate.totalCountedPax) : "unknown"}</strong>
-              <span className="study__kpi-detail">{noData ? "no day in this range carries a sample" : aggregate.countersMovedEver > 0 ? `${fmtThb(aggregate.totalCountedRev)} revenue` : "unknown — no counter reported"}</span>
-            </div>
-            <div className="study__kpi study__kpi--model">
-              <span className="study__kpi-label">Airport-line model</span>
-              <strong className="study__kpi-value">{fmtN(aggregate.modelledBoarders)}</strong>
-              <span className="study__kpi-detail">modelled boarders, not measured · {noData
-                ? "no tracked day in this range to check it against"
-                : aggregate.airportBusDays === 0
-                  ? "no tracked bus reached the airport in range"
-                  : `${aggregate.airportBusDays} tracked bus-days reached the airport`} · {fmtN(aggregate.modelledFlights)} arrivals modelled</span>
-            </div>
+            {trips.state === "loading" && <p className="sea__state" role="status">Reading four weeks of trips…</p>}
+            {trips.state === "failed" && (
+              <p className="sea__state is-warn" role="status">The record of trips did not answer. <button type="button" onClick={() => setAttempt((a) => a + 1)}>Try again</button></p>
+            )}
+            {trips.state === "ready" && <Weeks sides={sides} line={line} w={room.w} h={room.h} tall={room.tall} pending={trips.value.pending} />}
           </section>
-
-          <section className="study__caveats">
-            <h3>What this screen is honest about</h3>
-            <ul>
-              <li>
-                {noData ? (
-                  <>
-                    <strong>Counters are silent.</strong>{" "}
-                    Every CMSV6 passenger counter on every PKSB bus reads 0 even while the bus is moving — verified on the days the archive has samples of.
-                    This range has none, so the measured rows below read “no data” rather than a number.
-                  </>
-                ) : countersEverMoved ? (
-                  <>
-                    <strong>A counter moved in this range.</strong>{" "}
-                    A CMSV6 passenger counter read above 0 on at least one day, so <em>counted boarders</em> below are real readings, not modelled numbers.
-                  </>
-                ) : (
-                  <>
-                    <strong>Counters are silent.</strong>{" "}
-                    Every CMSV6 passenger counter on every PKSB bus reads 0 even while the bus is moving — verified across all observed days in this range.
-                    So <em>counted boarders</em> is currently null, not ฿0. The page never rounds up.
-                  </>
-                )}
-              </li>
-              <li>
-                <strong>Modelled numbers</strong> use the engine's flight schedule × regional capture rate (SE Asia 7%, Europe 3%, …) × 25-cap queue simulation.
-                They're the demand-side <em>expectation</em>, not a measurement.
-              </li>
-              <li>
-                <strong>{
-                  noData
-                    ? "Nothing was tracked in this range."
-                    : aggregate.airportBusDays === 0
-                      ? "These are town buses."
-                      : "The tracked fleet now includes airport-line buses."
-                }</strong>{" "}
-                {noData
-                  ? "No day in the range carries a sample, so there is no fleet to describe — not even a town-bus fleet. The measured rows above read “no data” rather than 0."
-                  : aggregate.airportBusDays === 0
-                    ? "No tracked bus came within 1 km of HKT airport in this range"
-                    : `${aggregate.airportBusDays} tracked bus-days reached HKT airport in this range`}. The airport-line model is shown for reference only — it models the whole airport line, not this fleet.
-              </li>
-              <li>
-                <strong>Runs and hours moving</strong> come from the fixes: a run starts when a bus leaves a halt of 10+ minutes; hours moving count only fix-to-fix steps of 50 m+ taken ≤3 min apart. The feed carries no line or trip, so these are not timetable trips.
-              </li>
-              <li>
-                <strong>Coverage</strong> shows which Bangkok minutes have a sample. A missing day means the cron or browser producer didn't write — that gap is shown, never papered over.
-              </li>
-            </ul>
-          </section>
-
-          <section className="study__coverage">
-            <h3>Daily coverage</h3>
-            <div className="study__coverage-strip">
-              {data.days.map((d) => {
-                const cov = d.coverage?.coveragePct;
-                const filled = cov == null ? 0 : Math.round(cov);
-                const label = d.missing ? "missing" : d.future ? "future" : cov == null ? "no data" : `${cov.toFixed(0)}%`;
-                return (
-                  <div key={d.date} className={`study__coverage-cell study__coverage-cell--${d.missing ? "missing" : d.future ? "future" : (cov ?? 0) >= 80 ? "good" : (cov ?? 0) >= 40 ? "partial" : "thin"}`} title={`${d.date}: ${label}`}>
-                    <div className="study__coverage-bar" style={{ height: `${Math.max(2, filled)}%` }} />
-                    <span className="study__coverage-date">{d.date.slice(5)}</span>
-                    <span className="study__coverage-pct">{label}</span>
-                  </div>
-                );
-              })}
-            </div>
-            <p className="study__hint">
-              Bar height = % of the 05:00–24:00 BKK service window that received at least one sample.
-              <span className="study__chip study__chip--legend study__chip--good">good ≥80%</span>
-              <span className="study__chip study__chip--legend study__chip--partial">partial 40–80%</span>
-              <span className="study__chip study__chip--legend study__chip--thin">thin &lt;40%</span>
-              <span className="study__chip study__chip--legend study__chip--missing">missing</span>
-              <span className="study__chip study__chip--legend study__chip--future">future</span>
-            </p>
-          </section>
-
-          <section className="study__table-wrap">
-            <h3>Per-day breakdown</h3>
-            <table className="study__table">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>DOW</th>
-                  <th className="study__num">Flights (arr)</th>
-                  <th className="study__num">Pax arrived</th>
-                  <th className="study__num">Modelled boarders</th>
-                  <th className="study__num">Counted boarders</th>
-                  <th className="study__num">Counted ฿</th>
-                  <th className="study__num">Tracked km</th>
-                  <th className="study__num">GPS trace km</th>
-                  <th className="study__num">Vehicles</th>
-                  <th className="study__num">Moved</th>
-                  <th className="study__num">Runs</th>
-                  <th className="study__num">Hours moving</th>
-                  <th className="study__num">No fix</th>
-                  <th className="study__num">Counters moved</th>
-                  <th className="study__num">Coverage</th>
-                  <th>Last sample (BKK)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.days.map((d) => {
-                  const m = modelledByDate[d.date];
-                  return (
-                    <tr key={d.date} className={`study__row study__row--${d.missing ? "missing" : d.future ? "future" : "ok"}`}>
-                      <td><strong>{d.date}</strong></td>
-                      <td>{m ? dowShort[m.dow] : dowShort[bangkokDow(d.date)]}</td>
-                      <td className="study__num">{m ? fmtN(m.flights) : "—"}</td>
-                      <td className="study__num">{m ? fmtN(m.pax) : "—"}</td>
-                      <td className="study__num">{m ? fmtN(m.modelledBoarded) : "—"}</td>
-                      <td className="study__num">{d.missing || d.future ? "—" : d.totalPaxServed == null ? <span className="study__null">null · counter silent</span> : fmtN(d.totalPaxServed)}</td>
-                      <td className="study__num">{fmtThb(d.totalRevenueThb)}</td>
-                      <td className="study__num">{fmtN(d.totalKmTracked)}</td>
-                      <td className="study__num">{fmtN(d.totalGpsTraceKm)}</td>
-                      <td className="study__num">{fmtN(d.totalTrackedVehicles)}</td>
-                      <td className="study__num">{fmtN(d.busesMoved)}</td>
-                      <td className="study__num">{fmtN(d.totalRuns)}</td>
-                      <td className="study__num">{fmtN(d.totalHoursMoving)}</td>
-                      <td className="study__num">{fmtN(d.busesNoFix)}</td>
-                      <td className="study__num">{fmtN(d.countersReporting)}</td>
-                      <td className="study__num">{fmtPct(d.coverage?.coveragePct ?? null)}</td>
-                      <td>{bangkokTimeOf(d.coverage?.lastSampleAt ?? null)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </section>
-
-          <section className="study__table-wrap">
-            <h3>Per-bus — {aggregate.daysObserved}-day aggregate</h3>
-            <p className="study__hint">
-              Sorted by tracked km. Each row is one bus summed across every day it appeared in the range.
-              <span className="study__chip study__chip--legend study__chip--pax">apc</span> counted from passenger counter · <span className="study__chip study__chip--legend study__chip--silent">silent</span> counter present but never read above 0 · <span className="study__chip study__chip--legend study__chip--none">none</span> no counter on the device
-            </p>
-            <table className="study__table">
-              <thead>
-                <tr>
-                  <th>Plate</th>
-                  <th className="study__num">Days seen</th>
-                  <th className="study__num">Tracked km</th>
-                  <th className="study__num">GPS trace km</th>
-                  <th className="study__num">Fixes</th>
-                  <th className="study__num">Runs</th>
-                  <th className="study__num">Hours moving</th>
-                  <th>Counter</th>
-                  <th className="study__num">Counted boarders</th>
-                  <th className="study__num">Counted ฿</th>
-                  <th>Last state</th>
-                  <th>Last seen (BKK)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {perBus.length === 0 ? (
-                  <tr><td colSpan={12} className="study__empty">No buses observed in this range yet.</td></tr>
-                ) : perBus.map((b) => (
-                  <tr key={b.plate}>
-                    <td><strong>{b.plate}</strong></td>
-                    <td className="study__num">{b.daysSeen}</td>
-                    <td className="study__num">{fmtN(Math.round(b.km))}</td>
-                    <td className="study__num">{fmtN(Math.round(b.gpsKm))}</td>
-                    <td className="study__num">{fmtN(b.fixes)}</td>
-                    <td className="study__num">{fmtN(b.runs)}</td>
-                    <td className="study__num">{fmtN(Math.round(b.hoursMoving * 10) / 10)}</td>
-                    <td>
-                      {b.paxBasis === "apc" ? <span className="study__chip study__chip--pax">apc</span>
-                        : b.paxBasis === "counter-silent" ? <span className="study__chip study__chip--silent">silent</span>
-                        : b.paxBasis === "no-counter" ? <span className="study__chip study__chip--none">none</span>
-                        : <span className="study__chip study__chip--none">—</span>}
-                    </td>
-                    <td className="study__num">{b.countedPax > 0 ? fmtN(b.countedPax) : <span className="study__null">null</span>}</td>
-                    <td className="study__num">{b.countedRevenue > 0 ? fmtThb(b.countedRevenue) : <span className="study__null">—</span>}</td>
-                    <td className={b.lastState === "no_fix" ? "study__state--alert" : undefined}>{stateLabel(b.lastState, b.lastSeenAt, b.lostWhileMoving)}</td>
-                    <td>{bangkokTimeOf(b.lastSeenAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-
-          <footer className="study__footer">
-            <span>
-              Range <strong>{data.from}</strong> → <strong>{data.through}</strong> ({aggregate.daysInRange} days BKK)
-              {collectionIsLive ? " · live" : ` · last refresh ${bangkokTimeOf(new Date(fetchedAt).toISOString())}`}
-            </span>
-            <span className="study__footer-detail">
-              One click upstream: <code>{appPath("/api/collect/week")}?from={data.from}&days={data.days.length}&detail=vehicles</code>
-            </span>
-          </footer>
+          <div className="sea__body">
+            <Ledgers state={ledgers.state} days={inWindow} sides={sides} line={line} />
+            {todays && <Collector day={todays} />}
+            <details className="sea__more">
+              <summary>How these numbers are made</summary>
+              <ul>
+                <li>A bus is drawn when it left one end of the line and its tracker followed it to the other. A bus that went quiet on the way is not drawn, so some waits were shorter than they look.</li>
+                <li>A day with fewer than five departures at an end is not judged: the trackers were down, or that end was barely seen.</li>
+                <li>A run is a bus leaving a halt of ten minutes or more. Hours moving count only steps of 50 m or more between positions at most three minutes apart. Runs cover every tracked bus, on every line and in town.</li>
+                <li>Kilometres come from the bus’s own odometer where it sends one, and from its positions where it does not. Positions alone read about 10% short.</li>
+                <li>Minutes covered is the share of 05:00 to 24:00 with at least one reading from the trackers.</li>
+              </ul>
+            </details>
+            <footer className="sea__foot">
+              <p>Everything here was recorded. Estimates of riders and money are on <a href={appPath("/plan")}>Plan</a>.</p>
+              <a href={`${appPath("/research")}`}>One day at a time</a>
+            </footer>
+          </div>
         </>
       )}
+    </SeaFrame>
+  );
+}
+
+// ── the four weeks ─────────────────────────────────────────────────────────
+const T0 = 5 * 60;
+const T1 = 25 * 60;
+const HOURS = [6, 9, 12, 15, 18, 21, 24];
+
+function Weeks({ sides, line, w, h, tall, pending }: { sides: ArchiveSide[]; line: Line; w: number; h: number; tall: boolean; pending: string[] }) {
+  const gutter = tall ? 20 : 28;
+  const rowH = tall ? 19 : Math.max(18, Math.min(26, (h - 328) / WINDOW_DAYS));
+  const names = line.ends as Partial<Record<Way, string>>;
+  const words = sides.map((s) => <Words key={s.way} side={s} from={names[s.way]!} />);
+  const pair = !tall && sides.length === 2;
+  // Two mirrored halves share the dates down the middle; alone or on a phone each keeps its own.
+  const chart = (list: ArchiveSide[], width: number) => <Chart sides={list} line={line} width={width} rowH={rowH} label={list.map((s) => names[s.way]).join(" and ")} />;
+  return (
+    <>
+      {pair
+        ? <><div className="ar-words is-pair">{words}</div><div className="ar-chart">{chart(sides, w - gutter * 2)}</div></>
+        : sides.map((s, i) => <div key={s.way} className="ar-one"><div className="ar-words">{words[i]}</div><div className="ar-chart">{chart([s], w - gutter * 2)}</div></div>)}
+      <p className="ar-key">
+        {line.id === "dragon-line" ? "" : <><b className="is-bus">Yellow</b> leaves {names.fwd!.replace("from ", "")}, white leaves {names.rev!.replace("from ", "")}. </>}
+        Each mark is one recorded bus leaving. <span className="is-warn">A salmon bar</span> is a wait over {over(sides)}. A trip the tracker lost is not drawn, so some waits were shorter.
+        {pending.length > 0 && ` ${pending.length} ${pending.length === 1 ? "day is" : "days are"} still being worked out; open the page again in a minute.`}
+      </p>
+    </>
+  );
+}
+
+const span = (min: number) => (min === 60 ? "an hour" : `${min} min`);
+function over(sides: ArchiveSide[]) {
+  const limits = [...new Set(sides.map((s) => s.longWaitMin))];
+  return limits.length === 1 ? span(limits[0]!) : sides.map((s) => span(s.longWaitMin)).join(" one way and ") + " the other";
+}
+
+function Words({ side, from }: { side: ArchiveSide; from: string }) {
+  if (side.typicalLongest === null) return <div className="ar-say"><p><b>Too few recorded days {from}</b> to give a typical wait.</p></div>;
+  return (
+    <div className="ar-say">
+      <p className="sea__figure">{Math.round(side.typicalLongest)}</p>
+      <div>
+        <p><b>min is the typical longest wait of the day {from}</b></p>
+        <p className="is-quiet">over {span(side.longWaitMin)} {daysText(side.withLongWait, side.judged)}</p>
+      </div>
     </div>
   );
 }
 
-/** "Right now" banner — the operator's first read. Pulls the live feed
- *  (same source the Ops Wall reads) and answers:
- *    - Are buses reporting THIS minute?
- *    - How many are moving?
- *    - When did the relay last hear from upstream?
- *  Big numbers + BKK-timestamped labels so it reads from across the room. */
-function RightNowPanel({ feed, buses, now }: { feed: ReturnType<typeof getLiveFeedState>; buses: ReturnType<typeof getLiveBusesRaw>; now: number }) {
-  const FRESH_MS = 3 * 60_000;
-  const reporting = buses.filter((b) => now - Date.parse(b.updatedAt) <= FRESH_MS);
-  const moving = reporting.filter((b) => b.speedKph > 4);
-  const dwelling = reporting.filter((b) => b.speedKph <= 4 && b.speedKph >= 0);
-  const stale = buses.length - reporting.length;
-  const ageSec = feed.lastOkMs === null ? null : Math.max(0, Math.round((now - feed.lastOkMs) / 1000));
-  const isFresh = ageSec !== null && ageSec <= 60;
-
+function Chart({ sides, line, width, rowH, label }: { sides: ArchiveSide[]; line: Line; width: number; rowH: number; label: string }) {
+  const TOP = 26;
+  const COUNT = 46;
+  const pair = sides.length === 2;
+  const dateW = pair ? 116 : 78;
+  const height = TOP + rowH * WINDOW_DAYS + 8;
+  const boxes = pair
+    ? [{ l: COUNT, r: (width - dateW) / 2 }, { l: (width + dateW) / 2, r: width - COUNT }]
+    : [{ l: dateW + 8, r: width - COUNT }];
+  const narrow = boxes[0]!.r - boxes[0]!.l < 420;
+  const y = (i: number) => TOP + i * rowH;
+  const bar = Math.max(4, rowH * 0.2);
   return (
-    <section className="study__now">
-      <div className="study__now-head">
-        <span className="study__now-eyebrow">Right now</span>
-        <span className={`study__now-pill study__now-pill--${feed.status}`}>{feed.status.toUpperCase()}</span>
-        <span className="study__now-detail">
-          Server fetched <strong>{feed.fetchedAtMs ? bangkokTimeOf(new Date(feed.fetchedAtMs).toISOString()) : "—"}</strong>
-          {" · "}last sample {ageSec === null ? "—" : `${ageSec}s ago`}
-          {" · "}sources
-          <span className={`study__chip study__chip--${feed.sources?.keyless ? "pax" : "none"}`}>{feed.sources?.keyless ? "✓" : "×"} keyless</span>
-          <span className={`study__chip study__chip--${feed.sources?.token ? "pax" : "none"}`}>{feed.sources?.token ? "✓" : "×"} token</span>
-        </span>
-      </div>
-
-      <div className="study__now-grid">
-        <div className="study__now-tile">
-          <span className="study__now-label">Buses reporting</span>
-          <strong className="study__now-value">{reporting.length}</strong>
-          <span className="study__now-sub">fresh fix in the last 3 min</span>
-        </div>
-        <div className={`study__now-tile study__now-tile--${moving.length > 0 ? "live" : "quiet"}`}>
-          <span className="study__now-label">Moving now</span>
-          <strong className="study__now-value">{moving.length}</strong>
-          <span className="study__now-sub">{moving.length > 0 ? "speed > 4 km/h right now" : "every reporting bus is dwelling"}</span>
-        </div>
-        <div className="study__now-tile">
-          <span className="study__now-label">Dwelling</span>
-          <strong className="study__now-value">{dwelling.length}</strong>
-          <span className="study__now-sub">parked or stopped, still reporting</span>
-        </div>
-        <div className={`study__now-tile ${stale > 0 ? "study__now-tile--alert" : ""}`}>
-          <span className="study__now-label">Stale / no fix</span>
-          <strong className="study__now-value">{stale}</strong>
-          <span className="study__now-sub">reported once but not in the last 3 min</span>
-        </div>
-        <div className="study__now-tile">
-          <span className="study__now-label">Feed age</span>
-          <strong className="study__now-value">{ageSec === null ? "—" : `${ageSec}s`}</strong>
-          <span className="study__now-sub">{isFresh ? "within the 60 s health window" : "edge relay slower than usual"}</span>
-        </div>
-        <div className="study__now-tile">
-          <span className="study__now-label">Sample rate</span>
-          <strong className="study__now-value">{feed.okCount}/{feed.pollCount}</strong>
-          <span className="study__now-sub">ok / total polls · {feed.pollCount === 0 ? "warming up" : `${Math.round((feed.okCount / feed.pollCount) * 100)}%`}</span>
-        </div>
-      </div>
-    </section>
+    <svg className="sd ar-svg" width={width} height={height} role="group" aria-label={`Recorded departures ${label}, a row a day`}>
+      {sides.map((s, k) => {
+        const box = boxes[k]!;
+        const X = (m: number) => box.l + ((Math.max(T0, Math.min(T1, m)) - T0) / (T1 - T0)) * (box.r - box.l);
+        const left = pair && k === 0;
+        const countX = left ? box.l - 14 : box.r + 14;
+        return (
+          <g key={s.way} className={`ar-side is-${s.way}`}>
+            {HOURS.map((hour) => (
+              <g key={hour}>
+                <path className="ar-grid" d={`M${X(hour * 60)} ${TOP - 6}V${height}`} />
+                {(!narrow || hour % 6 === 0) && <text className="ar-small" x={X(hour * 60)} y={TOP - 12} textAnchor="middle">{String(hour % 24).padStart(2, "0")}</text>}
+              </g>
+            ))}
+            <text className="ar-small" x={left ? countX : box.r + COUNT} y={TOP - 12} textAnchor="end">trips</text>
+            {s.rows.map((row, i) => (
+              <g key={row.date}>
+                {row.left.slice(1).map((m, j) => {
+                  const from = row.left[j]!;
+                  return m - from > s.longWaitMin && (
+                    <rect key={j} className="ar-wait" x={X(from)} width={X(m) - X(from)} y={y(i) + rowH / 2 - bar / 2} height={bar} fillOpacity={Math.min(1, 0.32 + (m - from - s.longWaitMin) / 130)}>
+                      <title>{waitText(from, m)}</title>
+                    </rect>
+                  );
+                })}
+                {row.left.map((m, j) => <rect key={j} className="ar-mark" x={X(m) - (narrow ? 1 : 1.5)} width={narrow ? 2 : 3} y={y(i) + 2.5} height={rowH - 5} />)}
+                {row.left.length === 0
+                  ? <text className="ar-small" x={(box.l + box.r) / 2} y={y(i) + rowH / 2 + 5} textAnchor="middle">no trip recorded</text>
+                  : <text className="ar-small" x={countX} y={y(i) + rowH / 2 + 5} textAnchor={left ? "end" : "start"}>{row.left.length}</text>}
+              </g>
+            ))}
+          </g>
+        );
+      })}
+      {sides[0]!.rows.map((row, i) => (
+        <a key={row.date} href={dayHref(row.date, line)} aria-label={`Open ${dayText(row.date)}`}>
+          <rect className="sd-hit" x={pair ? (width - dateW) / 2 + 8 : 0} width={dateW - (pair ? 16 : 0)} y={y(i)} height={rowH} />
+          <text className={`ar-date ${isWeekend(row.date) ? "is-weekend" : ""}`} x={pair ? width / 2 : 0} y={y(i) + rowH / 2 + 5} textAnchor={pair ? "middle" : "start"}>
+            {pair ? dayText(row.date) : dayText(row.date).replace(/^(\w+), /, "$1 ")}
+          </text>
+        </a>
+      ))}
+    </svg>
   );
+}
+
+// ── what the ledgers kept ──────────────────────────────────────────────────
+function Ledgers({ state, days, sides, line }: { state: Loaded<Day[]>["state"]; days: Day[]; sides: ArchiveSide[]; line: Line }) {
+  if (state === "loading") return <p className="sea__state" role="status">Reading the day ledgers…</p>;
+  if (state === "failed") return <p className="sea__state is-warn" role="status">The day ledgers did not answer.</p>;
+  const kept = days.filter((d) => !d.missing && !d.future);
+  const sum = (f: (d: Day) => number | null | undefined) => kept.reduce((s, d) => s + (f(d) ?? 0), 0);
+  const counted = kept.some((d) => (d.countersReporting ?? 0) > 0);
+  const trips = (date: string) => sides.map((s) => s.rows.find((r) => r.date === date)?.left.length ?? 0);
+  const heads = ["Day", ...sides.map((s) => `Left ${(line.ends as Partial<Record<Way, string>>)[s.way]}`), "Buses that moved", "Kilometres", "Runs", "Hours moving", "Minutes covered", "Riders"];
+  const table = [...days].reverse().map((d) => ({
+    d,
+    cells: d.missing || d.future ? null : [
+      ...trips(d.date).map((n) => (n ? String(n) : "none recorded")), n0(d.busesMoved), n0(d.totalKmTracked), n0(d.totalRuns), n0(d.totalHoursMoving),
+      d.coverage?.coveragePct == null ? "no data" : `${Math.round(d.coverage.coveragePct)}%`,
+      (d.countersReporting ?? 0) > 0 ? n0(d.totalPaxServed) : "not counted",
+    ],
+  }));
+  const csv = () => {
+    const rows = [heads.map((x, i) => (i ? x : "Date")), ...table.map(({ d, cells }) => [d.date, ...(cells ?? heads.slice(1).map(() => "no record")).map((c) => c.replaceAll(",", ""))])];
+    const url = URL.createObjectURL(new Blob([rows.map((r) => r.map((c) => `"${c}"`).join(",")).join("\n")], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `phuket-smart-bus-${days[0]?.date}-to-${days.at(-1)?.date}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <>
+      <section className="ar-kept">
+        <h2>What every tracked bus did</h2>
+        {kept.length === 0
+          ? <p>No day in these four weeks has a ledger, so there is nothing to add up.</p>
+          : (
+            <ul>
+              <li><b>{n0(sum((d) => d.totalKmTracked))} km</b> driven by all tracked buses, on every line and in town.</li>
+              <li><b>{n0(sum((d) => d.totalRuns))} runs</b> and {n0(sum((d) => d.totalHoursMoving))} hours moving.</li>
+              <li><b>{kept.length} of {days.length} days</b> have a ledger.</li>
+            </ul>
+          )}
+      </section>
+      <section>
+        <h2>Riders</h2>
+        <p className="ar-prose">
+          {kept.length === 0 ? "No ledger, so no counter reading either."
+            : counted ? <><b>{n0(sum((d) => d.totalPaxServed))} riders</b> were counted, only on the buses and days whose counter worked.</>
+            : <><b>Not counted.</b> Every passenger counter read zero on every one of these days, with buses driving all day. That means no working counter, not empty buses.</>}
+        </p>
+      </section>
+      <section className="is-wide">
+        <div className="ar-head"><h2>Day by day</h2>{kept.length > 0 && <button type="button" className="sea__link" onClick={csv}>Download as a table</button>}</div>
+        <Scroll label="Day by day">
+          <table className="sea__table">
+            <thead><tr>{heads.map((x, i) => <th key={x} scope="col" className={i ? "is-num" : ""}>{x}</th>)}</tr></thead>
+            <tbody>
+              {table.map(({ d, cells }) => (
+                <tr key={d.date}>
+                  <th scope="row"><a href={dayHref(d.date, line)}>{dayText(d.date)}</a></th>
+                  {cells ? cells.map((c, i) => <td key={i} className="is-num">{c}</td>) : <td colSpan={heads.length - 1}>no record</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Scroll>
+      </section>
+      <Buses days={kept} />
+    </>
+  );
+}
+
+const Scroll = ({ label, children }: { label: string; children: ReactNode }) => <div className="sea__scroll" tabIndex={0} role="region" aria-label={label}>{children}</div>;
+
+function Buses({ days }: { days: Day[] }) {
+  const rows = useMemo(() => {
+    const by = new Map<string, { plate: string; days: number; km: number; runs: number; hours: number; lost: number; last: string }>();
+    for (const d of days) for (const v of d.vehicles) {
+      const r = by.get(v.licensePlate) ?? { plate: v.licensePlate, days: 0, km: 0, runs: 0, hours: 0, lost: 0, last: d.date };
+      if ((v.runs ?? 0) > 0) r.days += 1;
+      r.km += v.totalDistanceKm;
+      r.runs += v.runs ?? 0;
+      r.hours += v.hoursMoving ?? 0;
+      if (v.lostWhileMoving) r.lost += 1;
+      if (d.date > r.last) r.last = d.date;
+      by.set(v.licensePlate, r);
+    }
+    return [...by.values()].sort((a, b) => b.km - a.km);
+  }, [days]);
+  if (rows.length === 0) return null;
+  return (
+    <details className="sea__more">
+      <summary>Bus by bus ({rows.length})</summary>
+      <Scroll label="Bus by bus">
+        <table className="sea__table">
+          <thead><tr>{["Bus", "Days it moved", "Kilometres", "Runs", "Hours moving", "Days it went quiet while driving", "Last heard"].map((x, i) => <th key={x} scope="col" className={i ? "is-num" : ""}>{x}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.plate}>
+                <th scope="row"><a href={`${appPath("/fleet/raw")}?bus=${encodeURIComponent(r.plate)}&date=${r.last}`}>{r.plate}</a></th>
+                <td className="is-num">{r.days}</td><td className="is-num">{n0(r.km)}</td><td className="is-num">{n0(r.runs)}</td><td className="is-num">{n0(r.hours)}</td><td className="is-num">{r.lost}</td><td className="is-num">{shortDay(r.last)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Scroll>
+    </details>
+  );
+}
+
+/** Is the recorder still writing? Asked of today only: a finished day is a record, and a record does not go stale. */
+function Collector({ day }: { day: Day }) {
+  const last = day.coverage?.lastSampleAt ?? null;
+  const age = last ? (Date.now() - Date.parse(last)) / 60_000 : null;
+  const hour = Number(bkkTime(new Date().toISOString()).slice(0, 2));
+  if (hour < SERVICE_START_H || (age !== null && age <= COLLECTOR_STALE_MIN)) return null;
+  return <p className="is-warn is-wide" role="status">{last ? `The recorder last wrote at ${bkkTime(last)} today.` : "The recorder has written nothing today."} It should write every half minute.</p>;
 }

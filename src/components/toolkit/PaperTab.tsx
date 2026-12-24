@@ -5,7 +5,8 @@
  * (paper/src/build.ts → public/papers/data-before-rail/manifest.json): the
  * title, the authors, the abstract, the record's span, the file sizes. The
  * tab never states a number the PDF does not, because it never states a
- * number of its own. The hub fetches and validates the manifest
+ * number of its own, with one exception: the correction notice, which says what
+ * the timetable of January 2026 changes until the authors issue a new version. The hub fetches and validates the manifest
  * (loadPaperManifest) and only offers this tab once it has one.
  *
  * The reader: a browser that can show a PDF inline (navigator.pdfViewerEnabled
@@ -139,6 +140,12 @@ export function PaperTab({ manifest: m }: { manifest: PaperManifest }) {
               {a.nameTh && <span lang="th"> ({a.nameTh})</span>}
             </span>
           ))}
+        </p>
+        <p className="paper__correction" role="note">
+          <b>A correction is being prepared.</b> The paper used the operator’s 2025 timetable. The one in force since 16 January 2026
+          lists 30 departures a day from the airport, not 20, and 23 from Rawai, not 18. Recounted, 99 of every 100 recorded trips from
+          the airport left within 15 minutes of a published time, so the finding of an unpublished timetable does not hold. The shortfall is
+          larger than stated: on a median day 17 of 30 trips were recorded all the way to Rawai, not 17 of 20.
         </p>
         <div className="paper__actions">
           <a className="paper__download" href={pdfUrl} download={m.pdf.file}>

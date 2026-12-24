@@ -53,6 +53,3 @@
 .fb.is-tall .sea__foot { order: 4; }
 .fb.is-tall .sea__figure { font-size: 76px; }
 .fb.is-tall .fb-key { flex-direction: column; }
-.fb.is-tall .sea__brand { flex: 1 0 auto; }
-.fb.is-tall .now-nav { order: 2; flex: 1 0 100%; }
-.fb.is-tall .sea__controls { margin: 0 -10px 0 0; }

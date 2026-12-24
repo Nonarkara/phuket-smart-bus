@@ -206,7 +206,7 @@ export function wideView(line: Line, w: number, h: number, u: number): View {
     // The road's easternmost bend is 6.5 km above the airport's own line: keep it under the masthead.
     return { turned: true, k, ox: 112 * u, oy: Math.max(h * 0.37, 6.5 * k + (MASTHEAD + 20) * u) };
   }
-  return fitLine(line, { left: 150 * u, right: w - 130 * u, top: 88 * u, bottom: h * 0.6 - 140 * u });
+  return fitLine(line, { left: 150 * u, right: w - 130 * u, top: 88 * u, bottom: h * 0.6 - 160 * u });
 }
 
 function WideBoard({ board, copy, w, h, header, mapLabel, note, onStop, onPay, onStreet }: Shared & { header: React.ReactNode }) {
@@ -214,7 +214,6 @@ function WideBoard({ board, copy, w, h, header, mapLabel, note, onStop, onPay, o
   const { line, stop, dir, way } = board;
   const u = Math.max(0.8, Math.min(w / 1440, h / 789, 2.4));
   const view = useMemo(() => wideView(line, w, h, u), [line, w, h, u]);
-  const clip: [number, number] = [MASTHEAD * u, view.turned ? h : h * 0.6 - 112 * u];
   const band = h * 0.6;
   const bandH = h * 0.2;
   const margin = 32 * u;
@@ -250,7 +249,10 @@ function WideBoard({ board, copy, w, h, header, mapLabel, note, onStop, onPay, o
   const label = dir
     ? { left: Math.max(spot.lo, Math.min(spot.left, spot.hi - nameW)), width: Math.min(nameW + 12 * u, spot.hi - spot.lo) }
     : { left: Math.max(margin, Math.min(split - (ems(name) * 28 * u) / 2, w - margin - ems(name) * 28 * u)), width: ems(name) * 30 * u + 12 * u };
-  const lead = band - (nameW > spot.hi - spot.lo + 12 * u ? 122 : 98) * u;
+  // A name too long for its side takes a second line, and the land stops higher to leave it on the sea.
+  const wraps = nameW > spot.hi - spot.lo + 12 * u;
+  const clip: [number, number] = [MASTHEAD * u, view.turned ? h : band - (wraps ? 144 : 112) * u];
+  const lead = band - (wraps ? 130 : 98) * u;
   // A stop near the end of the road has its two ways nearer the middle, and its line walks over to them.
   const leadPath = dir ? `V${lead}` : `V${band - 66 * u}H${split}V${band - 44 * u}`;
   const sooner = way && soonerOf(way);

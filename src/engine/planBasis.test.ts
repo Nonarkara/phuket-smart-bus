@@ -1,3 +1,4 @@
+import { ROUND_TRIP_BAHT } from "./tripCost";
 import { describe, expect, it } from "vitest";
 import type { SlimDay } from "@shared/insights";
 import { recordedDaysOf, summarise, THIN_DAY_SHARE, planOne } from "./planBasis";
@@ -35,7 +36,7 @@ describe("which recorded days a plan stands on", () => {
 describe("the typical result and its spread", () => {
   it("the typical is the median of the days, the spread is their min and max, and the hours sum like the days", () => {
     const rows = recordedDaysOf([day("2026-11-16", 12), day("2026-11-23", 12), day("2026-11-30", 11), day("2026-12-07", 12), day("2026-12-14", 12)], 1, "2026-12-23");
-    const runs = rows.map((r) => planOne(1, r.supply, 2192, 100));
+    const runs = rows.map((r) => planOne(1, r.supply, ROUND_TRIP_BAHT, 100));
     setMeasuredAirportSupply({});
     const s = summarise(1, runs);
     const central = runs.map((r) => r.plan.missedTotal.central).sort((a, b) => a - b);
@@ -47,7 +48,7 @@ describe("the typical result and its spread", () => {
     if (s.busesLow) expect(s.busesLow.min).toBeLessThanOrEqual(s.busesLow.typical);
   });
   it("one run (the timetable) has no spread", () => {
-    const s = summarise(2, [planOne(2, null, 2192, 100)]);
+    const s = summarise(2, [planOne(2, null, ROUND_TRIP_BAHT, 100)]);
     setMeasuredAirportSupply({});
     expect(s.n).toBe(1);
     expect(s.missedCentral.min).toBe(s.missedCentral.max);

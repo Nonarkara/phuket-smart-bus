@@ -12,16 +12,18 @@
  * MODELLED — the passenger counters read zero — so every rider figure is a
  * range (half to double the model's capture rates) and says so.
  */
+import { PlanNav } from "./PlanNav";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setMeasuredAirportSupply } from "../../engine/fleetSimulator";
 import { CAPTURE_SCALES, type Band } from "../../engine/planner";
 import { about, earlyMorning, PlanWide, TallChart, TallIsland } from "./PlanDrawing";
 import { MIN_DAYS, planOne, recordedDaysOf, summarise, type PlanSummary } from "../../engine/planBasis";
-import { DAILY_OPEX_PER_BUS_THB } from "../../engine/v2OpsPanel";
+import { ASSUMED, ROUND_TRIP_BAHT } from "../../engine/tripCost";
 import { BUS_CAPACITY, FARE_THB } from "../../engine/demandSupplyEngine";
 import { appPath, researchPath } from "../../lib/paths";
 import type { SlimDay } from "@shared/insights";
 import { bangkokDate, bangkokDow } from "../../engine/liveOps";
+import { flightGapNote } from "../../engine/nowReadout";
 import "@fontsource/kanit/latin-400.css";
 import "@fontsource/kanit/latin-500.css";
 import "@fontsource/kanit/latin-600.css";
@@ -75,7 +77,7 @@ export function Plan() {
         if (!alive) return;
         setProgress(targets.length > 1 ? `${i + 1} of ${targets.length} recorded days` : "");
         await new Promise((r) => setTimeout(r, 0)); // let the screen paint between days
-        runs.push(planOne(dow, targets[i]!, DAILY_OPEX_PER_BUS_THB, FARE_THB));
+        runs.push(planOne(dow, targets[i]!, ROUND_TRIP_BAHT, FARE_THB));
       }
       if (alive) setSummary(summarise(dow, runs));
     })();
@@ -130,6 +132,7 @@ export function Plan() {
       <a href={appPath("/plan")} aria-current="page">Plan</a>
     </nav>
   );
+  const pages = <PlanNav current="buses" className="plan__seg plan__pages" />;
   const controls = (
     <div className="plan__controls">
       <div role="group" aria-label="Weekday" className="plan__seg">
@@ -144,7 +147,7 @@ export function Plan() {
     </div>
   );
   const bar = (withControls: boolean) => (
-    <header className="plan__bar">{brand}{nav}{withControls && controls}</header>
+    <header className="plan__bar">{brand}{nav}{mode !== "tall" && pages}{withControls && controls}</header>
   );
   const oneLine = d && (
     <p className="plan__basis">
@@ -164,9 +167,10 @@ export function Plan() {
           </>
         ) : mode === "wall" ? (
           <>
+            {bar(false)}
             <div className="plan__top is-wall">
-              {bar(true)}
-              <PlanWide d={d} width={Math.floor(design)} height={vh} mode="wall" label={aria} />
+              {controls}
+              <PlanWide d={d} width={Math.floor(design)} height={vh - 58} mode="wall" label={aria} />
             </div>
             <main className="plan__main">
               <Key wide />
@@ -192,7 +196,7 @@ export function Plan() {
               {bar(false)}
               <TallIsland width={Math.floor(design)} label="The island and the airport road, Airport at the north end and Rawai at the south." />
             </div>
-            <div className="plan__tall-controls">{controls}</div>
+            <div className="plan__tall-controls">{pages}{controls}</div>
             <main className="plan__main">
               <TallChart d={d} width={drawW} label={aria} />
               <Key wide={false} />
@@ -247,6 +251,8 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
   const after = d.ledger.after;
   const vehicles = Math.max(0, after.busesRequired - before.busesRequired);
   const min = (v: number | null) => (v === null ? "unknown" : n0(v));
+  const change = (a: number | null, b: number | null) => (min(a) === min(b) ? `stays ${min(a)} min` : `${min(a)} to ${min(b)} min`);
+  const oneWay = BUS_CAPACITY * FARE_THB;
   void word;
 
   return (
@@ -262,9 +268,10 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
         <h2 className="plan__q">What the buses can do</h2>
         <p className="plan__note">
           {d.busesLow
-            ? `${vehicles > 0 ? `+${vehicles} bus${vehicles === 1 ? "" : "es"}` : "No extra bus"} (${n0(before.busesRequired)} to ${n0(after.busesRequired)}) run ${n0(after.fwd.departures)} departures from the airport and ${n0(after.rev.departures)} from Rawai, not ${n0(before.fwd.departures)} each. `
+            ? `${vehicles > 0 ? `+${vehicles} bus${vehicles === 1 ? "" : "es"}` : "No extra bus"} (${n0(before.busesRequired)} to ${n0(after.busesRequired)}) ${vehicles === 1 ? "runs" : "run"} ${n0(after.fwd.departures)} departures from the airport and ${n0(after.rev.departures)} from Rawai, not ${n0(before.fwd.departures)} each. `
             : "The data cannot settle how many buses to add: even at half the modelled riders every bus the timetable has room for would still pay. "}
-          Average wait {min(before.fwd.averageWaitMin)} to {min(after.fwd.averageWaitMin)} min, longest gap {min(before.fwd.longestGapMin)} to {min(after.fwd.longestGapMin)} min.
+          {`Average wait ${change(before.fwd.averageWaitMin, after.fwd.averageWaitMin)}, longest gap ${change(before.fwd.longestGapMin, after.fwd.longestGapMin)}.`}
+          {oneWay < ROUND_TRIP_BAHT ? ` A full bus one way earns ฿${n0(oneWay)} and the round trip costs about ฿${n0(ROUND_TRIP_BAHT)}, so a bus that comes back empty does not pay.` : ""}
           {source === "published" ? " On the published timetable, not on recorded days." : ""}
         </p>
       </div>
@@ -350,20 +357,20 @@ function Details({ d, word, rows, source, left }: { d: PlanSummary; word: string
         {(source === "as-ran" || d.busesLow) && (
           <p className="plan__note plan__note--lead">
             {source === "as-ran" ? "Only trips recorded in full count, so a lost trip shows as missed riders." : ""}{source === "as-ran" && left > 0 ? ` ${left} recorded ${word}${left === 1 ? " is" : "s are"} left out (see the list under the timetable).` : ""}
-            {d.busesLow ? ` The number of buses is found by adding round trips one at a time and stopping at the last one that still pays its ฿${n0(DAILY_OPEX_PER_BUS_THB)} day if only half the modelled riders come: ${d.n > 1 ? `+${Math.round(d.busesLow.typical)} trips, between ${d.busesLow.min} and ${d.busesLow.max}, on ${d.busesLow.settledDays} of ${d.n} recorded days` : `+${d.recommendedBuses} trips`}.` : ""}
+            {d.busesLow ? ` A bus is added only if half the modelled riders would still pay ฿${n0(ROUND_TRIP_BAHT)} for each round trip it drives: ${d.n > 1 ? `usually ${n0(d.busesLow.typical)} added shift${n0(d.busesLow.typical) === "1" ? "" : "s"}, between ${d.busesLow.min} and ${d.busesLow.max} across the recorded days` : `${d.recommendedBuses} added shift${d.recommendedBuses === 1 ? "" : "s"}`}.` : ""}
           </p>
         )}
         <p className="plan__note plan__note--lead">
           The passenger counters read zero, so riders are modelled from flights and capture rates. The range runs from
-          ×{CAPTURE_SCALES.low} to ×{CAPTURE_SCALES.high} of those rates. A bus is judged by whether its extra riders pay its day's cost.
+          ×{CAPTURE_SCALES.low} to ×{CAPTURE_SCALES.high} of those rates. A bus is judged by whether its extra riders pay for the round trips it drives.
         </p>
         <dl>
           <dt>Capture rate</dt><dd>3–7% of arriving and departing passengers, by where they fly from.</dd>
           <dt>Fare</dt><dd>฿{FARE_THB} each way.</dd>
           <dt>Bus</dt><dd>{BUS_CAPACITY} seats.</dd>
-          <dt>Cost of a bus-day</dt><dd>฿{n0(DAILY_OPEX_PER_BUS_THB)}.</dd>
-          <dt>Flights</dt><dd>A typical day for this weekday, not today's board.</dd>
-          <dt>Added buses</dt><dd>Start where the queue is worst, run the same duty cycle, and leave only inside the hours the published timetable runs.</dd>
+          <dt>Cost of a round trip</dt><dd>฿{n0(ROUND_TRIP_BAHT)} by estimate, for diesel, driver, repairs and insurance, as on <a href={appPath("/roi")}>What a trip earns</a>. Buying the bus, about ฿{(ASSUMED.busBaht / 1e6).toFixed(1)} million, is not in it.</dd>
+          <dt>Flights</dt><dd>{flightGapNote()}</dd>
+          <dt>Added buses</dt><dd>Start where the queue is worst, make as many round trips as their riders pay for, and leave only inside the hours the published timetable runs.</dd>
           <dt>Rawai riders</dt><dd>A rider needs to be at the airport an hour before the flight, and takes the latest bus that gets there in time and not more than three hours early.</dd>
         </dl>
       </section>

@@ -22,7 +22,7 @@ const BASE = process.env.BASE || "https://bus.nonarkara.org";
 const WIDTH = Number(process.env.WIDTH || 1440);
 const HEIGHT = Number(process.env.HEIGHT || (WIDTH === 1440 ? 900 : 844));
 const ALL = [
-  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/capacity",
+  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research",
   "/toolkit", "/roi", "/driver", "/v2", "/governor", "/info", "/more",
   "/stops", "/pass", "/ride", "/compare"
 ];

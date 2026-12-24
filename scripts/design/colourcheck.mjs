@@ -26,7 +26,7 @@ import { chromium } from "playwright";
 
 const BASE = process.env.BASE || "http://localhost:4399";
 const ROUTES = [
-  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/capacity",
+  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research",
   "/toolkit", "/roi", "/driver", "/v2", "/governor", "/info", "/more",
   "/stops", "/pass", "/ride", "/compare",
 ];
@@ -40,7 +40,7 @@ const PROPS = [
 // Controls that change the page's state without navigating.
 const CONTROLS = [
   '[role="tab"]', ".pass-switch__button", ".v2-mode-btn", ".v2-source__btn",
-  ".hub-tab-nav button", ".roi-nav-tab", ".fleet-tab", ".study-tab",
+  ".hub-tab-nav button", ".sea__seg button",
   '[class*="switch"] button', '[class*="toggle"] button',
 ];
 

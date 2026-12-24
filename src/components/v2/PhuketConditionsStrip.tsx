@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { getEnvironmentSnapshot, getWeatherIntelligence } from "../../engine/environmentSimulator";
 import { usePhuketWeather } from "../../engine/weatherFeed";
+import { floodReading } from "../../../shared/weather";
 
 /**
  * Compact Phuket living & operational conditions:
@@ -16,14 +17,12 @@ export function PhuketConditionsStrip() {
 
   const live = usePhuketWeather();
   const flood = live?.flood ?? null;
-  const gauges = (live?.gauges ?? []).filter((g) => !g.stale && g.rain24hMm !== null);
-  const wettest = gauges.reduce<(typeof gauges)[number] | null>(
-    (best, g) => (best === null || (g.rain24hMm ?? 0) > (best.rain24hMm ?? 0) ? g : best),
+  // Judged against the clock now, never the snapshot's own time.
+  const reading = floodReading(live, Date.now());
+  const wettest = reading.fresh.reduce<number | null>(
+    (most, g) => (g.rain24hMm === null ? most : Math.max(most ?? 0, g.rain24hMm)),
     null,
   );
-  const asOfTime = flood?.asOf
-    ? new Date(flood.asOf).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" })
-    : null;
 
   const aqiTone = env.aqi <= 50 ? "good" : env.aqi <= 100 ? "moderate" : "poor";
   const maritimeTone = env.maritimeFlag ?? "unknown";
@@ -67,21 +66,21 @@ export function PhuketConditionsStrip() {
       </div>
 
       {/* 4. Flood — real FloodDash reading. Never the rain model: unavailable says so. */}
-      <div className={`v2-conditions__item v2-conditions__item--flood-wide v2-conditions__item--flood-${flood?.band ?? "unknown"}`}>
+      <div className={`v2-conditions__item v2-conditions__item--flood-wide v2-conditions__item--flood-${reading.state === "current" ? flood!.band : "unknown"}`}>
         <span className="v2-conditions__label">Flood · FloodDash · measured</span>
         <strong className="v2-conditions__value">
-          {flood ? `${flood.headEn || flood.band}${flood.score !== null ? ` · score ${flood.score}` : ""}` : "Flood reading unavailable"}
+          {reading.state === "current"
+            ? `${reading.headline}${flood!.score !== null ? ` · score ${flood!.score}` : ""}`
+            : reading.state === "old" ? "Not known now: the rain gauges are late" : "Flood reading unavailable"}
         </strong>
         <span className="v2-conditions__detail">
-          {flood ? (
+          {reading.state === "none" ? "No answer from FloodDash. " : (
             <>
-              {flood.reasonEn}
-              {wettest ? ` · gauges ${gauges.length}, wettest ${wettest.rain24hMm} mm/24 h` : ""}
-              {asOfTime ? ` · as of ${asOfTime}` : ""}
-              {" · "}
+              {reading.state === "old" ? `FloodDash last said “${flood!.headEn || flood!.band}”. ` : `${flood!.reasonEn}. `}
+              {reading.total > 0 && `${reading.fresh.length} of ${reading.total} Phuket gauges reported in the last 90 minutes. `}
+              {wettest !== null && `Wettest: ${wettest} mm in 24 hours. `}
+              {reading.readAt ? `Newest gauge reading: ${reading.readAt}. ` : "The gauge times did not arrive. "}
             </>
-          ) : (
-            "No answer from FloodDash. "
           )}
           <a
             href="https://flood.nonarkara.org/"

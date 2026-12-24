@@ -96,24 +96,20 @@ src/
 ├── components/
 │   ├── LiveMap.tsx             # Leaflet map (tourist view)
 │   ├── v2/                     # The /ops dashboard split
-│   │   ├── DemandPanel.tsx     # Flights + region chart + HourlyBalanceChart
-│   │   ├── SupplyPanel.tsx
-│   │   ├── HourlyBalanceChart.tsx # "Missed Money · Hour by Hour" — both directions
-│   │   ├── DemandSupplyBalanceChart.tsx # OPS diverging chart: riders−seats per hour, IN/OUT, ▲short ▼light
+│   │   ├── DemandSupplyBalanceChart.tsx # OPS diverging chart: riders−seats per hour, IN/OUT, in trips of 25 seats
 │   │   ├── DayReportModal.tsx  # End-of-day debrief: add/pull buses per hour, ±N fleet re-runs net of opex
 │   │   ├── OperatorFleetPanel.tsx # One row per in-service bus
-│   │   ├── InsightsTimeline.tsx
 │   │   ├── NowScreen.tsx       # /ops first screen and its evidence (now.css)
 │   │   ├── NowDrawing.tsx      # The island, the airport road and the day's runs, one SVG
 │   │   ├── MainNav.tsx         # The four places: Now, Buses, Trips, Plan
+│   │   ├── PlanNav.tsx         # Plan's three pages: Buses to add, What a trip earns, Road safety
+│   │   ├── TripEarns.tsx, RoadSafety.tsx, DriverTablet.tsx # /roi, /governor, /driver
+│   │   ├── Study.tsx, FleetDetail.tsx, OneBusDrawing.tsx # /study (four weeks), /fleet/raw (one bus, table)
 │   │   ├── V2LiveMap.tsx       # Wall-screen map (imperative markers)
 │   │   ├── V2Shared.tsx        # Counter, InsightCard, helpers
 │   │   └── SimulationControls.tsx # Speed, DAY·60s, day picker
 │   ├── WelcomeSheet.tsx        # Tourist bottom sheet
 │   ├── DecisionPanel.tsx       # "Go now" advice card
-│   ├── GovernorDashboard.tsx   # /governor — AI decision picture
-│   ├── RoiCalculator.tsx       # /roi — investor payback
-│   ├── DriverTablet.tsx        # /driver — driver view
 │   └── ... (16 components total)
 ├── data/upstream/              # Bundled GeoJSON routes + stops + fixtures
 ├── lib/
@@ -187,7 +183,7 @@ MONEY (combined both directions):
 
 **Real-fleet screens show only what the trackers send (hard rule, 2026-10-05).** `/fleet`, `/fleet/raw`, `/research`, `/study` and LIVE mode never attach a modelled or invented value to a real plate: no driver names (no feed carries them), no seats or occupancy (every counter reads 0 = unknown), no per-bus revenue, "missed ฿" or flight-matched losses. A modelled figure may appear only on a simulation surface, labelled "modelled". The "Truman Show" panel (1c773d4, removed in af8bea7) broke this on the default `/fleet` view and is the reason for the rule. See also `DESIGN.md` evidence rule.
 
-The hour-by-hour MISSED MONEY diagram (the basic diagram, in `HourlyBalanceChart.tsx`) is the operator's read: per hour, IN demand / OUT demand / scheduled seats both directions / a direction-aware verdict chip (ADD BUS −n when either direction is short, LIGHT when seats outnumber riders) and the ฿ missed that hour. Footer: ฿ earned / ฿ missed / hrs needing buses / hrs light (empty seats).
+The hour-by-hour diagram (`DemandSupplyBalanceChart.tsx`, on Now under "Seats by hour") is the operator's read: per hour, IN demand / OUT demand / scheduled seats both directions / a direction-aware verdict in trips of 25 seats, and the ฿ missed that hour. **An hour is counted in trips short. Only `/plan` counts buses to add**, because one bus makes several trips a day; Now, the day report and the chart must not say "add a bus" (2026-12-24).
 
 Conservation: `demand = boarded + lost` at every minute for both directions; `getLiveTotals(t).paxDelivered = inbound.deliveredCum[t] + outbound.deliveredCum[t]` at every minute, asserted by tests.
 
@@ -292,7 +288,7 @@ Tuk-tuk range is intentionally wide — they're unmetered, unregulated, and the 
 - **Below the first screen a striped panel is modelled, a plain one is measured.** On the first screen a modelled figure says "by estimate".
 - One PKSB bus count everywhere: the fleet table excludes the Orange Line 8411 competitor (it shares the airport route id). Trips/km are bus figures: both directions, full 54 km line, measured trip length when AS RAN.
 - Below 960 px, or on a tall page, the drawing stands up: north up, time to the left. The Leaflet map (`V2LiveMap`) opens full screen from "Street map".
-- **Day report** (in the replay controls, and auto-opens when DAY·60s freezes on 24:00): `getDayDebrief()` — 3-term conservation `collected + lost + waiting = couldHave` at midnight (the 22:30 curb queue is a different, larger number), hours to add buses (฿ missed there), hours to run lighter (whole empty trips × ฿217 opex), and −2…+8 whole-day fleet re-runs netted against ฿2,192/bus-day (฿800k/yr ÷ 365 ÷ 16 h, same constant as /roi).
+- **Day report** (in the replay controls, and auto-opens when DAY·60s freezes on 24:00): `getDayDebrief()` — 3-term conservation `collected + lost + waiting = couldHave` at midnight (the 22:30 curb queue is a different, larger number), hours short of seats (฿ missed there), hours with empty trips (× ฿1,467, `TRIP_OPEX_THB`), and −2…+8 whole-day fleet re-runs netted against the round trips each one drives (`ROUND_TRIP_BAHT` in `tripCost.ts`, about ฿2,930, the same cost /plan and /roi use).
 - LIVE and REPLAY words carry distinct React `key`s — the replay cells are ref-written per frame, and reused DOM froze a stale ฿ once.
 - Basemap is plain OpenStreetMap + a "smart invert" CSS filter (`invert(1) hue-rotate(180deg)`, never `grayscale` first). **Not CARTO** — CARTO's raster tiles started demanding an API key and watermarked the whole map. The design reference is 1440×900 css px scaled by `zoom`; every ops surface must fit above the fold at that size — the left column may scroll, the map column never does.
 - Type floor in `.v2--operations`: 13 px labels, 14–15 px data, 17 px body, 30 px+ hero figures. Do not reintroduce 9–11 px microcopy on the wall.
@@ -456,6 +452,9 @@ What it cost: `/research` and `/fleet` told readers **"only 12 of 359 trips (3%)
 
 Still carrying 95 (recorded, not hidden): `fleetEfficiency.ts` was fixed the same day (nominal trip = the timetable's pooled 130 min, nominal pace over the real 54 km line); `config.ts`/`simulation.ts` destination table (`travelMin: 95` for Rawai — the comparison table's own number, labelled as such).
 
+### 15. A record can only be judged against the timetable that was in force
+The preprint (v2, 16 December 2026) reported that buses run "to a timetable other than the one published". It was compared with the 2025 file; the operator had published a new one in January 2026. Recounted on the paper's own CSVs with its own matching rule (±15 min, 74 served days): 98.9% of recorded airport departures match the 2026 timetable (67.7% against the old one), and 17 of 30 published airport departures a day are recorded through to Rawai, not 17 of 20. The Paper tab carries a correction notice until the authors issue a new version (`npm run paper:analyze` reads the corrected files). Check https://phuketsmartbus.com/timetable before quoting any figure that counts published departures.
+
 ---
 
 - **Platform**: Cloudflare Pages (Production environment, project `phuket-smart-bus`) — this is what actually serves `bus.nonarkara.org`. Confirm with `curl -sI https://bus.nonarkara.org/` — the `server: cloudflare` header is the tell.
@@ -471,8 +470,9 @@ Still carrying 95 (recorded, not hidden): `fleetEfficiency.ts` was fixed the sam
 - **Security model (2026-10-16)**: secrets `TICK_TOKEN` (tick), `RESEARCH_GATE_TOKEN` (research reads: the gate worker on bus.nonarkara.org stamps `x-research-gate`; `functions/api/research/_middleware.ts` refuses anything without it, so `*.pages.dev` cannot bypass the 90/min/IP limit), `INGEST_TOKEN` (optional GPS ingest), `SMARTBUS_BEARER_TOKEN` (enrichment). Rotate by setting all copies of a secret together. Response headers: `public/_headers` (HSTS, nosniff, frame-ancestors, CSP **report-only** — enforce once a week of reports is clean) and `functions/api/_middleware.ts` for /api. Tracker strings pass through `cleanText()` before reaching any screen; feeds are capped at 500 rows / 2 MB. Constant-time compares: `shared/secret.ts`.
 - **Branches**: only `main` plus `depa-usdot.nonarkara.org` (deploy branch for the toolkit site — keep). Retired work is kept as `archive/*` tags, not branches.
 - **Live URL**: https://bus.nonarkara.org (https://bus.nonarkara.org/ops = DashboardV2)
-- **Routes**: `/` (tourist app, v1 chain), `/ops` (DashboardV2), `/v2` (legacy v1 dashboard), `/roi` (investor), `/governor` (God-mode), `/driver` (driver tablet)
-- **Real-fleet screens**: `/fleet` (FleetConsole + FleetDrawing — the island with every bus, the count, "needs a look", the buses of each line in road order), `/fleet/raw` (FleetDetail — every tracker field, sort/filter/export), `/research` (Research + TripsDrawing — one recorded day beside the road, waits, trip times, schedule running times), `/study` (week/month archive).
+- **Retired 2026-12-24**: `/capacity` → `/plan`, `/v2?view=insights` → `/ops` (`retiredTarget` in `src/lib/paths.ts`, plus 301s in `public/_redirects`).
+- **Routes**: `/` (tourist app, v1 chain), `/ops` (DashboardV2), `/v2` (legacy v1 dashboard), `/roi` (what a trip earns, `src/engine/tripCost.ts`), `/governor` (road safety, ThaiRSC), `/driver` (a simulated bus's next stop; no lateness or passenger count, because nothing measures them)
+- **Real-fleet screens**: `/fleet` (FleetConsole + FleetDrawing — the island with every bus, the count, "needs a look", the buses of each line in road order), `/fleet/raw` (FleetDetail — one bus's day on the island, `?bus=&date=`; `?view=table` has every tracker field and the exports), `/research` (Research + TripsDrawing — one recorded day beside the road, waits, trip times, schedule running times), `/study` (four weeks, a row a day, three lines; links to `/research?date=&line=`).
 - **Deploying from a clean worktree** (when another agent has uncommitted work in the main tree): `git worktree add <dir> HEAD`, symlink `node_modules`, build there, and pass `--branch main` — a detached HEAD otherwise deploys as a *Preview* named "HEAD".
 
 ---
@@ -485,10 +485,12 @@ Still carrying 95 (recorded, not hidden): `fleetEfficiency.ts` was fixed the sam
 
 ## What Needs Work
 
+0. **Running costs are assumed, not the operator's** — `src/engine/tripCost.ts` is the one place (since 2026-12-24; before that `/plan` charged ฿2,192 a bus-day for 96 km while a bus drives about 217). `/plan` leaves out the price of the bus itself.
+
 1. **Boat schedules** — ferry stops have updated times from phi-phi.com but the simulation doesn't model ferry passenger demand. Boat mode flights appear in the schedule rail as "BOAT" but contribute 0 to the bus queue.
 2. **i18n** — 919 lines of hardcoded strings. Should eventually be JSON files. The /ops page is English-only today.
 3. **Dead CSS** — ~15% of CSS unused (drift). The legacy v1 `dataProvider.ts` chain is preserved for `/` (tourist app) and `/v2` (reference); not dead, but a candidate for slimming.
-4. **Component tests** — the engine has 130 unit tests (conservation, regression, heuristics, combined reconciliation) but the React components have only 2. A `<HourlyBalanceChart>` snapshot test would catch the next "verdict chip reads the wrong gap" regression.
+4. **Component tests** — the engine has 130 unit tests (conservation, regression, heuristics, combined reconciliation) but the React components have only 2.
 5. **Heuristic calibration** — `travelBehavior.ts` is the weakest link in the chain. The day PKSB shares a week of real boarding counts, those 8 numbers become calibrated facts and every ฿ figure sharpens with them.
 6. **`/v2` and `/ops` are now the same view** — the /ops route renders DashboardV2, but the `/v2` URL still exists for reference (legacy v1 dashboard, same engine, different styling). Long-term, retire `/v2` and keep `/ops` as the single operations surface.
 

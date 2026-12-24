@@ -120,7 +120,12 @@ export function FleetConsole() {
 
   return (
     <SeaFrame place="buses" title="Buses: where every bus is now" className="fb"
-      controls={<><button type="button" className="fb-link" onClick={() => setStreet(true)}>Street map</button><span className="fb-clock">{bkkClock(now)}</span></>}>
+      controls={<><button type="button" className="fb-link" onClick={() => setStreet(true)}>Street map</button><span className="fb-clock">{bkkClock(now)}</span>
+        <nav className="sea__seg" aria-label="How to look">
+          <a href={appPath("/fleet")} aria-current="page">Map</a>
+          <a href={appPath(`/fleet/raw${picked ? `?bus=${picked}` : ""}`)}>One bus</a>
+          <a href={appPath("/fleet/raw?view=table")}>Table</a>
+        </nav></>}>
       {(room) => (
         <>
           <FleetDrawing room={room} rows={rows} picked={picked} onPick={pick} />

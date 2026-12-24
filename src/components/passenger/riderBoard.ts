@@ -19,15 +19,22 @@ import { publishedName } from "./places";
 const STOP_KEY = "pksb-rider-stop";
 const DEFAULT_STOP: StopRef = { routeId: "rawai-airport", index: 0 };
 
+/** The stop is saved by name: its place in the list moves when a line's drawing is repaired. */
 function readStop(): StopRef {
   try {
-    const s = JSON.parse(localStorage.getItem(STOP_KEY) ?? "null") as StopRef | null;
-    if (s && LINES.some((l) => l.routeId === s.routeId && l.stops[s.index])) return s;
+    const s = JSON.parse(localStorage.getItem(STOP_KEY) ?? "null") as (StopRef & { name?: string }) | null;
+    const stops = LINES.find((l) => l.routeId === s?.routeId)?.stops;
+    const index = !s || !stops ? -1
+      : s.name !== undefined ? stops.findIndex((stop) => stop.name === s.name)
+      // Saved before 24 December 2026, without a name. Only the Patong line's list has moved since.
+      : s.routeId !== "patong-old-bus-station" && stops[s.index] ? s.index : -1;
+    if (s && index >= 0) return { routeId: s.routeId, index };
   } catch { /* private mode */ }
   return DEFAULT_STOP;
 }
 function saveStop(s: StopRef) {
-  try { localStorage.setItem(STOP_KEY, JSON.stringify(s)); } catch { /* private mode */ }
+  const name = LINES.find((l) => l.routeId === s.routeId)?.stops[s.index]?.name;
+  try { localStorage.setItem(STOP_KEY, JSON.stringify({ ...s, name })); } catch { /* private mode */ }
 }
 
 function useLiveBuses() {

@@ -76,16 +76,6 @@ const BUILTIN_SURFACES = [
       [".tk-briefing > .tk-section-box .tk-section-kicker", "body (chapter)"],
     ],
   },
-  {
-    id: "insights",
-    route: "/v2?view=insights&source=sim",
-    label: "the insights bridge",
-    probes: [
-      [".v2-header__brand", "header"],
-      [".v2-source", "source switcher", "cluster"],
-      [".v2-header > .v2-timebar", "replay controls"],
-    ],
-  },
 ];
 
 const SURFACES = SURFACES_FILE

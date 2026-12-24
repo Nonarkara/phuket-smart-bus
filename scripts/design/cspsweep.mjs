@@ -36,10 +36,10 @@ import { chromium } from "playwright";
 import { settle } from "./settle.mjs";
 
 const ALL_ROUTES = [
-  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/capacity",
+  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research",
   "/toolkit", "/toolkit#phuket", "/toolkit#evidence", "/toolkit#build",
   "/toolkit#fieldnotes", "/toolkit#paper",
-  "/roi", "/driver", "/v2", "/v2?view=insights", "/v2?view=toolkit",
+  "/roi", "/driver", "/v2", "/v2?view=toolkit",
   "/governor", "/info", "/more", "/stops", "/pass", "/ride", "/compare",
 ];
 

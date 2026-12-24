@@ -13,7 +13,7 @@ set -uo pipefail
 BASE="${BASE:-https://bus.nonarkara.org}"
 OUT="${OUT:-/tmp/screens/audit}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-ROUTES="${ROUTES:-/ /ops /fleet /study /research /capacity /toolkit}"
+ROUTES="${ROUTES:-/ /ops /fleet /study /research /toolkit}"
 WIDTHS="${WIDTHS:-1440 1024 390}"
 
 EXE="${CHROME:-$HOME/Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell}"

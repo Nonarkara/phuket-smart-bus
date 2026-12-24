@@ -349,3 +349,4 @@
   .v2.now .is-tall .v2-timebar__more-panel { inset: 50px 0 auto 0; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .v2.now { scroll-behavior: auto; } }
+.nb-basis { max-width: 65ch; margin: 0 0 16px; color: var(--now-quiet, inherit); }

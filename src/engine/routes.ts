@@ -237,77 +237,65 @@ function stitchSegments(segments: LatLngTuple[][]): LatLngTuple[] {
   return stitched;
 }
 
+/** Phuket Bus Terminal 1, where the Patong run starts and the Terminal 2 shuttle meets it. */
+const TERMINAL_1: LatLngTuple = [7.884101493, 98.39575082];
+
+/** The pieces of one drawn line in driving order, turned round if asked. */
+function piecesOf(collection: LineCollection, feature: number, turned = false): LatLngTuple[][] {
+  const geo = collection.features[feature]!.geometry;
+  const pieces = (geo.type === "MultiLineString" ? geo.coordinates : [geo.coordinates]).map((piece) => piece.map(toLatLng));
+  return turned ? pieces.map((piece) => piece.reverse()).reverse() : pieces;
+}
+
+/** One drawing cut in two at the vertex nearest a point; both halves keep it. */
+function cutAt(poly: LatLngTuple[], at: LatLngTuple): [LatLngTuple[], LatLngTuple[]] {
+  let best = 0;
+  poly.forEach((p, i) => { if (haversineDistanceMeters(p, at) < haversineDistanceMeters(poly[best]!, at)) best = i; });
+  return [poly.slice(0, best + 1), poly.slice(best)];
+}
+
 /**
- * Extract individual polyline features as LatLngTuple[] arrays.
- * Each GeoJSON feature is one direction of a route.
+ * The roads a line drives, one array for each run.
+ *
+ * Old Town and Patong: the operator draws Terminal 2, Terminal 1, Patong as one
+ * line, and the way back as three pieces, one of them the circuit through
+ * Terminal 1. The buses never run it in one go (every Patong bus of 23 December
+ * 2026 turned at Terminal 1; one bus shuttles between the terminals), so each
+ * drawing is cut there into its two runs.
+ *
+ * Dragon: the operator draws the loop as two pieces, and both are the line. It
+ * starts at Wanlamun and goes against the published order, as it always has here.
  */
-function extractPolylineFeatures(routeId: OperationalRouteId): LatLngTuple[][] {
+function drawnRuns(routeId: OperationalRouteId): LatLngTuple[][] {
   const collection = lineCollections[routeId];
   if (!collection) return [];
-  const result: LatLngTuple[][] = [];
-
-  for (const feature of collection.features) {
-    const geo = feature.geometry;
-    if (geo.type === "MultiLineString") {
-      const segments = geo.coordinates.map(segment => segment.map(toLatLng));
-      result.push(stitchSegments(segments));
-    } else if (geo.type === "LineString") {
-      result.push(geo.coordinates.map(toLatLng));
-    }
+  if (routeId === "patong-old-bus-station") {
+    const [toTown, toPatong] = cutAt(piecesOf(collection, 0).flat(), TERMINAL_1);
+    const [fromPatong, toTerminal2, circuit] = piecesOf(collection, 1);
+    const [home, on] = cutAt([...fromPatong!, ...circuit!, ...toTerminal2!], TERMINAL_1);
+    return [toPatong, home, toTown, on];
   }
-
-  return result;
+  if (routeId === "dragon-line") return [[...piecesOf(collection, 0, true), ...piecesOf(collection, 1, true)].flat()];
+  return collection.features.map((_, i) => stitchSegments(piecesOf(collection, i)));
 }
 
 const polylineCache = new Map<string, LatLngTuple[]>();
 
 /**
- * Get the polyline for a specific route + direction.
- * Matches by finding the polyline whose start or end is closest to the first stop.
+ * The road of the run that starts nearest the first stop. Give the last stop too
+ * where runs share a terminal, as the Patong run and the Terminal 2 shuttle do.
  */
-export function getDirectionPolyline(routeId: OperationalRouteId, firstStopCoords: LatLngTuple): LatLngTuple[] {
-  const key = `${routeId}:${firstStopCoords[0].toFixed(4)},${firstStopCoords[1].toFixed(4)}`;
+export function getDirectionPolyline(routeId: OperationalRouteId, firstStop: LatLngTuple, lastStop?: LatLngTuple): LatLngTuple[] {
+  const key = [routeId, firstStop, lastStop ?? ""].join(":");
   const cached = polylineCache.get(key);
   if (cached) return cached;
 
-  const features = extractPolylineFeatures(routeId);
-
-  if (features.length === 0) return [];
-  if (features.length === 1) {
-    const polyline = features[0];
-    const startDist = haversineDistanceMeters(polyline[0], firstStopCoords);
-    const endDist = haversineDistanceMeters(polyline[polyline.length - 1], firstStopCoords);
-    if (endDist < startDist) {
-      polyline.reverse();
-    }
-    polylineCache.set(key, polyline);
-    return polyline;
-  }
-
-  // Match the polyline whose start or end point is closest to the first stop
-  let bestFeature = features[0];
-  let bestDistance = Infinity;
-  let reverseBest = false;
-
-  for (const polyline of features) {
-    const startDist = haversineDistanceMeters(polyline[0], firstStopCoords);
-    const endDist = haversineDistanceMeters(polyline[polyline.length - 1], firstStopCoords);
-    
-    if (startDist < bestDistance) {
-      bestDistance = startDist;
-      bestFeature = polyline;
-      reverseBest = false;
-    }
-    if (endDist < bestDistance) {
-      bestDistance = endDist;
-      bestFeature = polyline;
-      reverseBest = true;
-    }
-  }
-
-  const result = reverseBest ? [...bestFeature].reverse() : bestFeature;
-  polylineCache.set(key, result);
-  return result;
+  const runs = drawnRuns(routeId).filter((run) => run.length > 0);
+  if (runs.length === 0) return [];
+  const miss = (run: LatLngTuple[]) => haversineDistanceMeters(run[0]!, firstStop) + (lastStop ? haversineDistanceMeters(run[run.length - 1]!, lastStop) : 0);
+  const best = runs.reduce((a, b) => (miss(b) < miss(a) ? b : a));
+  polylineCache.set(key, best);
+  return best;
 }
 
 export function getRoutes(

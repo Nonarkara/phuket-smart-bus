@@ -9,9 +9,8 @@
  *               a town bus, listed, not forced onto a line.
  *   on the line a fix ≤250 m from the polyline. Off-line fixes are left out of
  *               the time–distance trace, never snapped onto it.
- *   trip        leaving one terminal zone (≤1 km of the terminal stop — the
- *               line's end, or where its buses really wait, see TERMINAL_STOPS)
- *               and reaching the other. A bus may leave the drawn line on the
+ *   trip        leaving one terminal zone (≤1 km of the line's end) and
+ *               reaching the other. A bus may leave the drawn line on the
  *               way (detours, the other carriageway); the trip only breaks if
  *               the tracker goes silent >15 min or the bus physically jumps.
  *               Departure = last fix in the origin zone; arrival = first fix in
@@ -192,21 +191,6 @@ function longestStillMs(seg: Pt[]): number {
 }
 const MAX_LAP_STILL_MS = 15 * 60_000;
 
-/**
- * Where buses actually turn round, when it isn't the end of the polyline.
- * Verified 2026-10-04: Patong-line buses wait at Phuket Bus Terminal 1,
- * 1.44 km along the line, so a zone at the polyline's start never held them.
- */
-const TERMINAL_STOPS: Record<string, [string, string]> = {
-  "patong-old-bus-station": ["Phuket Bus Terminal 1", "Patong"],
-};
-
-function terminalAlong(line: Line): [number, number] {
-  const names = TERMINAL_STOPS[line.routeId];
-  const at = (name: string | undefined, fallback: number) => line.stops.find((s) => s.name === name)?.alongM ?? fallback;
-  return [at(names?.[0], 0), at(names?.[1], line.lengthM)];
-}
-
 function tripsFor(plate: string, line: Line, pts: Pt[], dayStartMs: number): { trips: Trip[]; departures: Departure[] } {
   const trips: Trip[] = [];
   const departures: Departure[] = [];
@@ -255,7 +239,7 @@ function tripsFor(plate: string, line: Line, pts: Pt[], dayStartMs: number): { t
     return { trips: trips.filter(plausible), departures };
   }
 
-  const [fromM, toM] = terminalAlong(line);
+  const [fromM, toM] = [0, L];
   let zone: "from" | "to" | null = null;
   let leftAt = -1; // index of the last fix in the origin zone
   let left = false; // the bus has left the zone it was last seen in

@@ -94,7 +94,7 @@ export function SimulationControls({ layout = "bar", clockState, onClockStateCha
           type="button"
           className="v2-timebar__report"
           onClick={onOpenDayReport}
-          title="End-of-day debrief: where to add buses, where to run lighter, what ±N buses would have earned"
+          title="End-of-day debrief: where seats were short, where trips ran empty, what ±N buses would have earned"
         >
           Day report
         </button>

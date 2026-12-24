@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
-const ROUTES = ["/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/capacity", "/toolkit"];
+const ROUTES = ["/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/toolkit"];
 const VIEWPORTS = [
   { name: "1440", width: 1440, height: 900 },
   { name: "390", width: 390, height: 844 },

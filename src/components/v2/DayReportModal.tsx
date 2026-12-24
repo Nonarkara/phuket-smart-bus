@@ -5,7 +5,7 @@
  * from the DAY REPORT button. Four answers, in the order an owner asks them:
  *
  *   1. How did the day go?         earned / missed / collected of possible
- *   2. Where do I need MORE buses?  hours short, whole buses, ฿ missed there
+ *   2. Where was I short of seats? hours short, whole trips, ฿ missed there
  *   3. Where can I run LIGHTER?     hours with whole empty buses, opex to save
  *   4. What would ±N buses do?      whole-day re-runs, net of opex
  *
@@ -14,9 +14,11 @@
  */
 
 import { useEffect, useMemo } from "react";
-import { getDayDebrief, DAILY_OPEX_PER_BUS_THB, TRIP_OPEX_THB, type DebriefHour } from "../../engine/v2OpsPanel";
+import { ROUND_TRIP_BAHT } from "../../engine/tripCost";
+import { getDayDebrief, TRIP_OPEX_THB, type DebriefHour } from "../../engine/v2OpsPanel";
 import { BUS_CAPACITY, FARE_THB } from "../../engine/demandSupplyEngine";
-import { scrubToHour } from "./DemandPanel";
+import { appPath } from "../../lib/paths";
+import { scrubToHour } from "./scrubToHour";
 import { getMeasuredAirportSupply } from "../../engine/fleetSimulator";
 
 interface Props {
@@ -59,7 +61,6 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
   const jump = (hour: number) => { scrubToHour(hour); onClose(); };
   const addTop = report.addHours.slice(0, 6);
   const lightTop = report.lightHoursList.slice(0, 6);
-  const best = report.bestFleet;
   const ranOn = getMeasuredAirportSupply();
 
   return (
@@ -87,12 +88,12 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
               <span>missed · {report.lostPax.toLocaleString()} riders took a Grab</span>
             </div>
             <div className="v2-report__kpi is-short">
-              <strong>+{report.busesToAdd}</strong>
-              <span>bus-trips short across {report.shortHours} hr{report.shortHours === 1 ? "" : "s"}{report.peakShortHour != null ? ` · worst ${clock(report.peakShortHour)}` : ""}</span>
+              <strong>{report.busesToAdd}</strong>
+              <span>trips short across {report.shortHours} hr{report.shortHours === 1 ? "" : "s"}{report.peakShortHour != null ? ` · worst ${clock(report.peakShortHour)}` : ""}</span>
             </div>
             <div className="v2-report__kpi is-light">
-              <strong>−{report.busesToPull}</strong>
-              <span>bus-trips ran empty across {report.lightHours} hr{report.lightHours === 1 ? "" : "s"} · {report.emptySeats.toLocaleString()} empty seats</span>
+              <strong>{report.busesToPull}</strong>
+              <span>trips ran empty across {report.lightHours} hr{report.lightHours === 1 ? "" : "s"} · {report.emptySeats.toLocaleString()} empty seats</span>
             </div>
           </section>
 
@@ -115,10 +116,10 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
           </p>
 
           <div className="v2-report__grid">
-            {/* 2 · add buses here */}
-            <section className="v2-report__table" aria-label="Hours that need more buses">
+            {/* 2 · short of seats here */}
+            <section className="v2-report__table" aria-label="Hours short of seats">
               <header>
-                <span className="v2-report__eyebrow is-short">Add buses here</span>
+                <span className="v2-report__eyebrow is-short">Short of seats here</span>
                 <small>riders outnumbered seats · sorted by ฿ missed</small>
               </header>
               {addTop.length === 0 ? (
@@ -126,7 +127,7 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
               ) : (
                 <table>
                   <thead>
-                    <tr><th>Hour</th><th>Direction</th><th>Riders</th><th>Seats</th><th>Add</th><th>Missed</th></tr>
+                    <tr><th>Hour</th><th>Direction</th><th>Riders</th><th>Seats</th><th>Short</th><th>Missed</th></tr>
                   </thead>
                   <tbody>
                     {addTop.map((h) => (
@@ -135,7 +136,7 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
                         <td>{DIR_LABEL[h.direction]}</td>
                         <td>{h.demandPax}</td>
                         <td>{h.seats}</td>
-                        <td className="is-short"><b>+{h.buses}</b> bus{h.buses === 1 ? "" : "es"}</td>
+                        <td className="is-short"><b>{h.buses}</b> trip{h.buses === 1 ? "" : "s"}</td>
                         <td className="is-missed">{fmtThb(h.thb)}</td>
                       </tr>
                     ))}
@@ -147,15 +148,15 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
             {/* 3 · run lighter here */}
             <section className="v2-report__table" aria-label="Hours with empty buses">
               <header>
-                <span className="v2-report__eyebrow is-light">Run lighter here</span>
-                <small>whole {BUS_CAPACITY}-seat trips carried nobody · ฿{TRIP_OPEX_THB} opex per trip</small>
+                <span className="v2-report__eyebrow is-light">Empty trips here</span>
+                <small>whole {BUS_CAPACITY}-seat trips carried nobody · about ฿{TRIP_OPEX_THB.toLocaleString()} to drive each one</small>
               </header>
               {lightTop.length === 0 ? (
                 <p className="v2-report__empty">No hour ran a whole bus empty.</p>
               ) : (
                 <table>
                   <thead>
-                    <tr><th>Hour</th><th>Direction</th><th>Riders</th><th>Seats</th><th>Pull</th><th>Opex saved</th></tr>
+                    <tr><th>Hour</th><th>Direction</th><th>Riders</th><th>Seats</th><th>Empty</th><th>Opex saved</th></tr>
                   </thead>
                   <tbody>
                     {lightTop.map((h) => (
@@ -164,7 +165,7 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
                         <td>{DIR_LABEL[h.direction]}</td>
                         <td>{h.demandPax}</td>
                         <td>{h.seats}</td>
-                        <td className="is-light"><b>−{h.buses}</b> bus{h.buses === 1 ? "" : "es"}</td>
+                        <td className="is-light"><b>{h.buses}</b> trip{h.buses === 1 ? "" : "s"}</td>
                         <td>{fmtThb(h.thb)}</td>
                       </tr>
                     ))}
@@ -178,23 +179,22 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
           <section className="v2-report__fleet" aria-label="Fleet what-if">
             <header>
               <span className="v2-report__eyebrow">What ±N buses would have done</span>
-              <small>whole day re-run against the same flights · opex ฿{DAILY_OPEX_PER_BUS_THB.toLocaleString()} per bus-day (฿800k/yr ÷ 365 ÷ 16 h)</small>
+              <small>whole day re-run against the same flights · ฿{ROUND_TRIP_BAHT.toLocaleString()} for each round trip driven, by estimate</small>
             </header>
             <div className="v2-report__ladder">
               {report.fleet.map((f) => (
-                <div key={f.deltaBuses} className={`v2-report__rung ${f.netThb > 0 ? "is-gain" : f.netThb < 0 ? "is-loss" : ""} ${best && best.deltaBuses === f.deltaBuses ? "is-best" : ""}`}>
+                <div key={f.deltaBuses} className={`v2-report__rung ${f.netThb > 0 ? "is-gain" : f.netThb < 0 ? "is-loss" : ""}`}>
                   <b>{fmtSigned(f.deltaBuses)} bus{Math.abs(f.deltaBuses) === 1 ? "" : "es"}</b>
                   <span>{fmtSigned(f.deltaBoarded)} riders</span>
                   <span>{fmtThb(f.deltaRevenueThb)} fares</span>
-                  <span>{fmtThb(-f.deltaOpexThb)} opex</span>
+                  <span>{fmtThb(-f.deltaOpexThb)} running cost</span>
                   <strong>{fmtThb(f.netThb)} net</strong>
                 </div>
               ))}
             </div>
             <p className="v2-report__verdict">
-              {best
-                ? <>Best move: <b>{fmtSigned(best.deltaBuses)} bus{Math.abs(best.deltaBuses) === 1 ? "" : "es"}</b> would have added <b>{fmtSigned(best.deltaBoarded)} riders</b> and <b>{fmtThb(best.netThb)}</b> net of opex on this day.</>
-                : <>No fleet change clears its own opex on this day — the money is in <b>timing</b>, not fleet size: move buses to the short hours above.</>}
+              This is one day, at the middle estimate of riders. How many buses to add is worked out
+              on <a href={appPath("/plan")}>Plan</a>, which weighs every recorded day.
             </p>
           </section>
         </div>

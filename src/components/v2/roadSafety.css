@@ -1,0 +1,12 @@
+/* Road safety (/governor). The frame, the tables and the words are in sea.css. */
+.rs-safe .rs-island text { font-size: var(--t-body); }
+.rs-safe .rs-island .rs-name { font-size: var(--t-title); font-weight: 500; }
+.rs-mark { fill: var(--warn); stroke: var(--sea); stroke-width: 2.5; }
+.rs-words { display: grid; grid-template-columns: auto 1.1fr 1fr 1fr; gap: 12px 44px; padding: 22px var(--gutter) 0; font-size: var(--t-lead); line-height: 1.36; }
+.rs-words .sea__figure { color: var(--warn); }
+.rs-words p { margin-top: 4px; }
+.rs-words a { color: var(--paper); }
+.rs-list { display: grid; gap: 10px; }
+.rs-note { margin-top: 12px; max-width: 60ch; }
+.rs-safe.is-tall .rs-words { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 20px var(--gutter) 28px; }
+.rs-safe.is-tall .rs-island .rs-name { font-size: var(--t-lead); }

@@ -13,7 +13,7 @@
  *   A rule that appears on two routes with different scales is a CONFLICT and
  *   is marked as one.
  *
- *   node scripts/design/whichrule.mjs /ops /capacity --base http://127.0.0.1:4173
+ *   node scripts/design/whichrule.mjs /ops /plan --base http://127.0.0.1:4173
  */
 import { chromium } from "playwright";
 

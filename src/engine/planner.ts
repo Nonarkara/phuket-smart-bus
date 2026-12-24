@@ -26,7 +26,7 @@ import {
   type AirportboundTrip,
 } from "./fleetSimulator";
 import { AIRPORT_PUBLISHED } from "./publishedRunning";
-import { BUS_CAPACITY, partitionDutyChains, runDayScenario, scenarioSupply, TURNAROUND_MIN, type DayScenarioResult } from "./demandSupplyEngine";
+import { BUS_CAPACITY, partitionDutyChains, payingShifts, runDayScenario, TURNAROUND_MIN, type DayScenarioResult } from "./demandSupplyEngine";
 
 export type PlanDir = "fwd" | "rev";
 export type PlanSource = "published" | "as-ran";
@@ -219,15 +219,13 @@ export type PlanHour = {
 export type PlanDay = {
   dow: number;
   source: PlanSource;
-  /** Regular buses to add: each must carry enough to cover its own day's cost. `low` is judged at half the modelled demand (a bus that pays even then), `high` at double. */
+  /** Regular buses to add: each must carry enough to cover the round trips it drives. `low` is judged at half the modelled demand (a bus that pays even then), `high` at double. */
   recommendedBand: { low: number; central: number; high: number };
-  /** The most buses the engine can still place: past this the timetable has no free 20-minute slot, so a larger number says nothing about demand. */
-  scheduleFullAt: number;
-  /** Per band: did the demand estimate itself find a stopping point (a bus that stops paying) below the engine's own limit? If not, it cannot settle the number. */
+  /** Per band: did the search turn a bus away because its riders would not pay for it? If not, it ran out of free slots and cannot settle the number. */
   settled: { low: boolean; central: boolean; high: boolean };
   /** The number to commit to: the low end. Everything above it is on-demand or a decision for the operator. */
   recommendedBuses: number;
-  /** Per added bus 0…MAX: riders carried and missed, as a range. */
+  /** Per recommended bus, from none to all: riders carried and missed, as a range. */
   curve: { buses: number; boarded: Band; missed: Band }[];
   hours: PlanHour[];
   missedTotal: Band;
@@ -256,41 +254,27 @@ const band = (f: (scale: number) => number): Band => ({
  * the fleet simulator) and the modelled demand range.
  *
  *   1. riders missed today, per hour
- *   2. regular buses to add — the last one that still pays for its own day
+ *   2. regular buses to add — the last one whose riders still pay for the round trips it drives
  *   3. on-demand trips — what is still missed in an hour after that, in whole bus loads
  */
-export function planDay(dow: number, source: PlanSource, dailyBusCostThb: number, fareThb: number): PlanDay {
-  const runs = Array.from({ length: MAX_ADDED_BUSES + 1 }, (_, buses) => {
-    const supply = scenarioSupply(dow, buses, serviceWindow());
-    return {
-      buses,
-      supply,
-      at: (scale: number) => runDayScenario(dow, { ...supply, captureScale: scale }),
-    };
+export function planDay(dow: number, source: PlanSource, roundTripCostThb: number, fareThb: number): PlanDay {
+  const added = {
+    low: payingShifts(dow, CAPTURE_SCALES.low, roundTripCostThb, serviceWindow(), MAX_ADDED_BUSES),
+    central: payingShifts(dow, CAPTURE_SCALES.central, roundTripCostThb, serviceWindow(), MAX_ADDED_BUSES),
+    high: payingShifts(dow, CAPTURE_SCALES.high, roundTripCostThb, serviceWindow(), MAX_ADDED_BUSES),
+  };
+  const runs = added.low.steps.map((supply, buses) => {
+    const results = new Map(Object.values(CAPTURE_SCALES).map((scale) => [scale as number, runDayScenario(dow, { ...supply, captureScale: scale })]));
+    return { buses, supply, at: (scale: number) => results.get(scale)! };
   });
   const curve = runs.map((r) => ({
     buses: r.buses,
     boarded: band((s) => r.at(s).boarded),
     missed: band((s) => r.at(s).lost),
   }));
-
-  const payingBuses = (key: keyof Band) => {
-    let n = 0;
-    for (let k = 1; k <= MAX_ADDED_BUSES; k++) {
-      if ((curve[k]!.boarded[key] - curve[k - 1]!.boarded[key]) * fareThb >= dailyBusCostThb) n = k;
-      else break;
-    }
-    return n;
-  };
-  const recommendedBand = { low: payingBuses("low"), central: payingBuses("central"), high: payingBuses("high") };
+  const recommendedBand = { low: added.low.steps.length - 1, central: added.central.steps.length - 1, high: added.high.steps.length - 1 };
   const recommendedBuses = recommendedBand.low;
-  let scheduleFullAt = 0;
-  for (let k = 1; k <= MAX_ADDED_BUSES; k++) if (runs[k]!.supply.southbound.length > runs[k - 1]!.supply.southbound.length) scheduleFullAt = k;
-  const settled = {
-    low: recommendedBand.low < scheduleFullAt,
-    central: recommendedBand.central < scheduleFullAt,
-    high: recommendedBand.high < scheduleFullAt,
-  };
+  const settled = { low: added.low.settled, central: added.central.settled, high: added.high.settled };
 
   const base = runs[0]!;
   const rec = runs[recommendedBuses]!;
@@ -321,7 +305,6 @@ export function planDay(dow: number, source: PlanSource, dailyBusCostThb: number
     dow,
     source,
     recommendedBand,
-    scheduleFullAt,
     settled,
     recommendedBuses,
     curve,
