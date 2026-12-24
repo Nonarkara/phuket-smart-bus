@@ -26,19 +26,12 @@ export const about = (n: number) => (n >= 500 ? Math.round(n / 100) * 100 : Math
 
 /** Names the road keeps, in the order they keep them when room is short. */
 const PLACES: [stop: string, name: string][] = [
-  ["Phuket Airport", "Airport"], ["Rawai Beach", "Rawai"], ["Patong PEA", "Patong"], ["Karon Circle", "Karon"], ["Kata Palm", "Kata"], ["Surin Beach", "Surin"],
+  ["Phuket Airport", "Airport"], ["Rawai Beach", "Rawai"], ["Patong PEA", "Patong"], ["Big C Kamala", "Kamala"], ["Karon Circle", "Karon"], ["Surin Beach", "Surin"], ["Kata Palm", "Kata"],
 ];
 
 /** The hours a rider would have to set off before the first bus can reach the airport in time for them. */
 export function earlyHours(firstArrivalMin: number): number {
   return Math.max(0, Math.ceil((firstArrivalMin - 60) / 60));
-}
-
-type Line = { x1: number; y1: number; x2: number; y2: number; dir: "fwd" | "rev"; added: boolean };
-
-export function PlanDrawing({ d, width, label }: { d: PlanSummary; width: number; label: string }) {
-  const wide = width >= 900;
-  return wide ? <Wide d={d} width={width} label={label} /> : <Tall d={d} width={width} label={label} />;
 }
 
 // ── shared ────────────────────────────────────────────────────────────────
@@ -59,12 +52,13 @@ function useIsland(width: number, side: number, pad: number) {
   }, [width, side, pad]);
 }
 
-function Island({ view, width, height, clipLeft }: { view: View; width: number; height: number; clipLeft: number }) {
+/** The island. With `clipLeft` it is a band; without, it runs off the page on every side and the whole coast shows. */
+function Island({ view, width, height, clipLeft }: { view: View; width: number; height: number; clipLeft?: number }) {
   const matrix = `matrix(${view.k / 100} 0 0 ${view.k / 100} ${view.ox} ${view.oy})`;
   return (
     <>
-      <defs><clipPath id="pd-land"><rect x={clipLeft} y="0" width={width - clipLeft} height={height} /></clipPath></defs>
-      <g clipPath="url(#pd-land)">
+      {clipLeft !== undefined && <defs><clipPath id="pd-land"><rect x={clipLeft} y="0" width={width - clipLeft} height={height} /></clipPath></defs>}
+      <g clipPath={clipLeft !== undefined ? "url(#pd-land)" : undefined}>
         <Terrain matrix={matrix} land={LAND} />
         <g transform={matrix}>
           {[...ROADS].filter(([id]) => id !== AIRPORT_LINE.routeId).map(([id, p]) => <path key={id} d={p} className="pd-road is-other" />)}
@@ -94,39 +88,70 @@ export function earlyMorning(d: PlanSummary) {
   const hours = d.hours.filter((h) => h.hour < cut);
   const missed = hours.reduce((a, h) => a + h.end.out.missed.central, 0);
   const left = hours.reduce((a, h) => a + h.end.out.residual.central, 0);
-  return { cut, missed, carried: Math.max(0, missed - left), arrival: clock(d.firstAirportArrivalMin) };
+  const from = hours.find((h) => h.end.out.missed.central >= 1)?.hour ?? 0;
+  return { cut, from, missed, carried: Math.max(0, missed - left), arrival: clock(d.firstAirportArrivalMin) };
 }
 
-/** How tall a figure stands: "about", the number, two caption lines and the range. */
-const figureHeight = (size: "display" | "hero") => (size === "display" ? 56 : 40) * 0.98 + 24 + 4 * 20 + 10;
+type Line = { x1: number; y1: number; x2: number; y2: number; dir: "fwd" | "rev"; added: boolean };
 
-function Figure({ x, y, anchor, n, band, label, tone, size }: { x: number; y: number; anchor: "start" | "end"; n: number; band: { low: number; high: number }; label: string; tone: "yellow" | "paper"; size: "display" | "hero"; }) {
-  const big = size === "display" ? 56 : 40;
-  const base = y + big * 0.98;
+/** Nearest 100, with a half-to-double range under it. One line each so the figure can sit in a side margin. */
+function Figure({ x, y, anchor, n, band, caption, tone, big, tall }: {
+  x: number; y: number; anchor: "start" | "end"; n: number; band: { low: number; high: number }; caption: string; tone: "yellow" | "paper"; big: number; tall?: boolean;
+}) {
+  const base = y + 18 + big * 0.86;
+  const lines = tall ? [caption.replace("|", " ")] : caption.split("|");
   return (
-    <g className={`pd-figure is-${tone} is-${size}`} textAnchor={anchor}>
-      <text className="pd-small" x={x} y={y}>about</text>
+    <g className={`pd-figure is-${tone}`} textAnchor={anchor} style={{ "--t-display": `${big}px` } as React.CSSProperties}>
+      <text className="pd-small" x={x} y={y + 12}>about</text>
       <text className="pd-big" x={x} y={base}>{n0(about(n))}</text>
-      {label.split("|").map((line, i) => <text key={line} className="pd-cap" x={x} y={base + 24 + i * 20}>{line}</text>)}
-      <text className="pd-small is-dim" x={x} y={base + 24 + 2 * 20 + 4}>{`${n0(about(band.low))}–${n0(about(band.high))}`}</text>
-      <text className="pd-small is-dim" x={x} y={base + 24 + 3 * 20 + 4}>half to double</text>
-    </g>
+      {lines.map((l, i) => <text key={l} className="pd-cap" x={x} y={base + 28 + i * 22}>{l}</text>)}
+      <text className="pd-small is-dim" x={x} y={base + 28 + (lines.length - 1) * 22 + 24}>{`modelled · ${n0(about(band.low))}–${n0(about(band.high))} at half to double`}</text>
+          </g>
   );
 }
 
+const figureHeight = (big: number, lines = 2) => 18 + big * 0.86 + 28 + (lines - 1) * 22 + 24 + 6;
+
 const barLen = (n: number, scale: number) => Math.max(n > 0 ? 1.5 : 0, n * scale);
 
-// ── wide ──────────────────────────────────────────────────────────────────
+function Bars({ d, y, rh, x0, dir, end, scale }: { d: PlanSummary; y: (m: number) => number; rh: number; x0: number; dir: -1 | 1; end: "in" | "out"; scale: number }) {
+  const thick = Math.max(6, rh - 5);
+  return (
+    <>
+      {d.hours.map((h) => {
+        const e = h.end[end];
+        const carried = Math.max(0, e.missed.central - e.residual.central);
+        const inner = barLen(carried, scale);
+        const outer = barLen(e.residual.central, scale);
+        const cy = y(h.hour * 60) + rh / 2;
+        const at = (from: number, len: number) => (dir < 0 ? from - len : from);
+        return (
+          <g key={h.hour}>
+            {inner > 0 && <rect className="pd-carried" x={at(x0, inner)} y={cy - thick / 2} width={inner} height={thick} />}
+            {outer > 0 && <rect className="pd-left" x={at(x0 + dir * inner, outer)} y={cy - thick / 2} width={outer} height={thick} />}
+            <title>{`${hh(h.hour)}:00, ${end === "in" ? "airport" : "Rawai"}: ${n0(e.missed.central)} riders missed (${n0(e.missed.low)}–${n0(e.missed.high)}), ${n0(e.residual.central)} still missed after the added buses. Modelled.`}</title>
+          </g>
+        );
+      })}
+    </>
+  );
+}
 
-function Wide({ d, width, label }: { d: PlanSummary; width: number; label: string }) {
-  const side = width < 1200 ? 196 : 244;
-  const pad = 14;
+// ── wide: the wall (the whole story on one screen) and the narrower laptop ─
+
+export function PlanWide({ d, width, height, mode, label }: { d: PlanSummary; width: number; height: number; mode: "wall" | "mid"; label: string }) {
+  const wall = mode === "wall";
+  const side = wall ? Math.round(width * 0.2375) : width < 1200 ? 196 : 244;
+  const big = wall ? (width >= 1500 ? 88 : 72) : 56;
+  const pad = wall ? 10 : 14;
   const { view, air, raw, height: islandH, at } = useIsland(width, side, pad);
-  const rh = width < 1200 ? 18 : 21;
-  // The band is as tall as the island or the figures at its ends, whichever is taller.
-  const bandH = Math.max(islandH, 26 + figureHeight("display"));
+  const figTop = wall ? 102 : 26;
+  const figBottom = figTop + figureHeight(big);
+  const bandH = wall ? Math.max(islandH + 40, figBottom + 10) : Math.max(islandH, figBottom);
   const namesY = bandH + 28;
-  const top = bandH + 52;
+  const top = bandH + (wall ? 34 : 52);
+  // On the wall the day takes what the screen has left under the island and above the three answers.
+  const rh = wall ? Math.max(14, Math.min(26, (height - top - 215) / 24)) : width < 1200 ? 18 : 21;
   const bottom = top + rh * 24;
   const y = (m: number) => top + (m / 60) * rh;
 
@@ -154,29 +179,27 @@ function Wide({ d, width, label }: { d: PlanSummary; width: number; label: strin
   }, [d, air.x, raw.x, top, rh]);
 
   const peak = Math.max(1, ...d.hours.flatMap((h) => [h.end.in.missed.central, h.end.out.missed.central]));
-  const room = side - 72;
+  const room = side - (wall ? 110 : 80);
   const scale = room / peak;
   const early = earlyMorning(d);
-
-  const note = (() => {
-    if (early.missed < 25) return null;
-    const first = `About ${n0(about(early.missed))} riders with early flights have no bus that gets them to the airport in time.`;
-    const second = `The first bus reaches the airport at about ${early.arrival}, so no bus makes a flight before ${clock(d.firstAirportArrivalMin + 60)}. ${early.carried < 10 ? "The added buses carry none of them." : `The added buses carry about ${n0(about(early.carried))} of them.`}`;
-    return { first, rest: [second] };
-  })();
   const chartW = raw.x - air.x;
-  const noteW = Math.min(chartW - 56, 640);
+  const noteW = Math.min(chartW - 56, 700);
+  const note = early.missed < 25 ? null : {
+    first: `${hh(early.from)}:00 to ${hh(early.cut)}:00: about ${n0(about(early.missed))} riders need an early flight, and no bus reaches the airport in time.`,
+    second: `The first bus lands at about ${early.arrival}. ${early.carried < 10 ? "The added buses carry none of them." : `The added buses carry about ${n0(about(early.carried))} of them.`}`,
+  };
 
   return (
-    <svg className="pd" width={width} height={bottom + 12} role="img" aria-label={label}>
-      <Island view={view} width={width} height={bandH} clipLeft={air.x - 18} />
+    <svg className="pd" width={width} height={bottom + 14} role="img" aria-label={label} style={{ overflow: wall ? "hidden" : "visible" }}>
+      <Island view={view} width={width} height={bandH} clipLeft={wall ? undefined : air.x - 18} />
 
-      <Figure x={20} y={26} anchor="start" n={d.endTotals.in.missed.central} band={d.endTotals.in.missed} label="riders missed|at the airport" tone="yellow" size="display" />
-      <Figure x={width - 20} y={26} anchor="end" n={d.endTotals.out.missed.central} band={d.endTotals.out.missed} label="riders who cannot|reach the airport" tone="paper" size="display" />
+      <Figure x={wall ? 44 : 20} y={figTop} anchor="start" n={d.endTotals.in.missed.central} band={d.endTotals.in.missed} caption="riders missed|at the airport" tone="yellow" big={big} />
+      <Figure x={width - (wall ? 44 : 20)} y={figTop} anchor="end" n={d.endTotals.out.missed.central} band={d.endTotals.out.missed} caption="riders who cannot|reach the airport" tone="paper" big={big} />
 
       {places.map((p) => (
         <g key={p.name}>
-          <path className="pd-grid" d={`M${p.x} ${p.y}V${bottom}`} />
+          <path className="pd-lead" d={`M${p.x} ${p.y}V${namesY - 22}`} />
+          <path className="pd-grid" d={`M${p.x} ${namesY + 8}V${bottom}`} />
           <circle className="pd-stop" cx={p.x} cy={p.y} r="4.5" />
           <text className="pd-place" x={p.x} y={namesY} textAnchor="middle">{p.name}</text>
         </g>
@@ -190,103 +213,72 @@ function Wide({ d, width, label }: { d: PlanSummary; width: number; label: strin
         {lines.filter((l) => l.added).map((l, i) => <path key={`a${i}`} className={`pd-run is-${l.dir} is-added`} d={`M${l.x1} ${l.y1}L${l.x2} ${l.y2}`} />)}
       </g>
 
-      {d.hours.map((h) => {
-        const cy = y(h.hour * 60) + rh / 2;
-        const thick = rh - 7;
-        const row = (end: "in" | "out") => {
-          const e = h.end[end];
-          const carried = Math.max(0, e.missed.central - e.residual.central);
-          const dir = end === "in" ? -1 : 1;
-          const x0 = (end === "in" ? air.x : raw.x) + dir * 5;
-          const inner = barLen(carried, scale);
-          const outer = barLen(e.residual.central, scale);
-          const bar = (from: number, len: number) => (dir < 0 ? from - len : from);
-          const reach = Math.min(room, barLen(e.missed.high, scale));
-          return (
-            <g key={end}>
-              {inner > 0 && <rect className="pd-carried" x={bar(x0, inner)} y={cy - thick / 2} width={inner} height={thick} />}
-              {outer > 0 && <rect className="pd-left" x={bar(x0 + dir * inner, outer)} y={cy - thick / 2} width={outer} height={thick} />}
-              {e.missed.high > e.missed.low && e.missed.central > 0 && (
-                <path className="pd-range" d={`M${x0 + dir * barLen(e.missed.low, scale)} ${cy}H${x0 + dir * reach}`} />
-              )}
-              <title>{`${hh(h.hour)}:00, ${end === "in" ? "airport" : "Rawai"}: ${n0(e.missed.central)} riders missed (${n0(e.missed.low)}–${n0(e.missed.high)}), ${n0(e.residual.central)} still missed after the added buses. Modelled.`}</title>
-            </g>
-          );
-        };
-        return <g key={h.hour}>{row("in")}{row("out")}</g>;
-      })}
+      <Bars d={d} y={y} rh={rh} x0={air.x - 5} dir={-1} end="in" scale={scale} />
+      <Bars d={d} y={y} rh={rh} x0={raw.x + 5} dir={1} end="out" scale={scale} />
 
       {note && (
-        <g className="pd-note" transform={`translate(${air.x + 28} ${y(0.5 * 60)})`}>
-          <text className="pd-lead" y="0">{wrap(note.first, noteW, 19).map((l, i) => <tspan key={l} x="0" dy={i ? 24 : 18}>{l}</tspan>)}</text>
-          <text className="pd-body" y={18 + (wrap(note.first, noteW, 19).length - 1) * 24 + 12}>
-            {note.rest.flatMap((s) => wrap(s, noteW, 17)).map((l, i) => <tspan key={l} x="0" dy={i ? 21 : 20}>{l}</tspan>)}
-          </text>
+        <g className="pd-note" transform={`translate(${air.x + 28} ${y(3.2 * 60)})`}>
+          <text className="pd-lead-note">{wrap(note.first, noteW, 17).map((l, i) => <tspan key={l} x="0" dy={i ? 21 : 0}>{l}</tspan>)}</text>
+          <text className="pd-body" y={wrap(note.first, noteW, 17).length * 21 + 2}>{wrap(note.second, noteW, 17).map((l, i) => <tspan key={l} x="0" dy={i ? 21 : 0}>{l}</tspan>)}</text>
         </g>
       )}
 
-      {/* Hour names last, so no line or bar runs over them. */}
+      {/* Hour names last and in the margin, so no line or bar runs over them. */}
       {Array.from({ length: 9 }, (_, i) => i * 3).map((h) => (
-        <text key={h} className="pd-hour" x="16" y={y(h * 60) + 5}>{hh(h)}</text>
+        <text key={h} className="pd-hour" x={wall ? 44 : 16} y={y(h * 60) + 5}>{hh(h)}</text>
       ))}
-      <text className="pd-hour" x="16" y={bottom + 2}>24</text>
-      <text className="pd-hour is-dim" x="16" y={top - 12}>hour</text>
+      <text className="pd-hour" x={wall ? 44 : 16} y={bottom + 3}>24</text>
     </svg>
   );
 }
 
-// ── tall ──────────────────────────────────────────────────────────────────
+// ── tall: the island on top, the hours as a butterfly ─────────────────────
 
-function Tall({ d, width, label }: { d: PlanSummary; width: number; label: string }) {
-  const side = 20;
-  const { view, air, raw, height: islandH } = useIsland(width, side, 10);
-  const nameY = islandH + 22;
-  const figY = nameY + 22;
-  const figH = figureHeight("hero");
-  const top = figY + figH + 28;
-  const rh = 20;
+/** The island as a band across the top of a phone. The masthead sits over its sea. */
+export function TallIsland({ width, label }: { width: number; label: string }) {
+  const { view, air, raw } = useIsland(width, 20, 0);
+  const oy = 92 - view.k * WEST_KM[0];
+  const v: View = { ...view, oy };
+  const band = 92 + view.k * (WEST_KM[1] - WEST_KM[0]) + 46;
+  return (
+    <svg className="pd" width={width} height={band} role="img" aria-label={label} style={{ overflow: "hidden" }}>
+      <Island view={v} width={width} height={band} />
+      <text className="pd-place" x={20} y={band - 14} textAnchor="start">Airport</text>
+      <text className="pd-place" x={width - 20} y={band - 14} textAnchor="end">Rawai</text>
+      <circle className="pd-stop" cx={air.x} cy={toPage(v, toKm(...stopLL("Phuket Airport"))).y} r="4.5" />
+      <circle className="pd-stop" cx={raw.x} cy={toPage(v, toKm(...stopLL("Rawai Beach"))).y} r="4.5" />
+    </svg>
+  );
+}
+
+const stopLL = (name: string): [number, number] => {
+  const s = AIRPORT_LINE.stops.find((q) => q.name.trim() === name)!;
+  return [s.lat, s.lng];
+};
+
+export function TallChart({ d, width, label }: { d: PlanSummary; width: number; label: string }) {
+  const big = 64;
+  const figH = figureHeight(big, 1);
+  const headY = 2 * figH + 24;
+  const top = headY + 52;
+  const rh = 19;
   const cx = width / 2;
   const bottom = top + rh * 24;
   const peak = Math.max(1, ...d.hours.flatMap((h) => [h.end.in.missed.central, h.end.out.missed.central]));
-  const room = cx - 28 - 16;
+  const room = cx - 28 - 10;
   const scale = room / peak;
-
+  const y = (m: number) => top + (m / 60) * rh;
   return (
     <svg className="pd" width={width} height={bottom + 8} role="img" aria-label={label}>
-      <Island view={view} width={width} height={islandH} clipLeft={air.x - 10} />
-      <text className="pd-place" x={air.x} y={nameY} textAnchor="start">Airport</text>
-      <text className="pd-place" x={raw.x} y={nameY} textAnchor="end">Rawai</text>
-
-      <Figure x={20} y={figY} anchor="start" n={d.endTotals.in.missed.central} band={d.endTotals.in.missed} label="riders missed|at the airport" tone="yellow" size="hero" />
-      <Figure x={width - 20} y={figY} anchor="end" n={d.endTotals.out.missed.central} band={d.endTotals.out.missed} label="riders who cannot|reach the airport" tone="paper" size="hero" />
-
-      {d.hours.map((h) => {
-        const cy = top + h.hour * rh + rh / 2;
-        const thick = rh - 6;
-        const row = (end: "in" | "out") => {
-          const e = h.end[end];
-          const carried = Math.max(0, e.missed.central - e.residual.central);
-          const dir = end === "in" ? -1 : 1;
-          const x0 = cx + dir * 22;
-          const inner = barLen(carried, scale);
-          const outer = barLen(e.residual.central, scale);
-          const bar = (from: number, len: number) => (dir < 0 ? from - len : from);
-          return (
-            <g key={end}>
-              {inner > 0 && <rect className="pd-carried" x={bar(x0, inner)} y={cy - thick / 2} width={inner} height={thick} />}
-              {outer > 0 && <rect className="pd-left" x={bar(x0 + dir * inner, outer)} y={cy - thick / 2} width={outer} height={thick} />}
-              <title>{`${hh(h.hour)}:00, ${end === "in" ? "airport" : "Rawai"}: ${n0(e.missed.central)} riders missed (${n0(e.missed.low)}–${n0(e.missed.high)}). Modelled.`}</title>
-            </g>
-          );
-        };
-        return (
-          <g key={h.hour}>
-            <path className={h.hour % 3 === 0 ? "pd-grid is-hour" : "pd-grid"} d={`M20 ${top + h.hour * rh}H${width - 20}`} />
-            {row("in")}{row("out")}
-            <text className="pd-hour" x={cx} y={cy + 5} textAnchor="middle">{hh(h.hour)}</text>
-          </g>
-        );
-      })}
+      <Figure x={20} y={8} anchor="start" n={d.endTotals.in.missed.central} band={d.endTotals.in.missed} caption="riders missed at the airport" tone="yellow" big={big} tall />
+      <Figure x={20} y={8 + figH + 8} anchor="start" n={d.endTotals.out.missed.central} band={d.endTotals.out.missed} caption="riders who cannot reach the airport" tone="paper" big={big} tall />
+      <text className="pd-place" x={20} y={headY + 8}>Hour by hour</text>
+      <text className="pd-small is-dim" x={cx - 24} y={top - 8} textAnchor="end">airport</text>
+      <text className="pd-small is-dim" x={cx + 24} y={top - 8} textAnchor="start">Rawai</text>
+      {Array.from({ length: 25 }, (_, h) => <path key={h} className={h % 3 === 0 ? "pd-grid is-hour" : "pd-grid"} d={`M20 ${y(h * 60)}H${width - 20}`} />)}
+      <Bars d={d} y={y} rh={rh} x0={cx - 22} dir={-1} end="in" scale={scale} />
+      <Bars d={d} y={y} rh={rh} x0={cx + 22} dir={1} end="out" scale={scale} />
+      {d.hours.map((h) => <text key={h.hour} className="pd-hour" x={cx} y={y(h.hour * 60) + rh / 2 + 4.5} textAnchor="middle">{hh(h.hour)}</text>)}
     </svg>
   );
 }

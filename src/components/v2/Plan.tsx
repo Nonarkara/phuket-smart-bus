@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setMeasuredAirportSupply } from "../../engine/fleetSimulator";
 import { CAPTURE_SCALES, type Band } from "../../engine/planner";
-import { about, earlyMorning, PlanDrawing } from "./PlanDrawing";
+import { about, earlyMorning, PlanWide, TallChart, TallIsland } from "./PlanDrawing";
 import { MIN_DAYS, planOne, recordedDaysOf, summarise, type PlanSummary } from "../../engine/planBasis";
 import { DAILY_OPEX_PER_BUS_THB } from "../../engine/v2OpsPanel";
 import { BUS_CAPACITY, FARE_THB } from "../../engine/demandSupplyEngine";
@@ -103,65 +103,105 @@ export function Plan() {
 
   // The page is drawn at 1600 design pixels at most and scaled up from there, so a wall screen sees the same page, larger.
   const shell = useRef<HTMLDivElement>(null);
-  const [px, setPx] = useState(typeof window === "undefined" ? 1440 : window.innerWidth);
+  const [box, setBox] = useState({ w: typeof window === "undefined" ? 1440 : window.innerWidth, h: typeof window === "undefined" ? 900 : window.innerHeight });
   useEffect(() => {
     const el = shell.current;
     if (!el) return;
-    const read = () => setPx(el.clientWidth);
+    const read = () => setBox({ w: el.clientWidth, h: el.clientHeight });
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const zoom = Math.min(3, Math.max(1, px / 1600));
-  const design = px / zoom;
-  const gutter = design < 900 ? 20 : 40;
+  const zoom = Math.min(3, Math.max(1, box.w / 1600));
+  const design = box.w / zoom;
+  const vh = Math.max(780, box.h / zoom);
+  const mode = design >= 1300 ? "wall" : design >= 900 ? "mid" : "tall";
+  const gutter = mode === "tall" ? 20 : 40;
   const drawW = Math.floor(design - gutter * 2);
+  const aria = `A typical ${word}: the airport road on the island, the day's buses as lines, and the riders missed at each end by the hour. Modelled.`;
+
+  const brand = <a className="plan__brand" href={appPath("/ops")}>Phuket Smart Bus</a>;
+  const nav = (
+    <nav className="plan__nav" aria-label="Screens">
+      <a href={appPath("/ops")}>Now</a>
+      <a href={appPath("/fleet")}>Buses</a>
+      <a href={appPath("/research")}>Trips</a>
+      <a href={appPath("/plan")} aria-current="page">Plan</a>
+    </nav>
+  );
+  const controls = (
+    <div className="plan__controls">
+      <div role="group" aria-label="Weekday" className="plan__seg">
+        {DAYS.map((label, i) => (
+          <button key={label} type="button" aria-pressed={dow === i} onClick={() => setDow(i)}>{label}</button>
+        ))}
+      </div>
+      <div role="group" aria-label="Supply" className="plan__seg">
+        <button type="button" aria-pressed={source === "as-ran"} disabled={!enough} onClick={() => setWant("as-ran")}>As ran</button>
+        <button type="button" aria-pressed={source === "published"} onClick={() => setWant("published")}>Timetable</button>
+      </div>
+    </div>
+  );
+  const bar = (withControls: boolean) => (
+    <header className="plan__bar">{brand}{nav}{withControls && controls}</header>
+  );
+  const oneLine = d && (
+    <p className="plan__basis">
+      {basis} Buses are measured; riders are modelled from flights.
+    </p>
+  );
 
   return (
     <div className="plan" ref={shell}>
       <div className="plan__zoom" style={{ zoom, "--plan-gutter": `${gutter}px` } as React.CSSProperties}>
         <h1 className="plan__sr">Plan: demand and supply</h1>
-        <header className="plan__bar">
-          <a className="plan__brand" href={appPath("/ops")}>Phuket Smart Bus</a>
-          <nav className="plan__nav" aria-label="Screens">
-            <a href={appPath("/ops")}>Now</a>
-            <a href={appPath("/fleet")}>Buses</a>
-            <a href={appPath("/research")}>Trips</a>
-            <a href={appPath("/plan")} aria-current="page">Plan</a>
-          </nav>
-          <div className="plan__controls">
-            <div role="group" aria-label="Weekday" className="plan__seg">
-              {DAYS.map((label, i) => (
-                <button key={label} type="button" aria-pressed={dow === i} onClick={() => setDow(i)}>{label}</button>
-              ))}
-            </div>
-            <div role="group" aria-label="Supply" className="plan__seg">
-              <button type="button" aria-pressed={source === "as-ran"} disabled={!enough} onClick={() => setWant("as-ran")}>As ran</button>
-              <button type="button" aria-pressed={source === "published"} onClick={() => setWant("published")}>Timetable</button>
-            </div>
-          </div>
-        </header>
 
-        <main className="plan__main">
-          <p className="plan__basis">
-            {basis}
-            {source === "as-ran" && left.length > 0 && ` ${left.length} left out (see the list below).`}
-            {source === "as-ran" && " Only trips recorded in full count, so a lost trip shows as missed riders."}
-            {" "}Every rider figure is modelled: the passenger counters read zero.
-          </p>
-
-          {!d ? (
-            <p className="plan__state" role="status">Working out {word}{progress ? `: ${progress}` : ""}…</p>
-          ) : (
-            <>
-              <PlanDrawing d={d} width={drawW} label={`A typical ${word}: the airport road on the island, the day's buses as lines, and the riders missed at each end by the hour. Modelled.`} />
-              <Key wide={drawW >= 900} />
+        {!d ? (
+          <>
+            {bar(true)}
+            <main className="plan__main"><p className="plan__state" role="status">{record.state === "loading" ? basis : `Working out ${word}${progress ? `: ${progress}` : ""}…`}</p></main>
+          </>
+        ) : mode === "wall" ? (
+          <>
+            <div className="plan__top is-wall">
+              {bar(true)}
+              <PlanWide d={d} width={Math.floor(design)} height={vh} mode="wall" label={aria} />
+            </div>
+            <main className="plan__main">
+              <Key wide />
               <Answers d={d} word={word} source={source} />
-              <Details d={d} word={word} rows={rows} source={source} />
-            </>
-          )}
-        </main>
+              {oneLine}
+              <Details d={d} word={word} rows={rows} source={source} left={left.length} />
+            </main>
+          </>
+        ) : mode === "mid" ? (
+          <>
+            {bar(true)}
+            <main className="plan__main">
+              <PlanWide d={d} width={drawW} height={vh} mode="mid" label={aria} />
+              <Key wide />
+              <Answers d={d} word={word} source={source} />
+              {oneLine}
+              <Details d={d} word={word} rows={rows} source={source} left={left.length} />
+            </main>
+          </>
+        ) : (
+          <>
+            <div className="plan__top is-tall">
+              {bar(false)}
+              <TallIsland width={Math.floor(design)} label="The island and the airport road, Airport at the north end and Rawai at the south." />
+            </div>
+            <div className="plan__tall-controls">{controls}</div>
+            <main className="plan__main">
+              <TallChart d={d} width={drawW} label={aria} />
+              <Key wide={false} />
+              <Answers d={d} word={word} source={source} />
+              {oneLine}
+              <Details d={d} word={word} rows={rows} source={source} left={left.length} />
+            </main>
+          </>
+        )}
       </div>
     </div>
   );
@@ -174,8 +214,7 @@ function Key({ wide }: { wide: boolean }) {
     <p className="plan__key">
       <span className="plan__keyitem"><span className="plan__swatch plan__swatch--carried" />carried once the added buses run</span>
       <span className="plan__keyitem"><span className="plan__swatch plan__swatch--left" />still missed</span>
-      <span className="plan__keyitem"><span className="plan__swatch plan__swatch--range" />half to double</span>
-      {wide && <span className="plan__keyitem"><span className="plan__swatch plan__swatch--fwd" />bus to Rawai</span>}
+            {wide && <span className="plan__keyitem"><span className="plan__swatch plan__swatch--fwd" />bus to Rawai</span>}
       {wide && <span className="plan__keyitem"><span className="plan__swatch plan__swatch--rev" />bus to the airport</span>}
       {wide && <span className="plan__keyitem">thin: runs today · thick: added</span>}
       <span className="plan__keyitem">bars are the hour riders would set off</span>
@@ -204,69 +243,39 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
   const trips = (end: "in" | "out", from = 0) => d.hours.filter((h) => h.hour >= from && h.end[end].onDemandTrips.central >= 1).map((h) => h.hour);
   const sum = (end: "in" | "out", from = 0) => d.hours.filter((h) => h.hour >= from).reduce((a, h) => a + h.end[end].onDemandTrips.central, 0);
   const carriedIn = Math.max(0, inn.missed.central - inn.residual.central);
-  const carriedOut = Math.max(0, out.missed.central - out.residual.central);
   const before = d.ledger.before;
   const after = d.ledger.after;
-  const buses = d.recommendedBuses;
-  const low = d.busesLow;
-  const daytime = early.cut;
+  const vehicles = Math.max(0, after.busesRequired - before.busesRequired);
+  const min = (v: number | null) => (v === null ? "unknown" : n0(v));
+  void word;
 
   return (
     <section className="plan__answers" aria-label="The three answers">
       <div className="plan__answer">
-        <h2 className="plan__q">At the airport</h2>
-        <p className="plan__big">
-          {n0(about(inn.residual.central))}
-          <span className="plan__unit"> still missed after the added buses</span>
-        </p>
+        <h2 className="plan__q">What fixes it at the airport</h2>
         <p className="plan__note">
-          The added buses carry about {n0(about(carriedIn))} of the {n0(about(inn.missed.central))}. What is left is about {n0(Math.round(sum("in")))} on-demand trips
-          of {BUS_CAPACITY} seats at the curb, mostly {spansOf(trips("in"))}.
+          The added buses carry about {n0(about(carriedIn))} of them. The rest is on-demand work: about {n0(Math.round(sum("in")))} trips
+          of {BUS_CAPACITY} seats, mostly {spansOf(trips("in"))}.
         </p>
-        <p className="plan__note">Average wait for a bus to Rawai: {before.fwd.averageWaitMin !== null ? `${n0(before.fwd.averageWaitMin)} min` : "unknown"} now, {after.fwd.averageWaitMin !== null ? `${n0(after.fwd.averageWaitMin)} min` : "unknown"} after.
-          {before.fwd.longestGapMin !== null && after.fwd.longestGapMin !== null && ` Longest gap between buses: ${n0(before.fwd.longestGapMin)} min now, ${n0(after.fwd.longestGapMin)} after.`}</p>
       </div>
-
-      <div className="plan__answer plan__answer--middle">
-        {low ? (
-          <>
-            <span className="plan__figure">+{Math.max(0, after.busesRequired - before.busesRequired)}</span>
-            <h2 className="plan__q">buses, from {n0(before.busesRequired)} to {n0(after.busesRequired)}</h2>
-            <p className="plan__note">
-              That runs {n0(after.fwd.departures)} trips a day to Rawai, not {n0(before.fwd.departures)}, and {n0(after.rev.departures)} back, not {n0(before.rev.departures)}.
-            </p>
-            <p className="plan__note">
-              The model adds round trips one at a time and stops at the last one that still pays its ฿{n0(DAILY_OPEX_PER_BUS_THB)} day if only half the modelled riders come (modelled).
-              {d.n > 1 ? ` That was +${Math.round(low.typical)} trips, between ${low.min} and ${low.max}, found on ${low.settledDays} of ${d.n} recorded ${word}s.` : ` That was +${buses} trips.`}
-            </p>
-          </>
-        ) : (
-          <>
-            <span className="plan__figure">No number</span>
-            <h2 className="plan__q">buses to add</h2>
-            <p className="plan__note">
-              The data cannot settle it. Even if only half the modelled riders turn up, every bus the timetable has room for
-              ({spreadText(d.scheduleFullAt.min, d.scheduleFullAt.max)}) would still cover its cost.
-            </p>
-          </>
-        )}
-        {source === "published" && <p className="plan__note">This runs on the published timetable, not on days as recorded.</p>}
-      </div>
-
       <div className="plan__answer">
-        <h2 className="plan__q">At Rawai</h2>
-        <p className="plan__big">
-          {n0(about(out.residual.central))}
-          <span className="plan__unit"> still cannot reach the airport</span>
+        <h2 className="plan__q">What the buses can do</h2>
+        <p className="plan__note">
+          {d.busesLow
+            ? `${vehicles > 0 ? `+${vehicles} bus${vehicles === 1 ? "" : "es"}` : "No extra bus"} (${n0(before.busesRequired)} to ${n0(after.busesRequired)}) run ${n0(after.fwd.departures)} departures from the airport and ${n0(after.rev.departures)} from Rawai, not ${n0(before.fwd.departures)} each. `
+            : "The data cannot settle how many buses to add: even at half the modelled riders every bus the timetable has room for would still pay. "}
+          Average wait {min(before.fwd.averageWaitMin)} to {min(after.fwd.averageWaitMin)} min, longest gap {min(before.fwd.longestGapMin)} to {min(after.fwd.longestGapMin)} min.
+          {source === "published" ? " On the published timetable, not on recorded days." : ""}
         </p>
+      </div>
+      <div className="plan__answer">
+        <h2 className="plan__q">What fixes it at Rawai</h2>
         <p className="plan__note">
           {early.missed >= 25
-            ? `About ${n0(about(early.missed))} of them set off before ${hh(daytime)}:00 for an early flight. ${early.carried < 10 ? "The added buses carry none of them" : `The added buses carry about ${n0(about(early.carried))}`}: the first bus reaches the airport at about ${early.arrival}. A bus that got there earlier would start to.`
-            : `The first bus reaches the airport at about ${early.arrival}.`}
-          {" "}For the rest, about {n0(Math.round(sum("out", daytime)))} on-demand trips of {BUS_CAPACITY} seats, mostly {spansOf(trips("out", daytime))}
-          {carriedOut - early.carried >= 25 ? `; the added buses carry about ${n0(about(carriedOut - early.carried))} of the others` : ""}.
+            ? `About ${n0(about(early.missed))} set off before ${hh(early.cut)}:00 and no bus lands at the airport before about ${early.arrival}, so the added buses carry ${early.carried < 10 ? "none" : `only about ${n0(about(early.carried))}`}. `
+            : `The first bus lands at the airport at about ${early.arrival}. `}
+          The rest is about {n0(Math.round(sum("out", early.cut)))} on-demand trips, mostly {spansOf(trips("out", early.cut))}.
         </p>
-        <p className="plan__note">Average wait for a bus to the airport: {before.rev.averageWaitMin !== null ? `${n0(before.rev.averageWaitMin)} min` : "unknown"} now, {after.rev.averageWaitMin !== null ? `${n0(after.rev.averageWaitMin)} min` : "unknown"} after.</p>
       </div>
     </section>
   );
@@ -274,7 +283,7 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
 
 // ── the working ───────────────────────────────────────────────────────────
 
-function Details({ d, word, rows, source }: { d: PlanSummary; word: string; rows: ReturnType<typeof recordedDaysOf>; source: Source }) {
+function Details({ d, word, rows, source, left }: { d: PlanSummary; word: string; rows: ReturnType<typeof recordedDaysOf>; source: Source; left: number }) {
   return (
     <div className="plan__lower">
       <section className="plan__ledger" aria-label="What the timetable gives a rider">
@@ -338,6 +347,12 @@ function Details({ d, word, rows, source }: { d: PlanSummary; word: string; rows
 
       <section className="plan__assume" aria-label="Assumptions behind the modelled figures">
         <h2 className="plan__h">Modelled: what it assumes</h2>
+        {(source === "as-ran" || d.busesLow) && (
+          <p className="plan__note plan__note--lead">
+            {source === "as-ran" ? "Only trips recorded in full count, so a lost trip shows as missed riders." : ""}{source === "as-ran" && left > 0 ? ` ${left} recorded ${word}${left === 1 ? " is" : "s are"} left out (see the list under the timetable).` : ""}
+            {d.busesLow ? ` The number of buses is found by adding round trips one at a time and stopping at the last one that still pays its ฿${n0(DAILY_OPEX_PER_BUS_THB)} day if only half the modelled riders come: ${d.n > 1 ? `+${Math.round(d.busesLow.typical)} trips, between ${d.busesLow.min} and ${d.busesLow.max}, on ${d.busesLow.settledDays} of ${d.n} recorded days` : `+${d.recommendedBuses} trips`}.` : ""}
+          </p>
+        )}
         <p className="plan__note plan__note--lead">
           The passenger counters read zero, so riders are modelled from flights and capture rates. The range runs from
           ×{CAPTURE_SCALES.low} to ×{CAPTURE_SCALES.high} of those rates. A bus is judged by whether its extra riders pay its day's cost.

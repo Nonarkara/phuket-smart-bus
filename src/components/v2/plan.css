@@ -3,8 +3,8 @@
    between groups. One family, Kanit, as on Now and the rider's page. The page is drawn at up to
    1600 design pixels and scaled by `zoom` from there, so a wall screen sees the same page, larger. */
 .plan {
-  --t-display: 56px;  /* the figure at each end of the road */
-  --t-hero:    40px;  /* the same on a phone, and the number of buses to add */
+  --t-display: 88px;  /* the figure at each end of the road (set per width on the drawing) */
+  --t-hero:    64px;  /* the same on a phone */
   --t-figure:  28px;
   --t-title:   24px;
   --t-lead:    19px;
@@ -64,11 +64,11 @@
 .pd-hour { font-size: var(--t-micro); stroke: var(--sea); stroke-width: 5px; paint-order: stroke; stroke-linejoin: round; }
 .pd-hour.is-dim, .pd .is-dim { fill: var(--quiet); }
 
-.pd-figure .pd-big { font-size: var(--t-display); font-weight: 500; letter-spacing: -0.02em; }
-.pd-figure.is-hero .pd-big { font-size: var(--t-hero); }
+.pd-figure .pd-big { font-size: var(--t-display); font-weight: 500; letter-spacing: -0.03em; }
+.pd-lead { stroke: var(--paper); stroke-opacity: 0.6; }
 .pd-figure.is-yellow .pd-big, .pd-figure.is-yellow .pd-small:not(.is-dim) { fill: var(--bus); }
 .pd-figure .pd-small { font-size: var(--t-label); }
-.pd-figure .pd-cap { font-size: var(--t-body); font-weight: 500; }
+.pd-figure .pd-cap { font-size: var(--t-lead); font-weight: 500; }
 
 .pd-run { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .pd-run.is-fwd { stroke: var(--bus); stroke-width: 1.4px; stroke-opacity: 0.85; }
@@ -76,8 +76,7 @@
 .pd-run.is-added { stroke-width: 3.6px; stroke-opacity: 1; }
 .pd-carried { fill: var(--bus); }
 .pd-left { fill: var(--warn); }
-.pd-range { stroke: var(--paper); stroke-opacity: 0.8; stroke-width: 1.5px; }
-.pd-note .pd-lead { font-size: var(--t-lead); font-weight: 600; stroke: var(--sea); stroke-width: 6px; paint-order: stroke; }
+.pd-note .pd-lead-note { font-size: var(--t-body); font-weight: 600; fill: var(--warn); stroke: var(--sea); stroke-width: 6px; paint-order: stroke; }
 .pd-note .pd-body { font-size: var(--t-body); fill: var(--quiet); stroke: var(--sea); stroke-width: 6px; paint-order: stroke; }
 
 .plan__key { margin: 14px 0 0; font-size: var(--t-label); color: var(--quiet); display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: baseline; max-width: 100%; }
@@ -85,7 +84,6 @@
 .plan__swatch { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; flex: none; }
 .plan__swatch--carried { background: var(--bus); }
 .plan__swatch--left { background: var(--warn); }
-.plan__swatch--range { width: 18px; height: 2px; background: var(--paper); vertical-align: 4px; }
 .plan__swatch--fwd, .plan__swatch--rev { width: 18px; height: 3px; vertical-align: 4px; }
 .plan__swatch--fwd { background: var(--bus); }
 .plan__swatch--rev { background: var(--paper); }
@@ -141,3 +139,30 @@
 }
 
 .plan__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; font-size: var(--t-body); }
+
+/* The wall: the masthead lies over the island, which runs off the page; the whole story fits one screen. */
+.plan__zoom { position: relative; }
+.plan__top { position: relative; }
+.plan__top .plan__bar { position: absolute; z-index: 2; top: 0; left: 0; right: 0; padding-top: 14px; pointer-events: none; }
+.plan__top .plan__bar > * { pointer-events: auto; }
+.plan__top.is-wall .plan__bar { align-items: flex-start; }
+.plan__top.is-wall .plan__controls { flex-direction: column; align-items: flex-end; gap: 0; }
+.plan__top .plan__brand, .plan__top .plan__nav a, .plan__top .plan__seg button { text-shadow: 0 0 10px var(--sea), 0 0 3px var(--sea); }
+.plan__top.is-tall .plan__bar { flex-direction: column; align-items: flex-start; }
+.plan__top.is-wall .plan__seg button { min-width: 40px; padding: 0 8px; }
+.plan__tall-controls { padding: 4px var(--plan-gutter, 20px) 0; }
+.plan__tall-controls .plan__controls { margin-left: 0; width: 100%; gap: 0 20px; }
+.plan__basis { margin: 8px 0 0; max-width: none; font-size: var(--t-micro); }
+.plan__key { margin-top: 8px; }
+.plan__answers { margin-top: 12px; }
+.plan__answer { padding: 12px 28px 6px 0; }
+.plan__answer + .plan__answer { padding-left: 28px; }
+.plan__answer .plan__q { font-size: var(--t-lead); }
+.plan__answer .plan__note { font-size: var(--t-body); max-width: 56ch; color: var(--paper); }
+.plan__top.is-tall + .plan__tall-controls + .plan__main .plan__answers { margin-top: 20px; }
+
+.plan__top.is-wall .plan__bar { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: start; gap: 0 28px; }
+.plan__top.is-wall .plan__brand { grid-area: 1 / 1; padding-top: 8px; }
+.plan__top.is-wall .plan__nav { grid-area: 2 / 1; margin-left: -10px; }
+.plan__top.is-wall .plan__controls { grid-area: 1 / 2 / 3 / 3; justify-self: end; }
+.plan__top.is-wall .plan__seg button { font-size: var(--t-label); min-width: 36px; padding: 0 6px; }
