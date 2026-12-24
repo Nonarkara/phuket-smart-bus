@@ -25,10 +25,10 @@ const BUS_CITATIONS: Citation[] = [
     href: "https://www.phuket.go.th/webpk/file_data/hilight/hilight2567.pdf"
   },
   {
-    text: "Phuket Smart Bus — official PKSB timetable (effective 18 Jan 2025),",
+    text: "Phuket Smart Bus — official PKSB timetable (effective 16 Jan 2026),",
 
-    meta: "Rawai Beach ↔ Phuket Airport: 20 departures a day each direction. From the airport 08:15 to 23:30; to it 05:30 to 19:30 — the first two northbound trips start at Kata Palm, not Rawai. End to end about 2 h 10 (2 h 27 on the way up), ฿100 flat fare.",
-    href: "https://bus.nonarkara.org/"
+    meta: "Rawai Beach ↔ Phuket Airport: 30 departures a day from the airport, 08:15 to 23:30, every 30 minutes for most of the day; 28 to it, 05:20 to 19:30, five of them starting at Kata Palm. End to end 2 h 20 going south and about 2 h 30 going north, ฿100 flat fare.",
+    href: "https://phuketsmartbus.com/timetable"
   },
   {
     text: "The Thaiger / RTPS — Orange Line Route 8411 reporting,",
@@ -75,7 +75,7 @@ type Operator = {
 export function PhuketBusSystems({ lang = "en" }: { lang?: Lang }) {
   const operatorStats: Stat[] = [
     { value: "3", label: tr("pbStat1Label", lang), note: tr("pbStat1Note", lang) },
-    { value: "20", label: tr("pbStat2Label", lang), note: tr("pbStat2Note", lang) },
+    { value: "30 / 28", label: tr("pbStat2Label", lang), note: tr("pbStat2Note", lang) },
     { value: "฿100", label: tr("pbStat3Label", lang), note: tr("pbStat3Note", lang) },
     { value: "~230/day", label: tr("pbStat4Label", lang), note: tr("pbStat4Note", lang) }
   ];
@@ -156,13 +156,13 @@ export function PhuketBusSystems({ lang = "en" }: { lang?: Lang }) {
       </div>
 
 
-      {/* The timetable itself. The "20" above is a published figure, and a
+      {/* The timetable itself. The "30 / 28" above is a published figure, and a
           reader who distrusts it can check the document the operator
           publishes. */}
       <figure className="pb-evidence">
         <img
-          src={`${import.meta.env.BASE_URL}toolkit/evidence/pksb-timetable-2025-01-18.webp`}
-          alt="Phuket Smart Bus official timetable, effective 18 January 2025: Rawai Beach to Phuket Airport and Phuket Airport to Rawai Beach, ten vehicles, ฿100 flat fare"
+          src={`${import.meta.env.BASE_URL}toolkit/evidence/pksb-timetable-2026-01-16.webp`}
+          alt="Phuket Smart Bus official timetable, effective 16 January 2026: Phuket Airport to Rawai Beach, 30 departures from 08:15 to 23:30"
           width={724}
           height={1024}
           /* Not lazy. The tab is click-to-open, so the fetch only happens when
@@ -171,12 +171,11 @@ export function PhuketBusSystems({ lang = "en" }: { lang?: Lang }) {
           decoding="async"
         />
         <figcaption>
-          <strong>PKSB official timetable, effective 18 January 2025.</strong>{" "}
-          The scan the &ldquo;20 departures&rdquo; figure is read from. The
-
-          published schedule lists 20 departures a day from the airport
-          (08:15 to 23:30) and 20 a day to it (05:30 to 19:30) — the first
-          two of those start at Kata Palm, not Rawai. The model runs on exactly
+          <strong>PKSB official timetable, effective 16 January 2026.</strong>{" "}
+          The southbound sheet, one of the two the figures are read from
+          (<a href="https://phuketsmartbus.com/timetable">both are on the operator&rsquo;s site</a>). It lists 30 departures a day
+          from the airport (08:15 to 23:30). The northbound sheet lists 28 to it
+          (05:20 to 19:30), five of which start at Kata Palm, not Rawai. The model runs on exactly
           these trips, transcribed into{" "}
           <code>src/data/timetables/</code>. The figure is here so a reader can
           check it.

@@ -74,7 +74,7 @@ export function SimulationControls({ layout = "bar", clockState, onClockStateCha
       <button type="button" className={`v2-timebar__speed ${choice.recorded ? "is-active" : ""}`} aria-pressed={choice.recorded} onClick={() => choice.onChange(true)} title="The departures the bus trackers recorded that day. Complete trips only.">
         {choice.recordedLabel}
       </button>
-      <button type="button" className={`v2-timebar__speed ${choice.recorded ? "" : "is-active"}`} aria-pressed={!choice.recorded} onClick={() => choice.onChange(false)} title="The published PKSB timetable, 20 departures each way.">
+      <button type="button" className={`v2-timebar__speed ${choice.recorded ? "" : "is-active"}`} aria-pressed={!choice.recorded} onClick={() => choice.onChange(false)} title="The published PKSB timetable, 30 departures from the airport, 28 to it.">
         Timetable
       </button>
     </div>

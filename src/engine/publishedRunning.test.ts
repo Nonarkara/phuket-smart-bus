@@ -9,10 +9,10 @@ const median = (v: number[]) => {
 
 describe("the published running time", () => {
   it("is what the official timetable says, not the 95 min comparison figure", () => {
-    expect(AIRPORT_PUBLISHED.fwd).toBe(130);
-    expect(AIRPORT_PUBLISHED.rev).toBe(147);
+    expect(AIRPORT_PUBLISHED.fwd).toBe(140);
+    expect(AIRPORT_PUBLISHED.rev).toBe(152);
     expect(AIRPORT_PUBLISHED.line).toBeGreaterThan(125);
-    expect(AIRPORT_PUBLISHED.line).toBeLessThan(150);
+    expect(AIRPORT_PUBLISHED.line).toBeLessThan(153);
   });
 
   it("agrees with the trips the simulator reads from the same files (one source, checked)", () => {

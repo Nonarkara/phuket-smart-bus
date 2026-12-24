@@ -4,8 +4,9 @@
  * The figure of 95 minutes for Airport ↔ Rawai was written down in six
  * modules as "the published running time". It is not: it is the
  * passenger-facing comparison number in the taxi-vs-bus table. The official
- * PKSB timetable's own first-stop → last-stop times are a median 130 min
- * Airport → Rawai and 147 min Rawai → Airport (range 102–147). Every screen
+ * PKSB timetable's own first-stop → last-stop times are a median 140 min
+ * Airport → Rawai and 152 min Rawai → Airport (range 117–157, in force since
+ * 16 January 2026). Every screen
  * that judged a real bus against "the timetable" with 95 was calling a
  * normal trip 35–50 minutes late.
  *

@@ -221,3 +221,19 @@ describe("the planner's room for an added bus follows the headway", () => {
     expect(exclusionMin([495, 540, 600, 660, 720, 780])).toBe(20);
   });
 });
+
+describe("two northbound trips at the same minute", () => {
+  // The January 2026 timetable has a 07:45 from Kata Palm and a 07:45 from Rawai.
+  const base = tiny({ northbound: [
+    { originDepMin: 465, airportArriveMin: 592 },
+    { originDepMin: 465, airportArriveMin: 622 },
+    { originDepMin: 525, airportArriveMin: 652 },
+  ] });
+  const arrivals = (e: Parameters<typeof applyEdit>[1]) => applyEdit(base, e).scenario.northbound.map((t) => t.airportArriveMin);
+
+  it("each keeps its own arrival, and an edit touches one of them", () => {
+    expect(arrivals({ kind: "add", dir: "rev", atMin: 700 }).slice(0, 3)).toEqual([592, 622, 652]);
+    expect(arrivals({ kind: "remove", dir: "rev", atMin: 465 })).toEqual([592, 652]);
+    expect(arrivals({ kind: "move", dir: "rev", fromMin: 465, toMin: 480 })).toEqual([592, 637, 652]);
+  });
+});

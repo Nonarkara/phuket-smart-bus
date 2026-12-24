@@ -24,7 +24,7 @@ import lineGeometry from "@shared/lineGeometry.json";
 
 /** Airport ↔ Rawai road length, from the official GIS line (~54 km). A bus trip covers all of it. */
 const AIRPORT_LINE_KM = (lineGeometry.find((l) => l.routeId === "rawai-airport")?.lengthM ?? 54_252) / 1000;
-/** Published Airport → Rawai running time: the timetable's own end-to-end median (130 min; 95 is the taxi-comparison figure). */
+/** Published Airport → Rawai running time: the timetable's own end-to-end median (140 min; 95 is the taxi-comparison figure). */
 const PUBLISHED_TRIP_MIN = AIRPORT_PUBLISHED.fwd;
 import {
   atMinute,
@@ -311,7 +311,7 @@ export function getLiveTotals(nowMin: number): LiveTotals {
   const co2BusKg = Math.round(paxDelivered * AVG_TRIP_KM * CO2_KG_PER_PAX_KM_BUS);
   // Bus trips and bus-km, BOTH directions. A trip runs the whole line
   // (AIRPORT_LINE_KM) and takes that day's measured median when the simulation
-  // runs on recorded departures, else the published timetable's (130 min). A bus still on the
+  // runs on recorded departures, else the published timetable's (140 min). A bus still on the
   // road counts the share of the line it has covered. (Passenger-km — the 28 km
   // average ride — is a different quantity and only feeds CO₂.)
   const tripMin = getMeasuredAirportSupply()?.medianTripMin ?? PUBLISHED_TRIP_MIN;

@@ -44,7 +44,7 @@ type DayResponse = {
 };
 
 const BKK_OFFSET_MS = 7 * 3_600_000;
-/** Published PKSB end-to-end running time (timetable effective 18 Jan 2025). Only the Airport line is published. */
+/** Published PKSB end-to-end running time (timetable effective 16 Jan 2026). Only the Airport line is published. */
 const TIMETABLE_MIN: Record<string, number> = { "rawai-airport": AIRPORT_PUBLISHED.line };
 /** The running time 85% of real trips made — the usual schedule-setting rule. */
 const PLAN_PCTL = 0.85;

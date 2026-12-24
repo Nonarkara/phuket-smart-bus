@@ -456,9 +456,9 @@ export const PB: Record<string, Entry> = {
   // Operator stats
   pbStat1Label: e("formal bus operators in Phuket", "ผู้ประกอบการรถบัสทางการในภูเก็ต", "普吉的正式巴士运营商", "푸껫의 공식 버스 운영사"),
   pbStat1Note: e("PKCD/PKSB \u00b7 Phuket Mahanakorn \u00b7 Orange Line", "PKCD/PKSB \u00b7 ภูเก็ตมหานคร \u00b7 สายส้ม", "PKCD/PKSB \u00b7 普吉马哈纳空 \u00b7 橙线", "PKCD/PKSB \u00b7 푸껫 마하나콘 \u00b7 오렌지 라인"),
-  pbStat2Label: e("daily Airport Line departures (each direction)", "เที่ยวรถสายสนามบินต่อวัน (แต่ละทิศทาง)", "每日机场线出发班次（每个方向）", "일일 공항 노선 출발편 (각 방향)"),
-  pbStat2Note: e("PKSB timetable, effective Jan 2025", "ตารางเวลา PKSB มีผล ม.ค. 2025", "PKSB时刻表，2025年1月生效", "PKSB 시간표, 2025년 1월 시행"),
-  pbStat3Label: e("flat fare, Airport \u2194 Rawai (95 min)", "ค่าโดยสารราคาเดียว สนามบิน \u2194 ราไวย์ (95 นาที)", "统一票价，机场 ↔ 拉威（95分钟）", "균일 요금, 공항 ↔ 라와이 (95분)"),
+  pbStat2Label: e("daily Airport Line departures (from / to the airport)", "เที่ยวรถสายสนามบินต่อวัน (ออกจาก / ไปสนามบิน)", "每日机场线班次（从机场出发 / 前往机场）", "일일 공항 노선 출발편 (공항 출발 / 공항행)"),
+  pbStat2Note: e("PKSB timetable, effective Jan 2026", "ตารางเวลา PKSB มีผล ม.ค. 2026", "PKSB时刻表，2026年1月生效", "PKSB 시간표, 2026년 1월 시행"),
+  pbStat3Label: e("flat fare, Airport \u2194 Rawai (2 h 20)", "ค่าโดยสารราคาเดียว สนามบิน \u2194 ราไวย์ (2 ชม. 20 นาที)", "统一票价，机场 ↔ 拉威（2小时20分）", "균일 요금, 공항 ↔ 라와이 (2시간 20분)"),
   pbStat3Note: e("vs \u0e32600\u20131,200 Grab/taxi", "เทียบกับ \u0e32600\u20131,200 Grab/แท็กซี่", "对比฿600–1,200打车/出租车", "Grab/택시 ฿600–1,200 대비"),
   pbStat4Label: e("Dragon Line average boardings", "การขึ้นรถเฉลี่ยสายมังกร", "龙线平均上车人数", "드래곤 라인 평균 승차"),
   pbStat4Note: e("Phuket provincial report, 2024", "รายงานจังหวัดภูเก็ต, 2024", "普吉省报告，2024年", "푸껫 성 보고서, 2024"),
@@ -471,7 +471,7 @@ export const PB: Record<string, Entry> = {
 
   pbOp1Name: e("Phuket City Development Smart Bus", "ภูเก็ต ซิตี้ ดีเวลลอปเมนท์ สมาร์ท บัส", "普吉城市发展智能巴士", "푸껫 시티 디벨lop먼트 스마트 버스"),
   pbOp1Fleet: e("10 Airport Line vehicles (\u0e01\u0e021001\u20131010) + 7 Patong Line (\u0e01\u0e042001\u20132007) + 3 Dragon Line (\u0e01\u0e073001\u20133003)", "รถสายสนามบิน 10 คัน (\u0e01\u0e021001\u20131010) + สายป่าตอง 7 คัน (\u0e01\u0e042001\u20132007) + สายมังกร 3 คัน (\u0e01\u0e073001\u20133003)", "机场线10辆车（กข 1001–1010）+ 芭东线7辆（กค 2001–2007）+ 龙线3辆（กง 3001–3003）", "공항 노선 차량 10대 (กข 1001–1010) + 파통 노선 7대 (กค 2001–2007) + 드래곤 노선 3대 (กง 3001–3003)"),
-  pbOp1Routes: e("Airport Line (Rawai \u2194 HKT, ~95 min), Patong Line (Patong \u2194 Old Town), Dragon Line (Old Town loop)", "สายสนามบิน (ราไวย์ \u2194 HKT, ~95 นาที), สายป่าตอง (ป่าตอง \u2194 เมืองเก่า), สายมังกร (วนรอบเมืองเก่า)", "机场线（拉威 ↔ HKT，约95分钟），芭东线（芭东 ↔ 古城），龙线（古城环线）", "공항 노선 (라와이 ↔ HKT, ~95분), 파통 노선 (파통 ↔ 올드타운), 드래곤 노선 (올드타운 순환)"),
+  pbOp1Routes: e("Airport Line (Rawai \u2194 HKT, ~2 h 20), Patong Line (Patong \u2194 Old Town), Dragon Line (Old Town loop)", "สายสนามบิน (ราไวย์ \u2194 HKT, ~2 ชม. 20 นาที), สายป่าตอง (ป่าตอง \u2194 เมืองเก่า), สายมังกร (วนรอบเมืองเก่า)", "机场线（拉威 ↔ HKT，约2小时20分），芭东线（芭东 ↔ 古城），龙线（古城环线）", "공항 노선 (라와이 ↔ HKT, ~2시간 20분), 파통 노선 (파통 ↔ 올드타운), 드래곤 노선 (올드타운 순환)"),
   pbOp1Fare: e("\u0e32100 flat, Airport Line \u00b7 \u0e3240\u2013100 zone-based on other lines", "\u0e32100 ราคาเดียว สายสนามบิน \u00b7 \u0e3240\u2013100 ตามโซนในสายอื่น", "฿100统一价，机场线 · 其他线路฿40–100分区计价", "฿100 균일, 공항 노선 · 기타 노선 ฿40–100 구역별"),
   pbOp1Coverage: e("North\u2013south spine: Airport \u2192 Thalang \u2192 Phuket Town \u2192 Kata/Karon \u2192 Rawai. East\u2013west: Patong \u2194 Old Town.", "แกนเหนือ\u2013ใต้: สนามบิน \u2192 ถลาง \u2192 เมืองภูเก็ต \u2192 กะตะ/กะรน \u2192 ราไวย์ ตะวันออก\u2013ตะวันตก: ป่าตอง \u2194 เมืองเก่า", "南北主轴：机场 → 他朗 → 普吉镇 → 卡塔/卡伦 → 拉威。东西：芭东 ↔ 古城。", "남북 축: 공항 → 탈랑 → 푸껫 타운 → 카타/카론 → 라와이. 동서: 파통 ↔ 올드타운."),
   pbOp1Status: e("Operational. The system this website simulates.", "ดำเนินการอยู่ เป็นระบบที่เว็บไซต์นี้จำลอง", "运营中。本网站模拟的系统。", "운영 중. 이 웹사이트가 시뮬레이션하는 시스템."),
@@ -570,17 +570,17 @@ export const PB: Record<string, Entry> = {
     "PKSB의 공항 노선은 ฿100에 파통으로 직행. 그것이 구조적 이점 — 그리고 구조적 질문: 직행 서비스가 연간 1750만 HKT 승객 중 충분히 유치하여 차량 대열을 정당화할 수 있는가? USASCP 조사는 답이 '그렇다'고 밝혔습니다, 서비스가 신뢰할 수 있고, 정보가 명확하며, 라스트 마일 연결이 해결된다면. 엔진은 정확히 그것을 모델링합니다."
   ),
   pbPksbLabel: e("PKSB Airport Line", "สายสนามบิน PKSB", "PKSB机场线", "PKSB 공항 노선"),
-  pbPksbNote: e("HKT \u2192 Patong direct \u00b7 95 min \u00b7 0 transfers", "HKT \u2192 ป่าตองตรง \u00b7 95 นาที \u00b7 ต่อ 0 ครั้ง", "HKT → 芭东直达 · 95分钟 · 0次换乘", "HKT → 파통 직행 · 95분 · 환승 0회"),
+  pbPksbNote: e("HKT \u2192 Patong direct \u00b7 90 min \u00b7 0 transfers", "HKT \u2192 ป่าตองตรง \u00b7 90 นาที \u00b7 ต่อ 0 ครั้ง", "HKT → 芭东直达 · 90分钟 · 0次换乘", "HKT → 파통 직행 · 90분 · 환승 0회"),
   pbOrangeLabel: e("Orange Line + transfer", "สายส้ม + ต่อรถ", "橙线 + 换乘", "오렌지 라인 + 환승"),
   pbOrangeNote: e("HKT \u2192 Bus Terminal 1 \u2192 songthaew \u2192 Patong \u00b7 ~120 min \u00b7 2 transfers", "HKT \u2192 สถานีขนส่ง 1 \u2192 สองแถว \u2192 ป่าตอง \u00b7 ~120 นาที \u00b7 ต่อ 2 ครั้ง", "HKT → 客运总站1 → 双条车 → 芭东 · 约120分钟 · 2次换乘", "HKT → 버스 터미널 1 → 송태우 → 파통 · ~120분 · 환승 2회"),
 
   // Research panels
   pbRp1Title: e("Sources: operators, fares, fleet rosters and regulatory bodies", "แหล่งข้อมูล: ผู้ประกอบการ ค่าโดยสาร กองยานพาหนะ และหน่วยงานกำกับ", "来源：运营商、票价、车队和监管机构", "출처: 운영사, 요금, 차량 대열 및 규제 기관"),
   pbRp1Body: e(
-    "Fleet rosters (\u0e01\u0e021001\u20131010, \u0e01\u0e042001\u20132007, \u0e01\u0e073001\u20133003) and the Airport Line timetable are from the official PKSB schedule effective 18 January 2025, built into this repository's engine/config.ts. Dragon Line ridership (~230/day) is from the Phuket Provincial Government's 2024 highlights document. Orange Line details are from RTPS and local news reporting. The regulatory structure is summarised from the USASCP toolkit's governance section (pp. 13\u201314).",
-    "กองยานพาหนะ (\u0e01\u0e021001\u20131010, \u0e01\u0e042001\u20132007, \u0e01\u0e073001\u20133003) และตารางเวลาสายสนามบินมาจากตาราง PKSB ทางการมีผล 18 มกราคม 2025 สร้างใน engine/config.ts ของพื้นที่เก็บนี้ ผู้โดยสารสายมังกร (~230/วัน) มาจากเอกสารจุดเด่น 2024 ของจังหวัดภูเก็ต รายละเอียดสายส้มจาก RTPS และข่าวท้องถิ่น โครงสร้างกฎระเบียบสรุปจากส่วนกำกับดูแลของชุดเครื่องมือ USASCP (หน้า 13\u201314)",
-    "车队（กข 1001–1010、กค 2001–2007、กง 3001–3003）和机场线时刻表来自2025年1月18日生效的官方PKSB时刻表，已构建到本仓库的engine/config.ts中。龙线客流（约230/天）来自普吉省政府2024年亮点文件。橙线详情来自RTPS和当地新闻报道。监管结构摘自USASCP工具包的治理部分（第13–14页）。",
-    "차량 대열 (กข 1001–1010, กค 2001–2007, กง 3001–3003) 및 공항 노선 시간표는 2025년 1월 18일 시행 공식 PKSB 일정에서 가져와 이 저장소의 engine/config.ts에 구축됨. 드래곤 라인 승객(~230/일)은 푸껫 성 정부 2024년 하이라이트 문서에서. 오렌지 라인 세부사항은 RTPS 및 지역 뉴스 보도에서. 규제 구조는 USASCP 툴킷의 거버넌스 섹션(pp. 13–14)에서 요약."
+    "Fleet rosters (\u0e01\u0e021001\u20131010, \u0e01\u0e042001\u20132007, \u0e01\u0e073001\u20133003) and the Airport Line timetable are from the official PKSB schedule effective 16 January 2026, built into this repository's engine/config.ts. Dragon Line ridership (~230/day) is from the Phuket Provincial Government's 2024 highlights document. Orange Line details are from RTPS and local news reporting. The regulatory structure is summarised from the USASCP toolkit's governance section (pp. 13\u201314).",
+    "กองยานพาหนะ (\u0e01\u0e021001\u20131010, \u0e01\u0e042001\u20132007, \u0e01\u0e073001\u20133003) และตารางเวลาสายสนามบินมาจากตาราง PKSB ทางการมีผล 16 มกราคม 2026 สร้างใน engine/config.ts ของพื้นที่เก็บนี้ ผู้โดยสารสายมังกร (~230/วัน) มาจากเอกสารจุดเด่น 2024 ของจังหวัดภูเก็ต รายละเอียดสายส้มจาก RTPS และข่าวท้องถิ่น โครงสร้างกฎระเบียบสรุปจากส่วนกำกับดูแลของชุดเครื่องมือ USASCP (หน้า 13\u201314)",
+    "车队（กข 1001–1010、กค 2001–2007、กง 3001–3003）和机场线时刻表来自2026年1月16日生效的官方PKSB时刻表，已构建到本仓库的engine/config.ts中。龙线客流（约230/天）来自普吉省政府2024年亮点文件。橙线详情来自RTPS和当地新闻报道。监管结构摘自USASCP工具包的治理部分（第13–14页）。",
+    "차량 대열 (กข 1001–1010, กค 2001–2007, กง 3001–3003) 및 공항 노선 시간표는 2026년 1월 16일 시행 공식 PKSB 일정에서 가져와 이 저장소의 engine/config.ts에 구축됨. 드래곤 라인 승객(~230/일)은 푸껫 성 정부 2024년 하이라이트 문서에서. 오렌지 라인 세부사항은 RTPS 및 지역 뉴스 보도에서. 규제 구조는 USASCP 툴킷의 거버넌스 섹션(pp. 13–14)에서 요약."
   ),
   pbRp2Title: e("The regulatory stack \u2014 DLT, OTP, CMLT and the hotel-stop ban", "ชั้นกฎระเบียบ \u2014 DLT, OTP, CMLT และการห้ามจอดที่โรงแรม", "监管架构——DLT、OTP、CMLT和酒店停车禁令", "규제 체계 — DLT, OTP, CMLT 및 호텔 정차 금지"),
   pbRp2Body: e(
