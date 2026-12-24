@@ -35,11 +35,11 @@ The public site is a Cloudflare Pages app. Pages Functions relay the public trac
 | Operations wall | [`/ops`](https://bus.nonarkara.org/ops) | Dispatch and the owner |
 | Same wall, older URL | [`/v2`](https://bus.nonarkara.org/v2) | `DashboardV2`, same component as `/ops` |
 | Fleet | [`/fleet`](https://bus.nonarkara.org/fleet) | One strip per line, map, buses that need a look |
-| Every tracker field | [`/fleet/raw`](https://bus.nonarkara.org/fleet/raw) | Sort, filter, export |
-| Study | [`/study`](https://bus.nonarkara.org/study) | Day and week archive |
+| One bus, and every tracker field | [`/fleet/raw`](https://bus.nonarkara.org/fleet/raw) | One bus's day on the island; the raw table; CSV and JSON |
+| Four weeks | [`/study`](https://bus.nonarkara.org/study) | Every recorded departure and long wait, a row a day, for each line |
 | Research | [`/research`](https://bus.nonarkara.org/research) | Trips, headways, time–distance diagram |
-| ROI | [`/roi`](https://bus.nonarkara.org/roi) | Fare, fleet, and capture sliders over sourced constants |
-| Governor | [`/governor`](https://bus.nonarkara.org/governor) | Impact framing |
+| What a trip earns | [`/roi`](https://bus.nonarkara.org/roi) | How many riders pay for one airport trip, and for a new bus's loan. By estimate. |
+| Road safety | [`/governor`](https://bus.nonarkara.org/governor) | Foreigners killed and injured on Phuket's roads, by district (ThaiRSC, to 20 May 2026) |
 | Driver tablet | [`/driver/กข 1001 ภูเก็ต`](https://bus.nonarkara.org/driver/%E0%B8%81%E0%B8%82%201001%20%E0%B8%A0%E0%B8%B9%E0%B8%81%E0%B9%87%E0%B8%95) | One simulated bus |
 
 `/?demo=tuesday` installs a scripted clock. It is the same model.
@@ -192,7 +192,8 @@ Pages bindings are not env vars. `wrangler.toml` binds KV `GPS_HISTORY` and D1 `
 | PKSB timetable, effective 16 January 2026 ([phuketsmartbus.com/timetable](https://phuketsmartbus.com/timetable), read 24 December 2026) | Airport-line running times (140 minutes south, 152 north) and the departures the model boards | Transcribed by `scripts/build-timetables.py` into `src/data/timetables/` and `server/data/`. The schedule is the operator’s. Using it is not an endorsement. |
 | `server/data/fixtures/peak-day-flights.json` | Demand. The file says airport HKT, date 2025-12-27, `totalFlights` 380: 190 arrivals and 190 departures. | A fixture in this repo, not a live airport feed. `opsFlightSchedule.ts` fuzzes it by weekday: 5% cancellation, ±15% passengers, ±10 minutes, plus the charter list in that file. |
 | `src/engine/travelBehavior.ts` | Share of arrivals who join the bus queue, by origin region | Heuristics, stated as heuristics. Not a ridership census. |
-| `src/engine/roi.ts` | `/roi` and the CO₂ factors the wall reuses | Each constant in that file names its source in a comment (APTA 2018 update for the CO₂ factors, and the other notes beside the numbers). |
+| `src/engine/tripCost.ts` | `/roi`: the line's own length, the timetable's trips, the pump price of diesel (dated), and this project's assumed costs | The assumptions are labelled as such on the page. |
+| `src/engine/roi.ts` | The CO₂ factors and the cost of a bus-day the wall and `/plan` reuse | Each constant in that file names its source in a comment (APTA 2018 update for the CO₂ factors, and the other notes beside the numbers). |
 | OpenStreetMap raster tiles | Basemap on the passenger map, the operations map, and the fleet map | © OpenStreetMap contributors. Data is [ODbL](https://www.openstreetmap.org/copyright). Tile use is subject to the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). |
 | OpenTopoMap, RainViewer, NASA EOSDIS GIBS | Optional layers. Attribution strings in `src/engine/dataProvider.ts` and `DesktopSatelliteBackdrop.tsx` are `OpenTopoMap`, `RainViewer`, and `NASA EOSDIS GIBS`. | Those providers’ own terms. |
 | GISTDA | Satellite tiles and PM2.5 when `VITE_GISTDA_API_KEY` is set (`src/engine/gistda.ts`) | Geo-Informatics and Space Technology Development Agency, Thailand. The key is for their rate limit. This repo does not attach an open-data licence to the imagery. |

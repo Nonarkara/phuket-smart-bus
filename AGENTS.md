@@ -84,9 +84,6 @@ src/
 │   │   └── SimulationControls.tsx # Speed, DAY·60s, day picker
 │   ├── WelcomeSheet.tsx        # Tourist bottom sheet
 │   ├── DecisionPanel.tsx       # "Go now" advice card
-│   ├── GovernorDashboard.tsx   # /governor — AI decision picture
-│   ├── RoiCalculator.tsx       # /roi — investor payback
-│   ├── DriverTablet.tsx        # /driver — driver view
 │   └── ... (16 components total)
 ├── data/upstream/              # Bundled GeoJSON routes + stops + fixtures
 ├── lib/

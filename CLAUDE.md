@@ -102,14 +102,14 @@ src/
 │   │   ├── NowScreen.tsx       # /ops first screen and its evidence (now.css)
 │   │   ├── NowDrawing.tsx      # The island, the airport road and the day's runs, one SVG
 │   │   ├── MainNav.tsx         # The four places: Now, Buses, Trips, Plan
+│   │   ├── PlanNav.tsx         # Plan's three pages: Buses to add, What a trip earns, Road safety
+│   │   ├── TripEarns.tsx, RoadSafety.tsx, DriverTablet.tsx # /roi, /governor, /driver
+│   │   ├── Study.tsx, FleetDetail.tsx, OneBusDrawing.tsx # /study (four weeks), /fleet/raw (one bus, table)
 │   │   ├── V2LiveMap.tsx       # Wall-screen map (imperative markers)
 │   │   ├── V2Shared.tsx        # Counter, InsightCard, helpers
 │   │   └── SimulationControls.tsx # Speed, DAY·60s, day picker
 │   ├── WelcomeSheet.tsx        # Tourist bottom sheet
 │   ├── DecisionPanel.tsx       # "Go now" advice card
-│   ├── GovernorDashboard.tsx   # /governor — AI decision picture
-│   ├── RoiCalculator.tsx       # /roi — investor payback
-│   ├── DriverTablet.tsx        # /driver — driver view
 │   └── ... (16 components total)
 ├── data/upstream/              # Bundled GeoJSON routes + stops + fixtures
 ├── lib/
@@ -468,8 +468,8 @@ Still carrying 95 (recorded, not hidden): `fleetEfficiency.ts` was fixed the sam
 - **Branches**: only `main` plus `depa-usdot.nonarkara.org` (deploy branch for the toolkit site — keep). Retired work is kept as `archive/*` tags, not branches.
 - **Live URL**: https://bus.nonarkara.org (https://bus.nonarkara.org/ops = DashboardV2)
 - **Retired 2026-12-24**: `/capacity` → `/plan`, `/v2?view=insights` → `/ops` (`retiredTarget` in `src/lib/paths.ts`, plus 301s in `public/_redirects`).
-- **Routes**: `/` (tourist app, v1 chain), `/ops` (DashboardV2), `/v2` (legacy v1 dashboard), `/roi` (investor), `/governor` (God-mode), `/driver` (driver tablet)
-- **Real-fleet screens**: `/fleet` (FleetConsole + FleetDrawing — the island with every bus, the count, "needs a look", the buses of each line in road order), `/fleet/raw` (FleetDetail — every tracker field, sort/filter/export), `/research` (Research + TripsDrawing — one recorded day beside the road, waits, trip times, schedule running times), `/study` (week/month archive).
+- **Routes**: `/` (tourist app, v1 chain), `/ops` (DashboardV2), `/v2` (legacy v1 dashboard), `/roi` (what a trip earns, `src/engine/tripCost.ts`), `/governor` (road safety, ThaiRSC), `/driver` (a simulated bus's next stop; no lateness or passenger count, because nothing measures them)
+- **Real-fleet screens**: `/fleet` (FleetConsole + FleetDrawing — the island with every bus, the count, "needs a look", the buses of each line in road order), `/fleet/raw` (FleetDetail — one bus's day on the island, `?bus=&date=`; `?view=table` has every tracker field and the exports), `/research` (Research + TripsDrawing — one recorded day beside the road, waits, trip times, schedule running times), `/study` (four weeks, a row a day, three lines; links to `/research?date=&line=`).
 - **Deploying from a clean worktree** (when another agent has uncommitted work in the main tree): `git worktree add <dir> HEAD`, symlink `node_modules`, build there, and pass `--branch main` — a detached HEAD otherwise deploys as a *Preview* named "HEAD".
 
 ---
@@ -481,6 +481,8 @@ Still carrying 95 (recorded, not hidden): `fleetEfficiency.ts` was fixed the sam
 ---
 
 ## What Needs Work
+
+0. **Two costs for a bus-day** — `/plan` and the day report charge ฿2,192 (`ROI_CONSTANTS.operatingCostPerBusYear`, 35,000 km a year); `/roi` works out about ฿5,870 for four full 54 km trips. One of them must go before `/plan`'s number of buses is quoted to anyone.
 
 1. **Boat schedules** — ferry stops have updated times from phi-phi.com but the simulation doesn't model ferry passenger demand. Boat mode flights appear in the schedule rail as "BOAT" but contribute 0 to the bus queue.
 2. **i18n** — 919 lines of hardcoded strings. Should eventually be JSON files. The /ops page is English-only today.

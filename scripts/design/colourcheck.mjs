@@ -40,7 +40,7 @@ const PROPS = [
 // Controls that change the page's state without navigating.
 const CONTROLS = [
   '[role="tab"]', ".pass-switch__button", ".v2-mode-btn", ".v2-source__btn",
-  ".hub-tab-nav button", ".roi-nav-tab", ".fleet-tab", ".study-tab",
+  ".hub-tab-nav button", ".sea__seg button",
   '[class*="switch"] button', '[class*="toggle"] button',
 ];
 
