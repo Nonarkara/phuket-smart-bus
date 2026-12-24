@@ -151,7 +151,7 @@
 .plan__top.is-tall .plan__bar { flex-direction: column; align-items: flex-start; }
 .plan__top.is-wall .plan__seg button { min-width: 40px; padding: 0 8px; }
 .plan__tall-controls { padding: 4px var(--plan-gutter, 20px) 0; }
-.plan__tall-controls .plan__controls { margin-left: 0; width: 100%; gap: 0 20px; }
+.plan__tall-controls .plan__controls { margin-left: 0; width: 100%; gap: 0; flex-direction: column; align-items: flex-start; }
 .plan__basis { margin: 8px 0 0; max-width: none; font-size: var(--t-micro); }
 .plan__key { margin-top: 8px; }
 .plan__answers { margin-top: 12px; }
