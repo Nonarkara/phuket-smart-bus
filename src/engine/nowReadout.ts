@@ -128,6 +128,13 @@ function spans(hours: number[]): string {
   return out.join(" and ");
 }
 
+/** The first-screen version of the basis: one short line, the whole note sits under the hour table. */
+export function flightGapShort(): string {
+  return flightDataGapHours().arr.length + flightDataGapHours().dep.length > 0
+    ? "Typical day, scaled to AOT's 2025 average. Some hours have no flight data."
+    : "Typical day, scaled to AOT's 2025 average.";
+}
+
 /** The basis every rider figure on /ops, /plan and /opsim shares, in one place. Null only when nothing needs saying. */
 export function flightGapNote(): string | null {
   const g = flightDataGapHours();
