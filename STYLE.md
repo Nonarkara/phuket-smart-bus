@@ -418,10 +418,12 @@ Owner's decision, 2026-12-24 ("Let's build it"), replacing the page of figures a
 
 ## The fleet simulator (`/opsim`)
 
-Asked for by the owner on 2026-12-24: add buses, see what a bank needs to see, find the sweet spot, and make the case for going past it. The drawing itself awaits the owner's yes.
+Asked for by the owner on 2026-12-24, and again the same evening: the layout of Now in other colours, any number of buses, income against each cost, the month the buses turn a profit, and a game three lenders can play. The drawing awaits the owner's yes.
 
-- **Two figures lead: the fleet in yellow, its price in white**, at the two ends of the airport road. The road shows buses as close as that fleet can run them.
-- **One column for each added bus**, yellow for the fares its riders pay and sea green for what they save and the CO₂. One white line is what a bus costs. Where yellow falls under the line is the sweet spot; where the whole column does is the island's number.
-- **Two questions, never one score.** The bank's figures never contain savings or CO₂.
-- **Riders are a range on the first screen**: the sweet spot at half and at double stands beside the controls.
+- **Laid out like Now**: the island above, the graph under it, one yellow figure at each end. At the airport's end the fleet, at Rawai's end the years until the added buses make a profit.
+- **Red, like the ฿100 note that is the fare**, so nobody takes it for Now: ground `#450f20`, words `#fff0e8`, savings and CO₂ `#8fe0c0`, a warning `#ffa877`. Yellow keeps its job: the bus, its fares and the figure that matters. Scoped to `.os`.
+- **One graph of money**: costs stacked by kind on the price of the buses, fares as one yellow line that starts at nothing. Where the line comes out on top is the month of profit.
+- **Three lenders' chairs**: small bank, big bank, development bank. Types with typical terms, never offers, no bank's logo. A bank keeps score by interest earned, a development bank by its share of riders' savings and CO₂. "Deal" or "No deal" is a word with its reason, and a deal that leaves the owner poor says so.
+- **Two questions, never one score.** The two banks' figures never contain savings or CO₂.
+- **Riders are a range on the first screen**: the years to profit at half and at double stand under the figure.
 - **Every assumption is on the page, open to change, with its source and date, or the word "Assumed" in yellow.** The input grounds are the page's only filled shapes.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { co2Saved, CURVE, curveAt, curveFor, DEFAULTS, demandScale, fareNeeded, financeOf, MAX_ADDED, pays, planOf, rateOfReturn, ridersToPay, runningCost, supportNeeded, type FleetCurve } from "./fleetInvest";
+import { bestDeal, co2Saved, CURVE, curveAt, curveFor, dealOf, DEFAULTS, demandScale, fareNeeded, financeOf, LENDERS, loanBook, MAX_ADDED, pays, planOf, profitOf, rateOfReturn, ridersToPay, runningCost, scoreOf, supportNeeded, type FleetCurve } from "./fleetInvest";
 import { tripCost } from "./tripCost";
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -9,7 +9,7 @@ const curveOf = (perBus: number[]): FleetCurve => {
   const riders = [0];
   for (const r of perBus) riders.push(riders.at(-1)! + r);
   const flat = riders.map(() => 20);
-  const rows = [0.1, 3].map(() => ({ riders, waitMin: flat, gapMin: flat }));
+  const rows = [0.1, 3].map(() => ({ riders, fromAirport: riders, waitMin: flat, gapMin: flat }));
   return { ...CURVE, scales: [0.1, 3], curves: { recorded: rows, timetable: rows } };
 };
 
@@ -71,6 +71,60 @@ describe("fleetInvest", () => {
     expect(passengers("filled")).toBeCloseTo(passengers("listed"), 6);
     expect(CURVE.filled.modelPassengersPerDay).toBeGreaterThan(CURVE.modelPassengersPerDay);
     expect(planOf({ ...DEFAULTS, flights: "filled" }).cases[5]!.ridersPerDay).not.toBe(planOf(DEFAULTS).cases[5]!.ridersPerDay);
+  });
+  it("turns a profit in the month everything earned passes everything spent, purchase included", () => {
+    const c = planOf(DEFAULTS).cases[5]!;
+    const { month, sofar, roundTrips } = profitOf(DEFAULTS, c);
+    const end = sofar.at(-1)!;
+    expect(Object.values(end.spent).reduce((a, v) => a + v, 0)).toBeCloseTo(end.total, 2);
+    expect(end.fares - end.total).toBeCloseTo(c.years.reduce((a, y) => a + y.cash, 0) - c.ownMoney, 2);
+    const at = (m: number) => { const k = Math.floor((m - 1e-9) / 12); const t = m / 12 - k; const gap = (n: number) => sofar[n]!.fares - sofar[n]!.total; return gap(k) + (gap(k + 1) - gap(k)) * t; };
+    expect(at(month!)).toBeGreaterThanOrEqual(0);
+    expect(at(month! - 1)).toBeLessThan(0);
+    expect(roundTrips).toBeCloseTo((5 * 2 * DEFAULTS.daysPerYear * month!) / 12, 6);
+    expect(profitOf(DEFAULTS, planOf(DEFAULTS).cases[MAX_ADDED]!).month).toBeNull();
+  });
+  it("gives the bank its loan and interest when fares allow, and no more than the fares leave when they do not", () => {
+    const good = financeOf(DEFAULTS, 1, 200);
+    const book = loanBook(DEFAULTS, good);
+    expect(book.unpaid).toBe(0);
+    expect(book.lateMonths).toBe(0);
+    expect(book.gain).toBeCloseTo(good.years.reduce((a, y) => a + y.interest, 0), 0);
+    const empty = loanBook(DEFAULTS, financeOf(DEFAULTS, 1, 0));
+    expect(empty.received).toBe(0);
+    expect(empty.gain).toBe(-empty.lent);
+    expect(dealOf(DEFAULTS, financeOf(DEFAULTS, 1, 0))).toBe("unpaid");
+  });
+  it("pays only interest in the grace years, clears the loan after, and never lends past the bus's life", () => {
+    const i = { ...DEFAULTS, ...LENDERS.development, loanYears: 15 };
+    const c = financeOf(i, 1, 300);
+    expect(c.years[0]!.repaid).toBe(0);
+    expect(c.years[i.graceYears]!.repaid).toBeGreaterThan(0);
+    expect(c.years.at(-1)!.owed).toBe(0);
+    expect(c.grant + c.loan + c.ownMoney).toBeCloseTo(c.capital, 6);
+  });
+  it("brings fewer fares while riders are still finding the buses", () => {
+    const [now, slow] = [0, 12].map((rampMonths) => financeOf({ ...DEFAULTS, rampMonths }, 1, 100).years);
+    expect(slow![0]!.fares).toBeLessThan(now![0]!.fares);
+    expect(slow![1]!.fares).toBeCloseTo(now![1]!.fares, 6);
+  });
+  it("finds each lender a best deal that really is a deal, and none better one bus away", () => {
+    for (const id of ["small", "big", "development"] as const) {
+      const i = { ...DEFAULTS, ...LENDERS[id] };
+      const riders = planOf(i).cases.map((c) => c.ridersPerDay);
+      const best = bestDeal(id, i, riders)!;
+      const at = { ...i, loanShare: best.loanShare };
+      expect(dealOf(at, financeOf(at, best.added, riders[best.added]!))).toBe("yes");
+      const next = financeOf(at, best.added + 1, riders[best.added + 1]!);
+      expect(dealOf(at, next) !== "yes" || scoreOf(id, at, next) <= best.score + 1).toBe(true);
+    }
+  });
+  it("splits the added riders into from and to the airport", () => {
+    const p = planOf(DEFAULTS);
+    p.cases.forEach((c, n) => {
+      expect(p.fromAirport[n]!).toBeGreaterThanOrEqual(0);
+      expect(p.fromAirport[n]!).toBeLessThanOrEqual(c.ridersPerDay + 0.2);
+    });
   });
   it("saves more CO₂ on electricity than on diesel, and none with empty buses", () => {
     expect(co2Saved(DEFAULTS, 5, 100_000, "electric")).toBeGreaterThan(co2Saved(DEFAULTS, 5, 100_000, "diesel"));

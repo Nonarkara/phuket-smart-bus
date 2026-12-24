@@ -1,11 +1,11 @@
 /**
- * Rebuild src/data/fleetCurve.json: riders carried with 0 to 20 added buses, at
+ * Rebuild src/data/fleetCurve.json: riders carried with 0 to 40 added buses, at
  * eight strengths of demand, averaged over every usable recorded day and then
  * over the seven weekdays.
  *
  *   npx tsx --tsconfig tsconfig.app.json scripts/build-fleet-curve.ts [period.json]
  *
- * With no file it reads the public record. Takes about two minutes.
+ * With no file it reads the public record. Takes about three minutes.
  *
  * It runs twice, side by side: on the flight list as it is, and on the list with
  * its empty hours filled from the hours on either side. The filled one is a test
@@ -22,7 +22,7 @@ import { BASE_OPS_FLIGHTS, flightDataGapHours, getOpsFlightScheduleFor } from ".
 import { recordedDaysOf } from "../src/engine/planBasis";
 import { AIRPORT_PUBLISHED } from "../src/engine/publishedRunning";
 
-const MAX_ADDED = 20;
+const MAX_ADDED = 40;
 /** 1 is the airport's average day, as the engine scales it. */
 const SCALES = [0.2, 0.35, 0.5, 0.7, 1, 1.4, 2, 2.8];
 const FILLED = process.argv.includes("--filled");
@@ -70,7 +70,7 @@ for (let dow = 0; dow < 7; dow++) {
   SCALES.forEach((scale, i) => {
     const curves = mine.map((r) => dayCurve(dow, r.supply!, scale, MAX_ADDED));
     weeks.timetable[i]!.push(dayCurve(dow, timetable, scale, MAX_ADDED));
-    weeks.recorded[i]!.push({ riders: mean(curves.map((c) => c.riders)), waitMin: mean(curves.map((c) => c.waitMin)), gapMin: mean(curves.map((c) => c.gapMin)) });
+    weeks.recorded[i]!.push({ riders: mean(curves.map((c) => c.riders)), fromAirport: mean(curves.map((c) => c.fromAirport)), waitMin: mean(curves.map((c) => c.waitMin)), gapMin: mean(curves.map((c) => c.gapMin)) });
   });
   console.error(`${FILLED ? "filled" : "listed"} weekday ${dow}: ${mine.length} days`);
 }
@@ -84,7 +84,7 @@ const mostAtOnce = (trips: (typeof line)[number]) => {
   return steps.reduce((most, [, change]) => Math.max(most, (now += change)), 0);
 };
 const round = (xs: number[]) => xs.map((x) => Math.round(x * 10) / 10);
-const typical = (c: DayCurve[]) => ({ riders: round(mean(c.map((x) => x.riders))), waitMin: round(mean(c.map((x) => x.waitMin))), gapMin: round(mean(c.map((x) => x.gapMin))) });
+const typical = (c: DayCurve[]) => ({ riders: round(mean(c.map((x) => x.riders))), fromAirport: round(mean(c.map((x) => x.fromAirport))), waitMin: round(mean(c.map((x) => x.waitMin))), gapMin: round(mean(c.map((x) => x.gapMin))) });
 const out = {
   built: today,
   record: { from: used[0], to: used.at(-1), days: used.length },

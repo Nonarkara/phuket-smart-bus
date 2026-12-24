@@ -1,19 +1,22 @@
 /**
- * /opsim: add buses to the airport line and see what a bank sees. The first
- * screen holds the choice and its answer; under it the ten years of cash, what
- * can go wrong, the case for going past the bank's number, and every assumption
- * with its source, open to change. All money is by estimate and says so.
+ * /opsim: add buses to the airport line, and lend the money for them. Laid out
+ * like Now: the island above, the graph under it, the words at each end. The
+ * reader sits in one of three lenders' chairs and sees whether the deal holds.
+ * Under the first screen: one bus's costs, the three lenders side by side, the
+ * years of cash, what can go wrong, the case for the island, and every
+ * assumption with its source, open to change. All money is by estimate.
  */
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import {
-  AOT_YEAR, co2Saved, CURVE, DEFAULTS, fareNeeded, FLEET_TODAY, KG_PER_KWH, KG_PER_LITRE, KM_PER_BUS_DAY, MAX_ADDED, busPrice, pays, planOf, riderGain, ridersToPay, SEATS_OF, stressed, supportNeeded,
-  type Case, type Inputs, type Plan,
+  AOT_YEAR, bestDeal, co2Saved, CURVE, dealOf, DEFAULTS, fareNeeded, FLEET_TODAY, KG_PER_KWH, KG_PER_LITRE, KM_PER_BUS_DAY, LENDERS, loanBook, MAX_ADDED, pays, planOf, profitOf, riderGain, ridersToPay, runningCost, scoreOf, SEATS_OF, stressed, supportNeeded,
+  type Case, type Deal, type Inputs, type LenderId, type LoanBook, type Plan, type Profit,
 } from "../../engine/fleetInvest";
 import { DEMAND_SCALE } from "../../engine/demandSupplyEngine";
 import { DIESEL } from "../../engine/tripCost";
 import { AIRPORT_PUBLISHED } from "../../engine/publishedRunning";
 import { appPath } from "../../lib/paths";
 import { BusColumns, RoadBand } from "./OpsimDrawing";
+import { COST_INK, COST_NAMES, MoneyChart } from "./OpsimMoney";
 import { PlanNav } from "./PlanNav";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "@fontsource/kanit/thai-500.css";
@@ -67,7 +70,22 @@ function Verdict({ plan, added, chosen }: { plan: Plan; added: number; chosen: C
   if (pays(i, chosen)) {
     return <p><b>{chosen.value < 0 ? `The loan is covered. The owner earns ${pct(chosen.ownerReturn)}, just under the ${i.ownerPct}% asked.` : added === 1 ? "This bus pays its loan and its owner." : "These buses pay their loan and their owner."}</b> {added < plan.best ? `So would up to ${FLEET_TODAY + plan.best}.` : added > plan.best ? `The last ${added - plan.best === 1 ? "one is" : `${added - plan.best} are`} carried by the ones before.` : chosen.value < 0 ? "" : "The next one would not pay for itself."}{plan.bankLimit > Math.max(added, plan.best) ? ` The loan stays covered up to ${FLEET_TODAY + plan.bankLimit} buses.` : ""}</p>;
   }
+  if (chosen.cover !== null && chosen.cover >= i.cover) return <p><b className="is-warn">At ฿{i.fare} {added === 1 ? "this bus repays" : "these buses repay"} the loan but not the owner’s {i.ownerPct}% a year.</b> {need ? <>At <b>฿{need}</b> they would.</> : "No fare up to ฿300 would."}</p>;
   return <p><b className="is-warn">Fares at ฿{i.fare} do not pay for {added === 1 ? "this bus" : "these buses"}.</b> {need ? <>At <b>฿{need}</b> they would.</> : "No fare up to ฿300 would."}</p>;
+}
+
+/** A slider with a button for one more and one less, for a number that is counted one by one. */
+function BusPicker({ added, onChange }: { added: number; onChange: (n: number) => void }) {
+  return (
+    <div className="os-picker">
+      <div>
+        <label htmlFor="os-buses">Buses to add <b>{added}</b></label>
+        <button type="button" aria-label="One bus fewer" disabled={added === 0} onClick={() => onChange(added - 1)}>−</button>
+        <button type="button" aria-label="One bus more" disabled={added === MAX_ADDED} onClick={() => onChange(added + 1)}>+</button>
+      </div>
+      <input id="os-buses" type="range" min={0} max={MAX_ADDED} step={1} value={added} aria-valuetext={`${added}`} onChange={(e) => onChange(Number(e.target.value))} />
+    </div>
+  );
 }
 
 function Facts({ chosen, i }: { chosen: Case; i: Inputs }) {
@@ -75,10 +93,10 @@ function Facts({ chosen, i }: { chosen: Case; i: Inputs }) {
   const thin = chosen.cover !== null && chosen.cover < i.cover;
   const year = chosen.years[0]!;
   const facts: [string, string, string, boolean][] = [
-    ["Loan covered", none || chosen.cover === null ? "no loan" : `${chosen.cover.toFixed(2)} times`, `in its thinnest year. This page asks for ${i.cover}`, thin],
+    ["Loan covered", none || chosen.cover === null ? "no loan" : `${signed(chosen.cover, Math.abs(chosen.cover).toFixed(2))} times`, `in its thinnest year. This lender asks for ${i.cover}`, thin],
     ["Cash left, year 1", none ? "none" : million(year.cash), "after running costs, loan and tax", year.cash < 0],
     ["Owner’s return", none ? "none" : pct(chosen.ownerReturn), `a year. This page asks for ${i.ownerPct}%`, !none && !pays(i, chosen) && (chosen.ownerReturn ?? -1) < i.ownerPct],
-    ["Money back", none ? "none" : chosen.paybackYears === null ? "never" : `in ${chosen.paybackYears.toFixed(1)} years`, `of the ${i.busYears} a bus lasts`, !none && chosen.paybackYears === null],
+    ["Owner’s money back", none ? "none" : chosen.paybackYears === null ? "never" : `in ${chosen.paybackYears.toFixed(1)} years`, `of the ${i.busYears} a bus lasts`, !none && chosen.paybackYears === null],
   ];
   return (
     <dl className="os-facts" aria-live="polite">
@@ -87,17 +105,81 @@ function Facts({ chosen, i }: { chosen: Case; i: Inputs }) {
   );
 }
 
+// ── the lender's chair ────────────────────────────────────────────────────
+
+const LENDER_NAMES: [LenderId, string][] = [["small", "Small bank"], ["big", "Big bank"], ["development", "Development bank"]];
+const LENDER_AIM: Record<LenderId, string> = {
+  small: "Short loans at a high rate. It wants its money back in four years.",
+  big: "Longer loans at a company rate. It earns more by waiting.",
+  development: "Cheap, patient money, and a grant for part of the price. It counts riders’ savings and CO₂, not only interest.",
+};
+
+const dealWords = (deal: Deal, i: Inputs, c: Case, book: LoanBook): [string, string] => {
+  switch (deal) {
+    case "none": return ["No deal yet.", "Add a bus and lend some of its price."];
+    case "unpaid": return ["No deal.", `The fares leave ${million(book.unpaid)} of the loan and its interest unpaid.`];
+    case "late": return ["No deal.", `The company would pay late in ${book.lateMonths} months.`];
+    case "thin": return ["No deal.", `The fares cover the payments ${c.cover!.toFixed(2)} times in the thinnest year. This lender asks for ${i.cover}.`];
+    case "owner": return ["No deal.", "The bank is repaid, but the owner never sees its own money again."];
+    case "yes": return ["Deal.", (c.ownerReturn ?? 0) < i.ownerPct * 0.95 ? `But the owner earns only ${pct(c.ownerReturn)} a year.` : ""];
+  }
+};
+
+function Chair({ narrow, seat, sit, i, set, chosen, plan, setAdded }: { narrow: boolean; seat: LenderId; sit: (id: LenderId) => void; i: Inputs; set: Set; chosen: Case; plan: Plan; setAdded: (n: number) => void }) {
+  const now = plan.inputs;
+  const book = useMemo(() => loanBook(now, chosen), [now, chosen]);
+  const best = useMemo(() => bestDeal(seat, now, plan.cases.map((c) => c.ridersPerDay)), [seat, now, plan]);
+  const deal = dealOf(now, chosen, book);
+  const score = scoreOf(seat, now, chosen, book);
+  const [head, why] = dealWords(deal, now, chosen, book);
+  const kind = seat === "development";
+  const top = best !== null && deal === "yes" && score >= best.score * 0.995;
+  return (
+    <section className={`os-chair ${narrow ? "is-narrow" : ""}`} aria-label="The lender">
+      <div>
+        <div className="os-choice">
+          <span id="os-seat">You are the</span>
+          <div className="sea__seg" role="group" aria-labelledby="os-seat">
+            {LENDER_NAMES.map(([id, words]) => <button key={id} type="button" aria-pressed={id === seat} onClick={() => sit(id)}>{words}</button>)}
+          </div>
+        </div>
+        <p className="is-quiet">{LENDER_AIM[seat]} <a href="#os-lenders">Typical terms, not an offer</a></p>
+      </div>
+      <div className="os-levers">
+        <Slider id="os-share" label="You lend" shown={`${i.loanShare}%`} value={i.loanShare} min={0} max={90} step={5} onChange={(loanShare) => set({ loanShare })} />
+        <Slider id="os-rate" label="Interest" shown={`${i.loanPct}%`} value={i.loanPct} min={0.5} max={15} step={0.05} onChange={(v) => set({ loanPct: Math.round(v * 100) / 100 })} />
+        <Slider id="os-years" label="Paid back in" shown={`${i.loanYears} years`} value={i.loanYears} min={2} max={i.busYears} step={1} onChange={(loanYears) => set({ loanYears })} />
+      </div>
+      <div className="os-deal" aria-live="polite">
+        <p><b className={deal === "yes" ? "is-good" : deal === "none" ? undefined : "is-warn"}>{head}</b> {why}
+          {deal !== "none" && <> You lend {million(book.lent)} and get back {book.received < 1 ? "nothing" : million(book.received)}{book.gain >= 0 ? <>, <b>{million(book.gain)} more</b></> : <>, <b className="is-warn">{million(-book.gain)} less</b></>}.</>}
+        </p>
+        {kind && deal !== "none" && <p>Your share of the good done in {now.busYears} years: <b>{million(score)}</b> in riders’ savings and CO₂.</p>}
+        <p className="os-under">
+          {best === null
+            ? <span className="is-quiet">No number of buses makes a deal at these terms.</span>
+            : top ? <span>This is the best deal at these terms.</span>
+            : <button type="button" className="sea__link" onClick={() => { setAdded(best.added); set({ loanShare: best.loanShare }); }}>Show the best deal at these terms</button>}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 function Page({ w, h, tall }: Room) {
   const [i, setI] = useState<Inputs>(DEFAULTS);
   const set: Set = (change) => setI((old) => ({ ...old, ...change }));
+  const [seat, setSeat] = useState<LenderId>("big");
+  const sit = (id: LenderId) => { setSeat(id); set(LENDERS[id]); };
   const slow = useDeferredValue(i);
   const plan = useMemo(() => planOf(slow), [slow]);
   const [added, setAdded] = useState(() => Math.max(1, planOf(DEFAULTS).best));
   const chosen = plan.cases[added]!;
+  const profit = useMemo(() => profitOf(slow, chosen), [slow, chosen]);
   const gutter = tall ? 20 : 28;
   const inner = w - gutter * 2;
-
-  const bandH = Math.max(236, Math.min(330, h * 0.3));
+  const side = w < 1200 ? 236 : 262;
+  const bandH = Math.round(Math.max(230, Math.min(330, h * 0.33)));
 
   // The road shows the buses as close as this many departures can put them, over the hours the line runs.
   const trips = service(slow).southbound + 2 * added;
@@ -105,80 +187,202 @@ function Page({ w, h, tall }: Room) {
   const road = (rw: number, rh: number, left: number, right: number, top: number) => (
     <RoadBand width={rw} height={rh} left={left} right={right} top={top} gapShare={everyMin / AIRPORT_PUBLISHED.fwd} label={`The airport road with a bus every ${Math.round(everyMin)} minutes each way, evenly spaced.`} />
   );
-  const total = (
-    <div className="os-total">
+  const from = plan.fromAirport[added]!;
+  const riders = (n: number, where: string) => (
+    <div className="os-riders">
+      <p><b>{added ? about(n) : "0"} more riders a day</b></p>
+      <p>{where}</p>
+      <p className="is-quiet">by estimate</p>
+    </div>
+  );
+  const start = (
+    <section className="os-end" aria-label="The buses">
       <span className="sea__figure">{FLEET_TODAY + added}</span>
       <p><b>buses on the airport line</b></p>
-      <p className="is-quiet">{added ? `${added} more than today’s ${FLEET_TODAY}` : "what the timetable needs"}</p>
-    </div>
+      <p className="is-quiet">{added ? `${added} more than today’s ${FLEET_TODAY}` : "what today’s timetable needs"}</p>
+      <BusPicker added={added} onChange={setAdded} />
+      {added > 0 && <p><b>{million(chosen.capital)}</b> to buy them</p>}
+      {added > 0 && <p className="is-quiet">loan {million(chosen.loan)}, own money {million(chosen.ownMoney)}{chosen.grant > 0 && `, grant ${million(chosen.grant)} never paid back`}</p>}
+    </section>
   );
-  const money = (
-    <div className="os-money">
-      <span className="os-price">{added ? million(chosen.capital) : "฿0"}</span>
-      <p><b>to buy them</b></p>
-      <p className="is-quiet">{added ? `loan ${million(chosen.loan)}, own money ${million(chosen.ownMoney)}` : "nothing to buy"}</p>
-    </div>
+  const finish = (
+    <section className="os-end" aria-label="When it makes a profit">
+      <ProfitEnd profit={profit} i={slow} added={added} />
+      {added > 0 && <ProfitRange i={slow} added={added} />}
+      <div className="os-levers">
+        <Slider id="os-fare" label="Fare" shown={`฿${i.fare}`} value={i.fare} min={60} max={200} step={5} onChange={(fare) => set({ fare })} />
+        <Slider id="os-riders" label="Riders" shown={ridersWord(i.demand)} value={i.demand} min={0.5} max={2} step={0.1} onChange={(d) => set({ demand: Math.round(d * 10) / 10 })} />
+      </div>
+    </section>
   );
-  const pick = <Slider id="os-buses" label="Buses to add" shown={`${added}`} value={added} min={0} max={MAX_ADDED} step={1} onChange={setAdded} />;
-  const levers = (
-    <div className="os-levers">
-      <Slider id="os-fare" label="Fare" shown={`฿${i.fare}`} value={i.fare} min={60} max={200} step={5} onChange={(fare) => set({ fare })} />
-      <Slider id="os-riders" label="Riders" shown={ridersWord(i.demand)} value={i.demand} min={0.5} max={2} step={0.1} onChange={(d) => set({ demand: Math.round(d * 10) / 10 })} />
-      <Choice label="Buses run on" value={i.power} options={[["electric", "Electricity"], ["diesel", "Diesel"]]} onChange={(power) => set({ power })} />
-      <Choice label="Flights" value={i.flights} options={[["listed", "As listed"], ["filled", "Gaps filled"]]} onChange={(flights) => set({ flights })} />
-      <Choice label="Service today" value={i.service} options={[["timetable", "Timetable"], ["recorded", "As recorded"]]} onChange={(s) => set({ service: s })} />
-    </div>
-  );
-  const key = (
-    <p className="os-key">
-      <span className="is-quiet">A year, by estimate:</span>
-      <span><i className="is-fares" />fares its riders pay</span>
-      <span><i className="is-gain" />what riders save on taxis, and the CO₂</span>
-      <span><i className="is-cost" />what one bus costs, ฿{(plan.yearlyCost / 1e6).toFixed(1)} million</span>
-    </p>
-  );
+  const chart = (cw: number, ch: number) => added
+    ? <MoneyChart profit={profit} energyName={slow.power === "electric" ? "Electricity" : "Diesel"} loanYears={chosen.loan ? Math.min(slow.loanYears, slow.busYears) : null} width={cw} height={ch} />
+    : <div className="os-empty" style={{ height: ch }}><p>Add a bus to see what it earns and what it costs.</p></div>;
+  const chair = <Chair narrow={w < 1300} seat={seat} sit={sit} i={i} set={set} chosen={chosen} plan={plan} setAdded={setAdded} />;
 
   return (
     <>
       {tall ? (
         <div className="os-top is-tall">
-          <div className="os-pair">{total}{money}</div>
-          {pick}
-          <div className="os-say"><Verdict plan={plan} added={added} chosen={chosen} /></div>
-          <div className="os-chart"><BusColumns plan={plan} added={added} fleetToday={FLEET_TODAY} width={inner} height={330} onPick={setAdded} />{key}</div>
-          {levers}
-          <Range i={slow} />
-          <Facts chosen={chosen} i={slow} />
-          {road(w, 170, 48, 48, 12)}
+          <div className="os-ends">{start}{finish}</div>
+          <div className="os-chart">{chart(inner, 380)}</div>
+          {chair}
+          <div className="os-road-of">{road(w, 170, 48, 48, 12)}</div>
+          <div className="os-pair">{riders(from, "from the airport")}{riders(chosen.ridersPerDay - from, "to the airport")}</div>
         </div>
       ) : (
         <div className="os-top">
           <div className="os-band">
-            {road(w, bandH, Math.max(260, Math.round(w * 0.235)), Math.max(370, Math.round(w * 0.27)), 6)}
-            {total}
-            {money}
+            {road(w, bandH, side + 10, side + 10, 6)}
+            {riders(from, "from the airport")}
+            {riders(chosen.ridersPerDay - from, "to the airport")}
           </div>
-          <div className="os-row">
-            <div className="os-side">
-              {pick}
-              <div className="os-say"><Verdict plan={plan} added={added} chosen={chosen} /></div>
-              {levers}
-              <Range i={slow} />
-            </div>
-            <div className="os-chart"><BusColumns plan={plan} added={added} fleetToday={FLEET_TODAY} width={inner - 380} height={Math.max(290, Math.min(420, h - bandH - 262))} onPick={setAdded} />{key}</div>
+          <div className="os-row" style={{ gridTemplateColumns: `${side - 28}px minmax(0, 1fr) ${side - 28}px` }}>
+            {start}
+            <div className="os-chart">{chart(w - gutter * 2 - (side - 28) * 2 - 56, Math.round(Math.max(330, Math.min(460, h - 58 - bandH - 190))))}</div>
+            {finish}
           </div>
-          <Facts chosen={chosen} i={slow} />
+          {chair}
         </div>
       )}
+      <Facts chosen={chosen} i={slow} />
       <div className="sea__body">
+        <OneBus i={slow} chosen={chosen} plan={plan} />
+        <Lenders i={slow} plan={plan} />
+        <EachBus plan={plan} added={added} chosen={chosen} width={inner} onPick={setAdded} />
         <BankPage plan={plan} chosen={chosen} />
         <Stress i={slow} added={added} chosen={chosen} best={plan.best} />
         <Beyond plan={plan} added={added} chosen={chosen} />
-        <Assumptions i={i} set={set} reset={() => setI(DEFAULTS)} />
+        <Assumptions i={i} set={set} reset={() => { setSeat("big"); setI(DEFAULTS); }} />
         <Riders i={slow} />
         <div className="sea__foot"><p>Everything here is by estimate, in today’s prices. The operator’s own accounts and a week of counted riders would replace the assumptions.</p><a href={appPath("/opsim/day")}>Missed riders, hour by hour</a></div>
       </div>
     </>
+  );
+}
+
+/** The same buses at half and at double the modelled riders, because riders are the least certain thing here. */
+function ProfitRange({ i, added }: { i: Inputs; added: number }) {
+  const [half, double] = useMemo(() => [0.5, 2].map((demand) => {
+    const at = { ...i, demand };
+    const { month } = profitOf(at, planOf(at).cases[added]!);
+    return month === null ? "never" : `${(month / 12).toFixed(1)} years`;
+  }), [i, added]);
+  return <p className="is-quiet">With half the riders: {half}. With double: {double}.</p>;
+}
+
+/** The figure at the far end: how long until the fares have paid for everything. */
+function ProfitEnd({ profit, i, added }: { profit: Profit; i: Inputs; added: number }) {
+  if (!added) return <><strong className="sea__figure is-word">No bus</strong><p>added, so nothing to pay for</p></>;
+  if (profit.month === null) {
+    return (
+      <>
+        <strong className="sea__figure is-word is-warn">Never</strong>
+        <p><b>in profit</b></p>
+        <p className="is-quiet">The buses wear out after {i.busYears} years, still {million(profit.sofar.at(-1)!.total - profit.sofar.at(-1)!.fares)} short.</p>
+      </>
+    );
+  }
+  const years = profit.month / 12;
+  return (
+    <>
+      <strong className="sea__figure">{years.toFixed(1)}</strong>
+      <p><b>years until they make a profit,</b> by estimate</p>
+      <p className="is-quiet">month {profit.month}, after {about(profit.roundTrips!)} round trips</p>
+    </>
+  );
+}
+
+// ── one bus, the lenders, each bus ────────────────────────────────────────
+
+function OneBus({ i, chosen, plan }: { i: Inputs; chosen: Case; plan: Plan }) {
+  if (!chosen.added) return null;
+  const run = runningCost(i);
+  const n = chosen.added * i.busYears;
+  const sum = (key: "interest" | "tax" | "fares") => chosen.years.reduce((a, y) => a + y[key], 0) / n;
+  const costs = ([["purchase", (chosen.capital - chosen.grant) / n], ["energy", run.energy], ["driver", run.driver], ["repairs", run.repairs], ["insurance", run.insurance], ["interest", sum("interest")], ["tax", sum("tax")]] as const).map(([id, baht]) => ({ id, baht: baht / 12 }));
+  const total = costs.reduce((a, c) => a + c.baht, 0);
+  const fares = sum("fares") / 12;
+  const peak = Math.max(total, fares);
+  const last = plan.buses[chosen.added - 1]!;
+  const bar = (key: string, name: string, baht: number, start: number, ink: string, strong = false) => (
+    <li key={key} className={strong ? "is-strong" : undefined}>
+      <span>{name}</span>
+      <span className="os-bar"><i style={{ marginLeft: `${(start / peak) * 100}%`, width: `${(baht / peak) * 100}%`, background: ink }} /></span>
+      <span className="is-num">฿{n0(baht)}</span>
+    </li>
+  );
+  let start = 0;
+  return (
+    <section>
+      <h2>One added bus, in a usual month</h2>
+      <ul className="os-bars">
+        {bar("fares", "Fares", fares, 0, "var(--bus)", true)}
+        {costs.map((c) => { const at = start; start += c.baht; return bar(c.id, c.id === "energy" ? (i.power === "electric" ? "Electricity" : "Diesel") : COST_NAMES[c.id], c.baht, at, COST_INK[c.id]); })}
+        {bar("all", "All costs", total, 0, "var(--paper)", true)}
+      </ul>
+      <p className="os-prose is-quiet">The purchase, interest and tax are spread over the {i.busYears} years a bus lasts. This is the average of the {buses(chosen.added)} added. The last one brings ฿{n0((last.fares) / 12)} a month in fares.</p>
+    </section>
+  );
+}
+
+function Lenders({ i, plan }: { i: Inputs; plan: Plan }) {
+  const rows = useMemo(() => {
+    const riders = plan.cases.map((c) => c.ridersPerDay);
+    return LENDER_NAMES.map(([id, name]) => {
+      const mine = { ...i, ...LENDERS[id] };
+      const best = bestDeal(id, mine, riders);
+      const at = best && { ...mine, loanShare: best.loanShare };
+      const c = at && planOf(at).cases[best.added]!;
+      return { id, name, terms: LENDERS[id], best, c, book: c && loanBook(at, c), month: c && profitOf(at, c).month, tonnes: c && co2Saved(at, c.added, c.ridersPerYear) * i.busYears };
+    });
+  }, [i, plan]);
+  const line = (name: string, cell: (r: (typeof rows)[number]) => ReactNode) => <tr key={name}><th scope="row">{name}</th>{rows.map((r) => <td key={r.id} className="is-num">{cell(r)}</td>)}</tr>;
+  const none = <span className="is-warn">no deal</span>;
+  return (
+    <section id="os-lenders">
+      <h2>What each lender would do</h2>
+      <div className="sea__scroll" tabIndex={0} role="region" aria-label="The three lenders">
+        <table className="sea__table os-lenders">
+          <thead><tr><th scope="col">Best deal at its usual terms</th>{rows.map((r) => <th key={r.id} scope="col" className="is-num">{r.name}</th>)}</tr></thead>
+          <tbody>
+            {line("Interest a year", (r) => `${r.terms.loanPct}%`)}
+            {line("Paid back in", (r) => `${r.terms.loanYears} years`)}
+            {line("Grant towards the price", (r) => (r.terms.grantShare ? `${r.terms.grantShare}%` : "none"))}
+            {line("Buses it pays for", (r) => (r.best ? <b>{r.best.added} more</b> : none))}
+            {line("It lends, ฿ million", (r) => (r.book ? (r.book.lent / 1e6).toFixed(1) : none))}
+            {line("It earns, ฿ million", (r) => (r.book ? (r.book.gain / 1e6).toFixed(1) : none))}
+            {line("Left for the owner a year", (r) => (r.c ? pct(r.c.ownerReturn) : none))}
+            {line("Buses in profit from", (r) => (!r.c ? none : r.month ? `month ${r.month}` : "never"))}
+            {line("Riders added a year", (r) => (r.c ? about(r.c.ridersPerYear) : none))}
+            {line(`CO₂ over ${i.busYears} years`, (r) => (r.tonnes == null ? none : r.tonnes >= 0 ? `${about(r.tonnes)} t less` : <span className="is-warn">{about(-r.tonnes)} t more</span>))}
+          </tbody>
+        </table>
+      </div>
+      <p className="os-prose is-quiet">
+        Three types of lender, not offers from any bank. A deal means every payment is made on time, with the cover the lender asks for, and the owner gets at least its own money back. The company pays only from the added buses’ fares. Small bank: 4 points over Krungsri’s <a href={MLR}>retail rate of 6.67%</a>, as its <a href="https://www.krungsri.com/getmedia/2d7e195d-38db-48a8-94af-e6c62a62540d/interest-rates-loans-04032026-en">March 2026 list</a> does. Four years is assumed.
+        Big bank: <a href="https://wri-india.org/sites/default/files/WP_Ebus%20Financing%2010th%20Sep%20V2%201.pdf">5 to 7 years</a> is usual for electric buses in India. Development bank: ADB lent Kyrgyzstan’s government <a href="https://www.adb.org/sites/default/files/project-documents/54123/54123-001-rrp-en.pdf">at 1 to 1.5% over 32 years</a> for 120 electric buses and <a href="https://www.adb.org/news/adb-approves-51-million-battery-electric-bus-project-kyrgyz-republic">gave as much again as a grant</a>. A company would get less: 3%, ten years, two of them interest only, and a 25% grant are assumed.
+      </p>
+    </section>
+  );
+}
+
+function EachBus({ plan, added, chosen, width, onPick }: { plan: Plan; added: number; chosen: Case; width: number; onPick: (n: number) => void }) {
+  const show = Math.max(20, added);
+  const seen = useMemo(() => ({ ...plan, buses: plan.buses.slice(0, show) }), [plan, show]);
+  return (
+    <section className="is-wide">
+      <h2>What each bus adds, one at a time</h2>
+      <div className="os-say"><Verdict plan={plan} added={added} chosen={chosen} /></div>
+      <div className="os-chart"><BusColumns plan={seen} added={added} fleetToday={FLEET_TODAY} width={width} height={320} onPick={onPick} /></div>
+      <p className="os-key">
+        <span className="is-quiet">A year, by estimate:</span>
+        <span><i className="is-fares" />fares its riders pay</span>
+        <span><i className="is-gain" />what riders save on taxis, and the CO₂</span>
+        <span><i className="is-cost" />what one bus costs with this lender, ฿{(plan.yearlyCost / 1e6).toFixed(1)} million</span>
+      </p>
+      <Range i={plan.inputs} />
+    </section>
   );
 }
 
@@ -190,12 +394,13 @@ function BankPage({ plan, chosen }: { plan: Plan; chosen: Case }) {
   const y = chosen.years;
   const rows: [string, number, number[], boolean?][] = [
     ["Fares", 0, y.map((v) => v.fares)],
-    ["Running costs", 0, y.map((v) => -v.running)],
+    ...((["energy", "driver", "repairs", "insurance"] as const).map((p): [string, number, number[]] => [p === "energy" ? (i.power === "electric" ? "Electricity" : "Diesel") : COST_NAMES[p], 0, y.map(() => -chosen.added * runningCost(i)[p])])),
     ["Left from running the buses", 0, y.map((v) => v.operating), true],
     ["Loan interest", 0, y.map((v) => -v.interest)],
     ["Loan repaid", 0, y.map((v) => -v.repaid)],
     ["Income tax", 0, y.map((v) => -v.tax)],
-    ["Own money put in", -chosen.ownMoney, y.map(() => 0)],
+    ["Buying the buses", -chosen.capital, y.map(() => 0)],
+    ["Loan and grant", chosen.loan + chosen.grant, y.map(() => 0)],
     ["Cash to the owner", -chosen.ownMoney, y.map((v) => v.cash), true],
     ["Still owed to the bank", chosen.loan, y.map((v) => v.owed)],
   ];
@@ -307,18 +512,21 @@ const FIELDS: [string, Field[]][] = [
     { label: "Diesel bus", key: "busBaht", unit: "฿", step: 100_000, min: 0, max: 20_000_000, from: <>The first ten Smart Buses: <a href={THAIGER}>฿40 million, November 2017</a></> },
     { label: "Electric bus", key: "busBaht", unit: "฿", step: 100_000, min: 0, max: 20_000_000, from: <>Phuket’s 24 city buses, 23 seats: <a href={EVBUS}>“over 5 million” each, 2025</a></> },
     { label: "Charger, for each electric bus", key: "chargerBaht", unit: "฿", step: 50_000, min: 0, max: 5_000_000, from: "A share of a depot charger", assumed: true },
+    { label: "Given as a grant", key: "grantShare", unit: "%", step: 5, min: 0, max: 80, from: "Nothing from the two banks, 25% from the development bank", assumed: true },
     { label: "Years a bus lasts", key: "busYears", unit: "years", step: 1, min: 3, max: 20, from: "Nothing is counted for selling it afterwards", assumed: true },
   ]],
   ["The loan and the owner", [
-    { label: "Paid by the loan", key: "loanShare", unit: "%", step: 5, min: 0, max: 95, from: <>World Bank: lenders may stop at <a href="https://ppp.worldbank.org/financing/issues-in-project-financed-transactions">60 to 65%</a> where riders are uncertain</> },
-    { label: "Loan interest", key: "loanPct", unit: "% a year", step: 0.05, min: 0, max: 25, from: <>Bangkok Bank’s best company rate, <a href={MLR}>6.35% since 26 February 2026</a>, plus 1 point assumed</> },
-    { label: "Loan length", key: "loanYears", unit: "years", step: 1, min: 1, max: 15, from: "A usual length for vehicles", assumed: true },
+    { label: "Paid by the loan", key: "loanShare", unit: "%", step: 5, min: 0, max: 95, from: <>Of the price after any grant. World Bank: lenders may stop at <a href="https://ppp.worldbank.org/financing/issues-in-project-financed-transactions">60 to 65%</a> where riders are uncertain</> },
+    { label: "Loan interest", key: "loanPct", unit: "% a year", step: 0.05, min: 0, max: 25, from: <>Big bank: Bangkok Bank’s best company rate, <a href={MLR}>6.35% since 26 February 2026</a>, plus 1 point assumed</> },
+    { label: "Loan length", key: "loanYears", unit: "years", step: 1, min: 1, max: 15, from: <>Set by the lender. <a href="#os-lenders">Where the terms come from</a></> },
+    { label: "Only interest is paid for", key: "graceYears", unit: "years", step: 1, min: 0, max: 5, from: "The first years of a development bank’s loan", assumed: true },
     { label: "Loan must be covered", key: "cover", unit: "times", step: 0.05, min: 1, max: 3, from: <>Road projects are asked for <a href="https://www.fhwa.dot.gov/ipd/p3/toolkit/publications/other_guides/financing_of_highway_p3_projects/ch_3.aspx">1.2 with guaranteed income, 2.0 without</a>. 1.3 is assumed</>, assumed: true },
     { label: "Owner’s return", key: "ownerPct", unit: "% a year", step: 1, min: 0, max: 30, from: "What the owner’s money could earn elsewhere", assumed: true },
     { label: "Income tax", key: "taxPct", unit: "%", step: 1, min: 0, max: 40, from: <><a href="https://taxsummaries.pwc.com/thailand/corporate/taxes-on-corporate-income">Thailand’s company rate</a>, August 2026. The bus is written off over 5 years</> },
   ]],
   ["Running the buses", [
     { label: "Days a year", key: "daysPerYear", unit: "days", step: 5, min: 200, max: 365, from: "Two weeks off the road for repairs", assumed: true },
+    { label: "Months until all riders come", key: "rampMonths", unit: "months", step: 1, min: 0, max: 36, from: "0 means the added riders come from the first day, which is kind to the buses", assumed: true },
     { label: "Diesel, a litre", key: "dieselBaht", unit: "฿", step: 0.1, min: 10, max: 100, from: <>PTT, <a href={DIESEL.source}>from {DIESEL.on}</a>, before local tax</> },
     { label: "Kilometres on a litre", key: "kmPerLitre", unit: "km", step: 0.1, min: 1, max: 10, from: "A 25-seat bus on hills", assumed: true },
     { label: "Electricity, a kilometre", key: "kwhPerKm", unit: "kWh", step: 0.05, min: 0.2, max: 3, from: <><a href="https://www.sustainable-bus.com/news/electric-bus-consumption-energy-report-viriciti/">Measured on 12-metre buses</a> in the Netherlands, 2020. A smaller bus should use less</> },
@@ -343,6 +551,11 @@ function Assumptions({ i, set, reset }: { i: Inputs; set: Set; reset: () => void
       <h2>Change any assumption</h2>
       <p className="os-prose">Each figure says where it came from. <span className="os-guess">Assumed</span> marks the ones nobody has published for this line.</p>
       <p className="os-under"><button type="button" className="sea__link" onClick={reset}>Put them all back</button></p>
+      <div className="os-levers">
+        <Choice label="Buses run on" value={i.power} options={[["electric", "Electricity"], ["diesel", "Diesel"]]} onChange={(power) => set({ power })} />
+        <Choice label="Flights" value={i.flights} options={[["listed", "As listed"], ["filled", "Gaps filled"]]} onChange={(flights) => set({ flights })} />
+        <Choice label="Service today" value={i.service} options={[["timetable", "Timetable"], ["recorded", "As recorded"]]} onChange={(s) => set({ service: s })} />
+      </div>
       <div className="os-fields">
         {FIELDS.map(([group, fields]) => (
           <fieldset key={group}>
