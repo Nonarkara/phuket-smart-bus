@@ -16,10 +16,10 @@ function line(over: Partial<LineDay> = {}): LineDay {
 
 describe("published departures", () => {
   it("lists terminal departures only, in service minutes", () => {
-    expect(PUBLISHED_DEPARTURES.fwd).toHaveLength(20);
+    expect(PUBLISHED_DEPARTURES.fwd).toHaveLength(30);
     expect(PUBLISHED_DEPARTURES.fwd[0]).toBe(8 * 60 + 15);
-    // Rawai → Airport: the first two trips start at Kata Palm, not the terminal.
-    expect(PUBLISHED_DEPARTURES.rev).toHaveLength(18);
+    // Rawai → Airport: five of the 28 trips start at Kata Palm, not the terminal.
+    expect(PUBLISHED_DEPARTURES.rev).toHaveLength(23);
   });
 });
 

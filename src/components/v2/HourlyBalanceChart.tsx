@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { HourlyBalance, HourlyBalanceStatus } from "../../engine/v2OpsPanel";
 import { scrubToHour } from "./DemandPanel";
+import { flightGapIn, flightGapNote } from "../../engine/nowReadout";
 
 interface HourlyBalanceChartProps {
   rows: HourlyBalance[];
@@ -68,8 +69,12 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
       if (r.status === "shortfall" || r.status === "tight") shortHours += 1;
       // Per-direction: an hour can need a southbound bus AND have northbound
       // seats running empty — both truths count.
-      emptySeats += r.emptySeatsPax;
-      if (r.emptySeatsPax >= 25) lightHours += 1;
+      // An hour the flight list has no flights in is not "light": its empty
+      // seats are the missing flights, not a measurement.
+      if (flightGapIn(r.hour) === null) {
+        emptySeats += r.emptySeatsPax;
+        if (r.emptySeatsPax >= 25) lightHours += 1;
+      }
     }
     return { earned, missed, shortHours, lightHours, emptySeats };
   }, [rows]);
@@ -187,6 +192,7 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
           const w = (n: number) => `${Math.max(0, Math.min(100, (n / max) * 100))}%`;
           const gap = row.gapPax;
           const totalSeats = row.busSeats + row.outSeats;
+          const noData = flightGapIn(row.hour) !== null && row.status !== "shortfall";
           return (
             <div
               key={row.hour}
@@ -235,12 +241,14 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
               <span className="v2-hourly__verdict">
                 <span
                   className={`v2-hourly__status v2-hourly__status--${row.status}`}
-                  title={STATUS_DESC[row.status]}
+                  title={noData ? `No ${flightGapIn(row.hour)} in the flight list for this hour, so no verdict` : STATUS_DESC[row.status]}
                 >
-                  {STATUS_LABEL[row.status]}
-                  <span className="v2-hourly__status-num">
-                    {gap > 0 ? `−${gap}` : gap < 0 ? `+${-gap}` : "0"}
-                  </span>
+                  {noData ? "NO FLIGHT DATA" : STATUS_LABEL[row.status]}
+                  {!noData && (
+                    <span className="v2-hourly__status-num">
+                      {gap > 0 ? `−${gap}` : gap < 0 ? `+${-gap}` : "0"}
+                    </span>
+                  )}
                 </span>
                 {row.missedThb > 0 && (
                   <span className="v2-hourly__missed" title={`${fmtThb(row.missedThb)} rode away in Grabs this hour`}>
@@ -259,6 +267,7 @@ export function HourlyBalanceChart({ rows, simMinutes, mode = "all", onHourSelec
           <strong>{totals.shortHours}</strong> hrs need buses · <strong>{totals.lightHours}</strong> hrs light
           ({totals.emptySeats.toLocaleString()} empty seats)
         </span>
+        {flightGapNote() && <span className="v2-hourly__floor">{flightGapNote()}</span>}
       </div>
     </div>
   );

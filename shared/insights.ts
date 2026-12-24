@@ -14,7 +14,7 @@ export type LineNames = {
   from: string; to: string; loop: boolean;
   /** The line's published running time, pooled over both directions. */
   timetableMin: number | null;
-  /** …and per direction, when the two differ (Airport line: 130 down, 147 up). A trip is judged against its own way. */
+  /** …and per direction, when the two differ (Airport line: 140 down, 152 up). A trip is judged against its own way. */
   timetableMinByDir?: { fwd: number; rev: number } | null;
 };
 

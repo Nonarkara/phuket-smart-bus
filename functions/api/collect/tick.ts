@@ -17,6 +17,7 @@ import { hasSecret } from "../../../shared/secret";
 import { liveBusesToPings, recordFleetSample, RECORD_MIN_GAP_MS } from "../../../shared/recordFleet";
 import type { LiveBus } from "../../../shared/pksbFeed";
 import { storeFixes, type D1Like } from "../../../shared/fixStore";
+import { recordHeartbeat, type TickOutcome } from "../../../shared/collectorHealth";
 
 const FRESH_MS = 3 * 60_000;
 
@@ -35,6 +36,8 @@ export async function collectTick(env: TickEnv, fetchImpl: typeof fetch = fetch)
   const upstream = await buildLiveBusResponse(env, fetchImpl);
   const body = (await upstream.json()) as { status?: string; vehicles?: LiveBus[]; detail?: string; sources?: unknown };
   if (upstream.status !== 200 || body.status !== "live" || !Array.isArray(body.vehicles)) {
+    // The heartbeat is written on EVERY attempt: a stopped record must not look like a quiet day.
+    if (env.GPS_HISTORY) await recordHeartbeat(env.GPS_HISTORY, { outcome: "tracker-down", trackerAnswered: false }, now);
     return new Response(
       JSON.stringify({ ok: false, recorded: false, detail: body.detail ?? "tracker unreachable", serverTime: now }),
       { status: 502, headers: HEADERS },
@@ -62,6 +65,9 @@ export async function collectTick(env: TickEnv, fetchImpl: typeof fetch = fetch)
       .then((stored) => ({ stored }))
       .catch((e: Error) => ({ error: e.message }));
   }
+  const outcome: TickOutcome = result.recorded ? "recorded" : result.reason === "no-vehicles" ? "no-vehicles" : "recent";
+  const archiveError = research && "error" in research ? research.error : undefined;
+  await recordHeartbeat(env.GPS_HISTORY, { outcome, trackerAnswered: true, archiveError }, now);
   return new Response(
     JSON.stringify({ ok: true, minGapMs: RECORD_MIN_GAP_MS, fresh, online, sources: body.sources ?? null, research, serverTime: now, ...result }),
     { status: 200, headers: HEADERS },

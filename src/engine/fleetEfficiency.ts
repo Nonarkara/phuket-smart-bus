@@ -125,7 +125,7 @@ const DEPOT_RADIUS_METERS = 450;
 const MIN_MOVE_METERS = 15;
 const MAX_PLAUSIBLE_SPEED_KPH = 120;
 const BUNCHING_DISTANCE_METERS = 600;
-/** The timetable's own end-to-end median (130 min pooled), not the 95-min taxi-comparison figure. */
+/** The timetable's own end-to-end median (140 min pooled), not the 95-min taxi-comparison figure. */
 const NOMINAL_AIRPORT_TRIP_MIN = AIRPORT_PUBLISHED.line;
 /** Pace the timetable implies over the line's real length (~54 km, not the 42 km this once assumed). */
 const NOMINAL_SPEED_KPH = (lineGeometry.find((l) => l.routeId === "rawai-airport")!.lengthM / 1000) / (NOMINAL_AIRPORT_TRIP_MIN / 60);
@@ -457,7 +457,7 @@ export function getFleetEfficiencySummary(now = Date.now()): FleetEfficiencySumm
   const daysCollected = Math.max(1, Object.keys(ledger.dailyBreakdown).length);
 
   // Operational Cycle Time Calibration:
-  // Nominal trip time is the timetable's pooled 130 min (~25 km/h over the 54 km line).
+  // Nominal trip time is the timetable's pooled 140 min (~23 km/h over the 54 km line).
   // If moving ratio drops below 75% or speed drops below the nominal pace,
   // cycle time inflates due to tourist traffic and stop dwell times.
   const speedFactor = avgFleetSpeedKph > 0 ? NOMINAL_SPEED_KPH / avgFleetSpeedKph : 1.0;

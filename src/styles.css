@@ -3463,6 +3463,11 @@ a { color: var(--amber-text); }
   text-align: center;
 }
 .v2-hourly__status-num { font-size: var(--t-micro); font-weight: 500; opacity: 0.85; letter-spacing: 0.04em; }
+.v2-hourly__floor {
+  flex: 1 1 100%;
+  max-width: 65ch;
+}
+
 .v2-hourly__footer {
   display: flex;
   flex-wrap: wrap;

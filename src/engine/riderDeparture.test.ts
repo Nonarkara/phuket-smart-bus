@@ -5,7 +5,7 @@ describe("published direct corridor leg", () => {
   it("keeps departure and arrival on the same run across midnight", () => {
     expect(getPublishedCorridorLeg("Phuket Airport", "Patong PEA", "fwd", 23 * 60 + 10)).toEqual({
       departureMin: 23 * 60 + 30,
-      arrivalMin: 1440 + 50
+      arrivalMin: 1440 + 60
     });
   });
 
@@ -53,11 +53,11 @@ describe("the published ARRIVAL at the rider's own stop", () => {
   it("at the airport, toward the airport, the next ARRIVAL", () => {
     const next = getNextPublishedArrival("rawai-airport", "Phuket Airport", "rev", 7 * 60);
     expect(next).not.toBeNull();
-    expect(next!.arrivalMin).toBe(7 * 60 + 17); // 07:17
+    expect(next!.arrivalMin).toBe(7 * 60 + 32); // 07:32
   });
 
   it("mid-route, it is the time the bus reaches THAT stop", () => {
-    // A bus leaves Rawai at 05:30 and is at Kata Palm at 05:30 — the
+    // The second northbound bus of the day starts at Kata Palm at 06:20 — the
     // northbound's own time there. A rider in Kata Palm is waiting for that
     // minute, not for a departure from the other end of the line.
     const northbound = getNextPublishedArrival("rawai-airport", "Kata Palm", "rev", 5 * 60 + 45);
@@ -66,7 +66,7 @@ describe("the published ARRIVAL at the rider's own stop", () => {
 
     const southbound = getNextPublishedArrival("rawai-airport", "Kata Palm", "fwd", 9 * 60);
     expect(southbound).not.toBeNull();
-    expect(southbound!.arrivalMin).toBe(9 * 60 + 52); // 09:52
+    expect(southbound!.arrivalMin).toBe(10 * 60 + 2); // 10:02
   });
 
   it("matches a stop whose name is written the other way round", () => {
@@ -92,9 +92,9 @@ describe("the published ARRIVAL at the rider's own stop", () => {
   });
 
   it("on the Patong line, each direction reads its own run", () => {
-    // Malin Plaza is listed twice: 12:53 going to Patong, 12:19 coming back to town.
+    // Malin Plaza is listed twice: 12:53 going to Patong, 12:04 coming back to town.
     expect(getNextPublishedArrival("patong-old-bus-station", "Malin Plaza", "fwd", 720)?.arrivalMin).toBe(773);
-    expect(getNextPublishedArrival("patong-old-bus-station", "Malin Plaza", "rev", 720)?.arrivalMin).toBe(739);
+    expect(getNextPublishedArrival("patong-old-bus-station", "Malin Plaza", "rev", 720)?.arrivalMin).toBe(724);
     // The Terminal 1 to Terminal 2 shuttle does not go to Patong.
     expect(getNextPublishedArrival("patong-old-bus-station", "Soi Thachin", "fwd", 720)).toBeNull();
   });
@@ -112,6 +112,6 @@ describe("the published DEPARTURE of the airport corridor", () => {
 
     const northbound = getNextPublishedDeparture("rev", 5 * 60);
     expect(northbound).not.toBeNull();
-    expect(northbound!.departureMin).toBe(5 * 60 + 30); // 05:30 from Rawai
+    expect(northbound!.departureMin).toBe(5 * 60 + 20); // 05:20 from Kata Palm
   });
 });

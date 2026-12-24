@@ -84,10 +84,12 @@ function withTimes(s: Scenario, dir: PlanDir, next: number[]): Scenario {
   const sorted = [...next].sort((a, b) => a - b);
   if (dir === "fwd") return { ...s, southbound: sorted };
   // Keep a northbound trip's own arrival when it did not move; a new or moved one runs the direction's run time.
-  const byDep = new Map(s.northbound.map((t) => [t.originDepMin, t.airportArriveMin]));
+  // Two trips may leave at the same minute (07:45 from Kata Palm and 07:45 from Rawai), so each keeps its own arrival.
+  const arrivals = new Map<number, number[]>();
+  for (const t of s.northbound) arrivals.set(t.originDepMin, [...(arrivals.get(t.originDepMin) ?? []), t.airportArriveMin]);
   return {
     ...s,
-    northbound: sorted.map((dep) => ({ originDepMin: dep, airportArriveMin: byDep.get(dep) ?? dep + s.runMin.rev })),
+    northbound: sorted.map((dep) => ({ originDepMin: dep, airportArriveMin: arrivals.get(dep)?.shift() ?? dep + s.runMin.rev })),
   };
 }
 
@@ -118,15 +120,15 @@ export function applyEdit(s: Scenario, edit: Edit): { scenario: Scenario; error:
     case "remove":
       if (!t.includes(edit.atMin)) return refuse("There is no departure at that minute.");
       if (t.length <= 1) return refuse("The last departure of a direction cannot be removed.");
-      return { scenario: withTimes(s, edit.dir, t.filter((m) => m !== edit.atMin)), error: null };
+      return { scenario: withTimes(s, edit.dir, t.filter((_, i) => i !== t.lastIndexOf(edit.atMin))), error: null };
     case "move": {
       if (!t.includes(edit.fromMin)) return refuse("There is no departure at that minute.");
       if (!inDay(edit.toMin)) return refuse("That minute is outside the day.");
       if (edit.toMin !== edit.fromMin && t.includes(edit.toMin)) return refuse("There is already a departure at that minute.");
       // A moved northbound trip keeps its running time: its arrival moves with it.
-      const moved = withTimes(s, edit.dir, t.map((m) => (m === edit.fromMin ? edit.toMin : m)));
+      const moved = withTimes(s, edit.dir, t.map((m, i) => (i === t.lastIndexOf(edit.fromMin) ? edit.toMin : m)));
       if (edit.dir === "rev") {
-        const old = s.northbound.find((x) => x.originDepMin === edit.fromMin)!;
+        const old = s.northbound.filter((x) => x.originDepMin === edit.fromMin).at(-1)!;
         const trip = moved.northbound.find((x) => x.originDepMin === edit.toMin)!;
         trip.airportArriveMin = edit.toMin + (old.airportArriveMin - old.originDepMin);
       }
@@ -153,7 +155,7 @@ export type DirectionQuality = {
 export type TierOne = {
   fwd: DirectionQuality;
   rev: DirectionQuality;
-  /** Buses the timetable needs to run: duty chains of the southbound departures (a bus is back at the curb every ~297 min). */
+  /** Buses the timetable needs to run: duty chains of the southbound departures (a bus is back at the curb every ~312 min). */
   busesRequired: number;
 };
 

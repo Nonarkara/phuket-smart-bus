@@ -1,3 +1,4 @@
+import { exclusionMin } from "./demandSupplyEngine";
 import { afterEach, describe, expect, it } from "vitest";
 import { applyEdit, baseScenario, busesForGap, CAPTURE_SCALES, gapMidpoint, planDay, tierOne, tierTwo, type Scenario } from "./planner";
 import { getFleetScenario, runDayScenario } from "./demandSupplyEngine";
@@ -206,5 +207,33 @@ describe("planDay: three questions, hour by hour", () => {
         expect(after[dir].longestGapMin!).toBeLessThanOrEqual(before[dir].longestGapMin!);
       }
     }
+  });
+});
+
+describe("the planner's room for an added bus follows the headway", () => {
+  it("a bus every 30 min leaves a free slot between buses; the old flat ±20 left none", () => {
+    const half = Array.from({ length: 29 }, (_, i) => 9 * 60 + i * 30); // 09:00 … 23:00
+    const clear = exclusionMin(half);
+    expect(clear).toBeLessThan(15);
+    // Midway between two departures must be free: 15 min from each neighbour.
+    expect(15).toBeGreaterThan(clear);
+    // And with the old, sparser timetable the clearance is the old 20.
+    expect(exclusionMin([495, 540, 600, 660, 720, 780])).toBe(20);
+  });
+});
+
+describe("two northbound trips at the same minute", () => {
+  // The January 2026 timetable has a 07:45 from Kata Palm and a 07:45 from Rawai.
+  const base = tiny({ northbound: [
+    { originDepMin: 465, airportArriveMin: 592 },
+    { originDepMin: 465, airportArriveMin: 622 },
+    { originDepMin: 525, airportArriveMin: 652 },
+  ] });
+  const arrivals = (e: Parameters<typeof applyEdit>[1]) => applyEdit(base, e).scenario.northbound.map((t) => t.airportArriveMin);
+
+  it("each keeps its own arrival, and an edit touches one of them", () => {
+    expect(arrivals({ kind: "add", dir: "rev", atMin: 700 }).slice(0, 3)).toEqual([592, 622, 652]);
+    expect(arrivals({ kind: "remove", dir: "rev", atMin: 465 })).toEqual([592, 652]);
+    expect(arrivals({ kind: "move", dir: "rev", fromMin: 465, toMin: 480 })).toEqual([592, 637, 652]);
   });
 });

@@ -597,6 +597,16 @@ describe("server app API", () => {
     expect(response.body.accepted).toBe(1);
   });
 
+  it.each([
+    ["post", "/api/demand-request"],
+    ["get", "/api/ops/demand-requests"]
+  ] as const)("keeps the demand-request route %s %s behind the key", async (method, path) => {
+    const app = await createTestApp({ ingestKey: "test-ingest-key" });
+    const response = await request(app)[method](path).send({ lat: 8.1, lng: 98.3 });
+
+    expect(response.status).toBe(401);
+  });
+
   it("refuses ingest when the store cannot keep what it is given", async () => {
     // The store's writes are no-ops when the database did not open. A device
     // that gets 202 believes its telemetry arrived; a device that gets 503

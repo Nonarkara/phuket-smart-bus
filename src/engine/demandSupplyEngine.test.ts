@@ -18,7 +18,8 @@ import {
   getHourlyCorridor,
   getFleetScenario,
   BUS_CAPACITY,
-  ABANDON_AFTER_MIN
+  ABANDON_AFTER_MIN,
+  DEMAND_SCALE
 } from "./demandSupplyEngine";
 import {
   getOpsFlightSchedule,
@@ -67,7 +68,7 @@ describe("demandSupplyEngine — conservation and sanity", () => {
 
   it("demand total matches the flight schedule (region-based capture per flight)", () => {
     const arrivals = getOpsFlightSchedule().filter((f) => f.type === "arr" && f.mode === "flight");
-    const expected = arrivals.reduce((s, f) => s + Math.round(f.pax * captureRateFor(f.city)), 0);
+    const expected = arrivals.reduce((s, f) => s + Math.round(f.pax * captureRateFor(f.city) * DEMAND_SCALE), 0);
     expect(model.totals.demand).toBe(expected);
   });
 
@@ -167,7 +168,7 @@ describe("weekly economics — the week is Σ of the 7 day models", () => {
   it("each day's demand derives from that day's flight schedule", () => {
     for (let dow = 0; dow < 7; dow++) {
       const arrivals = getOpsFlightScheduleFor(dow).filter((f) => f.type === "arr" && f.mode === "flight");
-      const expected = arrivals.reduce((s, f) => s + Math.round(f.pax * captureRateFor(f.city)), 0);
+      const expected = arrivals.reduce((s, f) => s + Math.round(f.pax * captureRateFor(f.city) * DEMAND_SCALE), 0);
       expect(getDayModelFor(dow).totals.demand).toBe(expected);
     }
   });
@@ -220,7 +221,7 @@ describe("return leg — departing flights → bus-to-airport demand", () => {
 
   it("outbound demand derives from the departing-flight schedule (region capture)", () => {
     const deps = getOpsFlightSchedule().filter((f) => f.type === "dep" && f.mode === "flight");
-    const expected = deps.reduce((s, f) => s + Math.round(f.pax * captureRateFor(f.city)), 0);
+    const expected = deps.reduce((s, f) => s + Math.round(f.pax * captureRateFor(f.city) * DEMAND_SCALE), 0);
     expect(out.totals.demand).toBe(expected);
   });
 

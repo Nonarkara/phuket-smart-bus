@@ -3,9 +3,10 @@ import type { LiveFeedStatus, LiveOpsSummary, LiveVehicleRow } from "../../engin
 import type { AirportService } from "../../engine/liveService";
 import { FARE_THB } from "../../engine/demandSupplyEngine";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
-import { airportVerdict, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
+import { airportVerdict, flightGapIn, flightGapNote, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
 import type { BusRun } from "../../engine/dayLines";
 import { usePhuketWeather } from "../../engine/weatherFeed";
+import { recordNotice, useRecordHealth } from "../../engine/collectorHealthFeed";
 import { appPath } from "../../lib/paths";
 import { directionLabel } from "./DemandSupplyGapRail";
 import { ROUTE_SHORT, seen } from "./LiveFleetPanel";
@@ -90,7 +91,7 @@ function HourLine({ hour }: { hour: HourlyBalance | undefined }) {
   if (!hour) return null;
   return (
     <p className="nb-hour">
-      <a href="#seats-by-hour">{hourAdvice(hour.busesToAdd)}</a>
+      <a href="#seats-by-hour">{hourAdvice(hour.busesToAdd, hour.hour)}</a>
       <span>{people(hour.busEligiblePax + hour.outEligiblePax)} riders for {people(hour.busSeats + hour.outSeats)} seats</span>
     </p>
   );
@@ -163,6 +164,7 @@ function ReplayMissed({ replay }: { replay: NowReplay }) {
     <>
       <strong className="nb-figure is-money" ref={replay.refs.missed}>{replay.opening.missed}</strong>
       <p>in fares missed so far, <b><a href="#seats-by-hour">by estimate</a></b></p>
+      {flightGapNote() && <p className="nb-quiet">{flightGapNote()}</p>}
     </>
   );
 }
@@ -170,10 +172,17 @@ function ReplayMissed({ replay }: { replay: NowReplay }) {
 function ReplayHour({ hour }: { hour: HourlyBalance | undefined }) {
   if (!hour) return null;
   const n = hour.busesToAdd;
+  const gap = flightGapIn(hour.hour);
+  const noEstimate = gap !== null && n === 0;
   return (
     <>
-      <strong className={`nb-figure ${n > 0 ? "" : "is-word"}`}>{n > 0 ? n : "Enough"}</strong>
-      <p>{n > 0 ? `${n === 1 ? "trip" : "trips"} short this hour, ` : "seats this hour, "}<b>by estimate</b></p>
+      <strong className={`nb-figure ${n > 0 && !noEstimate ? "" : "is-word"}`}>{noEstimate ? "No data" : n > 0 ? n : "Enough"}</strong>
+      <p>
+        {noEstimate
+          ? `no flight data for ${gap} this hour, `
+          : n > 0 ? `${n === 1 ? "trip" : "trips"} short this hour, ` : "seats this hour, "}
+        <b>{noEstimate ? "no estimate" : "by estimate"}</b>
+      </p>
       <p className="nb-working"><a href="#seats-by-hour">{people(hour.busEligiblePax + hour.outEligiblePax)} riders for {people(hour.busSeats + hour.outSeats)} seats</a></p>
     </>
   );
@@ -280,8 +289,10 @@ export function NowScreen({ width, height, dateLabel, clock, minute, onSource, r
   const endDay = live ? <LiveEndDay live={live} side="northbound" /> : <ReplayDone replay={replay!} />;
   const hourLine = live && <HourLine hour={hour} />;
   const facts = live ? <LiveFacts live={live} /> : <p><a href="#every-bus">{replay!.busesOut} buses out</a></p>;
+  const saving = recordNotice(useRecordHealth());
   const caption = (
     <p className="nb-caption">
+      {live && saving && <><span className="nb-warn">{saving}</span>{" "}</>}
       {runs && runsUpTo != null
         ? <span className="nb-warn">Lines read up to {clockOf(runsUpTo)}. What ran since then is not known.</span>
         : <>Each line is one bus: <b className="is-fwd">yellow</b> to Rawai, white to the airport. A wide gap is a long wait.{live && " Dots: not seen on this road."}</>}

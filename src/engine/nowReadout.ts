@@ -9,6 +9,7 @@
 import type { AirportService, DirectionService } from "./liveService";
 import { hhmm } from "./serviceReadout";
 import { bangkokServiceDate } from "./time";
+import { flightDataGapHours } from "./opsFlightSchedule";
 
 export type RecordStatus = "idle" | "live" | "offline";
 
@@ -106,11 +107,47 @@ export function unseenDepartures(service: AirportService | null, status: RecordS
   };
 }
 
+/** Which direction the flight list has no flights in for this clock hour, if either. */
+export function flightGapIn(hour: number): "arrivals" | "departures" | null {
+  const gaps = flightDataGapHours();
+  if (gaps.arr.includes(hour)) return "arrivals";
+  if (gaps.dep.includes(hour)) return "departures";
+  return null;
+}
+
+function spans(hours: number[]): string {
+  const out: string[] = [];
+  for (let i = 0; i < hours.length; ) {
+    let j = i;
+    while (j + 1 < hours.length && hours[j + 1] === hours[j] + 1) j++;
+    const a = String(hours[i]).padStart(2, "0");
+    const b = String(hours[j] + 1).padStart(2, "0");
+    out.push(`${a}:00 to ${b}:00`);
+    i = j + 1;
+  }
+  return out.join(" and ");
+}
+
+/** The basis every rider figure on /ops, /plan and /opsim shares, in one place. Null only when nothing needs saying. */
+export function flightGapNote(): string | null {
+  const g = flightDataGapHours();
+  const holes = [
+    g.arr.length ? `no arrivals ${spans(g.arr)}` : "",
+    g.dep.length ? `no departures ${spans(g.dep)}` : "",
+  ].filter(Boolean);
+  const gaps = holes.length
+    ? ` No flight data: ${holes.join(" and ")}. The hour figures beside those blank hours are probably too high.`
+    : "";
+  return `Typical day: one captured flight list, scaled to AOT's 2025 average of 47,874 passengers a day.${gaps} A late-December day is probably busier.`;
+}
+
 /**
  * The modelled hour in one line. An hour is counted in trips of 25 seats. Only
  * /plan counts buses to add, because one bus makes several trips a day.
  */
-export function hourAdvice(tripsShort: number): string {
+export function hourAdvice(tripsShort: number, hour?: number): string {
+  const gap = hour === undefined ? null : flightGapIn(hour);
+  if (gap && tripsShort === 0) return `No flight data for ${gap} this hour, so no estimate`;
   return tripsShort > 0
     ? `This hour is ${tripsShort} ${tripsShort === 1 ? "trip" : "trips"} short, by estimate`
     : "Enough seats this hour, by estimate";

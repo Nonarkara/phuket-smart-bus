@@ -18,7 +18,7 @@ import { ems, figureEms, fitLine, placeNext, readsRight, toKm, toPage, type View
 
 export type Copy = { t: RiderText; lang: RiderLang };
 
-export const fareOf = (line: Pick<Line, "routeId">) => (line.routeId === "rawai-airport" ? 100 : 50);
+export const fareOf = (line: Pick<Line, "routeId">) => ({ "rawai-airport": 100, "dragon-line": 0 }[line.routeId as string] ?? 50);
 
 export function clock(minute: number): string {
   const m = ((Math.floor(minute) % 1440) + 1440) % 1440;
