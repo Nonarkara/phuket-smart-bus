@@ -2,7 +2,7 @@
 .rs-day { display: flex; align-items: center; }
 .rs-day button { min-width: 44px; min-height: 44px; font-size: var(--t-title); line-height: 1; }
 .rs-day button:disabled { opacity: 0.35; cursor: default; }
-.rs-day input { min-height: 44px; color-scheme: dark; }
+.rs-day input { min-height: 44px; padding-left: 0; color-scheme: dark; }
 .rs-record-state { padding: 24px var(--gutter); font-size: var(--t-lead); color: var(--quiet); }
 .rs-record-state button { min-height: 44px; padding: 0; color: var(--bus); text-decoration: underline; text-underline-offset: 0.22em; }
 .rs-error p { color: var(--warn); }

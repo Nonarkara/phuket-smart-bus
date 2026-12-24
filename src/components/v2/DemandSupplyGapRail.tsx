@@ -152,7 +152,7 @@ export function HourAnalysis({ rows, simMinutes }: Props) {
           flight demand is modelled.
         </p>
         <p className="v2-decision-rail__now">
-          This hour is {now.busesToAdd} {now.busesToAdd === 1 ? "trip" : "trips"} short · {directionLabel(now)}. How many buses that takes over a day is worked out on <a href={appPath("/plan")}>Plan</a>.
+          This hour is {now.busesToAdd} {now.busesToAdd === 1 ? "trip" : "trips"} short · {directionLabel(now)}. <a href={appPath("/plan")}>How many buses that takes over a day</a>.
         </p>
       </footer>
     </aside>
