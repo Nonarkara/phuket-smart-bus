@@ -3,7 +3,7 @@ import type { LiveFeedStatus, LiveOpsSummary, LiveVehicleRow } from "../../engin
 import type { AirportService } from "../../engine/liveService";
 import { FARE_THB } from "../../engine/demandSupplyEngine";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
-import { airportVerdict, flightGapIn, flightGapNote, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
+import { airportVerdict, flightGapIn, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
 import type { BusRun } from "../../engine/dayLines";
 import { usePhuketWeather } from "../../engine/weatherFeed";
 import { recordNotice, useRecordHealth } from "../../engine/collectorHealthFeed";
@@ -166,7 +166,6 @@ function ReplayMissed({ replay }: { replay: NowReplay }) {
     <>
       <strong className="nb-figure is-money" ref={replay.refs.missed}>{replay.opening.missed}</strong>
       <p>in fares missed so far, <b><a href="#seats-by-hour">by estimate</a></b></p>
-      {flightGapNote() && <p className="nb-quiet">{flightGapNote()}</p>}
     </>
   );
 }

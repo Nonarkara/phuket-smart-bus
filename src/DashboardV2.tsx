@@ -47,6 +47,7 @@ import {
 import { getHeadlineMetrics } from "./engine/headlineMetrics";
 import { BUS_LINES, countOnMap, getOwnMapVehicles } from "./engine/mapVehicleSnapshot";
 import { getHourlyBalance, getOperatorFleet, getHourPeaks } from "./engine/v2OpsPanel";
+import { flightGapNote } from "./engine/nowReadout";
 import { Counter } from "./components/v2/V2Shared";
 import { AlsoHere, Evidence, LiveBusCard, LiveTotals, NowScreen, type NowLive } from "./components/v2/NowScreen";
 import { V2LiveMap, type V2MapHandle } from "./components/v2/V2LiveMap";
@@ -587,6 +588,7 @@ export default function DashboardV2() {
             </Evidence>
           )}
           <Evidence id="seats-by-hour" title="Seats by hour" size="tall" modelled>
+            <p className="nb-basis">{flightGapNote()}</p>
             <OperatingEquation rows={hourlyBalance} simMinutes={state.simMinutes} flights={dailyFlights} supplyBasis={supplyBasis} />
             <HourAnalysis rows={hourlyBalance} simMinutes={state.simMinutes} flights={dailyFlights} />
           </Evidence>

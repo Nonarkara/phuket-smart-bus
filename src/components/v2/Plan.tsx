@@ -23,6 +23,7 @@ import { BUS_CAPACITY, FARE_THB } from "../../engine/demandSupplyEngine";
 import { appPath, researchPath } from "../../lib/paths";
 import type { SlimDay } from "@shared/insights";
 import { bangkokDate, bangkokDow } from "../../engine/liveOps";
+import { flightGapNote } from "../../engine/nowReadout";
 import "@fontsource/kanit/latin-400.css";
 import "@fontsource/kanit/latin-500.css";
 import "@fontsource/kanit/latin-600.css";
@@ -368,7 +369,7 @@ function Details({ d, word, rows, source, left }: { d: PlanSummary; word: string
           <dt>Fare</dt><dd>฿{FARE_THB} each way.</dd>
           <dt>Bus</dt><dd>{BUS_CAPACITY} seats.</dd>
           <dt>Cost of a round trip</dt><dd>฿{n0(ROUND_TRIP_BAHT)} by estimate, for diesel, driver, repairs and insurance, as on <a href={appPath("/roi")}>What a trip earns</a>. Buying the bus, about ฿{(ASSUMED.busBaht / 1e6).toFixed(1)} million, is not in it.</dd>
-          <dt>Flights</dt><dd>A typical day for this weekday, not today's board.</dd>
+          <dt>Flights</dt><dd>{flightGapNote()}</dd>
           <dt>Added buses</dt><dd>Start where the queue is worst, make as many round trips as their riders pay for, and leave only inside the hours the published timetable runs.</dd>
           <dt>Rawai riders</dt><dd>A rider needs to be at the airport an hour before the flight, and takes the latest bus that gets there in time and not more than three hours early.</dd>
         </dl>
