@@ -173,7 +173,7 @@ function ReplayHour({ hour }: { hour: HourlyBalance | undefined }) {
   return (
     <>
       <strong className={`nb-figure ${n > 0 ? "" : "is-word"}`}>{n > 0 ? n : "Enough"}</strong>
-      <p>{n > 0 ? `more ${n === 1 ? "bus" : "buses"} needed this hour, ` : "seats this hour, "}<b>by estimate</b></p>
+      <p>{n > 0 ? `${n === 1 ? "trip" : "trips"} short this hour, ` : "seats this hour, "}<b>by estimate</b></p>
       <p className="nb-working"><a href="#seats-by-hour">{people(hour.busEligiblePax + hour.outEligiblePax)} riders for {people(hour.busSeats + hour.outSeats)} seats</a></p>
     </>
   );

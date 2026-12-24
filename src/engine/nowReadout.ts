@@ -106,9 +106,12 @@ export function unseenDepartures(service: AirportService | null, status: RecordS
   };
 }
 
-/** The modelled hour in one line, the same for the live and the replay screen. */
-export function hourAdvice(busesToAdd: number): string {
-  return busesToAdd > 0
-    ? `This hour needs ${busesToAdd} more ${busesToAdd === 1 ? "trip" : "trips"}, by estimate`
+/**
+ * The modelled hour in one line. An hour is counted in trips of 25 seats. Only
+ * /plan counts buses to add, because one bus makes several trips a day.
+ */
+export function hourAdvice(tripsShort: number): string {
+  return tripsShort > 0
+    ? `This hour is ${tripsShort} ${tripsShort === 1 ? "trip" : "trips"} short, by estimate`
     : "Enough seats this hour, by estimate";
 }
