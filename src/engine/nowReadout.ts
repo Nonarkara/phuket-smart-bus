@@ -128,21 +128,20 @@ function spans(hours: number[]): string {
   return out.join(" and ");
 }
 
-/** Why every rider figure is a floor, in one sentence; null when the flight list has no holes. */
+/** Why the day totals cannot be read as a floor or a ceiling, in one sentence; null when the flight list has no holes. */
 export function flightGapNote(): string | null {
   const g = flightDataGapHours();
   const parts = [
     g.arr.length ? `no arrivals ${spans(g.arr)}` : "",
     g.dep.length ? `no departures ${spans(g.dep)}` : "",
   ].filter(Boolean);
-  return parts.length ? `A floor: the flight list has ${parts.join(" and ")}.` : null;
+  return parts.length ? `Neither a floor nor a ceiling: the flight list has ${parts.join(" and ")}, and the hours it does hold run denser than AOT's 2025 average day.` : null;
 }
 
 /** The modelled hour in one line, the same for the live and the replay screen. */
 export function hourAdvice(busesToAdd: number, hour?: number): string {
   const gap = hour === undefined ? null : flightGapIn(hour);
   if (gap && busesToAdd === 0) return `No flight data for ${gap} this hour, so no estimate`;
-  if (gap) return `This hour needs at least ${busesToAdd} more ${busesToAdd === 1 ? "trip" : "trips"}, by estimate`;
   return busesToAdd > 0
     ? `This hour needs ${busesToAdd} more ${busesToAdd === 1 ? "trip" : "trips"}, by estimate`
     : "Enough seats this hour, by estimate";

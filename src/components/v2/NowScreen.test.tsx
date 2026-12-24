@@ -45,7 +45,7 @@ describe("NowScreen", () => {
       const text = container.querySelector(".nb-hour a")!.textContent!;
       const gap = flightGapIn(row.hour);
       if (gap && row.busesToAdd === 0) expect(text).toBe(`No flight data for ${gap} this hour, so no estimate`);
-      else if (row.busesToAdd > 0) expect(text).toMatch(new RegExp(`^This hour needs ${gap ? "at least " : ""}${row.busesToAdd} more trip`));
+      else if (row.busesToAdd > 0) expect(text).toMatch(new RegExp(`^This hour needs ${row.busesToAdd} more trip`));
       else expect(text).toBe("Enough seats this hour, by estimate");
       unmount();
       const day = show({ hour: row });
@@ -118,9 +118,9 @@ describe("NowScreen", () => {
     expect(document.activeElement).toBe(marker);
   });
 
-  it("says the missed figure is a floor, and names the hours the flight list lacks", () => {
+  it("says the missed figure is neither a floor nor a ceiling, and names the hours the flight list lacks", () => {
     const { container } = show({});
     expect(container.textContent).toContain(flightGapNote()!);
-    expect(flightGapNote()).toBe("A floor: the flight list has no arrivals 14:00 to 18:00 and no departures 10:00 to 14:00 and 18:00 to 19:00.");
+    expect(flightGapNote()).toBe("Neither a floor nor a ceiling: the flight list has no arrivals 14:00 to 18:00 and no departures 10:00 to 14:00 and 18:00 to 19:00, and the hours it does hold run denser than AOT's 2025 average day.");
   });
 });

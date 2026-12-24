@@ -180,7 +180,7 @@ function ReplayHour({ hour }: { hour: HourlyBalance | undefined }) {
       <p>
         {noEstimate
           ? `no flight data for ${gap} this hour, `
-          : n > 0 ? `${gap ? "at least " : ""}more ${n === 1 ? "bus" : "buses"} needed this hour, ` : "seats this hour, "}
+          : n > 0 ? `more ${n === 1 ? "bus" : "buses"} needed this hour, ` : "seats this hour, "}
         <b>{noEstimate ? "no estimate" : "by estimate"}</b>
       </p>
       <p className="nb-working"><a href="#seats-by-hour">{people(hour.busEligiblePax + hour.outEligiblePax)} riders for {people(hour.busSeats + hour.outSeats)} seats</a></p>
@@ -192,7 +192,7 @@ function ReplayRiders({ replay }: { replay: NowReplay }) {
   const { opening: o, refs: r } = replay;
   return (
     <>
-    <p className="nb-quiet">Riders, by estimate{flightGapNote() ? ", a floor" : ""}</p>
+    <p className="nb-quiet">Riders, by estimate</p>
     <dl className="nb-sum">
       <div><dd ref={r.wanted}>{o.wanted}</dd><dt>wanted a bus</dt></div>
       <div><dd ref={r.boarded}>{o.boarded}</dd><dt>boarded</dt></div>

@@ -83,7 +83,7 @@ describe("HourlyBalanceChart", () => {
     const { container } = render(<HourlyBalanceChart rows={rows} simMinutes={15 * 60} mode="all" />);
     expect(container.querySelector(".v2-hourly__status")?.textContent).toBe("NO FLIGHT DATA");
     expect(container.textContent).toContain("0 hrs light (0 empty seats)");
-    expect(container.textContent).toContain("A floor:");
+    expect(container.textContent).toContain("Neither a floor nor a ceiling");
   });
 
   it("renders priority mode with the top bottleneck total", () => {

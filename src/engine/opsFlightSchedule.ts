@@ -89,8 +89,10 @@ export const BASE_OPS_FLIGHTS: OpsFlight[] = peakDay.flights
  * between 10:00 and 13:59 or at 18:00. An airport with a 25-movements-an-hour
  * runway (CAAT's HKT capacity declaration) does not stop receiving flights for
  * four hours, so these are holes in the source, not quiet spells. Every figure
- * that is a sum over flights is a floor for those hours, and a screen must say
+ * that is a sum over flights is silent for those hours, and a screen must say
  * "no flight data" there, never 0 riders. Nothing is invented to fill them.
+ * The hours the list does hold run denser than AOT's 2025 average day (about
+ * 199 passengers a flight against 164), so a day total is not a floor.
  */
 export function flightDataGapHours(): { arr: number[]; dep: number[] } {
   const seen = { arr: new Set<number>(), dep: new Set<number>() };
