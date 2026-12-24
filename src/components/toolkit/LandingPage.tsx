@@ -9,7 +9,6 @@
 
 import { DrNonPose } from "../DrNonPose";
 import { AddBusCalculator } from "./AddBusCalculator";
-import { HubIsland } from "./HubIsland";
 
 type Beat = {
   number: string;
@@ -145,36 +144,32 @@ export function LandingPage() {
     <section className="lp-landing" id="landing" aria-labelledby="lp-title">
       <header className="lp-hero">
         <div className="lp-hero__opening">
-          <h1 id="lp-title" className="lp-hero__title">Can you find the airport bus in one minute?</h1>
           <div>
+            <p className="tk-kicker lp-hero__kicker">Phuket Smart Bus · A transit case study</p>
+            <h1 id="lp-title" className="lp-hero__title">Can you find the airport bus in one minute?</h1>
             <p className="lp-hero__sub">
               Find the bus, name your hotel and preview a ticket. Then follow that decision through the driver,
               the fleet, the city and the bank.
             </p>
             <div className="lp-hero__actions">
-              <a className="lp-btn lp-btn--primary" href="#signal-chain">Follow the whole system</a>
-              <a className="lp-btn" href="https://bus.nonarkara.org/">Try the passenger screen</a>
+              <a className="lp-btn lp-btn--primary" href="#signal-chain">Follow the whole system <span aria-hidden="true">↓</span></a>
+              <a className="lp-btn" href="https://bus.nonarkara.org/">Try the passenger screen <span aria-hidden="true">↗</span></a>
             </div>
           </div>
+          <aside className="lp-hero__evidence" aria-label="How to read the evidence">
+            <div>
+              <h2>What did we actually see?</h2>
+              <a href="#dp-title" className="lp-hero__source-link">Read the source register <span aria-hidden="true">↓</span></a>
+            </div>
+            <DrNonPose pose="thinking" />
+            <dl className="lp-hero__status">
+              <div><dt>Observed</dt><dd>Tracker or other measured record</dd></div>
+              <div><dt>Published</dt><dd>Timetable or documented figure</dd></div>
+              <div><dt>Modelled</dt><dd>Calculated by the prototype</dd></div>
+              <div><dt>Proposed</dt><dd>Still needs a decision or pilot</dd></div>
+            </dl>
+          </aside>
         </div>
-      </header>
-
-      <HubIsland />
-
-      <div className="lp-facts">
-        <aside className="lp-hero__evidence" aria-label="How to read the evidence">
-          <div>
-            <h2>What did we actually see?</h2>
-            <a href="#dp-title" className="lp-hero__source-link">Read the source register <span aria-hidden="true">↓</span></a>
-          </div>
-          <DrNonPose pose="thinking" />
-          <dl className="lp-hero__status">
-            <div><dt>Observed</dt><dd>Tracker or other measured record</dd></div>
-            <div><dt>Published</dt><dd>Timetable or documented figure</dd></div>
-            <div><dt>Modelled</dt><dd>Calculated by the prototype</dd></div>
-            <div><dt>Proposed</dt><dd>Still needs a decision or pilot</dd></div>
-          </dl>
-        </aside>
         <div className="lp-hero__stats" role="list" aria-label="Headline evidence">
           {HEADLINE_STATS.map((stat) => (
             <div key={stat.label} role="listitem">
@@ -184,7 +179,7 @@ export function LandingPage() {
             </div>
           ))}
         </div>
-      </div>
+      </header>
 
       <section className="lp-signal" id="signal-chain" tabIndex={-1} aria-labelledby="lp-signal-title">
         <div className="lp-signal__intro">

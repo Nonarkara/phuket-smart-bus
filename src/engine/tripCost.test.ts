@@ -4,8 +4,8 @@ import { DIESEL, loanPayment, newBus, SEATS, TRIP_KM, tripCost, TRIPS_PER_BUS, T
 describe("tripCost", () => {
   it("costs the line's real length and the published trips", () => {
     expect(TRIP_KM).toBeCloseTo(54.25, 1);
-    expect(TRIPS_PER_DAY).toBe(40);
-    expect(TRIPS_PER_BUS).toBe(4);
+    expect(TRIPS_PER_DAY).toBe(58);
+    expect(TRIPS_PER_BUS).toBeCloseTo(4.46, 2);
   });
   it("takes 15 riders to pay for a trip at the December 2026 diesel price", () => {
     const t = tripCost({ riders: 18 });

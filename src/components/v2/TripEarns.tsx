@@ -166,7 +166,7 @@ function Page({ w, h, tall }: Room) {
         <section>
           <h2>{bus.ridersNeeded > SEATS ? "A new bus cannot pay its own loan at this fare" : `A new bus needs ${bus.ridersNeeded} riders a trip to pay its loan`}</h2>
           <table className="sea__table">
-            <thead><tr><th scope="col">One bus, {TRIPS_PER_BUS} trips a day</th><th scope="col" className="is-num">A month</th></tr></thead>
+            <thead><tr><th scope="col">One bus, about {TRIPS_PER_BUS.toFixed(1)} trips a day</th><th scope="col" className="is-num">A month</th></tr></thead>
             <tbody>
               <tr><th scope="row">Left over with {riders} riders</th><td className="is-num">{signed(bus.leftPerMonth)}</td></tr>
               <tr><th scope="row">Loan payment</th><td className="is-num">{baht(bus.paymentPerMonth)}</td></tr>
@@ -177,7 +177,7 @@ function Page({ w, h, tall }: Room) {
         <section className="te-assume">
           <h2>Where the numbers come from</h2>
           <ul>
-            <li><b>From a record:</b> {TRIP_KM.toFixed(1)} km is the length of the line’s own road. {TRIPS_PER_DAY} trips a day is the published timetable, driven by {LINE_BUSES} buses.</li>
+            <li><b>From a record:</b> {TRIP_KM.toFixed(1)} km is the length of the line’s own road. {TRIPS_PER_DAY} trips a day is the published timetable, driven by the {LINE_BUSES} buses the trackers see on the line on a usual day, 9 November to 23 December 2026.</li>
             <li><b>From the news:</b> diesel at {price(DIESEL.baht)} a litre is the <a href={DIESEL.source}>pump price from {DIESEL.on}</a>, before local tax.</li>
             <li><b>Assumed by this project:</b> {ASSUMED.kmPerLitre} km a litre, ฿{ASSUMED.shiftBaht.toLocaleString("en-US")} for a driver’s {ASSUMED.shiftKm} km, {price(ASSUMED.repairsPerKm)} a km for repairs, {price(ASSUMED.insurancePerKm)} for insurance and the office. A new bus is ฿3.5 million over {ASSUMED.loanYears} years at {ASSUMED.loanPct}%. The operator’s own accounts would replace these.</li>
             <li><b>The same cost on Buses to add:</b> that page adds a bus only when its riders pay for the round trips it drives, {baht(ROUND_TRIP_BAHT)} each at the diesel price above.</li>

@@ -897,8 +897,8 @@ export type PayingShifts = {
 
 /**
  * Add shifts to a day for as long as each one's own riders pay for the round
- * trips it drives. Starts are tried from the longest queue down, 20 minutes
- * clear of every other departure, and each at every length from one round trip
+ * trips it drives. Starts are tried from the longest queue down, clear of every
+ * other departure (`exclusionMin`), and each at every length from one round trip
  * to the end of the day: a bus that fills up in the morning can be worth
  * running even when the same bus kept out all evening is not.
  */
@@ -913,13 +913,15 @@ export function payingShifts(dow: number, captureScale: number, roundTripThb: nu
   let boarded = carried(day);
   const steps = [day];
   const turnedAway: number[] = [];
+  // From the day as it stands, once: added buses must not tighten the clearance for the next one.
+  const clear = exclusionMin(day.southbound);
 
   while (steps.length <= max) {
     const { waiting } = simulateDay(inflow, day.southbound);
     const taken = [...day.southbound, ...turnedAway];
     let start = -1;
     for (let t = window.from; t <= window.to; t++) {
-      if (waiting[t]! > (start < 0 ? 0 : waiting[start]!) && taken.every((m) => Math.abs(Math.round(m) - t) > 20)) start = t;
+      if (waiting[t]! > (start < 0 ? 0 : waiting[start]!) && taken.every((m) => Math.abs(Math.round(m) - t) > clear)) start = t;
     }
     if (start < 0) break;
 

@@ -61,7 +61,7 @@
   .hub-tabs .hub-tab { justify-content: center; padding: 4px 1px; overflow-wrap: anywhere; }
 }
 .hub-tab:hover { color: var(--tk-ink); background: rgba(17,24,32,0.04); }
-.hub-tab.is-active { color: var(--tk-ink); box-shadow: inset 0 -3px var(--tk-red); }
+.hub-tab.is-active { color: #fff; background: var(--tk-ink); }
 .hub-tab__label { display: inline; }
 .hub-tab__short { display: none; font-size: var(--t-micro); }
 
@@ -1357,6 +1357,7 @@ html.high-contrast-mode .toolkit-site .abc-controls {
   text-wrap: balance;
 }
 .paper .paper__authors { margin: 0 0 6px; font: 700 var(--t-body)/1.4 var(--font-body); }
+.paper__correction { max-width: 65ch; margin: 14px 0; padding: 12px 0; border-block: 1px solid var(--tk-ink, currentColor); }
 .paper__authors sup, .paper__affiliations sup { font-size: var(--t-micro); font-weight: 400; color: var(--tk-muted); margin-left: 1px; }
 .paper__authors [lang="th"] { font-weight: 400; color: var(--tk-muted); white-space: nowrap; }
 .paper__affiliations { list-style: none; margin: 0 0 20px; padding: 0; font: 400 var(--t-label)/1.45 var(--font-body); color: var(--tk-muted); }

@@ -452,6 +452,9 @@ What it cost: `/research` and `/fleet` told readers **"only 12 of 359 trips (3%)
 
 Still carrying 95 (recorded, not hidden): `fleetEfficiency.ts` was fixed the same day (nominal trip = the timetable's pooled 130 min, nominal pace over the real 54 km line); `config.ts`/`simulation.ts` destination table (`travelMin: 95` for Rawai — the comparison table's own number, labelled as such).
 
+### 15. A record can only be judged against the timetable that was in force
+The preprint (v2, 16 December 2026) reported that buses run "to a timetable other than the one published". It was compared with the 2025 file; the operator had published a new one in January 2026. Recounted on the paper's own CSVs with its own matching rule (±15 min, 74 served days): 98.9% of recorded airport departures match the 2026 timetable (67.7% against the old one), and 17 of 30 published airport departures a day are recorded through to Rawai, not 17 of 20. The Paper tab carries a correction notice until the authors issue a new version (`npm run paper:analyze` reads the corrected files). Check https://phuketsmartbus.com/timetable before quoting any figure that counts published departures.
+
 ---
 
 - **Platform**: Cloudflare Pages (Production environment, project `phuket-smart-bus`) — this is what actually serves `bus.nonarkara.org`. Confirm with `curl -sI https://bus.nonarkara.org/` — the `server: cloudflare` header is the tell.

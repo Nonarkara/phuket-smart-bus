@@ -32,9 +32,14 @@ export const ASSUMED = {
 
 export const TRIP_KM = geometry.find((l) => l.routeId === "rawai-airport")!.lengthM / 1000;
 
-/** Published trips a day, both ways, and the ten buses the operator rotates through them. */
+/** Published trips a day, both ways. */
 export const TRIPS_PER_DAY = airportToRawai.departures.length + rawaiToAirport.departures.length;
-export const LINE_BUSES = 10;
+/**
+ * Buses seen on the line on a usual day: the median of the 45 service days from
+ * 9 November to 23 December 2026 in /api/research/period. The timetable alone
+ * could be driven by 11, but the record says how the operator runs it.
+ */
+export const LINE_BUSES = 13;
 export const TRIPS_PER_BUS = TRIPS_PER_DAY / LINE_BUSES;
 
 export type CostId = "diesel" | "driver" | "repairs" | "insurance";

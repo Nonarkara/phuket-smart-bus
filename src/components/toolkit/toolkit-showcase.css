@@ -734,17 +734,20 @@ html.toolkit-site-mode #root {
 .lp-hero {
   max-width: 1280px;
   margin: 0 auto;
-  padding: clamp(22px, 3.2vw, 46px) var(--lp-pad) clamp(18px, 2.4vw, 34px);
+  padding: clamp(22px, 4vw, 54px) var(--lp-pad) clamp(20px, 3vw, 36px);
+  border-bottom: 1px solid var(--tk-ink);
 }
 .lp-hero__opening {
   display: grid;
-  grid-template-columns: minmax(0, 21fr) minmax(0, 10fr);
-  gap: clamp(20px, 4vw, 56px);
-  align-items: start;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+  margin-bottom: 24px;
 }
+.lp-hero .lp-hero__kicker { display: block; margin-bottom: 10px; }
 .lp-hero .lp-hero__title {
   max-width: 24ch;
-  margin: 0;
+  margin: 0 0 12px;
   font-size: var(--t-display);
   font-weight: 500;
   letter-spacing: -0.012em;
@@ -757,24 +760,13 @@ html.toolkit-site-mode #root {
   font-size: var(--t-body);
   line-height: 1.5;
 }
-/* The drawing: the same island and road as the console, on this site's paper. */
-.lp-island { overflow: hidden; border-bottom: 1px solid var(--tk-ink); }
-.lp-island svg { display: block; }
-.lp-island .pi-water { fill: none; stroke: var(--tk-ink); stroke-width: 1px; opacity: 0.28; vector-effect: non-scaling-stroke; }
-.lp-island__road { fill: none; stroke: var(--tk-red); stroke-width: 4.5px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.lp-island__road.is-casing { stroke: var(--tk-paper); stroke-width: 9px; }
-.lp-island__lead { stroke: var(--tk-ink); stroke-opacity: 0.5; }
-.lp-island__stop { fill: var(--tk-paper); stroke: var(--tk-ink); stroke-width: 2.5; }
-.lp-island text { font: 400 var(--t-label) var(--font-body); fill: var(--tk-ink); paint-order: stroke; stroke: var(--tk-paper); stroke-width: 5px; stroke-linejoin: round; }
-.lp-island .is-name { font-size: var(--t-body); font-weight: 700; }
-
-.lp-facts { max-width: 1280px; margin: 0 auto; padding: 0 var(--lp-pad) clamp(20px, 3vw, 36px); border-bottom: 1px solid var(--tk-ink); }
 .lp-hero__evidence {
   display: grid;
-  grid-template-columns: auto clamp(72px, 8vw, 104px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) clamp(72px, 8vw, 116px);
   align-items: center;
-  gap: 10px 40px;
-  padding: 18px 0;
+  gap: 10px;
+  border-top: 1px solid var(--tk-ink);
+  padding-top: 10px;
 }
 .lp-hero__evidence h2 {
   margin: 0;
@@ -783,7 +775,7 @@ html.toolkit-site-mode #root {
   font-weight: 700;
   line-height: 1.25;
 }
-.lp-hero__status { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 28px; margin: 0; color: var(--tk-muted); font-size: var(--t-label); }
+.lp-hero__status { grid-column: 1 / -1; display: grid; gap: 5px; margin: 0; color: var(--tk-muted); font-size: var(--t-label); }
 .lp-hero__status div { display: flex; flex-wrap: wrap; gap: 0 5px; }
 .lp-hero__status dt { color: var(--tk-ink); font-weight: 700; }
 .lp-hero__status dd { margin: 0; }
@@ -1242,8 +1234,7 @@ html.toolkit-site-mode #root {
   .lp-ton > div { padding: 56px 20px; }
   .lp-cards { grid-template-columns: 1fr; }
   .lp-hero__opening { grid-template-columns: 1fr; gap: 16px; }
-  .lp-hero__evidence { grid-template-columns: minmax(0, 1fr) 84px; gap: 10px; }
-  .lp-hero__status { grid-column: 1 / -1; grid-template-columns: 1fr; }
+  .lp-hero__evidence { max-width: 44ch; }
   .lp-signal__chain { grid-template-columns: 1fr; margin-left: 4px; }
   .lp-signal__chain li { padding: 0 0 4px 15px; border-top: none; border-left: 1px solid #82909b; }
   .lp-signal__chain li::before { inset: 0.6em auto auto -4px; }

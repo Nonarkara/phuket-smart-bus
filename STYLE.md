@@ -378,7 +378,7 @@ Owner's decision, 2026-12-23, replacing the boarding pass and the tiles on this 
 
 The two-row masthead puts the host marks and Live system link in the first row, with the research sections in the second. At 560 CSS pixels and below, the publication title leads the Overview content, and all available section tabs fit in one row. Host and partner credits remain in the footer.
 
-The Overview opens with the airport-bus question beside both first actions, and under them the island on this site's paper with the airport road in the signal red (`HubIsland.tsx`, owner's decision of 2026-12-24): the console's terrain and road, never its dark sea or Kanit. The evidence key and source register follow. The open section's tab carries a red line, not a black fill. The Dr Non thinking pose belongs beside the source link. The five handoffs follow a continuous rule across desktop and down the phone. Shape and text identify source categories without relying on colour.
+The Overview uses two editorial columns on desktop and a single reading column on phone. The airport-bus question leads to both first actions, then to the evidence key and source register. The Dr Non thinking pose belongs beside the source link. The five handoffs follow a continuous rule across desktop and down the phone. Shape and text identify source categories without relying on colour.
 
 The toolkit is a research surface for a government partner, a lender and a city. It is not the bus app, and it is not a landing page. Its house rules are its own, and they are deliberate:
 
