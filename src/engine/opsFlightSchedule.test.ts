@@ -4,7 +4,8 @@ import {
   buildFlightHourBuckets,
   getOpsFlightSchedule,
   getDayLabel,
-  getDayVolumeFactor
+  getDayVolumeFactor,
+  flightDataGapHours
 } from "./opsFlightSchedule";
 
 describe("opsFlightSchedule", () => {
@@ -47,5 +48,11 @@ describe("opsFlightSchedule", () => {
     expect(["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]).toContain(dow);
     expect(factor).toBeGreaterThan(0.5);
     expect(factor).toBeLessThan(1.5);
+  });
+
+  it("names the hours the flight list has no flights in, instead of reading them as quiet", () => {
+    const gaps = flightDataGapHours();
+    expect(gaps.arr).toEqual([14, 15, 16, 17]);
+    expect(gaps.dep).toEqual([10, 11, 12, 13, 18]);
   });
 });
