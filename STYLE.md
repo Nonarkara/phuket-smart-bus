@@ -378,6 +378,7 @@ Owner's decision, 2026-12-23, replacing the boarding pass and the tiles on this 
 - **A time the timetable gets wrong is left out**, such as the last run's repeated minute at Rawai.
 - **The taxi fare appears only for trips that start or end at the airport**, because its figure is that road's average.
 - **Buses are drawn as buses**: a white bus is moving and its windscreen points the way it goes, a dark square is standing. Buses on other lines are greyer.
+- **The sheets are the same island** (Owner's request, 2026-12-25; the drawing awaits the owner's yes). `PickIsland.tsx` draws it with its places as buttons. "Where are you" has the island first and every stop by line under it. "How to pay" is one ticket through all its steps: the rider's road in yellow as far as they go, the fare as the largest thing, and a stub behind a dotted line that holds what to do. No sheet is a form on an empty ground.
 - **The street map is one tap away**, full screen, for the reader who needs street names. It replaces the 60% map rule here, because the drawing is itself the map.
 - **The Thai and Chinese have not been read by a fluent speaker yet.**
 

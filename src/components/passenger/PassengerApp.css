@@ -45,7 +45,8 @@ html.passenger-site-mode { background: #07262e; }
 .pa-shell :where(button, input) { font: inherit; color: inherit; border-radius: 0; }
 .pa-shell :where(button) { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
 .pa-shell :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-.pa-shell :where(h2, h3)[tabindex]:focus:not(:focus-visible) { outline: none; }
+/* A heading that focus is taken to is not a control, so it gets no ring. */
+.pa-shell :where(h2, h3)[tabindex]:focus { outline: none; }
 .pa-shell .pa-button--main:focus-visible { outline-color: var(--deep); }
 .pa-shell .pn-tall .pn-foot .pa-button:focus-visible { outline-color: var(--bus); }
 .pa-shell .sr-only { font-size: var(--t-body); }
@@ -121,7 +122,7 @@ html.passenger-site-mode { background: #07262e; }
 .pn-tools { left: calc(var(--start) + 220px * var(--u)); top: calc(6px * var(--u)); min-height: 48px; display: flex; align-items: center; gap: calc(24px * var(--u)); }
 .pn-tools b { font-weight: 500; white-space: nowrap; }
 .pn-north { right: var(--margin); top: calc(var(--band) - 158px * var(--u)); width: calc(54px * var(--u)); stroke: var(--deep); stroke-width: 1.6; fill: none; }
-.pn-north text { font-size: 17px; font-weight: 500; fill: var(--deep); stroke: none; }
+.pn-north text { font-size: 18px; font-weight: 500; fill: var(--deep); stroke: none; }
 .pn-wide .pn-stop { bottom: calc(100% - var(--band) + 8px * var(--u)); line-height: 1.2; }
 .pn-wide .pn-stop h2 { font-size: var(--t-title); font-weight: 500; }
 .pn-wide .pn-stop h2 span { font-weight: 400; }
@@ -241,39 +242,92 @@ html.passenger-site-mode { background: #07262e; }
 .pa-sheet.is-bleed .pa-sheet__body { position: relative; padding: 0; }
 @media (min-width: 900px) { .pa-sheet__top, .pa-sheet:not(.is-bleed) .pa-sheet__body { padding-inline: 100px 32px; } }
 
-/* Every stop, by line */
-.pa-stops { display: grid; gap: 30px; }
-.pa-stops__near { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; }
+/* The island to choose from: a name at the end of a line from its place */
+.pk { position: relative; overflow: clip; font-size: var(--t-body); }
+@media (min-width: 900px) { .pk { font-size: var(--t-lead); } }
+.pk > svg { position: absolute; inset: 0; display: block; }
+.pk-road { fill: none; stroke: #fff; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pk-here { fill: #fff; stroke: var(--deep); }
+.pk-lit { fill: var(--bus); stroke: var(--deep); }
+.pk > :where(button, span) { position: absolute; display: flex; align-items: center; min-height: 44px; padding: 0 9px; font-weight: 500; line-height: 1.1; white-space: nowrap; }
+.pa-shell .pk > button { padding-inline: 9px; }
+.pa-shell .pk > .is-land { color: #fff; }
+/* The yellow is as tall as the word; the finger still gets 44px. */
+.pk > button[aria-pressed="true"], .pk > .is-picked { background: linear-gradient(var(--bus), var(--bus)) center / 100% 1.6em no-repeat; }
+.pk > .is-narrow { max-width: 118px; white-space: normal; }
+.pk > .is-narrow:is([aria-pressed="true"], .is-picked) { background-size: 100% 100%; }
+.pa-shell .pk > :is([aria-pressed="true"], .is-picked).is-land { color: var(--deep); }
+@media (hover: hover) { .pk > button:hover { text-decoration: underline; text-underline-offset: .22em; } }
+
+/* Where are you: the drawing runs edge to edge, then every stop by line */
+.pa-stops { display: grid; gap: 18px; }
+.pa-stops__near { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.pa-stops .pk { margin-inline: -20px; }
+.pa-stops__lines { display: grid; gap: 30px; margin-top: 10px; }
 .pa-stops h3 { padding-bottom: 6px; font-size: var(--t-lead); font-weight: 500; }
 .pa-stops ul { columns: 260px; column-gap: 40px; }
 .pa-stops li { break-inside: avoid; }
 .pa-shell .pa-stops li button { width: 100%; min-height: 44px; padding: 6px 0; line-height: 1.25; }
 .pa-shell .pa-stops li button[aria-current] { padding-left: 10px; background: var(--bus); font-weight: 500; }
 @media (hover: hover) { .pa-shell .pa-stops li button:hover { text-decoration: underline; text-underline-offset: .22em; } }
+@media (min-width: 900px) {
+  .pa-stops .pk { margin-inline: -100px -32px; }
+  /* Thirty stops, seventeen and fifteen: two columns, one and one. */
+  .pa-stops__lines { grid-template-columns: 2fr 1fr 1fr; gap: 40px; }
+  .pa-stops ul { columns: 1; }
+  .pa-stops .is-rawai-airport ul { columns: 2; }
+}
 
-/* How to pay */
-.pa-steps { display: grid; gap: 18px; justify-items: start; max-width: 720px; }
-.pa-steps form { display: grid; gap: 18px; justify-items: start; }
-.pa-steps h3 { font-size: var(--t-title); font-weight: 500; line-height: 1.2; }
-.pa-steps small { font-size: var(--t-label); }
-.pa-options { display: grid; gap: 28px; width: min(100%, 420px); }
-.pa-options li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: start; }
-.pa-options li .pa-button { grid-column: 1 / -1; justify-self: start; }
+/* How to pay: a ticket, its road on the island, and a stub to tear off */
+.pa-shell .pa-sheet__body:has(> .pa-ticket) { padding: 0; }
+.pa-ticket { display: grid; }
+.pa-ticket__words { padding: 18px 20px 12px; }
+.pa-ticket__words .pn-link { margin-top: -8px; }
+.pa-ticket h3 { font-size: var(--t-title); font-weight: 500; line-height: 1.2; text-wrap: balance; }
+.pa-ticket__words p { max-width: 60ch; }
+.pa-ticket__fare { display: flex; align-items: center; gap: 18px; padding: 14px 20px 18px; line-height: 1.3; }
+.pa-ticket__fare > strong { font-size: calc(var(--t-display) * .7); font-weight: 500; line-height: .9; letter-spacing: -.03em; }
+.pa-ticket__fare b { display: block; font-size: var(--t-lead); font-weight: 500; }
+.pa-ticket__stub { display: grid; align-content: start; justify-items: start; gap: 20px; padding: 24px 20px 40px; border-top: 4px dotted var(--deep); }
+.pa-ticket__stub small { font-size: var(--t-label); }
+.pa-ticket form { display: grid; gap: 18px; justify-items: start; width: 100%; }
+.pa-options { display: grid; gap: 34px; width: 100%; }
+.pa-options li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px 18px; align-items: center; line-height: 1.3; }
+.pa-options li > strong { font-size: calc(var(--t-display) * .7); font-weight: 500; line-height: .9; letter-spacing: -.03em; }
+.pa-options li > .pa-button { grid-column: 1 / -1; justify-self: start; }
 .pa-options h4 { font-size: var(--t-lead); font-weight: 500; }
-.pa-options strong { font-size: var(--t-figure); font-weight: 500; line-height: 1.1; }
 .pa-label, .pa-shell dt { display: block; font-size: var(--t-label); }
-.pa-field { display: block; width: min(100%, 420px); }
+.pa-field { display: block; width: 100%; }
 .pa-field input { width: 100%; min-height: 48px; padding: 0 12px; border: 2px solid var(--deep); background: #fff; }
 .pa-field input::placeholder { color: #4a6368; opacity: 1; }
-/* Three across: a line offers three places or six, so no place is left alone on a row. */
-.pa-places { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; max-width: 480px; }
-.pa-shell .pa-places .pa-button { padding-inline: 8px; }
-.pa-places legend { margin-bottom: 6px; }
-.pa-facts { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.pa-facts { display: grid; gap: 14px; }
 .pa-facts dd { font-size: var(--t-lead); font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
-.pa-sample { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 24px; align-items: start; }
-.pa-sample .pa-facts { display: grid; }
-.pa-code { width: 120px; opacity: .55; }
+.pa-code { width: 150px; opacity: .55; }
+@media (min-width: 900px) {
+  .pa-ticket { min-height: calc(100dvh - var(--bar, 68px)); grid-template: auto auto 1fr / minmax(0, 1fr) clamp(320px, 27vw, 620px); }
+  .pa-ticket > :not(.pa-ticket__stub) { grid-column: 1; }
+  .pa-ticket__words, .pa-ticket__fare { padding-left: 100px; }
+  .pa-ticket__fare { align-self: center; }
+  .pa-ticket__fare > strong { font-size: var(--t-display); }
+  .pa-ticket__stub { grid-area: 1 / 2 / 4 / 3; padding: 24px 32px 40px; border-top: 0; border-left: 5px dotted var(--deep); }
+  /* Before a ticket is picked there is nothing to tear: the two fares share the foot of the page. */
+  .pa-ticket.is-tickets { grid-template-columns: minmax(0, 1fr); }
+  .is-tickets .pa-ticket__stub { grid-area: auto; align-content: center; padding: 20px 32px 24px 100px; border-left: 0; border-top: 5px dotted var(--deep); }
+  .is-tickets .pa-options { grid-template-columns: 1fr 1fr; gap: 40px; }
+  .is-tickets .pa-options li > strong { font-size: var(--t-display); }
+}
+
+/* A big display is read from further away. */
+@media (min-width: 1900px) and (min-height: 900px) {
+  .pa-sheet:has(.pa-stops, .pa-ticket) {
+    --t-display: 9rem; --t-hero: 2.875rem; --t-figure: 2.75rem; --t-title: 2.375rem;
+    --t-lead: 1.75rem; --t-body: 1.5rem; --t-label: 1.25rem; --t-micro: 1.125rem;
+    --bar: 78px;
+    font-size: var(--t-body); }
+}
+
+/* On a phone the button already says the fare, and it has to be near the drawing. */
+@media (max-width: 899px) { .is-destination .pa-ticket__fare { display: none; } }
 
 /* The street map ------------------------------------------------------------ */
 .pa-map { height: 100%; background: #e3e7e6; }
