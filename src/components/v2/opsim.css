@@ -185,3 +185,11 @@
 .sea.is-tall .oe-sizes th[scope="row"] { min-width: 128px; }
 .oe-two > .os-prose + .os-prose { margin-top: 0; }
 .sea.is-tall .os-key { flex-direction: column; }
+.oe-electric { fill: none; stroke: var(--line); stroke-width: 3; }
+.oe-saved { fill: var(--line); opacity: 0.35; }
+.oe-dearer { fill: var(--warn); opacity: 0.35; }
+.oe-answer > .oe-span { grid-column: 1 / -1; margin-top: 0; }
+.oe-mix { margin-top: 14px; }
+.sea.is-tall .oe-answer > div + div { margin-top: 18px; }
+.sea:not(.is-tall) .oe-facts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.sea.is-tall .oe-facts > :nth-child(3) { grid-column: 1 / -1; }

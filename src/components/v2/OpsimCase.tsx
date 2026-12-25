@@ -10,11 +10,12 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import { ADB_HURDLE_PCT, CARBON_USD, CASES, gainsOf, HIGHWAY_2024, HIGHWAY_KM, HOUR_BAHT, isNight, LAST_LEG_BAHT, LIFE_BAHT, LONGER_MIN, rowOf, shocksOf, taxiCost, type Row } from "../../engine/bankCase";
 import { ARRIVALS, BACK_FULL, BAHT_PER_USD, BATTERY_USD_PER_KWH, batteryBaht, clockOf, concession, DAY, DEFAULT_CHOICES, everyone, FIRST_BUS, FUNDERS, kerbOf, KINDS, LAST_BUS, likelyShare, LOADING_MIN, ROAD, SERVICE_ELASTICITY, shareToPay, TIME_ELASTICITY, TODAY, type Choices, type Everyone, type Funder, type Kind } from "../../engine/everyone";
+import { RESALE, stepsOf, termRows, versus, type Side } from "../../engine/electric";
 import { AOT_YEAR, CURVE, DEFAULTS, FLEET_TODAY, planOf } from "../../engine/fleetInvest";
 import { TURNAROUND_MIN } from "../../engine/demandSupplyEngine";
 import { AIRPORT_PUBLISHED } from "../../engine/publishedRunning";
 import { appPath } from "../../lib/paths";
-import { AnswerChart, chartSides, EveryoneDay, EveryoneIsland, hhmm } from "./OpsimCaseDrawing";
+import { AnswerChart, chartSides, ElectricChart, EveryoneDay, EveryoneIsland, hhmm } from "./OpsimCaseDrawing";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "@fontsource/kanit/thai-500.css";
 import "./opsim.css";
@@ -128,8 +129,11 @@ function Page({ w, h, tall }: Room) {
       <Facts day={day} />
       <div className="sea__body">
         <Answer c={slow} width={tall ? w - gutter * 2 : Math.min(760, Math.round((w - gutter * 2) * 0.56))} />
+        <Electric c={slow} chosen={c.electric} fleet={day} set={set} width={tall ? w - gutter * 2 : Math.min(620, Math.round((w - gutter * 2) * 0.46))} />
         <FourSizes c={slow} />
         <Cash day={day} />
+        <Terms c={slow} />
+        <Grow c={slow} />
         <TwoKinds c={slow} />
         <Funders c={slow} set={set} />
         <Owners day={day} />
@@ -148,17 +152,23 @@ function Page({ w, h, tall }: Room) {
   );
 }
 
+/** A figure against another, in percent: "+80%", "−29%". */
+const against = (a: number, b: number) => { const p = Math.round((a / b - 1) * 100); return p === 0 ? "the same" : `${p > 0 ? "+" : "−"}${Math.abs(p)}%`; };
+const inWords = (a: number, b: number) => `${Math.abs(Math.round((a / b - 1) * 100))}% ${a > b ? "more" : "less"}`;
+
 function Facts({ day }: { day: Everyone }) {
   const year = day.money.years[0]!;
   const busiest = Math.max(...Array.from({ length: 24 }, (_, i) => day.trips.filter((t) => t.leaves >= i * 60 && t.leaves < i * 60 + 60).length));
+  const v = useMemo(() => versus(day.choices), [day]);
   const facts: [string, string, string, boolean][] = [
     ["Buses leaving the airport", `${n0(day.trips.length)} a day`, `${busiest} in the busiest hour. The timetable has 30 a day`, false],
     ["To buy them", million(day.money.capital), "with the spares", false],
+    ["Electric against diesel", `${inWords(v.electric.perKm, v.diesel.perKm)} a km`, `${inWords(v.electric.price, v.diesel.price)} to buy, ${inWords(v.electric.kg, v.diesel.kg)} CO₂. ${v.evenYears === null ? "Never ahead" : `Ahead after ${v.evenYears.toFixed(1)} years`}`, false],
     ["Fares a year", million(year.fares), `${million(year.running)} to run them, before the loan`, year.fares < year.running],
     ["In profit", day.profit.month === null ? "never" : `after ${yearsTo(day)} years`, `with a loan for ${FUNDERS[day.choices.funder].loanShare}% of the price at ${FUNDERS[day.choices.funder].loanPct}% a year`, day.profit.month === null],
   ];
   return (
-    <dl className="os-facts" aria-live="polite">
+    <dl className="os-facts oe-facts" aria-live="polite">
       {facts.map(([name, value, note, bad]) => <div key={name}><dt>{name}</dt><dd className={bad ? "is-warn" : undefined}>{value}</dd><dd className="is-quiet">{note}</dd></div>)}
     </dl>
   );
@@ -228,6 +238,124 @@ function FourSizes({ c }: { c: Choices }) {
   );
 }
 const signedTimes = (n: number) => `${n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}`;
+
+const KU = "https://kuojs.lib.ku.ac.th/index.php/jaems/article/download/4882/2543";
+const GIZ = "https://changing-transport.org/wp-content/uploads/2022_Thailand-Clean-Mobility-Programme-TCMP_Thai.pdf";
+const KING = "https://www.transit.dot.gov/sites/fta.dot.gov/files/docs/research-innovation/115086/zero-emission-bus-evaluation-results-king-county-metro-battery-electric-buses-fta-report-no-0118.pdf";
+const GREENBUS = "https://today.line.me/th/v3/article/kE5aPo2";
+
+function Electric({ c, chosen, fleet, set, width }: { c: Choices; chosen: number; fleet: Everyone; set: (change: Partial<Choices>) => void; width: number }) {
+  const v = useMemo(() => versus(c), [c]);
+  const tests = useMemo(() => ([["each bus drives half as far", { km: 0.5 }], ["diesel is 30% cheaper", { diesel: 0.7 }], ["electric buses cost 25% more", { price: 1.25 }]] as const).map(([words, change]) => ({ words, years: versus(c, change).evenYears })), [c]);
+  const { electric: e, diesel: d } = v;
+  const row = (name: string, of: (s: Side) => number, show: (n: number) => string) => (
+    <tr key={name}><th scope="row">{name}</th><td className="is-num">{show(of(d))}</td><td className="is-num">{show(of(e))}</td><td className="is-num"><b>{against(of(e), of(d))}</b></td></tr>
+  );
+  const baht = (n: number) => n.toFixed(1);
+  const cover = (n: number) => (n < FUNDERS[c.funder].cover ? <span className="is-warn">{signedTimes(n)}</span> : signedTimes(n));
+  const part = (words: string) => <tr key={words} className="oe-part"><th scope="rowgroup" colSpan={4}>{words}</th></tr>;
+  const kwhDay = (v.kmPerBusYear / 365) * DEFAULTS.kwhPerKm;
+  const charges = Math.ceil(kwhDay / KINDS[c.kind].batteryKwh) - 1;
+  return (
+    <section className="is-wide oe-answer">
+      <div>
+        <h2>Electric costs {Math.round((e.price / d.price - 1) * 100)}% more to buy and {Math.round((1 - e.perKm / d.perKm) * 100)}% less to drive</h2>
+        <p className="os-prose">{v.evenYears === null
+          ? <>At this distance the savings <b className="is-warn">do not pay back</b> the higher price before the bus wears out.</>
+          : <>The higher price is paid back after <b>{v.evenYears.toFixed(1)} years</b>, because each bus drives {n0(v.kmPerBusYear / 1000) + ",000"} km a year. Over ten years an electric bus costs <b>{million(d.life - e.life)} less</b> than the same bus on diesel.</>}</p>
+        <div className="sea__scroll" tabIndex={0} role="region" aria-label="Electric against diesel">
+          <table className="sea__table oe-gains oe-sizes">
+            <thead><tr><th scope="col">The same trips and riders</th><th scope="col" className="is-num">Diesel</th><th scope="col" className="is-num">Electric</th><th scope="col" className="is-num">Difference</th></tr></thead>
+            <tbody>
+              {part("One bus")}
+              {row("To buy, with its charger, ฿ million", (s) => s.price, m0)}
+              {row("Energy, ฿ a km", (s) => s.energy, baht)}
+              {row("Repairs and new battery, ฿ a km", (s) => s.repairs + s.battery, baht)}
+              {row("Driver and insurance, ฿ a km", (s) => s.rest, baht)}
+              {row("All driving, ฿ a km", (s) => s.perKm, baht)}
+              {row("CO₂, grams a km", (s) => s.kg * 1000, n0)}
+              {row("Ten years, less its sale, ฿ million", (s) => s.life, m0)}
+              {part(`All ${e.day.fleet} buses, at the lender’s terms chosen`)}
+              {row("Lent, ฿ million", (s) => s.day.money.loan, m0)}
+              <tr><th scope="row">Loan covered, times</th><td className="is-num">{cover(d.day.money.cover!)}</td><td className="is-num">{cover(e.day.money.cover!)}</td><td className="is-num" /></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div style={{ width }}>
+        <ElectricChart v={v} width={width} height={width < 560 ? 320 : 380} />
+        <div className="oe-mix">
+          <Lever id="oe-electric" label="Buses that are electric" shown={`${Math.round(chosen * 100)}%`} value={Math.round(chosen * 100)} min={0} max={100} step={10} onChange={(n) => set({ electric: n / 100 })} />
+          <p className="os-prose is-quiet">{fleet.electric} electric and {fleet.fleet - fleet.electric} diesel: {million(fleet.money.capital)} to buy, {million(fleet.money.years[0]!.running)} a year to run. The whole page follows this.</p>
+        </div>
+      </div>
+      <div className="oe-two oe-span">
+        <p className="os-prose"><b>If one thing is different,</b> the electric bus is ahead {tests.map((t, i) => <span key={t.words}>{i ? (i === tests.length - 1 ? ", and " : ", ") : ""}{t.years === null ? "never" : `after ${t.years.toFixed(1)} years`} if {t.words}</span>)}. The distance matters most: a bus that stands still saves nothing. Each one here needs about {n0(kwhDay)} kWh a day and its battery holds {KINDS[c.kind].batteryKwh}{charges > 0 ? `, so it must also charge between trips, at least ${charges === 1 ? "once" : `${charges} times`} a day` : ""}.</p>
+        <p className="os-prose"><b>Cleaner, but not zero.</b> Nothing comes out of an exhaust in Patong. Thailand’s power stations still give off {Math.round(DEFAULTS.kwhPerKm * 1000 * 0.475)} grams for each kilometre, which is counted here. It falls as the grid gets cleaner.</p>
+        <p className="os-prose is-quiet"><b>Where it is from.</b> {c.kind === "coach" ? <>The diesel bus: <a href={GIZ}>฿4.9 million</a> in Bangkok (GIZ, 2022) and <a href={KU}>3.14 km a litre</a> (Kasetsart University). No Thai price for a new diesel coach was found; a dearer one would help electric.</> : <>The diesel bus: ฿4 million and {KINDS.small.diesel.kmPerLitre} km a litre, as on Add buses.</>} Diesel at ฿{DEFAULTS.dieselBaht}, electricity at ฿{DEFAULTS.kwhBaht} a unit.</p>
+        <p className="os-prose is-quiet"><b>Repairs</b> are 28% lower without the battery, from the same Kasetsart study. In Seattle they were <a href={KING}>43% lower</a> on buses of the same age. After ten years a diesel bus is sold for {RESALE.diesel * 100}% of its price and an electric one for {RESALE.electric * 100}%, as in <a href="https://so03.tci-thaijo.org/index.php/trujournal/article/download/270027/180179/1084734">a study of Thai trucks</a>. Insurance is <span className="os-guess">assumed</span> equal and may be dearer for electric.</p>
+      </div>
+    </section>
+  );
+}
+
+function Terms({ c }: { c: Choices }) {
+  const rows = useMemo(() => termRows(c), [c]);
+  const [first, both] = [rows[0]!, rows[3]!];
+  const moved = first.pays !== null && both.pays !== null ? first.pays - both.pays : 0;
+  return (
+    <section className="is-wide">
+      <h2>A softer loan cuts the monthly bill by {Math.round((1 - both.monthly / first.monthly) * 100)}%</h2>
+      <p className="os-prose">What a bank could give in return for a bus that costs less to run and pollutes less. Each line changes the usual loan of a Thai bank.</p>
+      <div className="sea__scroll" tabIndex={0} role="region" aria-label="What better loan terms change">
+        <table className="sea__table oe-sizes">
+          <thead><tr><th scope="col">With {Math.round(c.share * 100)}% riding</th><th scope="col">Rate and years</th><th scope="col" className="is-num">A month, ฿ million</th><th scope="col" className="is-num">Loan covered, times</th><th scope="col" className="is-num">Safe from</th><th scope="col" className="is-num">Bank earns, ฿ million</th></tr></thead>
+          <tbody>{rows.map((r) => (
+            <tr key={r.label}><th scope="row">{r.label}</th><td>{r.terms.loanPct!.toFixed(2)}%, {r.terms.loanYears} years</td>
+              <td className="is-num">{m0(r.monthly)}</td>
+              <td className="is-num">{r.day.money.cover! < DEFAULTS.cover ? <span className="is-warn">{signedTimes(r.day.money.cover!)}</span> : signedTimes(r.day.money.cover!)}</td>
+              <td className="is-num">{r.pays === null ? <span className="is-warn">none</span> : `${r.pays}% riding`}</td>
+              <td className="is-num">{r.day.book.unpaid > 0 ? <span className="is-warn">not repaid</span> : m0(r.day.book.gain)}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="oe-two">
+        <p className="os-prose">{both.day.book.unpaid > 0 ? <><b>No loan terms save this size.</b> With so few riders the fares do not repay a bank, however soft it is.</> : <><b>What it buys.</b> A thicker cushion for the lender: the fares cover the loan {signedTimes(both.day.money.cover!)} times and not {signedTimes(first.day.money.cover!)}. {moved > 1 ? `It also needs ${moved} fewer riders in every 100 passengers.` : "It hardly changes how many riders are needed, because driving the buses costs more than the loan does."} More years help the company more than a lower rate, and they earn the bank more interest.</>}</p>
+        <p className="os-prose"><b>Has it been done?</b> The Nordic Investment Bank lent for <a href="https://www.nib.int/loan/tide-buss-as-82521/">ten years, for 105 electric buses</a> in Norway in May 2026. FirstGroup in Britain has <a href="https://transportandenergy.com/2024/01/29/firstgroup-secures-150m-from-lloyds/">a 12-year loan for bus batteries</a>, and an older one with <a href="https://www.edie.net/firstgroup-builds-on-sustainability-linked-loan-package-to-finance-electric-buses/?amp=true">a better rate if it meets its climate targets</a>.</p>
+        <p className="os-prose is-quiet"><b>What to ask for.</b> A rate that falls when agreed targets are met, and rises when they are missed, as in <a href="https://lma.eu.com/application/files/6317/4298/0865/Sustainability-Linked_Loan_Principles_-_26_March_2025.pdf">the lenders’ own principles for such loans</a>. The 2 points and the 3 years are <span className="os-guess">assumed</span>. No Thai bank has offered them for this.</p>
+        <p className="os-prose is-quiet">The loan stops at ten years because the buses do. A longer one would be a loan against worn-out buses.</p>
+      </div>
+    </section>
+  );
+}
+
+function Grow({ c }: { c: Choices }) {
+  const steps = useMemo(() => stepsOf(c), [c]);
+  const first = steps[0]!;
+  const last = steps.at(-1)!;
+  const pct = (n: number) => `${Math.round(n * 100)}%`;
+  return (
+    <section className="is-wide">
+      <h2>{first.day && last.day ? `Start with ${first.day.fleet} buses, and earn the next ${last.day.fleet - first.day.fleet}` : "Start small, and earn the rest"}</h2>
+      <p className="os-prose">The option to grow is written into the loan. The bank agrees to all of it now, and pays out each step only when the one before has proved itself.</p>
+      <div className="sea__scroll" tabIndex={0} role="region" aria-label="Three steps of buying">
+        <table className="sea__table oe-sizes">
+          <thead><tr><th scope="col">Step</th><th scope="col" className="is-num">Buses to add</th><th scope="col" className="is-num">To lend, ฿ million</th><th scope="col" className="is-num">Safe from</th><th scope="col" className="is-num">Riders a day out</th><th scope="col" className="is-num">Forecast, first year to later</th></tr></thead>
+          <tbody>{steps.map((s, i) => {
+            const likely = likelyShare({ ...c, headway: s.headway });
+            return <tr key={s.headway}><th scope="row">{i + 1}. A bus every {s.headway} minutes</th>
+              {s.day ? <><td className="is-num">{i ? "+" : ""}{s.more}</td><td className="is-num">{i ? "+" : ""}{m0(s.lend)}</td><td className="is-num">{s.pays}% riding</td><td className="is-num">{about(s.day.riders)}</td></> : <><td className="is-num"><span className="is-warn">never pays</span></td><td /><td /><td /></>}
+              <td className="is-num">{pct(likely.soon)} to {pct(likely.later)}</td></tr>;
+          })}</tbody>
+        </table>
+      </div>
+      <div className="oe-two">
+        <p className="os-prose"><b>What opens the next step.</b> For twelve months in a row: riders at or above the “safe from” line, counted at the door; the loan covered at least {DEFAULTS.cover} times; and the promised gap kept, as the trackers record it.</p>
+        <p className="os-prose"><b>What it costs.</b> In the first step the next bus is {first.headway} minutes away, not {last.headway}. The motto has to wait for the last step, and fewer riders come while it does. In return the bank risks {first.day ? million(first.lend) : "less"} at the start{last.day ? ` and not ${million(last.day.money.loan)}` : ""}.</p>
+      </div>
+    </section>
+  );
+}
 
 function Cash({ day }: { day: Everyone }) {
   const { choices, book, money } = day;
@@ -528,7 +656,7 @@ function Basis({ c, set }: { c: Choices; set: (change: Partial<Choices>) => void
         <li><b>When a bus leaves:</b> passengers reach the kerb 20 to 45 minutes after landing. A bus goes when it is full, and never more than {c.headway} minutes after the one before, from the day’s first passenger to its last. Loading takes {LOADING_MIN} minutes and turning round {TURNAROUND_MIN}. <span className="os-guess">Assumed.</span></li>
         <li><b>Riding back:</b> {c.back === 1 ? "as many go back as come out" : `${Math.round(c.back * 100)} go back for every 100 who come out`}, and at most {BACK_FULL * 100}% of the seats going back can sell. The shares at Stansted and Bristol are of people on their way to a plane. <span className="os-guess">Assumed.</span></li>
         <li><b>The same promise to Rawai:</b> one bus every {c.headway} minutes on today’s Smart Bus road would take {Math.ceil((RAWAI.fwd + RAWAI.rev + TURNAROUND_MIN) / c.headway)} buses at the timetable’s own running times. It has {FLEET_TODAY} on the road now.</li>
-        <li><b>The coach:</b> ฿8.3 million, from Greenbus in Chiang Mai, which paid <a href="https://www.chiangmaicitylife.com/citynews/general/greenbus-launches-first-electric-fleet/">nearly ฿100 million for 12 electric buses</a> in November 2025, and ฿0.5 million for a share of a charger. The province paid about <a href={TDRI_BUS}>฿8.8 million</a> for each of its own, charging station included. {KINDS.coach.seats} seats are <span className="os-guess">assumed</span>.</li>
+        <li><b>The coach:</b> ฿8.3 million, from Greenbus in Chiang Mai, which paid <a href="https://www.chiangmaicitylife.com/citynews/general/greenbus-launches-first-electric-fleet/">nearly ฿100 million for 12 electric buses</a> in November 2025, and ฿0.5 million for a share of a charger. That is on the safe side: one report says <a href={GREENBUS}>about ฿7 million a bus, with {KINDS.coach.seats} seats</a>, so the ฿100 million seems to hold the chargers too. The province paid about <a href={TDRI_BUS}>฿8.8 million</a> for each of its own, charging station included.</li>
         <li><b>The battery:</b> one new one in {DEFAULTS.busYears} years, saved up for year by year. {KINDS[c.kind].batteryKwh} kWh at <a href="https://about.bnef.com/insights/clean-transport/lithium-ion-battery-pack-prices-fall-to-108-per-kilowatt-hour-despite-rising-metal-prices-bloombergnef/">US${BATTERY_USD_PER_KWH}, the world average</a> in December 2025, is {million(batteryBaht(c.kind))} at ฿{BAHT_PER_USD} to the dollar.</li>
         <li><b>The slower trip:</b> {LONGER_MIN} minutes more from door to door, at ฿{HOUR_BAHT} an hour, and ฿{LAST_LEG_BAHT} for the last stretch from the stop. <span className="os-guess">Assumed.</span></li>
         <li><b>Who switches:</b> everybody here leaves a taxi with {DEFAULTS.perTaxi} people in it, and the taxi’s empty drive back is not counted. The taxi drivers’ lost work is not in the sums, and ADB will ask about it. <span className="os-guess">Assumed.</span></li>

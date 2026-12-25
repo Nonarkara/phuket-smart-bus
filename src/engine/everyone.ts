@@ -9,7 +9,7 @@
  */
 import roads from "../data/directRoads.json";
 import { CUSTOMS_MAX, CUSTOMS_MIN, DEMAND_SCALE, TURNAROUND_MIN } from "./demandSupplyEngine";
-import { DEFAULTS, financeOf, KG_PER_KWH, KM_PER_BUS_DAY, LENDERS, loanBook, profitOf, rateOfReturn, type Case, type Inputs, type LoanBook, type Profit, type Terms } from "./fleetInvest";
+import { DEFAULTS, financeOf, KG_PER_KWH, KG_PER_LITRE, KM_PER_BUS_DAY, LENDERS, loanBook, profitOf, rateOfReturn, type Case, type Inputs, type LoanBook, type Profit, type Terms } from "./fleetInvest";
 import { getPublishedAirportDepartures } from "./fleetSimulator";
 import { flightDataGapHours, getOpsFlightScheduleFor } from "./opsFlightSchedule";
 
@@ -31,13 +31,16 @@ export const busRuns = (minute: number) => minute <= minuteOf(LAST_BUS) && minut
 
 export type Kind = "coach" | "small";
 /**
- * Coach: Greenbus paid nearly ฿100 million for 12 electric ones (November 2025); its seats are assumed.
- * Small: Phuket's own 23-seat electric city bus, as on the rest of /opsim.
+ * Coach: Greenbus paid nearly ฿100 million for 12 electric ones with 40 seats and their chargers (November 2025).
+ * Its diesel twin is a Bangkok city bus of the same class: ฿4.9 million (GIZ, 2022) and 3.14 km a litre (Kasetsart University).
+ * Small: Phuket's own 23-seat electric city bus, as on the rest of /opsim, and the operator's diesel one.
  */
-export const KINDS: Record<Kind, { seats: number; baht: number; batteryKwh: number }> = {
-  coach: { seats: 45, baht: 8_300_000, batteryKwh: 352 },
-  small: { seats: 23, baht: DEFAULTS.busBaht.electric, batteryKwh: 180 },
+export const KINDS: Record<Kind, { seats: number; baht: number; batteryKwh: number; diesel: { baht: number; kmPerLitre: number } }> = {
+  coach: { seats: 40, baht: 8_300_000, batteryKwh: 352, diesel: { baht: 4_900_000, kmPerLitre: 3.14 } },
+  small: { seats: 23, baht: DEFAULTS.busBaht.electric, batteryKwh: 180, diesel: { baht: DEFAULTS.busBaht.diesel, kmPerLitre: DEFAULTS.kmPerLitre } },
 };
+/** Repairs of a diesel bus against an electric one: ฿4.72 and ฿3.41 a kilometre (Kasetsart University). The ratio is used, not the baht. */
+export const DIESEL_REPAIRS = 4.72 / 3.41;
 export const BAHT_PER_USD = 34;
 /** One new battery in a bus's life, at the world's average pack price (BloombergNEF, December 2025). */
 export const BATTERY_USD_PER_KWH = 108;
@@ -69,11 +72,13 @@ export type Choices = {
   /** Give the hours with no flight data their neighbours' flights, and keep the day's total. */
   filled: boolean;
   funder: Funder;
+  /** Share of the buses that are electric, 0 to 1. The rest are diesel. */
+  electric: number;
 };
 /** What a lender would test: a figure that turns out worse than the page says. */
-export type Shock = { price?: number; running?: number; rampMonths?: number; loanYears?: number };
+export type Shock = { price?: number; running?: number; rampMonths?: number; loanYears?: number; terms?: Partial<Terms> };
 /** Two of every three: of the places to stay the site lists in the two areas, 814 are in Patong and 411 in the Old Town. */
-export const DEFAULT_CHOICES: Choices = { kind: "coach", share: 0.15, patong: 0.67, fare: 100, back: 1, headway: 8, filled: false, funder: "bank" };
+export const DEFAULT_CHOICES: Choices = { kind: "coach", share: 0.15, patong: 0.67, fare: 100, back: 1, headway: 8, filled: false, funder: "bank", electric: 1 };
 
 /** Going back, people leave when their flight says so and not when a bus has room: at most this much of the seats can sell. */
 export const BACK_FULL = 0.85;
@@ -195,6 +200,8 @@ export type Everyone = {
   /** Buses out, loading or coming back, in each minute. */
   busy: number[];
   peak: { buses: number; minute: number };
+  /** Of the fleet, how many are electric. */
+  electric: number;
   /** Buses to buy: the most out at once, and spares for the two weeks a year each is in the workshop. */
   fleet: number;
   kmPerDay: number;
@@ -210,13 +217,14 @@ export type Everyone = {
 };
 
 function termsOf(funder: Funder, shock: Shock): Terms {
-  const { partnerShare: _, ...terms } = FUNDERS[funder];
+  const { partnerShare: _, ...usual } = FUNDERS[funder];
+  const terms = { ...usual, ...shock.terms };
   return shock.loanYears === undefined ? terms : { ...terms, loanYears: Math.min(terms.loanYears, shock.loanYears) };
 }
 
 export function everyone(choices: Choices, shock: Shock = {}): Everyone {
   const { kind, share, patong, fare, back, headway, filled, funder } = choices;
-  const { seats, baht } = KINDS[kind];
+  const { seats, baht, diesel } = KINDS[kind];
   const arriving = ARRIVALS[filled ? "filled" : "listed"].map((n) => n * share);
   const riders = sum(arriving);
   const part: Record<Place, number> = { patong, oldtown: 1 - patong };
@@ -234,28 +242,32 @@ export function everyone(choices: Choices, shock: Shock = {}): Everyone {
   const drive = (kmPerBusYear / (365 * KM_PER_BUS_DAY)) * (shock.running ?? 1);
   // A new battery is saved up for, year by year, with the repairs.
   const battery = batteryBaht(kind) / DEFAULTS.busYears / (365 * KM_PER_BUS_DAY);
+  // A mixed fleet is priced as the average of its buses, and its diesel as the electricity the same baht would buy.
+  const electric = Math.round(fleet * choices.electric);
+  const plug = fleet ? electric / fleet : choices.electric;
+  const mix = (e: number, d: number) => plug * e + (1 - plug) * d;
   const i: Inputs = {
-    ...DEFAULTS, ...termsOf(funder, shock), fare, daysPerYear: 365, busBaht: { ...DEFAULTS.busBaht, electric: baht * (shock.price ?? 1) }, rampMonths: shock.rampMonths ?? 0,
-    kwhPerKm: DEFAULTS.kwhPerKm * drive, shiftBaht: DEFAULTS.shiftBaht * drive, repairsPerKm: DEFAULTS.repairsPerKm * drive + battery, insurancePerKm: DEFAULTS.insurancePerKm * drive,
+    ...DEFAULTS, ...termsOf(funder, shock), fare, daysPerYear: 365, busBaht: { ...DEFAULTS.busBaht, electric: mix(baht, diesel.baht) * (shock.price ?? 1) }, chargerBaht: DEFAULTS.chargerBaht * plug, rampMonths: shock.rampMonths ?? 0,
+    kwhPerKm: mix(DEFAULTS.kwhPerKm, DEFAULTS.dieselBaht / diesel.kmPerLitre / DEFAULTS.kwhBaht) * drive, shiftBaht: DEFAULTS.shiftBaht * drive, repairsPerKm: DEFAULTS.repairsPerKm * mix(1, DIESEL_REPAIRS) * drive + battery * plug, insurancePerKm: DEFAULTS.insurancePerKm * drive,
   };
   const money = financeOf(i, fleet, riders + goingBack);
 
   const taxiTrips = (riders + goingBack) / DEFAULTS.perTaxi;
   const taxiKm = PLACES.reduce((a, p) => a + taxiTrips * part[p] * ROAD[p].km, 0);
   return {
-    choices, riders, goingBack, trips, busy, fleet, kmPerDay, money, inputs: i, taxiTrips, taxiKm,
+    choices, riders, goingBack, trips, busy, fleet, electric, kmPerDay, money, inputs: i, taxiTrips, taxiKm,
     outsideHours: arriving.reduce((a, n, m) => a + (busRuns(m) ? 0 : n), 0),
     peak: { buses: most, minute: busy.indexOf(most) },
     profit: profitOf(i, money),
     book: loanBook(i, money),
-    co2: ((taxiKm * DEFAULTS.carKgPerKm - kmPerDay * DEFAULTS.kwhPerKm * KG_PER_KWH) * 365) / 1000,
+    co2: ((taxiKm * DEFAULTS.carKgPerKm - kmPerDay * mix(DEFAULTS.kwhPerKm * KG_PER_KWH, KG_PER_LITRE / diesel.kmPerLitre)) * 365) / 1000,
   };
 }
 
 /** The smallest share of landing passengers, in whole percent, at which this fleet repays its loan and its owner. Null if none does. */
-export function shareToPay(choices: Choices, most = 100): number | null {
+export function shareToPay(choices: Choices, most = 100, shock: Shock = {}): number | null {
   const ok = (pct: number) => {
-    const { money } = everyone({ ...choices, share: pct / 100 });
+    const { money } = everyone({ ...choices, share: pct / 100 }, shock);
     return money.value >= 0 && (money.cover ?? Infinity) >= DEFAULTS.cover;
   };
   for (let pct = 1; pct <= most; pct++) if (ok(pct) && ok(Math.min(100, pct + 1))) return pct;

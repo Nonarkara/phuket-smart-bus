@@ -452,6 +452,8 @@ Asked for by the owner on 2026-12-25: a case a funder can test, for ADB, another
 - **The motto belongs to the new service**: "The next bus is just 8 minutes" is quoted as a promise beside the fleet it takes, with today's gap under it. It never appears on a page about today's buses.
 - **The first screen shows a realistic share of passengers.** Everyone is the outer limit and the page says so.
 - **People coming out of the airport stand above the buses out at once**, on one clock. Salmon is the people who come out when no Smart Bus runs. An hour with no flight list says "No flight data".
+- **Electric against diesel is one bus bought twice** (Non, 2026-12-25): two lines of money that cross, and a percentage beside every pair of figures. Diesel is salmon, electric sea green, and the crossing is the yellow dot. The CO₂ of the power stations is always counted, so electric is never "zero".
+- **Softer loan terms and the right to grow are things to ask for**, never offers, and the page says how little they change the riders needed.
 - **The cash that repays a loan and the gains to the country are two sums**, never one score. A fare is not a gain.
 - **A benefit nobody has measured in Phuket is described and left without a number**: traffic delay, missed flights, ambulances, comfort.
 - **What riders may do and what the loan needs stand on one drawing**, so a reader sees where they do not meet.
