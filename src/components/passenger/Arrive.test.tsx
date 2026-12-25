@@ -36,16 +36,35 @@ describe("Arrive", () => {
     expect(screen.getByText("4 big bags")).toBeInTheDocument(); // one each, until they say otherwise
     for (let i = 0; i < 4; i++) await userEvent.click(screen.getByRole("button", { name: "One big bag fewer" }));
     expect(screen.getByRole("heading", { name: "Take the bus." })).toBeInTheDocument();
-    expect(screen.getByText(/You each save about ฿\d+ and arrive about .+ later than by car/)).toBeInTheDocument();
+    expect(screen.getByText("Save ฿400–800")).toBeInTheDocument();
+    expect(screen.getByText(/For the 4 of you, .+You arrive about .+ later than by car/)).toBeInTheDocument();
   });
 
   it("adds a short ride where the stop is far, and says taxi where no bus goes", async () => {
     render(<Arrive />);
     await userEvent.selectOptions(screen.getByRole("combobox"), "naiharn");
     expect(screen.getByRole("heading", { name: "Take the bus, then a short ride." })).toBeInTheDocument();
-    await userEvent.selectOptions(screen.getByRole("combobox"), "naiyang");
+    await userEvent.selectOptions(screen.getByRole("combobox"), "maikhao");
     expect(screen.getByRole("heading", { name: "Take a taxi." })).toBeInTheDocument();
     expect(screen.getByText(/14,269/)).toBeInTheDocument();
+  });
+
+  it("names the other airport buses, and never shows them as live", async () => {
+    render(<Arrive />);
+    await userEvent.selectOptions(screen.getByRole("combobox"), "oldtown");
+    expect(screen.getByRole("heading", { name: "Take the orange bus." })).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole("combobox"), "chalong");
+    expect(screen.getByRole("heading", { name: "Take bus 8580." })).toBeInTheDocument();
+    expect(screen.getByText("Leaves by 13:40")).toBeInTheDocument();
+    expect(screen.getAllByText(/Not tracked/).length).toBeGreaterThan(1);
+  });
+
+  it("gives an answer beside every hotel while its name is typed", async () => {
+    render(<Arrive />);
+    await userEvent.type(screen.getByRole("searchbox"), "kat");
+    const rows = await screen.findAllByRole("button", { name: /Bus, save up to ฿/ });
+    expect(rows[0]).toHaveTextContent(/^Kata/);
+    expect(rows.length).toBeGreaterThan(3);
   });
 
   it("lets a night arrival see what the first bus would give", async () => {

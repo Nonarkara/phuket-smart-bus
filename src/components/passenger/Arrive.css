@@ -30,9 +30,15 @@
 .ar-hits { background: #fff; margin-inline: -20px; }
 .ar-hits button { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; width: 100%; min-height: 48px; padding: 8px 20px; line-height: 1.25; }
 .ar-hits li + li button { border-top: 1px solid #07262e33; }
+.ar-hits button > span { min-width: 0; overflow-wrap: anywhere; }
+.ar-hits b { font-weight: 600; }
+.ar-hits span small { display: block; }
 .ar-hits small { flex: none; font-size: var(--t-label); }
+.ar-hits .is-bus { max-width: 46%; padding: 2px 7px; background: var(--bus); text-align: right; }
+.ar-hits .is-car { padding: 2px 7px; background: var(--deep); color: #fff; }
 .ar-none { padding-top: 10px; font-size: var(--t-label); }
 .ar-set { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; margin-top: 6px; font-size: var(--t-label); font-weight: 500; }
+.ar-set[hidden] { display: none; }
 .ar-set > div { display: flex; align-items: center; }
 .ar-set > :last-child { grid-column: 1 / -1; }
 .ar-set output { margin-right: 4px; white-space: nowrap; }
@@ -44,6 +50,7 @@
 .ar-answer { padding: 16px 20px 18px; background: var(--bus); }
 .ar-answer[data-take="car"] { background: var(--deep); color: #fff; }
 .ar-answer h2 { font-size: var(--t-display); font-weight: 600; line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
+.ar-answer > strong { display: block; margin-top: 4px; font-size: var(--t-hero); font-weight: 500; line-height: 1.1; }
 .ar-answer p { margin-top: 8px; line-height: 1.35; }
 .ar-answer button { min-height: 44px; margin-top: 6px; color: inherit; text-align: left; text-decoration: underline; text-underline-offset: .22em; }
 .ar-answer[data-because="ride"] h2, .ar :lang(th) .ar-answer h2 { font-size: var(--t-hero); }
@@ -98,7 +105,7 @@
 .ar-fine { margin-top: 12px !important; font-size: var(--t-micro); }
 
 /* The island */
-.ar-map { position: relative; flex: 1 0 auto; height: 480px; overflow: hidden; }
+.ar-map { position: relative; flex: 1 0 auto; height: 500px; overflow: hidden; }
 .ar-map.is-trip { height: 440px; flex: none; }
 .ar-map > button { position: absolute; left: 20px; white-space: nowrap; min-height: 44px; transform: translateY(-50%); font-weight: 500; line-height: 1.15; }
 .ar-map > button.is-east { left: auto; right: 6px; width: 84px; white-space: normal; }
@@ -107,14 +114,17 @@
 .ar-map li strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; overflow-wrap: anywhere; }
 .ar-map li span { display: block; font-size: var(--t-label); }
 .ar-door { fill: var(--deep); stroke: #fff; stroke-width: 1.6; }
+.ar-door.is-hit { fill: var(--bus); stroke: var(--deep); }
 .ar-town { fill: none; stroke: var(--deep); stroke-width: 3; stroke-dasharray: 2 6; stroke-linecap: round; }
 .ar-heard { position: absolute; left: 20px; top: 2px; font-size: var(--t-micro); }
+.ar-key { position: absolute; left: 20px; right: 20px; bottom: 4px; font-size: var(--t-micro); }
 .ar-map:not(.is-trip) .ar-heard { width: 104px; line-height: 1.25; }
 .ar-walk { padding: 4px 20px; background: var(--bus); }
 
 .ar-about { display: grid; gap: 24px; padding: 28px 20px 32px; background: var(--deep); color: var(--foam); }
 .ar-about h2 { margin-bottom: 4px; font-size: var(--t-lead); font-weight: 500; color: #fff; }
 .ar-about section p + p { margin-top: 10px; }
+.ar-fleet b { font-weight: 600; color: #fff; }
 .ar-about p { max-width: 62ch; }
 .ar-about a { color: inherit; text-underline-offset: .22em; }
 .ar-about footer { font-size: var(--t-label); }

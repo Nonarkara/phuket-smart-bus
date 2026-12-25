@@ -284,7 +284,7 @@ test("somebody who has just landed gets the bus, alone or as four, and a taxi on
   for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "One big bag fewer" }).click();
   await expect(page.locator(".ar-mark[data-way=taxi]").nth(1)).toHaveAttribute("data-grade", "2");
   await expect(page.getByRole("heading", { name: "Take the bus." })).toBeVisible();
-  await page.getByRole("combobox").selectOption("naiyang");
+  await page.getByRole("combobox").selectOption("maikhao");
   await expect(page.getByRole("heading", { name: "Take a taxi." })).toBeVisible();
   await page.getByRole("searchbox", { name: "Your hotel" }).fill("holiday inn express");
   await page.getByRole("button", { name: /^Holiday Inn Express/ }).click();
@@ -310,7 +310,7 @@ for (const [width, height] of [[2560, 1200], [1440, 789], [1024, 768], [390, 844
       expect(await page.evaluate(() => { const s = document.querySelector(".ar")!; return s.scrollWidth - s.clientWidth; })).toBeLessThanOrEqual(0);
     }
     // Six ways to go at most: no letter's name may run under the first column.
-    for (const [lang, place] of [["EN", "kata"], ["ไทย", "kata"], ["EN", "kathu"], ["EN", "oldtown"]] as const) {
+    for (const [lang, place] of [["EN", "kata"], ["ไทย", "kata"], ["EN", "kathu"], ["EN", "oldtown"], ["EN", "chalong"]] as const) {
       await page.getByRole("button", { name: lang, exact: true }).click();
       await page.getByRole("combobox").selectOption(place);
       expect(await page.evaluate(() => [...document.querySelectorAll(".ar-grades li button")].filter((row) =>

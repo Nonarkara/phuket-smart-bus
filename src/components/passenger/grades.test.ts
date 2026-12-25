@@ -41,7 +41,7 @@ describe("the eight letters", () => {
 
   it("takes a point off the bus for a second ride, and grades none that does not arrive", () => {
     expect(go("naiharn").smart!.grades!.A).toBe(1);
-    expect(go("yamu").smart?.grades ?? null).toBeNull();
-    expect(go("yamu").taxi!.grades).not.toBeNull();
+    expect(go("naithon").town!.grades).toBeNull();
+    expect(go("naithon").taxi!.grades).not.toBeNull();
   });
 });

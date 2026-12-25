@@ -11,13 +11,14 @@ import { arrives, type Answer, type BusTrip, type Range } from "./trip";
 export const LETTERS = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
 export type Letter = (typeof LETTERS)[number];
 export type Grade = 1 | 2 | 3;
-export type WayId = "smart" | "town" | "van" | "app" | "taxi" | "rent";
+export type WayId = "smart" | "town" | "inland" | "van" | "app" | "taxi" | "rent";
 type Judged = Exclude<Letter, "B" | "D">;
 
 /** Accessibility, Comfort, Experience, Freedom, Green, Hip. The reasons are in arriveText.ts and must change with these. */
 export const JUDGED: Record<WayId, Record<Judged, Grade>> = {
   smart: { A: 2, C: 2, E: 3, F: 3, G: 3, H: 3 },
   town: { A: 2, C: 2, E: 2, F: 3, G: 2, H: 2 },
+  inland: { A: 2, C: 2, E: 2, F: 3, G: 3, H: 3 },
   van: { A: 1, C: 1, E: 1, F: 1, G: 2, H: 1 },
   app: { A: 2, C: 3, E: 2, F: 2, G: 1, H: 2 },
   taxi: { A: 3, C: 3, E: 2, F: 2, G: 1, H: 1 },
@@ -43,11 +44,11 @@ export type Way = {
   grades: Record<Letter, Grade> | null;
 };
 
-export function gradeWays({ bus, other, car }: Answer, readyMin: number, people: number): Way[] {
+export function gradeWays({ bus, others, car }: Answer, readyMin: number, people: number): Way[] {
   const took = ([a, b]: Range): Range => [a - readyMin, b - readyMin];
   const byBus = (b: BusTrip) => ({ id: b.kind as WayId, all: b.fare, minutes: took([b.endMin, b.endMin]), gets: arrives(b), change: b.walkMin === null });
   const ways: { id: WayId; all: Range | null; minutes: Range | null; gets: boolean; change?: boolean }[] = [
-    ...[bus, other].filter((b): b is BusTrip => b !== null).map(byBus),
+    ...[bus, ...others].filter((b): b is BusTrip => b !== null).map(byBus),
     { id: "van", all: car.van, minutes: null, gets: true },
     { id: "app", all: car.app, minutes: took(car.endMin), gets: true },
     { id: "taxi", all: car.taxi, minutes: took(car.endMin), gets: true },
