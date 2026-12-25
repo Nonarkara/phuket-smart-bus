@@ -27,19 +27,56 @@
   },
   "rental": {
     "checked": "2026-12-25",
-    "note": "One day of a small automatic. ฿700 is the low-season start in the first source; the second gives ฿800 to 1,200 from local firms and up to 60% more in high season. Fuel, full cover (฿150 to 500 a day) and a deposit of ฿5,000 to 10,000 are not in it.",
+    "note": "One day of a small automatic. ฿700 is the low-season start in the first source; the second gives ฿800 to 1,200 from local firms and up to 60% more in high season. Full cover is ฿150 to 500 a day. Fuel, parking and a deposit of ฿5,000 to 10,000 are not in either.",
     "day": [700, 1900],
+    "cover": [150, 500],
     "sources": [
       { "name": "Patong Thailand", "url": "https://www.patong-thailand.com/2026/11/phuket-airport-complete-guide-terminals.html" },
       { "name": "Aster of Asia", "url": "https://asterofasia.com/blog/phuket-car-rental-prices-deposit-insurance-2026.md" }
     ]
   },
+  "shortRide": {
+    "checked": "2026-12-25",
+    "note": "An app car inside the island, one car, from the bus stop to the door. Under 5 km: the first source. To 8 km: ฿120 to 200 in the first source, ฿200 to 350 in the second. To 12 km: rides of about 15 km, ฿180 to 280 in the first source and ฿300 to 400 in the second.",
+    "steps": [{ "upToKm": 5, "fare": [100, 200] }, { "upToKm": 8, "fare": [120, 350] }, { "upToKm": 12, "fare": [180, 400] }],
+    "sources": [
+      { "name": "Phuket Expat Guide", "url": "https://phuketexpatguide.com/blog/phuket-grab-taxi-guide/" },
+      { "name": "Eve Phuket", "url": "https://www.evephuket.com/blog/phuket-taxi-prices-2026/" }
+    ]
+  },
   "townBus": {
-    "source": "https://phuketbusroutes.com/",
-    "checked": "2026-10-15",
-    "departures": ["06:30", "08:30", "09:30", "10:30", "11:30", "12:30", "13:30", "14:30", "15:30", "16:00", "17:00", "18:00", "19:00", "19:45", "20:30", "21:15"],
-    "toTerminalMin": 75,
-    "fareTown": 100,
-    "fareMin": 30
+    "checked": "2026-12-25",
+    "note": "The operator's own timetable and price table. Its help page says the last bus leaves at 21:30, so later ones carry a warning. From 16:00 to 19:45 it allows 15 minutes more to Terminal 1.",
+    "departures": ["06:30", "08:30", "09:30", "10:30", "11:30", "12:30", "13:30", "14:30", "15:30", "16:00", "17:00", "18:00", "19:00", "19:45", "20:30", "21:15", "22:00", "22:30"],
+    "doubtfulAfter": "21:30",
+    "slowToTerminal": ["16:00", "19:45"],
+    "fare": 100,
+    "fareNaiYang": 30,
+    "sources": [
+      { "name": "Timetable", "url": "https://www.airportbusphuket.com/time-table/" },
+      { "name": "Prices", "url": "https://www.airportbusphuket.com/price-table/" }
+    ]
+  },
+  "inlandBus": {
+    "checked": "2026-12-25",
+    "note": "Bus 8580, run by the province since 1 November 2026. No list of its times or of its 25 stops was found: reports give the first bus, 16 trips a day about an hour apart, the fare range and the landmarks it passes. Phuket 101 has the last one leave the airport at 18:15, MGR Online says 20:00 from both ends; the earlier is used.",
+    "firstDeparture": "05:45",
+    "lastDeparture": "18:15",
+    "longestGapMin": 60,
+    "fare": [40, 120],
+    "phone": "076-390744",
+    "sources": [
+      { "name": "MGR Online", "url": "https://mgronline.com/south/detail/9690000105089" },
+      { "name": "Phuket 101", "url": "https://www.phuket101.net/phuket-airport-bus/" },
+      { "name": "ASEAN NOW", "url": "https://aseannow.com/thailand-news/phuket-airport-rawai-bus-route-begins-service-r4658" }
+    ]
+  },
+  "expressBus": {
+    "checked": "2026-12-25",
+    "note": "Airport to Patong, Karon and Kata by Kathu. Phuket 101 (24 December 2026) says it runs from 08:45 to 21:45 for ฿100; another guide (18 December 2026) says it is suspended, and its website is down. It is listed, never recommended.",
+    "sources": [
+      { "name": "Phuket 101", "url": "https://www.phuket101.net/phuket-airport-bus/" },
+      { "name": "Nasha Planeta", "url": "https://nashaplaneta.net/asia/thai/phuket-aeroport-express-bus_en" }
+    ]
   }
 }
