@@ -28,14 +28,25 @@ describe("Arrive", () => {
     expect(screen.getByText("Out at 12:30")).toBeInTheDocument();
   });
 
-  it("answers for a place, then changes its mind for a family of four", async () => {
+  it("answers for a place, then changes its mind for a family of four without big bags", async () => {
     render(<Arrive />);
-    await userEvent.selectOptions(screen.getByRole("combobox"), "patong");
-    expect(screen.getByRole("heading", { name: "Take the bus." })).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByRole("combobox"), "kata");
     expect(screen.getByText("Domestic, Exit 3")).toBeInTheDocument();
     for (let i = 0; i < 3; i++) await userEvent.click(screen.getByRole("button", { name: "One traveller more" }));
-    expect(screen.getByRole("heading", { name: "Take a car." })).toBeInTheDocument();
+    expect(screen.getByText("4 big bags")).toBeInTheDocument(); // one each, until they say otherwise
+    expect(screen.getByRole("heading", { name: "Take the bus." })).toBeInTheDocument(); // they need two taxis
+    for (let i = 0; i < 4; i++) await userEvent.click(screen.getByRole("button", { name: "One big bag fewer" }));
+    expect(screen.getByRole("heading", { name: "Take a car." })).toBeInTheDocument(); // and now one
     expect(screen.getByText(/For 4 people the bus saves only/)).toBeInTheDocument();
+  });
+
+  it("grades every way on eight letters, and says why when one is opened", async () => {
+    render(<Arrive />);
+    await userEvent.selectOptions(screen.getByRole("combobox"), "patong");
+    const budget = screen.getByRole("button", { name: /^B Budget Bus 3 Van 2 App 1 Taxi 1 Rent 1$/ });
+    await userEvent.click(budget);
+    expect(budget).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText(/A sedan takes four people, or two with two big bags/)).toBeInTheDocument();
   });
 
   it("finds a hotel by name and takes its area with it", async () => {

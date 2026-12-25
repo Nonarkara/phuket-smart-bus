@@ -280,6 +280,9 @@ test("somebody who has just landed gets an answer, and a group of four another o
   await page.getByRole("button", { name: "Patong", exact: true }).click(); // its beach on the drawing
   await expect(page.getByRole("heading", { name: "Take the bus." })).toBeVisible();
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "One traveller more" }).click();
+  await expect(page.locator(".ar-mark[data-way=taxi]").nth(1)).toHaveAttribute("data-grade", "1"); // four big bags: two taxis
+  for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "One big bag fewer" }).click();
+  await expect(page.locator(".ar-mark[data-way=taxi]").nth(1)).toHaveAttribute("data-grade", "2");
   await expect(page.getByRole("heading", { name: "Take a car." })).toBeVisible();
   await page.getByRole("searchbox", { name: "Your hotel" }).fill("holiday inn express");
   await page.getByRole("button", { name: /^Holiday Inn Express/ }).click();
@@ -297,11 +300,19 @@ for (const [width, height] of [[2560, 1200], [1440, 789], [1024, 768], [390, 844
     for (const lang of ["EN", "ไทย", "中文"]) {
       await page.getByRole("button", { name: lang, exact: true }).click();
       await page.getByRole("combobox").selectOption("rawai");
+      for (const letter of ["B", "D"]) await page.getByRole("button", { name: new RegExp(`^${letter} `) }).click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       // The last language button is the first thing a narrow phone pushes off its edge.
       const last = (await page.getByRole("button", { name: "中文" }).boundingBox())!;
       expect(last.x + last.width).toBeLessThanOrEqual(width + 0.5);
       expect(await page.evaluate(() => { const s = document.querySelector(".ar")!; return s.scrollWidth - s.clientWidth; })).toBeLessThanOrEqual(0);
+    }
+    // Six ways to go at most: no letter's name may run under the first column.
+    for (const [lang, place] of [["EN", "kata"], ["ไทย", "kata"], ["EN", "kathu"], ["EN", "oldtown"]] as const) {
+      await page.getByRole("button", { name: lang, exact: true }).click();
+      await page.getByRole("combobox").selectOption(place);
+      expect(await page.evaluate(() => [...document.querySelectorAll(".ar-grades li button")].filter((row) =>
+        row.querySelector("strong > span")!.getBoundingClientRect().right > row.querySelector(".ar-mark")!.getBoundingClientRect().left).length)).toBe(0);
     }
     await expect(page.locator(".mn")).toHaveCount(width >= 900 ? 1 : 0);
   });

@@ -138,10 +138,14 @@ export function townBus(d: Destination, readyMin: number, people: number): BusTr
 // ── the car ────────────────────────────────────────────────────────────────
 /** Minutes to find a car and load the bags. Our assumption. */
 export const FIND_CAR_MIN = 10;
-const SEATS_IN_A_CAR = 4;
+/** At the hire desk: papers, deposit, a look round the car. Our assumption. */
+export const HIRE_DESK_MIN = 30;
+const PLACES_IN_A_CAR = 4;
+/** A sedan takes four people, or two with two big bags: a big bag takes a person's place. */
+export const carsFor = (people: number, bags: number) => Math.ceil((people + bags) / PLACES_IN_A_CAR);
 const isRush = (min: number) => { const m = min % 1440; return m >= 960 && m < 1140; };
 
-export type CarTrip = { cars: number; taxi: Range; app: Range | null; van: Range | null; estimate: boolean; rush: boolean; /** Earliest and latest arrival. */ endMin: Range };
+export type CarTrip = { cars: number; taxi: Range; app: Range | null; van: Range | null; /** Hire for one day. */ rent: Range; estimate: boolean; rush: boolean; /** Earliest and latest arrival. */ endMin: Range; rentEndMin: Range };
 
 /** The 2014 meter tariff for this distance with the ฿100 airport fee, and 40% more, because few cars use the meter. */
 function meter(kmDriven: number): Range {
@@ -149,19 +153,20 @@ function meter(kmDriven: number): Range {
   return [Math.round(fare / 10) * 10, Math.round((fare * 1.4) / 10) * 10];
 }
 
-export function car(d: Destination, readyMin: number, people: number): CarTrip {
+export function car(d: Destination, readyMin: number, people: number, bags = 0): CarTrip {
   const known = (prices.areas as Record<string, { taxi: number[]; app?: number[]; van?: number[] }>)[d.area];
-  const cars = Math.ceil(people / SEATS_IN_A_CAR);
+  const cars = carsFor(people, bags);
   const each = (r: readonly number[], n: number): Range => [r[0]! * n, r[1]! * n];
+  // Published guides say 50 to 60 min to Patong and up to 90 from 16:00 to 19:00, on a road that is 53 min when empty.
+  const drive = (start: number): Range => [Math.round(start + d.freeFlowMin), Math.round(start + d.freeFlowMin * (isRush(start) ? 1.7 : 1.25))];
   const start = readyMin + FIND_CAR_MIN;
-  const rush = isRush(start);
   return {
-    cars, rush, estimate: !known,
+    cars, rush: isRush(start), estimate: !known,
     taxi: each(known?.taxi ?? meter(d.driveKm), cars),
     app: known?.app ? each(known.app, cars) : null,
     van: known?.van ? each(known.van, people) : null,
-    // Published guides say 50 to 60 min to Patong and up to 90 from 16:00 to 19:00, on a road that is 53 min when empty.
-    endMin: [Math.round(start + d.freeFlowMin), Math.round(start + d.freeFlowMin * (rush ? 1.7 : 1.25))],
+    rent: each(prices.rental.day, cars),
+    endMin: drive(start), rentEndMin: drive(readyMin + HIRE_DESK_MIN),
   };
 }
 
@@ -183,8 +188,8 @@ export type Answer = {
   laterMin: number;
 };
 
-export function answer(d: Destination, readyMin: number, people: number): Answer {
-  const ride = car(d, readyMin, people);
+export function answer(d: Destination, readyMin: number, people: number, bags = 0): Answer {
+  const ride = car(d, readyMin, people, bags);
   const buses = [smartBus(d, readyMin, people), townBus(d, readyMin, people)].filter((b): b is BusTrip => b !== null);
   // A bus that ends within a walk beats one that does not; then the one that gets there first, a long walk counting twice.
   const cost = (b: BusTrip) => (b.walkMin === null ? 1e6 + (b.walkM ?? 1e5) : b.endMin + b.walkMin);
