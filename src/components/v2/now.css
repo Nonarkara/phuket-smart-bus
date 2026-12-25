@@ -167,7 +167,8 @@
 .nb-under { display: grid; gap: 14px; padding: 12px 20px 20px; }
 .nb-days { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .nb-under .nb-caption { max-width: 60ch; }
-.nb-facts { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; }
+/* One column: the words change with the buses, and a row that wraps strands one of them. */
+.nb-facts { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .nb-facts :is(a, .nb-link) { display: inline-flex; align-items: center; min-height: 44px; }
 .nb-facts .nb-key { grid-auto-flow: column; gap: 18px; }
 
