@@ -14,22 +14,23 @@
 import { useMemo, type CSSProperties } from "react";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
 import { BUS_CAPACITY } from "../../engine/demandSupplyEngine";
-import { scrubToHour } from "./scrubToHour";
 
 interface Props {
   rows: HourlyBalance[];
   simMinutes: number;
   /** Compact variant for the operations rail (fewer labels, shorter bars). */
   variant?: "rail" | "full";
-  onHourSelect?: (hour: number) => void;
+  /** Given on the simulator, where an hour can be replayed. Without it the hours are not buttons. */
+  onHour?: (hour: number) => void;
 }
 
 function fmtThb(n: number): string {
   return `฿${n.toLocaleString()}`;
 }
 
-export function DemandSupplyBalanceChart({ rows, simMinutes, variant = "rail", onHourSelect }: Props) {
+export function DemandSupplyBalanceChart({ rows, simMinutes, variant = "rail", onHour }: Props) {
   const currentHour = Math.floor(simMinutes / 60) % 24;
+  const Hour = onHour ? "button" : "div";
   const minuteFrac = (simMinutes % 1440) / 1440;
 
   const view = useMemo(() => {
@@ -87,16 +88,15 @@ export function DemandSupplyBalanceChart({ rows, simMinutes, variant = "rail", o
               `IN ${r.busEligiblePax} riders vs ${r.busSeats} seats (${r.inGapPax > 0 ? `${r.inGapPax} short` : `${-r.inGapPax} spare`})`,
               `OUT ${r.outEligiblePax} riders vs ${r.outSeats} seats (${r.outGapPax > 0 ? `${r.outGapPax} short` : `${-r.outGapPax} spare`})`,
               r.busesToAdd > 0 ? `${r.busesToAdd} trip${r.busesToAdd === 1 ? "" : "s"} short · ${fmtThb(r.missedThb)} missed` : pull > 0 ? `${pull} trip${pull === 1 ? "" : "s"} ran empty` : "Balanced",
-              "Click to replay this hour"
+              ...(onHour ? ["Click to replay this hour"] : [])
             ].join("\n");
             return (
-              <button
+              <Hour
                 key={r.hour}
-                type="button"
+                {...(onHour ? { type: "button" as const, onClick: () => onHour(r.hour) } : {})}
                 role="listitem"
                 className={`v2-balance__col ${tone} ${isNow ? "is-now" : ""}`}
                 title={title}
-                onClick={() => { onHourSelect?.(r.hour); scrubToHour(r.hour); }}
               >
                 <span className="v2-balance__up" style={side(view.up)}>
                   <i className="is-in" style={{ height: pct(upIn, view.up) }} />
@@ -108,7 +108,7 @@ export function DemandSupplyBalanceChart({ rows, simMinutes, variant = "rail", o
                 </span>
                 <span className="v2-balance__hour">{String(r.hour).padStart(2, "0")}</span>
                 <b className="v2-balance__verdict">{verdict}</b>
-              </button>
+              </Hour>
             );
           })}
           <span className="v2-balance__now" style={{ left: `${minuteFrac * 100}%` }} aria-hidden="true" />

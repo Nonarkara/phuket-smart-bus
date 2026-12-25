@@ -13,7 +13,7 @@ const rows = getHourlyBalance();
 const silent: NowLive = {
   feed: "offline",
   summary: { rows: [], busesReporting: 0, busesOnLine: 0, busesMoving: 0, trips: 0, km: 0, riders: 0, ridersCounted: 0, fareThb: 0 } as unknown as LiveOpsSummary,
-  service: null, record: "offline", trips: null, tripBasis: "no record", km: null, kmBasis: "no record",
+  service: null, record: "offline", trips: null, tripBasis: "no record", km: null, kmBasis: "no record", missed: null,
 };
 
 const replay = {
@@ -27,7 +27,7 @@ function show({ hour = rows[12], live = null, size = [1440, 900], buses = [], ru
   hour?: HourlyBalance; live?: NowLive | null; size?: [number, number]; buses?: DrawnBus[]; runs?: BusRun[] | null; onBus?: (id: string) => void; more?: Partial<ComponentProps<typeof NowScreen>>;
 } = {}) {
   return render(
-    <NowScreen width={size[0]} height={size[1]} dateLabel="Tue" clock="12:00" minute={720} onSource={() => {}} runs={runs} buses={buses}
+    <NowScreen width={size[0]} height={size[1]} dateLabel="Tue" clock="12:00" minute={720} runs={runs} buses={buses}
       focusedId={null} onBus={onBus} onBackground={() => {}} busCard={null} streetMap={null} hour={hour}
       live={live} replay={live ? null : replay} replayControls={null} {...more}>{null}</NowScreen>
   );
@@ -103,7 +103,7 @@ describe("NowScreen", () => {
   it("closes the bus card with Escape and gives the keyboard back to the bus", () => {
     let closed = 0;
     const page = (focusedId: string | null) => (
-      <NowScreen width={1440} height={900} dateLabel="" clock="" minute={720} onSource={() => {}} runs={null} buses={[bus()]} focusedId={focusedId}
+      <NowScreen width={1440} height={900} dateLabel="" clock="" minute={720} runs={null} buses={[bus()]} focusedId={focusedId}
         onBus={() => {}} onBackground={() => { closed += 1; }} busCard={focusedId && <p>card</p>} streetMap={null} hour={rows[12]} live={null} replay={replay} replayControls={null}>{null}</NowScreen>
     );
     const { container, rerender } = render(page(null));

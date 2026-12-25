@@ -1,12 +1,11 @@
 /**
- * The frame of the drawn pages: the sea, the name, the four places and a slot
+ * The frame of the drawn pages: the sea, the name, the places of its system and a slot
  * for the page's own controls. The page inside is told how much room it has.
  * It is drawn at up to 1600 design pixels and scaled from there, so a wall
  * screen sees the same page, larger.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { appPath } from "../../lib/paths";
-import { MainNav, type Place } from "./MainNav";
+import { isSim, MainNav, systemHome, systemName, type Place } from "./MainNav";
 import "@fontsource/kanit/latin-400.css";
 import "@fontsource/kanit/latin-500.css";
 import "@fontsource/kanit/latin-600.css";
@@ -37,10 +36,10 @@ export function SeaFrame({ place, title, controls, className, children }: {
   const zoom = Math.min(3, Math.max(1, box.w / 1600));
   const room: Room = { w: Math.floor(box.w / zoom), h: Math.floor(box.h / zoom), tall: box.w / zoom < 900 };
   return (
-    <div className={`sea ${room.tall ? "is-tall" : "is-wide"} ${className ?? ""}`} ref={el}>
+    <div className={`sea ${isSim(place) ? "is-sim" : ""} ${room.tall ? "is-tall" : "is-wide"} ${className ?? ""}`} ref={el}>
       <div className="sea__zoom" style={{ zoom }}>
         <header className="sea__mast">
-          <a className="sea__brand" href={appPath("/ops")}>Phuket Smart Bus</a>
+          <a className="sea__brand" href={systemHome(place)}>{systemName(place)}</a>
           <MainNav current={place} />
           {controls && <div className="sea__controls">{controls}</div>}
         </header>

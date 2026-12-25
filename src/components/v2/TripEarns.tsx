@@ -8,7 +8,6 @@ import { ASSUMED, DIESEL, LINE_BUSES, newBus, SEATS, TRIP_KM, tripCost, TRIPS_PE
 import { ROADS, Terrain } from "../passenger/IslandMap";
 import { matrixOf, toKm, toPage, type View } from "../passenger/view";
 import { LAND, SOUTH_KM } from "./NowDrawing";
-import { PlanNav } from "./PlanNav";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "./tripEarns.css";
 
@@ -180,7 +179,7 @@ function Page({ w, h, tall }: Room) {
             <li><b>From a record:</b> {TRIP_KM.toFixed(1)} km is the length of the line’s own road. {TRIPS_PER_DAY} trips a day is the published timetable, driven by the {LINE_BUSES} buses the trackers see on the line on a usual day, 9 November to 23 December 2026.</li>
             <li><b>From the news:</b> diesel at {price(DIESEL.baht)} a litre is the <a href={DIESEL.source}>pump price from {DIESEL.on}</a>, before local tax.</li>
             <li><b>Assumed by this project:</b> {ASSUMED.kmPerLitre} km a litre, ฿{ASSUMED.shiftBaht.toLocaleString("en-US")} for a driver’s {ASSUMED.shiftKm} km, {price(ASSUMED.repairsPerKm)} a km for repairs, {price(ASSUMED.insurancePerKm)} for insurance and the office. A new bus is ฿{(ASSUMED.busBaht / 1e6).toFixed(1)} million over {ASSUMED.loanYears} years at {ASSUMED.loanPct}%. The operator’s own accounts would replace these.</li>
-            <li><b>The same cost on Missed riders:</b> that page adds a bus only when its riders pay for the round trips it drives, {baht(ROUND_TRIP_BAHT)} each at the diesel price above.</li>
+            <li><b>The same cost on Hour by hour:</b> that page adds a bus only when its riders pay for the round trips it drives, {baht(ROUND_TRIP_BAHT)} each at the diesel price above.</li>
           </ul>
         </section>
         <div className="sea__foot"><p>Fares are the only income counted: no advertising, no subsidy.</p><a href={appPath("/opsim")}>Add buses</a></div>
@@ -191,7 +190,7 @@ function Page({ w, h, tall }: Room) {
 
 export function TripEarns() {
   return (
-    <SeaFrame place="plan" title="What a trip earns" className="te" controls={<PlanNav current="money" className="sea__seg" />}>
+    <SeaFrame place="money" title="What a trip earns" className="te">
       {(room) => <Page {...room} />}
     </SeaFrame>
   );

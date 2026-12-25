@@ -194,7 +194,7 @@ export function DayReportModal({ isOpen, simDay, onClose, onReplay }: Props) {
             </div>
             <p className="v2-report__verdict">
               This is one day, at the middle estimate of riders. How many buses to add is worked out
-              on <a href={appPath("/opsim/day")}>Plan</a>, which weighs every recorded day.
+              on <a href={appPath("/opsim/day")}>Hour by hour</a>, which weighs every recorded day.
             </p>
           </section>
         </div>

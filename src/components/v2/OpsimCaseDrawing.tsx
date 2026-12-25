@@ -11,7 +11,8 @@ import { BusShape, roadPath, Terrain } from "../passenger/IslandMap";
 import { ems, matrixOf, toKm, toPage, type View } from "../passenger/view";
 import type { Versus } from "../../engine/electric";
 import { SOUTH_KM } from "./NowDrawing";
-import { LAND, onRoad, trackOf } from "./OpsimDrawing";
+import { LAND } from "./NowDrawing";
+import { onRoad, trackOf } from "./OpsimDrawing";
 
 export const PLACE_NAMES: Record<Place, string> = { patong: "Patong", oldtown: "Old Town" };
 const PATHS = PLACES.map((p) => [p, roadPath(ROAD[p])] as const);

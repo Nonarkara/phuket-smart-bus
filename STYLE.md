@@ -315,6 +315,16 @@ These read as hits but are not. Each is recorded so a reviewer can test the reas
 - rule lang-th in src/components/StopSpotlight.tsx: the Thai here is a URL path, a search alias, a plate regex or a lookup table — data, not rendered prose. Every Thai string that reaches the screen now carries `lang`. It is a lookup table; the element that renders it carries `lang`.
 - rule glass in src/styles.css: **no blur renders anywhere in this product.** Measured across all seven routes at 1440: zero elements with a computed `backdrop-filter`. The declarations this rule matches are on elements that render at 0x0 (`.v2-map__stat`, `.v2-map__next` — in the DOM, not on screen) or are explicitly `backdrop-filter: none`. Two blurs that did render were removed: `.v2-map__maritime-banner` (blur over a 92%-opaque red) and `.hero-section` on the rider desktop (`saturate(1.8) blur(10px)` over a 96%-opaque white).
 
+## Two systems
+
+Owner's request, 2026-12-25: a clean cut between `/ops` and `/opsim`, two clear functions, equally strong. The drawing awaits the owner's yes.
+
+- **`/ops` answers: what is happening, and what did we miss today?** Its places are Now, Buses and Trips. Its buses are real. Its ground is night sea `#0a2630` and its name is Phuket Smart Bus.
+- **`/opsim` answers: what if we changed it, and who would pay?** Its places are Add buses, The case, Run a day, Hour by hour, One trip and Road safety. Its ground is the red of the ฿100 note, `#450f20`, and its name is Smart Bus Simulator.
+- **A fact has one home.** Missed riders so far today: `/ops`. How many buses to add, what they cost and who lends: `/opsim`. `/ops` never recommends a bus; it links to the simulator.
+- **One door each way**, the last link of the menu, painted in the colour of the room it opens on.
+- **Same hand**: one family (Kanit), one kind of drawing, one yellow for the bus. Only the ground, the land and the name change. The simulator's colours are declared once, on `.is-sim` in `systems.css`.
+
 ## The Now drawing
 
 Owner's decision, 2026-12-23, replacing the bento tiles on **Now** (`/ops`). The screen answers one question: how long since a bus left each end of the airport road, and where were the long waits today?
@@ -323,26 +333,27 @@ Owner's decision, 2026-12-23, replacing the bento tiles on **Now** (`/ops`). The
 - **Wide, north is on the left and time runs down from now. Tall, north is up and time runs left from now.** Wide needs 960px of width, 600px of height and a page wider than it is tall. A narrow chart holds the last four hours.
 - **The words stand at the end of the road they are about**: the airport's at the airport's end, Rawai's at Rawai's. The figure there is the largest thing on the page.
 - **Yellow is the way to Rawai** and the figure at the airport's end. The way back is white. A picked bus is yellow too, and nothing else but the slider. Colours: sea `#0a2630`, words `#eaf5f2`, yellow `#ffdf2b`, a long wait `#ff9d7a`, land from `#17424a` to `#76aea2` by height. Dark, because the wall runs all day in a room.
-- **A line is made of positions a bus sent.** Where the bus was not seen on this road (a silent tracker, or another street, as in Patong) the line is dotted. When the lines cannot be read again, the time since the last good read is a blank band and the caption says so. In Replay the lines come from the same simulated buses the drawing shows.
+- **A line is made of positions a bus sent.** Where the bus was not seen on this road (a silent tracker, or another street, as in Patong) the line is dotted. When the lines cannot be read again, the time since the last good read is a blank band and the caption says so. On `/opsim/replay` the lines come from the same simulated buses the drawing shows.
 - **Unknown is a word, never 0.** With no tracker answering there is no count of buses. With no record there are no lines and no minutes.
 - **A modelled figure says "by estimate" beside it**, and the page links to its working. Below the first screen a striped panel is modelled and a plain one is measured.
 - **The key counts only the buses on the drawing.** The town and the east coast lie beyond its edge, so the street map's button names how many more there are. The street map opens full screen, with its own layers and base maps.
 - **One family, Kanit**, as on the rider's page.
-- **Four places: Now, Buses, Trips, Plan.** Live and Replay a day are two modes of Now, not places. All four are drawn in one family with the same masthead, colours and type.
+- **Three places: Now, Buses, Trips**, one masthead, one set of colours. The simulated day has the same drawing in the simulator's red ("Two systems").
+- **The live screen carries one modelled figure**, the riders missed so far today, rounded and "by estimate". It is smaller than the minutes at the two ends.
 - **Buses (`/fleet`)** is the whole island with every bus on it, then the count, then the buses of each line in the order they stand along the road. A picked bus is yellow on the land and in the list.
 - **Trips (`/research`)** is one recorded day: the road on the island at the left, the places level with their road, and time to the right. Salmon is the longest wait at that end, as a figure and on the edge of the drawing. Each trip is judged against the published time for its own direction, never one figure for both.
 - Both use `SeaFrame.tsx` and `sea.css`. A new console page starts from those two files.
 - **A button says what it does** in plain words, 44px or taller. Words that link go to their own evidence below.
 - **The 60% map rule** is met by the drawing as a whole: it is the full first screen on a wide page.
 
-## The pages behind the four places
+## The pages behind the places
 
 Owner's decision, 2026-12-24 ("Build all six"). Each belongs to a place and uses `SeaFrame.tsx` and `sea.css`; its links stand at the top right.
 
 - **Trips, four weeks (`/study`)**: a row a day, the two directions back to back. A mark is one recorded departure, salmon is a wait past the line's long-wait limit. Only recorded figures.
 - **Buses, one bus (`/fleet/raw`)**: the road one bus drove in a day and its speed under it. A silent tracker is a gap in both. The table of every tracker field is beside it.
-- **Plan, what a trip earns (`/roi`)**: a bus from above, each seat coloured by what its fare pays for. The figure is the riders that pay for a trip. Costs are one warm family, what is left is yellow, a seat still needed is a dashed salmon outline. The page says "by estimate" and lists what is recorded, what is a dated price and what is assumed.
-- **Plan, road safety (`/governor`)**: one salmon mark for each person killed, in the district and not at the spot, with the dates and the source. What a bus could change is by estimate, with its working below.
+- **Simulator, what a trip earns (`/roi`)**: a bus from above, each seat coloured by what its fare pays for. The figure is the riders that pay for a trip. Costs are one warm family, what is left is yellow, a seat still needed is a dashed salmon outline. The page says "by estimate" and lists what is recorded, what is a dated price and what is assumed.
+- **Simulator, road safety (`/governor`)**: one salmon mark for each person killed, in the district and not at the spot, with the dates and the source. What a bus could change is by estimate, with its working below.
 - **The driver's screen (`/driver`)** has no masthead: the next stop, the minutes, the road ahead spaced by its minutes. Its own larger type values. It always says the bus is simulated, and shows no lateness and no passenger count.
 
 ## The arrival page
@@ -406,7 +417,7 @@ Owner's decision, 2026-12-24 ("learn from boarding passes … different fonts or
 ## /opsim/day — the planner (package 5–6)
 
 - **No map on `/opsim/day`, on purpose.** The planner's job is a comparison across 24 hours and across two timetables; a map would sit beside the answer and say nothing about it. The map rule belongs to the surfaces that locate buses. `/opsim/day` links to `/ops` and `/fleet` for those.
-- **Direction 2 palette**, approved by the owner: deep teal ground `#0c2630`, one yellow `#ffe03d` for the figure that matters, salmon `#f4a584` for what is still unserved. Dark by the same reasoning as the wall (a room that runs all day); it declares all eight type tokens on `.plan`.
+- **Direction 2 palette**, approved by the owner on deep teal; on the simulator's red since 2026-12-26 ("Two systems"): one yellow `#ffe03d` for the figure that matters, salmon `#f4a584` for what is still unserved. Dark by the same reasoning as the wall (a room that runs all day); it declares all eight type tokens on `.plan`.
 - **One recorded day is one day's luck, so `/opsim/day` runs on all of them.** Each usable recorded day of the weekday is planned on its own supply; the page shows the typical (median) result and the spread, names the days left out (outage, thinly recorded, unfinished) and why, and falls back to the timetable with fewer than 3 usable days. A single day gave +4 buses where the timetable gave +16.
 - **Riders are a range, always.** Every rider figure on `/opsim/day` is "half to double" of the model's capture rates and says "Modelled". The central value is the note, not the headline. A bus is only recommended for the round trips its riders pay for at HALF the modelled demand (`payingShifts`, at the cost in `tripCost.ts`); if the timetable runs out of free slots before the riders run out, the page says it cannot settle the number instead of showing a cap as an answer.
 - **Added buses leave only inside the published running hours** (southbound first to last airport departure, northbound first to last Rawai departure). The first planner placed them at 00:47 to 02:13 where the queue was longest, which made new gaps in the dead hours and left the longest gap hardly shorter. A day recorded under 85% of its weekday's usual trip count (either direction) is left out as thin: a missing trip reads as a missed rider, so thin days overstate the buses needed.
@@ -427,7 +438,7 @@ Owner's decision, 2026-12-24 ("Let's build it"), replacing the page of figures a
 Asked for by the owner on 2026-12-24, and again the same evening: the layout of Now in other colours, any number of buses, income against each cost, the month the buses turn a profit, and a game three lenders can play. The drawing awaits the owner's yes.
 
 - **Laid out like Now**: the island above, the graph under it, one yellow figure at each end. At the airport's end the fleet, at Rawai's end the years until the added buses make a profit.
-- **Red, like the ฿100 note that is the fare**, so nobody takes it for Now: ground `#450f20`, words `#fff0e8`, savings and CO₂ `#8fe0c0`, a warning `#ffa877`. Yellow keeps its job: the bus, its fares and the figure that matters. Scoped to `.os`.
+- **Red, like the ฿100 note that is the fare**, so nobody takes it for Now: ground `#450f20`, words `#fff0e8`, savings and CO₂ `#8fe0c0`, a warning `#ffa877`. Yellow keeps its job: the bus, its fares and the figure that matters. Declared on `.is-sim`, shared by every page of the simulator.
 - **One graph of money**: costs stacked by kind on the price of the buses, fares as one yellow line that starts at nothing. Where the line comes out on top is the month of profit.
 - **Three lenders' chairs**: small bank, big bank, development bank. Types with typical terms, never offers, no bank's logo. A bank keeps score by interest earned, a development bank by its share of riders' savings and CO₂. "Deal" or "No deal" is a word with its reason, and a deal that leaves the owner poor says so.
 - **Two questions, never one score.** The two banks' figures never contain savings or CO₂.

@@ -1,13 +1,5 @@
-/* The fleet simulator (/opsim). The frame, tables and shared words are in sea.css. */
-/* Red, like the ฿100 note that is the fare, so nobody takes it for Now. Rules: STYLE.md. */
-.sea.os {
-  --sea: #450f20;
-  --paper: #fff0e8;
-  --quiet: #e2b4ae;
-  --line: #8fe0c0;
-  --hair: #6f3342;
-  --warn: #ffa877;
-}
+/* The fleet simulator (/opsim). The frame, tables and shared words are in sea.css,
+   the colours in systems.css. */
 .os-band { position: relative; }
 .os-riders { font-size: var(--t-body); line-height: 1.35; }
 .os-riders b { color: #fff; }

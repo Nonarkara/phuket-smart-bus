@@ -24,7 +24,6 @@
 import { useRef, useState } from "react";
 import type { OpsFlight } from "../../engine/opsFlightSchedule";
 import { captureRateFor } from "../../engine/travelBehavior";
-import { FARE_THB } from "../../engine/demandSupplyEngine";
 import { Counter } from "./V2Shared";
 
 interface FlightTimelineProps {
@@ -43,7 +42,6 @@ interface HourCol {
   arrPax: number;
   depPax: number;
   capturePax: number;
-  captureThb: number;
   flights: OpsFlight[];
   /** Flights scheduled within ±30 minutes of this hour for the "active" callout. */
   activeFlights: OpsFlight[];
@@ -59,7 +57,6 @@ function buildHourCols(flights: OpsFlight[]): HourCol[] {
       arrPax: 0,
       depPax: 0,
       capturePax: 0,
-      captureThb: 0,
       flights: [],
       activeFlights: [],
     })
@@ -78,7 +75,6 @@ function buildHourCols(flights: OpsFlight[]): HourCol[] {
       ? Math.round(flight.pax * captureRateFor(flight.city))
       : 0
     col.capturePax += capture
-    col.captureThb += capture * FARE_THB
     col.flights.push(flight)
   }
   // Active flights = any flight within 30 min of the hour
@@ -98,7 +94,6 @@ export function FlightTimeline({ flights, simMinutes }: FlightTimelineProps) {
   const totalFlights = flights.length
   const totalPax = cols.reduce((s, c) => s + c.arrPax + c.depPax, 0)
   const totalCapture = cols.reduce((s, c) => s + c.capturePax, 0)
-  const totalCaptureThb = cols.reduce((s, c) => s + c.captureThb, 0)
 
   // Peak hour by arrivals
   const peakHour = cols.reduce((peak, c) => c.arrPax > peak.arrPax ? c : peak, cols[0])
@@ -121,11 +116,11 @@ export function FlightTimeline({ flights, simMinutes }: FlightTimelineProps) {
           <span className="v2-flights__eyebrow">Flight schedule · HKT</span>
           <h2 className="v2-flights__h">Today's arrivals &amp; departures</h2>
           <p className="v2-flights__lede">
-            {totalFlights} flights · {totalPax.toLocaleString()} pax · could capture{" "}
+            {totalFlights} flights · {totalPax.toLocaleString()} pax ·{" "}
             <span className="v2-flights__captureval">
               <Counter value={totalCapture} />
             </span>{" "}
-            (฿<Counter value={totalCaptureThb} />) at ฿{FARE_THB} per boarding
+            would choose a bus, by estimate
           </p>
         </div>
         <div className="v2-flights__legend">

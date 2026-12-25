@@ -4,7 +4,7 @@
 .te-words { display: grid; gap: 16px; align-content: start; font-size: var(--t-lead); line-height: 1.36; }
 .te-words b:not(.is-warn) { color: #fff; }
 .te-bus { display: block; }
-.te-body { fill: #0f323e; stroke: var(--paper); stroke-width: 2.5; }
+.te-body { fill: var(--now-tile, #0f323e); stroke: var(--paper); stroke-width: 2.5; }
 .te-screen { stroke: var(--paper); stroke-width: 6; }
 .te-seat { stroke-width: 2; }
 /* Costs are one warm family, darkest first; what is left is the bus's yellow. */
