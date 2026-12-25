@@ -9,6 +9,7 @@ import { useMemo } from "react";
 import { busRuns, clockOf, DAY, FIRST_BUS, LAST_BUS, minuteOf, NO_DATA_HOURS, PLACES, ROAD, whereIs, type Everyone, type Place } from "../../engine/everyone";
 import { BusShape, roadPath, Terrain } from "../passenger/IslandMap";
 import { ems, matrixOf, toKm, toPage, type View } from "../passenger/view";
+import type { Versus } from "../../engine/electric";
 import { SOUTH_KM } from "./NowDrawing";
 import { LAND, onRoad, trackOf } from "./OpsimDrawing";
 
@@ -140,6 +141,38 @@ export function AnswerChart({ rows, headway, share, width, height }: { rows: { h
         <span><i className="is-missed" />needed to pay for the fleet</span>
         <span>At the right, airports in England by the share who come by bus. The dot is the size chosen above.</span>
       </figcaption>
+    </figure>
+  );
+}
+
+/** Everything spent on one bus, year by year: bought, then driven. The lines cross when the savings have paid the higher price. */
+export function ElectricChart({ v, width, height }: { v: Versus; width: number; height: number }) {
+  const { electric: e, diesel: d, kmPerBusYear, evenYears } = v;
+  const [left, right, top, base] = [40, width - 66, 16, height - 46];
+  const at = (s: typeof e, year: number) => s.price + s.perKm * kmPerBusYear * year;
+  const most = Math.max(at(e, 10), at(d, 10));
+  const x = (year: number) => left + (year / 10) * (right - left);
+  const y = (baht: number) => base - (baht / most) * (base - top);
+  const cross = evenYears ?? 10;
+  const gap = (from: number, to: number) => `M${x(from)} ${y(at(d, from))}L${x(to)} ${y(at(d, to))}L${x(to)} ${y(at(e, to))}L${x(from)} ${y(at(e, from))}Z`;
+  const step = most > 40e6 ? 10 : most > 16e6 ? 5 : 2;
+  const marks = Array.from({ length: Math.floor(most / 1e6 / step) + 1 }, (_, i) => i * step);
+  const word = `ahead after ${cross.toFixed(1)} years`;
+  return (
+    <figure className="oe-chart" style={{ width }}>
+      <svg className="sd" width={width} height={height} role="img" aria-label={`Spent on one bus over ten years. Electric starts at ฿${(e.price / 1e6).toFixed(1)} million and reaches ${(at(e, 10) / 1e6).toFixed(0)}; diesel starts at ${(d.price / 1e6).toFixed(1)} and reaches ${(at(d, 10) / 1e6).toFixed(0)}. ${evenYears === null ? "The lines do not cross." : `They cross after ${evenYears.toFixed(1)} years.`}`}>
+        {marks.map((n) => <g key={n}><path className="oe-hour" d={`M${left} ${y(n * 1e6)}H${right}`} /><text className="os-axis" x={left - 7} y={y(n * 1e6) + 5} textAnchor="end">{n}</text></g>)}
+        {[0, 2, 4, 6, 8, 10].map((n) => <text key={n} className="os-axis" x={x(n)} y={base + 20} textAnchor="middle">{n}</text>)}
+        <text className="os-axis" x={(left + right) / 2} y={base + 40} textAnchor="middle">years after buying</text>
+        <path className="oe-dearer" d={gap(0, cross)} />
+        {evenYears !== null && <path className="oe-saved" d={gap(cross, 10)} />}
+        <path className="oe-need" d={`M${x(0)} ${y(at(d, 0))}L${x(10)} ${y(at(d, 10))}`} />
+        <path className="oe-electric" d={`M${x(0)} ${y(at(e, 0))}L${x(10)} ${y(at(e, 10))}`} />
+        <text className="os-axis" x={right + 8} y={y(at(d, 10)) + 5}>Diesel</text>
+        <text className="os-axis" x={right + 8} y={y(at(e, 10)) + 5}>Electric</text>
+        {evenYears !== null && <><circle className="os-crossdot" cx={x(cross)} cy={y(at(e, cross))} r="6" /><text className="oe-nowname" x={x(cross) + 12} y={y(at(e, cross)) + 26}>{word}</text></>}
+      </svg>
+      <figcaption className="os-key"><span>Spent on one bus so far, ฿ million, by estimate</span></figcaption>
     </figure>
   );
 }
