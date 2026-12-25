@@ -218,6 +218,9 @@ function loanPlan(i: Inputs, loan: number) {
   return { loanMonths, graceMonths, monthly: loan ? loanPayment(loan, i.loanPct, (loanMonths - graceMonths) / 12) : 0 };
 }
 
+/** What the lender is paid each month once the interest-only years are over. */
+export const loanMonthly = (i: Inputs, loan: number) => loanPlan(i, loan).monthly;
+
 /** The added buses as a business of their own, from the fares of the riders they add. */
 export function financeOf(i: Inputs, added: number, ridersPerDay: number): Case {
   const ridersPerYear = ridersPerDay * i.daysPerYear;

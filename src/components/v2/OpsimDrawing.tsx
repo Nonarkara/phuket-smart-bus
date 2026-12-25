@@ -8,30 +8,30 @@ import { useMemo } from "react";
 import type { Plan } from "../../engine/fleetInvest";
 import { AIRPORT_LINE } from "../../engine/dayLines";
 import { BusShape, ROADS, Terrain } from "../passenger/IslandMap";
-import { ems, matrixOf, toKm, toPage, type View } from "../passenger/view";
+import { ems, matrixOf, toKm, toPage, type Point, type View } from "../passenger/view";
 import { SOUTH_KM, WEST_KM } from "./NowDrawing";
 
 /** The island in the red of the ฿100 note, which is the fare. */
-const LAND = ["#6d2438", "#7d2f43", "#8f3d4f", "#a24e5c", "#b5636c", "#c97d80", "#dd9d99"];
+export const LAND = ["#6d2438", "#7d2f43", "#8f3d4f", "#a24e5c", "#b5636c", "#c97d80", "#dd9d99"];
 
 const PLACES: [stop: string, name: string][] = [["Phuket Airport", "Airport"], ["Rawai Beach", "Rawai"], ["Patong PEA", "Patong"], ["Big C Kamala", "Kamala"], ["Karon Circle", "Karon"], ["Surin Beach", "Surin"], ["Kata Palm", "Kata"]];
-const CUM = (() => {
-  const out = [0];
-  const pts = AIRPORT_LINE.poly.map((p) => toKm(p[0]!, p[1]!));
-  for (let i = 1; i < pts.length; i++) out.push(out[i - 1]! + Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y));
-  return { cum: out, pts };
-})();
+type Track = { cum: number[]; pts: Point[] };
+/** A road measured along its length, from the airport end. */
+export function trackOf(poly: number[][]): Track {
+  const cum = [0];
+  const pts = poly.map((p) => toKm(p[0]!, p[1]!));
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1]! + Math.hypot(pts[i]!.x - pts[i - 1]!.x, pts[i]!.y - pts[i - 1]!.y));
+  return { cum, pts };
+}
+const AIRPORT_TRACK = trackOf(AIRPORT_LINE.poly[0]![0]! > AIRPORT_LINE.poly.at(-1)![0]! ? AIRPORT_LINE.poly : [...AIRPORT_LINE.poly].reverse());
 
 /** A point on the road, `share` of the way from the airport, and which way the road runs there on the page. */
-function onRoad(view: View, share: number) {
-  const { cum, pts } = CUM;
-  const fromAirport = AIRPORT_LINE.poly[0]![0]! > AIRPORT_LINE.poly.at(-1)![0]!;
-  const d = (fromAirport ? share : 1 - share) * cum.at(-1)!;
+export function onRoad(view: View, share: number, { cum, pts }: Track = AIRPORT_TRACK) {
+  const d = share * cum.at(-1)!;
   const i = Math.min(pts.length - 1, Math.max(1, cum.findIndex((c) => c >= d)));
   const t = (d - cum[i - 1]!) / (cum[i]! - cum[i - 1]! || 1);
   const [a, b] = [toPage(view, pts[i - 1]!), toPage(view, pts[i]!)];
-  const turn = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI + (fromAirport ? 0 : 180);
-  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, turn };
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, turn: (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI };
 }
 
 /** `gapShare`: how much of the road lies between one bus and the next going the same way. */

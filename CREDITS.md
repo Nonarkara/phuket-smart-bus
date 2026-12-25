@@ -38,6 +38,10 @@ Taxi, van and app-car prices in `src/data/arrival-prices.json` are ranges read f
 
 The instruction sheet is set in [Noto Sans](https://github.com/notofonts/latin-greek-cyrillic) and Noto Sans Thai by the Noto Project, SIL Open Font License 1.1, packaged by [Fontsource](https://fontsource.org/fonts/noto-sans). Its drawings were made for this project.
 
+## The two direct roads in the funding case
+
+`src/data/directRoads.json` is built by `scripts/build-direct-roads.py` from the transportation theme of [Overture Maps](https://overturemaps.org/), release 2026-12-16.0, which is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The published figures used on `/opsim/case` are linked beside each one on the page.
+
 ## The USDOT ticket
 
 The square code on the ticket is drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. The two photographs of the Las Vegas bus are by Eric Fischer and Sean MacEntee, both CC BY 2.0, and are credited beside each picture.

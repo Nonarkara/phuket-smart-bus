@@ -43,3 +43,21 @@ test("plan falls back to the timetable, and says so, when the record cannot be r
   await expect(page.getByText(/record could not be reached/i)).toBeVisible();
   await expect(page.getByRole("button", { name: "As ran" })).toBeDisabled();
 });
+
+test("the funding case follows its levers, and keeps the bank's money apart from the country's", async ({ page }) => {
+  await page.goto("/opsim/case", { waitUntil: "commit" });
+  await expect(page.getByText(/The next bus is just 8.minutes/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Would people come for a bus every 8 minutes?" })).toBeVisible();
+  await page.getByLabel(/^A bus every/).fill("15");
+  await expect(page.getByRole("heading", { name: "Would people come for a bus every 15 minutes?" })).toBeVisible();
+  await page.getByRole("button", { name: "Low", exact: true }).click();
+  await expect(page.getByLabel("The passengers")).toContainText("5% of an average day");
+  await page.getByRole("button", { name: "Everyone", exact: true }).click();
+  await expect(page.getByText(/The outer limit, not a forecast/)).toBeVisible();
+  await page.getByRole("button", { name: "Foreign partner" }).click();
+  await expect(page.getByRole("button", { name: "Foreign partner" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("rowheader", { name: "Cash: what repays the loan" })).toBeVisible();
+  await expect(page.getByRole("rowheader", { name: "The country: worth something, but not cash" })).toBeVisible();
+  const over = await page.evaluate(() => document.querySelector(".os")!.scrollWidth - document.querySelector(".os")!.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
+});
