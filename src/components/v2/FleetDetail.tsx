@@ -194,8 +194,8 @@ function OneBus({ plate, date, onDate, rows, now, room, onOpen, onAll }: {
             <h2 className="sea__h">Another bus</h2>
             <p className="ob-others">
               {others.map((r) => <button key={r.bus.plate} type="button" className="sea__link" onClick={() => onOpen(r.bus.plate)}>{r.bus.plate}</button>)}
-              <button type="button" className="sea__link" onClick={onAll}>all {rows.length}</button>
             </p>
+            <p><button type="button" className="sea__link" onClick={onAll}>all {rows.length}</button></p>
           </section>
         )}
         {isToday && live && <details><summary>Exactly as the tracker sent it</summary><pre>{JSON.stringify(live.bus, null, 2)}</pre></details>}
@@ -299,7 +299,7 @@ function Table({ rows, today, now, onOpen }: { rows: Row[]; today: Today | null;
             </table>
           </div>
         )}
-      {visible.length > 0 && <p className="ob-take">Take {visible.length === rows.length ? "all of them" : `these ${visible.length}`}, with every field: <button type="button" className="sea__link" onClick={csv}>table (CSV)</button> <button type="button" className="sea__link" onClick={json}>raw (JSON)</button></p>}
+      {visible.length > 0 && <p className="ob-take">Take {visible.length === rows.length ? "all of them" : `these ${visible.length}`}, with every field: <span className="ob-take__files"><button type="button" className="sea__link" onClick={csv}>table (CSV)</button> <button type="button" className="sea__link" onClick={json}>raw (JSON)</button></span></p>}
     </div>
   );
 }
