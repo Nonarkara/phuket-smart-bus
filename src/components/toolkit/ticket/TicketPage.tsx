@@ -9,15 +9,14 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import qrcode from "qrcode-generator";
 import type { SlimDay } from "@shared/insights";
-import island from "../../../data/island.json";
 import { researchPath } from "../../../lib/paths";
 import { ASSUMED, ROUND_TRIP_BAHT, SEATS, tripCost, TRIP_BAHT } from "../../../engine/tripCost";
-import { ROADS } from "../../passenger/IslandMap";
-import { matrixOf, toKm, toPage, type View } from "../../passenger/view";
+import { ROADS, Terrain } from "../../passenger/IslandMap";
+import { ems, matrixOf, toKm, toPage, type View } from "../../passenger/view";
 import { LINES } from "../../v2/fleetRows";
 import { SOUTH_KM } from "../../v2/NowDrawing";
 import { clock, daysNear, DEPARTURES, NEAR_MIN, offTimetable, punchCard, queueFor, returnsAt, STOPS, tripFor, type PunchCard, type Queue, type Trip } from "./trip";
-import { baht, BUS, Choose, Stub, useWidth } from "./parts";
+import { baht, BUS, Choose, LAND, Stub, useWidth } from "./parts";
 import "./ticket.css";
 
 const FIRST_LAND = 6 * 60;
@@ -40,6 +39,7 @@ const AT = STOPS.map((s) => {
   const here = toKm(s.lat, s.lng);
   return ROAD.reduce((a, b) => (Math.hypot(b.x - here.x, b.y - here.y) < Math.hypot(a.x - here.x, a.y - here.y) ? b : a));
 });
+const rideSays = (min: number) => `${min >= 60 ? `${Math.floor(min / 60)} h ` : ""}${Math.round(min % 60)} min`;
 const people = (n: number) => (n >= 20 ? Math.round(n / 5) * 5 : Math.round(n));
 
 const LANDS = Array.from({ length: (LAST_LAND - FIRST_LAND) / 5 + 1 }, (_, i) => FIRST_LAND + i * 5);
@@ -109,31 +109,32 @@ function PassengerCopy({ to, setTo, land, setLand, trip, place, room }: { to: nu
           <h1 id="tkt-title">How to build a public transit system</h1>
           <p>Fill in one bus ticket in Phuket. It prints five copies, one for each reader who has to say yes. The research behind it is in the tabs above.</p>
         </header>
-        <div className="tkt-fill">
-          <label className="tkt-field is-land">
-            <span>Your plane lands at</span>
-            <b className="tkt-field__says" aria-hidden="true">{clock(land)}</b>
-            <input type="range" min={FIRST_LAND} max={LAST_LAND} step={5} value={land} onChange={(e) => setLand(Number(e.target.value))} aria-valuetext={clock(land)} />
-          </label>
-          <label className="tkt-field is-to">
-            <span>You are going to</span>
-            <select value={to} onChange={(e) => setTo(Number(e.target.value))}>
-              {STOPS.map((s, i) => i > 0 && <option key={s.id} value={i}>{s.name}</option>)}
-            </select>
-          </label>
-        </div>
         <Island to={to} setTo={setTo} room={room} />
-        <dl className="tkt-answer" aria-live="polite">
-          {trip ? <>
-            <div className="is-big"><dt>Bus leaves the airport</dt><dd>{clock(trip.departs)}</dd></div>
-            <div className="is-ride"><dt>On the bus</dt><dd>{Math.floor((trip.arrives - trip.departs) / 60) > 0 && `${Math.floor((trip.arrives - trip.departs) / 60)} h `}{Math.round((trip.arrives - trip.departs) % 60)} min</dd></div>
-            <div className="is-big"><dt>Reaches {place}</dt><dd>{clock(trip.arrives)}</dd></div>
-          </> : <div className="is-big"><dt>After the last bus, {clock(DEPARTURES[DEPARTURES.length - 1]!)}</dt><dd>No bus</dd></div>}
-        </dl>
+        <div className="tkt-answer">
+          <dl className="tkt-answer__time" aria-live="polite">
+            {trip ? <><dt>Bus leaves the airport</dt><dd>{clock(trip.departs)}</dd></>
+              : <><dt>After the last bus, {clock(DEPARTURES[DEPARTURES.length - 1]!)}</dt><dd>No bus</dd></>}
+          </dl>
+          <div className="tkt-fill">
+            <label className="tkt-field is-land">
+              <span>Plane lands</span>
+              <b className="tkt-field__says" aria-hidden="true">{clock(land)}</b>
+              <input type="range" min={FIRST_LAND} max={LAST_LAND} step={5} value={land} onChange={(e) => setLand(Number(e.target.value))} aria-valuetext={clock(land)} />
+            </label>
+            <label className="tkt-field is-to">
+              <span>You are going to</span>
+              <select value={to} onChange={(e) => setTo(Number(e.target.value))}>
+                {STOPS.map((s, i) => i > 0 && <option key={s.id} value={i}>{s.name}</option>)}
+              </select>
+            </label>
+          </div>
+          {trip && <dl className="tkt-answer__time is-end" aria-live="polite"><dt>Reaches {place}</dt><dd>{clock(trip.arrives)}</dd></dl>}
+        </div>
       </div>
       <Stub title="Passenger">
         <dl>
           <div><dt>Bus fare</dt><dd>฿100</dd></div>
+          {trip && <div><dt>On the bus</dt><dd>{rideSays(trip.arrives - trip.departs)}</dd></div>}
           <div><dt>By car to Patong, May 2026</dt><dd>฿450 to ฿1,200</dd></div>
           {trip && <div><dt>Wait after bags and passport</dt><dd>{trip.waits} min</dd></div>}
           <div><dt>Seat</dt><dd>Not reserved</dd></div>
@@ -144,39 +145,59 @@ function PassengerCopy({ to, setTo, land, setLand, trip, place, room }: { to: nu
   );
 }
 
+/** The road from the airport to one of its stops: the part this ticket is for. */
+const ridePath = (to: number) => {
+  const fromAirport = ROAD[0]!.x < ROAD[ROAD.length - 1]!.x;
+  const i = ROAD.indexOf(AT[to]!);
+  return (fromAirport ? ROAD.slice(0, i + 1) : ROAD.slice(i)).map((p, n) => `${n ? "L" : "M"}${(p.x * 100).toFixed(1)} ${(p.y * 100).toFixed(1)}`).join("");
+};
+const ROAD_NORTH = Math.min(...ROAD.map((p) => p.x));
+const ROAD_SOUTH = Math.max(...ROAD.map((p) => p.x));
+
+/** Wide, north is on the left and each name hangs under its place. On a phone north is up and the names stand in the sea. */
 function Island({ to, setTo, room }: { room: number; to: number; setTo: (n: number) => void }) {
   const [el, w] = useWidth<HTMLDivElement>();
   const narrow = w < 700;
-  // As wide as the paper, or as tall as the first screen leaves for it.
-  const words = narrow ? 50 : 62;
-  const tall = w / (SOUTH_KM + (narrow ? 4 : 5)) * (ROAD_FOOT - ROAD_TOP) + words + 14;
-  const h = Math.round(narrow ? tall : Math.max(130, Math.min(tall, room)));
-  const k = (h - words - 14) / (ROAD_FOOT - ROAD_TOP);
-  const view: View = { turned: true, k, ox: (w - SOUTH_KM * k) / 2, oy: 14 - ROAD_TOP * k };
+  const h = narrow ? 276 : Math.round(Math.max(190, Math.min(room, (w / (SOUTH_KM + 4)) * (ROAD_FOOT - ROAD_TOP) + 190)));
+  const k = narrow ? (h - 48) / (ROAD_SOUTH - ROAD_NORTH) : Math.min(w / (SOUTH_KM + 4), (h - 88) / (ROAD_FOOT - ROAD_TOP));
+  const view: View = narrow
+    ? { turned: false, k, ox: w * 0.6 + ((ROAD_TOP + ROAD_FOOT) / 2) * k, oy: 24 - ROAD_NORTH * k }
+    : { turned: true, k, ox: (w - (ROAD_NORTH + ROAD_SOUTH) * k) / 2, oy: (h - 62 - (ROAD_FOOT - ROAD_TOP) * k) / 2 + 6 - ROAD_TOP * k };
   const m = matrixOf(view);
   const names = h - 14;
-  const xOf = (i: number) => toPage(view, AT[i]!).x;
+  const where = (i: number) => { const p = toPage(view, AT[i]!); return narrow ? p.y : p.x; };
   // A name too close to one already placed gives way; the ends and the chosen stop come first.
   const named: number[] = [];
-  for (const i of [0, to, ...NAMES_FIRST.slice(1)]) if (i in NAMED && named.every((j) => j !== i && Math.abs(xOf(i) - xOf(j)) >= 62)) named.push(i);
+  for (const i of [0, to, ...NAMES_FIRST.slice(1)]) if (i in NAMED && named.every((j) => j !== i && Math.abs(where(i) - where(j)) >= (narrow ? 25 : 68))) named.push(i);
   return (
     <div className="tkt-island" ref={el} style={{ height: h }}>
-      {w > 0 && <svg width={w} height={h} role="group" aria-label="The airport bus road, north on the left">
-        <g transform={m} className="tkt-island__ground" aria-hidden="true">
-          {island.water.map((d, i) => <path key={`w${i}`} d={d} className="is-water" />)}
-          {island.land.map((d, i) => <path key={i} d={d} />)}
+      {w > 0 && <svg width={w} height={h} role="group" aria-label={`The airport bus road, north ${narrow ? "at the top" : "on the left"}`}>
+        <g aria-hidden="true"><Terrain matrix={m} land={LAND} /></g>
+        <g transform={m}>
+          <path d={ROADS.get("rawai-airport")} className="tkt-island__road is-casing" />
+          <path d={ROADS.get("rawai-airport")} className="tkt-island__road" />
+          <path d={ridePath(to)} className="tkt-island__road is-ride" />
         </g>
-        <g transform={m}><path d={ROADS.get("rawai-airport")} className="tkt-island__road" /></g>
         {named.map((i) => {
           const p = toPage(view, AT[i]!);
           const on = i === to || i === 0;
-          const x = i === 0 ? Math.max(p.x, narrow ? 47 : 30) : i === END ? Math.min(p.x, w - (narrow ? 40 : 26)) : p.x;
+          const name = NAMED[i]!;
+          const go = i ? () => setTo(i) : undefined;
+          if (narrow) return (
+            <g key={i} className={`tkt-stop${on ? " is-on" : ""}`} onClick={go}>
+              <path d={`M${18 + ems(name) * 18 + 10} ${p.y}H${p.x}`} />
+              <circle cx={p.x} cy={p.y} r={on ? 7 : 4.5} />
+              <rect x="0" y={p.y - 13} width={p.x} height="26" />
+              <text x="18" y={p.y + 6}>{name}</text>
+            </g>
+          );
+          const x = Math.max(36, Math.min(p.x, w - 32));
           return (
-            <g key={i} className={`tkt-stop${on ? " is-on" : ""}`} onClick={i ? () => setTo(i) : undefined}>
-              <path d={`M${p.x} ${p.y}V${names - 18}`} />
+            <g key={i} className={`tkt-stop${on ? " is-on" : ""}`} onClick={go}>
+              <path d={`M${p.x} ${p.y}V${names - 22}`} />
               <circle cx={p.x} cy={p.y} r={on ? 8 : 5} />
               <rect x={x - 34} y={names - 30} width="68" height="44" />
-              <text x={x} y={names} textAnchor="middle">{NAMED[i]}</text>
+              <text x={x} y={names} textAnchor="middle">{name}</text>
             </g>
           );
         })}
