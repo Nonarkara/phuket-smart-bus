@@ -39,8 +39,9 @@ describe("the eight letters", () => {
     expect(go("patong", 1, 0, at(23, 50)).smart!.grades!.D).toBe(1); // tomorrow's bus
   });
 
-  it("does not grade a bus that stops too far away to walk", () => {
-    expect(go("naiharn").smart!.grades).toBeNull();
-    expect(go("naiharn").taxi!.grades).not.toBeNull();
+  it("takes a point off the bus for a second ride, and grades none that does not arrive", () => {
+    expect(go("naiharn").smart!.grades!.A).toBe(1);
+    expect(go("yamu").smart?.grades ?? null).toBeNull();
+    expect(go("yamu").taxi!.grades).not.toBeNull();
   });
 });

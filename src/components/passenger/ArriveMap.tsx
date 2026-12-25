@@ -9,7 +9,7 @@ import { IslandMap, roadPath } from "./IslandMap";
 import { clock, kmText } from "./NextBoard";
 import type { RiderBoard } from "./riderBoard";
 import { placeName, RIDER_TEXT, waitText, type RiderLang } from "./riderText";
-import { AIRPORT_LINE, areaOf, TOWN_STOPS, type Answer, type Destination } from "./trip";
+import { arrives, AIRPORT_LINE, areaOf, TOWN_STOPS, type Answer, type Destination } from "./trip";
 import { ems, toKm, toPage, type View } from "./view";
 
 const WEST = ["naiyang", "bangtao", "surin", "kamala", "patong", "karon", "kata", "rawai"];
@@ -50,7 +50,7 @@ export function ArriveMap({ t, lang, board, to, result, onPlace }: { t: ArriveTe
   const marks: { at: { x: number; y: number }; title: string; sub: string }[] = [];
   if (to) {
     const orange = bus?.kind === "town";
-    const reach = bus && bus.walkMin !== null;
+    const reach = bus && arrives(bus);
     marks.push({ at: page(stops[0]!), title: reach ? t.leaves(clock(bus.departMin)) : t.airport, sub: reach ? (orange ? t.leavesOrange : t.leavesFrom) : "" });
     if (stop && bus) {
       const name = placeName(stop.name, lang, bus.kind === "smart" ? stops[bus.stop]!.nameTh : undefined);
@@ -58,7 +58,7 @@ export function ArriveMap({ t, lang, board, to, result, onPlace }: { t: ArriveTe
     }
     marks.push({
       at: page(to), title: to.name ?? AREA_NAMES[to.area]![lang],
-      sub: reach ? t.onFoot(waitText(r, bus.walkMin!), kmText(bus.walkM!)) : bus?.walkM != null ? t.farther(kmText(bus.walkM)) : t.onlyCar,
+      sub: bus && bus.walkMin !== null ? t.onFoot(waitText(r, bus.walkMin), kmText(bus.walkM!)) : bus?.walkM != null ? t.farther(kmText(bus.walkM)) : t.onlyCar,
     });
   }
   // On a tablet the labels keep the left edge of the words above them.

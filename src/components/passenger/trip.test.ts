@@ -21,14 +21,29 @@ describe("bus or car from the airport", () => {
     expect(kata.rideMin).toBeLessThan(127);
   });
 
-  it("says bus to one traveller for Patong and car to four, because four share the taxi", () => {
-    expect(go("patong", at(12)).take).toBe("bus");
-    expect(go("patong", at(12), 4)).toMatchObject({ take: "car", because: "time" });
+  it("says bus to every size of group while one is running, and still tells how much later it is", () => {
+    for (const people of [1, 2, 4, 8]) for (const bags of [0, people]) for (const area of ["patong", "karon", "kata", "kamala", "surin", "oldtown"]) {
+      const a = answer(areaOf(area)!, at(12), people, bags);
+      expect(a).toMatchObject({ take: "bus", because: "worth" });
+      expect(a.laterMin).toBeGreaterThan(30);
+    }
     expect(go("patong", at(12), 5).car.cars).toBe(2);
   });
 
-  it("sends nobody to a stop that is too far with a bag, or to a bus tomorrow", () => {
-    expect(go("naiharn", at(12))).toMatchObject({ take: "car", because: "far" });
+  it("offers a short ride beside a long walk, and counts it where the walk is too far", () => {
+    const rawai = go("rawai", at(12), 1);
+    expect(rawai).toMatchObject({ take: "bus", because: "walk", bus: { fare: [100, 100], hop: { fare: [100, 200] } } });
+    expect(go("bangtao", at(12)).bus!.kind).toBe("smart"); // a long walk, not a long ride from the other bus
+    const naiharn = go("naiharn", at(12));
+    expect(naiharn).toMatchObject({ take: "bus", because: "ride", bus: { walkMin: null, fare: [200, 300] } });
+    expect(naiharn.bus!.endMin).toBe(naiharn.bus!.departMin + naiharn.bus!.rideMin + naiharn.bus!.hop!.minutes);
+    expect(naiharn.saveThb).toBe(900 - 250);
+    expect(answer(areaOf("naiharn")!, at(12), 4, 4).bus!.fare).toEqual([600, 800]); // two cars from the stop
+  });
+
+  it("sends nobody to a place no bus serves, or to a bus after a long wait", () => {
+    expect(go("patong", at(7)).take).toBe("bus"); // the first one, at 08:15
+    expect(go("patong", at(6, 45))).toMatchObject({ take: "car", because: "late" });
     expect(go("naiyang", at(12))).toMatchObject({ take: "car", because: "far", bus: null });
     expect(go("patong", at(23, 45))).toMatchObject({ take: "car", because: "late" });
     expect(go("patong", at(23, 45)).bus!.departMin).toBe(1440 + at(8, 15));
@@ -67,8 +82,8 @@ describe("the hotel list", () => {
       const a = answer(stayOf(file, row), ready, 2);
       expect(a.car.endMin[1]).toBeGreaterThanOrEqual(a.car.endMin[0]);
       if (a.take !== "car") {
-        expect(a.saveThb).toBeGreaterThan(0);
-        expect(a.bus!.walkMin).not.toBeNull();
+        expect(a.bus!.waitMin).toBeLessThanOrEqual(75);
+        if (a.bus!.walkMin === null) expect(a.saveThb).toBeGreaterThan(0);
       }
     }
   });

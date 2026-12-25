@@ -45,7 +45,7 @@
 .ar-answer[data-take="car"] { background: var(--deep); color: #fff; }
 .ar-answer h2 { font-size: var(--t-display); font-weight: 600; line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
 .ar-answer p { margin-top: 8px; line-height: 1.35; }
-.ar.is-either .ar-answer h2, .ar :lang(th) .ar-answer h2 { font-size: var(--t-hero); }
+.ar-answer[data-because="ride"] h2, .ar :lang(th) .ar-answer h2 { font-size: var(--t-hero); }
 
 .ar-compare { padding: 14px 20px 18px; background: #fff; }
 .ar-compare h3 { display: flex; justify-content: space-between; font-weight: 500; font-size: var(--t-label); }
@@ -62,9 +62,17 @@
 .ar-line .is-wait { height: 1.5px; background: var(--deep); }
 .ar-line .is-ride { height: 10px; background: var(--deep); }
 .ar-lines .is-smart .is-ride { background: var(--bus); outline: 1.5px solid var(--deep); outline-offset: -1.5px; }
+.ar-line .is-hop { height: 6px; background: var(--deep); }
 .ar-line .is-maybe { height: 10px; background: repeating-linear-gradient(90deg, var(--deep) 0 2px, #fff 2px 5px); }
 .ar-line .is-walk { height: 4px; background: radial-gradient(circle, var(--deep) 2px, #0000 2.2px) 0 0 / 7px 4px repeat-x; }
 .ar-lines .ar-line ~ small { grid-row: 3; }
+
+/* What the prices leave out: plain lines, each led by its subject. */
+.ar-hidden { padding: 4px 20px 22px; background: #fff; }
+.ar-hidden h3 { font-size: var(--t-lead); font-weight: 500; }
+.ar-hidden p { margin-top: 8px; font-size: var(--t-label); line-height: 1.4; }
+.ar-hidden b { font-weight: 600; }
+.ar-hidden a { display: inline-block; color: inherit; text-underline-offset: .22em; }
 
 /* Eight letters, 1 to 3. The line under a figure is as long as its grade. The yellow column is the Smart Bus. */
 .ar-grades { padding: 6px 20px 22px; background: #fff; }

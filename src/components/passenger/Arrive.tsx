@@ -196,25 +196,25 @@ function Ask({ t, lang, to, setTo, stays, people, setPeople, bags, setBags, read
 // ── the answer ─────────────────────────────────────────────────────────────
 const when = (min: number, t: ArriveText) => (min >= 1440 ? t.tomorrowAt(clock(min)) : t.at(clock(min)));
 
-function reasons({ take, because, bus, saveThb, laterMin }: Answer, people: number, t: ArriveText, lang: RiderLang): string[] {
+function reasons({ take, because, bus, car, saveThb, laterMin }: Answer, people: number, t: ArriveText, lang: RiderLang): string[] {
   const r = RIDER_TEXT[lang];
   const later = laterMin > 0 ? waitText(r, laterMin) : "";
-  if (take !== "car") {
+  if (take === "bus") {
     return [
-      ...(take === "either" ? [t.walkFirst(waitText(r, bus!.walkMin!), kmText(bus!.walkM!))] : []),
-      t.save(people, baht(Math.round(saveThb / people)), later),
+      saveThb > 0 ? t.save(people, baht(Math.round(saveThb / people)), later) : t.sameFare(later),
+      ...(because === "walk" ? [t.walkFirst(waitText(r, bus!.walkMin!), kmText(bus!.walkM!), range(bus!.hop!.fare), car.cars)] : []),
+      ...(because === "ride" ? [t.rideFirst(kmText(bus!.walkM!), range(bus!.hop!.fare), car.cars)] : []),
       ...(bus!.kind === "town" ? [t.town] : []),
     ];
   }
   if (because === "far") return [bus?.walkM != null ? t.tooFar(kmText(bus.walkM)) : t.noStop];
   if (because === "late") return [t.nextBus(when(bus!.departMin, t))];
-  if (because === "price") return [t.noSaving(people)];
-  return [t.smallSaving(people, baht(Math.round(saveThb / people)), later)];
+  return [t.noSaving(kmText(bus!.walkM!))];
 }
 
 function Result({ t, lang, to, result, ready, people }: { t: ArriveText; lang: RiderLang; to: Destination; result: Answer; ready: number; people: number }) {
   const { take, bus, other, car } = result;
-  const head = take === "car" ? t.takeCar : take === "either" ? t.takeEither : bus!.kind === "town" ? t.takeTown : t.takeBus;
+  const head = take === "car" ? t.takeCar : result.because === "ride" ? t.takeRide : bus!.kind === "town" ? t.takeTown : t.takeBus;
   return (
     <>
       <section className="ar-answer" aria-live="polite" data-take={take} data-because={result.because}>
@@ -226,9 +226,36 @@ function Result({ t, lang, to, result, ready, people }: { t: ArriveText; lang: R
         <Lines t={t} lang={lang} ready={ready} buses={[bus, other].filter((b): b is BusTrip => b !== null)} car={car} people={people} />
         <p className="ar-fine">{t.legend} {t.carNote(car.rush)} {car.estimate && `${t.taxi}: ${t.estimatePrice}`}</p>
       </section>
+      <Hidden t={t} />
       <Grades t={t} lang={lang} ways={gradeWays(result, ready, people)} />
       <span className="sr-only">{to.name ?? AREA_NAMES[to.area]![lang]}</span>
     </>
+  );
+}
+
+/** What a rental or a taxi costs beyond its price. Every figure carries its source. */
+const ROADS: Record<keyof ArriveText["hidden"], { name: string; url: string }[]> = {
+  crash: [
+    { name: "Daily News", url: "https://www.dailynews.co.th/articles/6256452/" },
+    { name: "ThaiRSC", url: "https://www.thairsc.com/" },
+  ],
+  road: [{ name: "Sea Me Again", url: "https://seameagain.com/phuket-car-motorbike-van-rental-driving-parking-rules/" }],
+  park: [{ name: "City Tour Phuket", url: "https://citytourphuket.com/phuket-parking-tips/" }],
+  licence: [{ name: "The Thaiger", url: "https://thethaiger.com/news/phuket/phuket-tightens-motorcycle-rental-rules-targets-tourist-infractions" }, prices.rental.sources[1]!],
+  taxi: [],
+  bus: [
+    { name: "Thansettakij", url: "https://www.thansettakij.com/motor/ev/571679" },
+    { name: "ChillPaiNai", url: "https://chillpainai.com/scoop/15383" },
+  ],
+};
+function Hidden({ t }: { t: ArriveText }) {
+  return (
+    <section className="ar-hidden">
+      <h3>{t.hiddenTitle}</h3>
+      {(Object.keys(ROADS) as (keyof typeof ROADS)[]).map((k) => (
+        <p key={k}><b>{t.hidden[k][0]}</b> {t.hidden[k][1]} {links(ROADS[k])}</p>
+      ))}
+    </section>
   );
 }
 
@@ -267,11 +294,11 @@ function Lines({ t, lang, ready, buses, car, people }: { t: ArriveText; lang: Ri
               <div className="ar-line" aria-hidden="true">
                 <i className="is-wait" style={span(ready, b.departMin)} />
                 <i className="is-ride" style={span(b.departMin, off)} />
-                {b.walkMin !== null && <i className="is-walk" style={span(off, b.endMin)} />}
+                {b.walkMin !== null ? <i className="is-walk" style={span(off, b.endMin)} /> : b.hop && <i className="is-hop" style={span(off, b.endMin)} />}
               </div>
             )}
             <time>{today ? clock(b.endMin) : when(b.endMin, t)}</time>
-            <small>{b.walkMin === null ? t.toStop : t.walkNote(waitText(RIDER_TEXT[lang], b.walkMin))}{people > 1 && `${STOP[lang]}${t.together(1, range(b.fare))}`}</small>
+            <small>{b.walkMin !== null ? t.walkNote(waitText(RIDER_TEXT[lang], b.walkMin)) : b.hop ? t.hopNote(waitText(RIDER_TEXT[lang], b.hop.minutes)) : t.toStop}{people > 1 && `${STOP[lang]}${t.together(1, range(b.fare))}`}</small>
           </li>
         );
       })}
@@ -376,7 +403,7 @@ function About({ t, lang, board, result, ready, count }: { t: ArriveText; lang: 
           {links(prices.sources)}
           {". "}<a href={prices.townBus.source} target="_blank" rel="noreferrer">Airport Bus 8411</a>.
         </p>
-        <p>{t.hireText} {links(prices.rental.sources)}. {t.electricText} {links(ELECTRIC)}.</p>
+        <p>{t.rideText} {links(prices.shortRide.sources)}. {t.hireText} {links(prices.rental.sources)}. {t.electricText} {links(ELECTRIC)}.</p>
         {count > 0 && <p>{t.hotelsText(count.toLocaleString("en-US"))}</p>}
       </section>
       <footer>
