@@ -1,7 +1,7 @@
 """
 Builds public/data/stays.json: every place to stay in Phuket that the open
 Overture Maps "places" release lists, with how far it is from the airport by
-road and how far it is on foot from the nearest stops of the two airport buses.
+road and how far it is on foot from the nearest stop of each of the three airport buses.
 
   pip install pyarrow
   python3 scripts/build-hotels.py 2026-12-16.0        # an Overture release
@@ -40,6 +40,8 @@ NAMED_KM = 5
 # Name, latitude, longitude. A stay belongs to the nearest of these.
 AREAS = json.loads((ROOT / "src/data/areas.json").read_text())["areas"]
 TOWN_BUS = json.loads((ROOT / "src/data/areas.json").read_text())["townBus"]
+# Bus 8580. Its 25 stops are not published, so these are the ones named in the reports of its opening.
+INLAND_BUS = json.loads((ROOT / "src/data/areas.json").read_text())["inlandBus"]
 
 
 def metres(a, b):
@@ -163,14 +165,14 @@ def main():
     line = json.loads((ROOT / "src/data/riderStops.json").read_text())
     drive = streets.spread("car", [(0, streets.near("car", AIRPORT)[1], 0)])
     foot = lambda stops: streets.spread("foot", [(d, n, i) for i, p in enumerate(stops) for d, n in [streets.near("foot", p)] if n is not None], 12_000)
-    walk_line, walk_town = foot([(s["lat"], s["lng"]) for s in line]), foot([(s["lat"], s["lng"]) for s in TOWN_BUS["stops"]])
+    walks = [foot([(s["lat"], s["lng"]) for s in stops]) for stops in (line, TOWN_BUS["stops"], INLAND_BUS["stops"])]
 
     def measure(p):
         d, n = streets.near("car", p, drive)
         if n is None:
             return None
         out = [round((drive[n][1] + d) / 100) / 10, round(drive[n][0], 1)]
-        for walk in (walk_line, walk_town):
+        for walk in walks:
             wd, wn = streets.near("foot", p, walk)
             out += [walk[wn][2], int(round((walk[wn][0] + wd) / 10) * 10)] if wn is not None else [-1, -1]
         return out
@@ -237,7 +239,7 @@ def main():
         areas.append([a["id"], *m])
     out = {
         "source": f"Overture Maps places {RELEASE}", "release": RELEASE,
-        "columns": ["name", "area", "lat", "lng", "driveKm", "freeFlowMin", "stop", "walkM", "townStop", "townWalkM"],
+        "columns": ["name", "area", "lat", "lng", "driveKm", "freeFlowMin", "stop", "walkM", "townStop", "townWalkM", "inlandStop", "inlandWalkM"],
         "areas": areas, "stays": rows,
     }
     target = ROOT / "public/data/stays.json"
