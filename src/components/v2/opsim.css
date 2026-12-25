@@ -132,3 +132,56 @@
 .sea.is-tall .os-choice { grid-template-columns: 120px minmax(0, 1fr); }
 .sea.is-tall .os-slider { grid-template-columns: 158px minmax(0, 1fr); }
 .sea.is-tall .os-bars li { grid-template-columns: 116px minmax(0, 1fr) 66px; gap: 8px; }
+
+/* The case for electric buses (/opsim/case) */
+.oe-band { position: relative; }
+.oe-band .os-end { position: absolute; top: 10px; left: var(--gutter); width: 262px; text-shadow: 0 0 10px var(--sea), 0 0 4px var(--sea); }
+.oe-band .os-end ~ .os-end { left: auto; right: var(--gutter); width: 214px; text-align: right; }
+.oe-row { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 48px; padding: 14px var(--gutter) 0; align-items: center; }
+.oe-day { cursor: pointer; }
+.oe-runs { fill: none; stroke: var(--paper); stroke-width: 2; }
+.sd .oe-runsname { stroke-width: 0; font-weight: 500; }
+.oe-hour { stroke: var(--hair); }
+.oe-met { fill: var(--bus); }
+.oe-missed { fill: var(--warn); }
+.oe-base, .oe-nodata path { fill: none; stroke: var(--quiet); }
+.oe-nodata text { fill: var(--quiet); }
+.oe-busy { fill: #c97d80; }
+.oe-now { stroke: #fff; stroke-width: 1.5; }
+.sd .oe-nowname { font-size: var(--t-lead); font-weight: 600; fill: #fff; }
+.oe-time { display: block; height: 44px; accent-color: var(--bus); cursor: pointer; }
+.os-key i.is-missed { background: var(--warn); }
+.os-key i.is-busy { background: #c97d80; }
+.sea.is-tall .oe-levers { margin: 0 var(--gutter); }
+.sea.is-tall .oe-levers .os-choice { gap: 6px; }
+.oe-levers .os-slider { grid-template-columns: 190px minmax(0, 1fr); }
+.oe-levers .os-choice, .oe-flights { grid-template-columns: auto minmax(0, 1fr); gap: 14px; }
+.oe-flights { margin-bottom: 12px; }
+.oe-likely { fill: var(--bus); opacity: 0.62; }
+.oe-need { fill: none; stroke: var(--warn); stroke-width: 3; }
+.oe-chart { margin: 0; }
+.sea:not(.is-tall) .oe-answer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 48px; align-items: center; }
+.oe-two { display: grid; gap: 18px 48px; margin-top: 18px; align-items: start; }
+.sea:not(.is-tall) .oe-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.oe-two > .os-prose { margin: 0; }
+.oe-two > div .os-prose { margin-top: 12px; }
+.oe-funders :is(th, td) { white-space: normal; vertical-align: top; min-width: 150px; text-align: left; }
+.oe-owners td { width: 38%; }
+.oe-gains th[scope="row"] { white-space: normal; }
+.oe-gains :is(th, td):last-child { padding-right: 0; }
+.oe-gains + .os-prose, .sea__scroll + .os-prose, .os-prose + .os-prose { margin-top: 12px; }
+.oe-sizes th[scope="row"] { white-space: normal; }
+.oe-sizes .oe-part th { padding-top: 18px; font-weight: 600; color: #fff; border-color: var(--quiet); }
+.oe-sizes tr > :last-child { padding-right: 0; }
+.oe-bars li { grid-template-columns: 190px minmax(0, 1fr) 76px; }
+.oe-wanted { display: grid; gap: 10px; }
+.sea.is-tall .oe-bars li { grid-template-columns: 132px minmax(0, 1fr) 62px; }
+.sea.is-tall .oe-levers .os-slider { grid-template-columns: 168px minmax(0, 1fr); }
+.sea.is-tall .oe-levers .sea__seg button { padding: 0 5px; }
+.sea.is-tall .oe-flights { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.sea.is-tall .oe-flights .sea__seg { flex-wrap: wrap; }
+.sea.is-tall .oe-gains :is(th, td):not(:last-child) { padding-right: 12px; }
+.sea.is-tall .oe-sizes :is(th, td) { padding-right: 14px; }
+.sea.is-tall .oe-sizes th[scope="row"] { min-width: 128px; }
+.oe-two > .os-prose + .os-prose { margin-top: 0; }
+.sea.is-tall .os-key { flex-direction: column; }

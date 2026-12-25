@@ -4,7 +4,7 @@ import "./systems.css";
 /** /ops, the real day: what the buses did, and an estimate of who was missed. */
 export type OpsPlace = "now" | "buses" | "trips";
 /** /opsim, the what-if: a modelled day, and what changing it would do and cost. */
-export type SimPlace = "fleet" | "replay" | "day" | "money" | "roads";
+export type SimPlace = "fleet" | "case" | "replay" | "day" | "money" | "roads";
 export type Place = OpsPlace | SimPlace;
 
 const OPS: [OpsPlace, string, string][] = [
@@ -14,6 +14,7 @@ const OPS: [OpsPlace, string, string][] = [
 ];
 const SIM: [SimPlace, string, string][] = [
   ["fleet", "Add buses", "/opsim"],
+  ["case", "The case", "/opsim/case"],
   ["replay", "Run a day", "/opsim/replay"],
   ["day", "Hour by hour", "/opsim/day"],
   ["money", "One trip", "/roi"],

@@ -254,7 +254,7 @@ function Page({ w, h, tall }: Room) {
         <Beyond plan={plan} added={added} chosen={chosen} />
         <Assumptions i={i} set={set} reset={() => { setSeat("big"); setI(DEFAULTS); }} />
         <Riders i={slow} />
-        <div className="sea__foot"><p>Everything here is by estimate, in today’s prices. The operator’s own accounts and a week of counted riders would replace the assumptions.</p><a href={appPath("/opsim/day")}>Missed riders, hour by hour</a></div>
+        <div className="sea__foot"><p>Everything here is by estimate, in today’s prices. The operator’s own accounts and a week of counted riders would replace the assumptions.</p><a href={appPath("/opsim/day")}>Which hours need a bus</a></div>
       </div>
     </>
   );
@@ -600,7 +600,7 @@ function Riders({ i }: { i: Inputs }) {
     <section className="is-wide">
       <h2>Where the riders come from</h2>
       <ul className="os-notes">
-        <li><b>Modelled:</b> no bus counts its riders. Riders are estimated from the flights at the airport and the share of passengers who would take a bus, by where they fly from. The slider runs from half of that to double.</li>
+        <li><b>Modelled:</b> no bus counts its riders. Riders are estimated from the flights at the airport and the share of passengers who would take a bus, by where they fly from. The slider runs from half of that to double. The share is fixed however short the wait, which is one reason riders stop growing. <a href={appPath("/opsim/case")}>The case</a> counts what a bus every few minutes may add.</li>
         <li><b>An average day:</b> the one captured flight list carries {n0(CURVE.modelPassengersPerDay)} passengers a day. The airport’s {AOT_YEAR.year} total, {n0(AOT_YEAR.passengers)}, is {n0(AOT_YEAR.passengers / 365)} a day, so riders are cut to {n0(DEMAND_SCALE * 100)}% of what the list gives. A late-December day is probably busier.</li>
         <li><b>Hours with no flight data:</b> the one flight list there is has no arrivals from 14:00 to 18:00, and no departures from 10:00 to 14:00 or from 18:00 to 19:00. The airport does not stop then, so the list’s hours are wrong, not the year’s total. “Gaps filled” gives those hours the average of the hours beside them and keeps the same yearly total. It is a test, not flight data.</li>
         <li><b>Today’s {FLEET_TODAY} buses:</b> what the timetable needs on the road at once. The trackers agree: on a middling day they saw at most {CURVE.today.atOnce} driving or turning round together.</li>

@@ -76,7 +76,7 @@ start() {
 # one route, but the toolkit briefing is a different surface with different
 # geometry, and a check that only ever saw the console had never seen it.
 ROUTES=(
-  "/" "/ops" "/fleet" "/fleet/raw" "/study" "/research" "/opsim" "/opsim/day"
+  "/" "/ops" "/fleet" "/fleet/raw" "/study" "/research" "/opsim" "/opsim/day" "/opsim/replay" "/opsim/case"
   "/toolkit" "/toolkit#phuket" "/toolkit#evidence" "/toolkit#build"
   "/toolkit#fieldnotes" "/toolkit#paper"
   "/roi" "/driver" "/v2" "/v2?view=toolkit"

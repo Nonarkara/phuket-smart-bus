@@ -35,7 +35,7 @@
 .plan button { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; cursor: pointer; }
 .plan :focus-visible { outline: 3px solid var(--bus); outline-offset: 2px; }
 
-/* The masthead: name, four places, then the day and the supply. */
+/* The masthead: name, the places, then the day and the supply. */
 .plan__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding: 6px var(--plan-gutter, 40px); }
 .plan__brand { white-space: nowrap; font-weight: 600; font-size: var(--t-title); text-decoration: none; color: #fff; }
 .plan__nav { display: flex; gap: 4px; }
