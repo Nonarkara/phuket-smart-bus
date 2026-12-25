@@ -1,9 +1,18 @@
 /**
  * The ticket preview: choose, name a place or see a test card, get an example
  * ticket. Nothing is sold, booked or sent, and every step says so.
+ *
+ * Every step is the same ticket: the rider's road on the island, the fare under
+ * it, and a stub behind the dotted line that holds what to do.
  */
 import { useEffect, useRef, useState } from "react";
+import type { Line } from "../v2/fleetRows";
+import type { Stop } from "./arrivals";
+import { ROADS } from "./IslandMap";
 import type { Copy } from "./NextBoard";
+import { PickIsland, rideBetween, type Pick } from "./PickIsland";
+import { LOOP_NAMES, placesOn } from "./places";
+import { placeName } from "./riderText";
 
 export const PASS_FARE_THB = 250;
 const TEST_CARD = "4242 4242 4242 4242"; // the public test number, shown and never sent
@@ -28,13 +37,14 @@ function SampleCode({ payload }: { payload: string }) {
   return <svg viewBox="0 0 21 21" className="pa-code" aria-hidden="true"><path d={cells.join("")} fill="currentColor" /></svg>;
 }
 
-export function TicketSteps({ step, setStep, copy: { t }, singleFare, places }: {
+export function TicketSteps({ step, setStep, copy: { t, lang }, singleFare, line, here }: {
   step: TicketStep;
   setStep: (step: TicketStep) => void;
   copy: Copy;
   singleFare: number;
-  /** Places the rider's line serves. */
-  places: string[];
+  /** The rider's line, and the stop they stand at. */
+  line: Line;
+  here: Stop;
 }) {
   const [kind, setKind] = useState<Kind>("single");
   const [destination, setDestination] = useState("");
@@ -43,6 +53,16 @@ export function TicketSteps({ step, setStep, copy: { t }, singleFare, places }: 
   // Each step replaces the last, so the reader is taken to its heading.
   useEffect(() => { title.current?.focus({ preventScroll: true }); title.current?.closest("dialog")?.scrollTo?.({ top: 0 }); }, [step]);
 
+  const picks: Pick[] = (line.loop ? LOOP_NAMES : placesOn(line))
+    .map((p) => ({ id: String(p.index), at: line.stops[p.index]!, name: p.name[lang], left: "left" in p && p.left, fixed: line.stops[p.index] === here }));
+  if (!line.loop && !picks.some((p) => p.fixed)) picks.push({ id: "here", at: here, name: placeName(here.name, lang, here.nameTh), fixed: true, spare: true });
+  const picked = picks.find((p) => !p.fixed && p.name.toLowerCase() === destination.trim().toLowerCase());
+  const pass = step === "payment" || (step === "ticket" && kind === "pass");
+  const fare = pass ? PASS_FARE_THB : singleFare;
+  // A place we do not know, or a pass, is good for the whole line. A place on the line is good as far as that.
+  const ride = !pass && step !== "tickets" && picked ? rideBetween(line, here, picked.at) : ROADS.get(line.routeId);
+  const heading = { tickets: [singleFare ? t.ticketsTitle : t.fareLine(0), t.ticketsSub], destination: [t.whereGoing, t.whereSub], payment: [t.payTitle, t.paySub], ticket: [t.sampleTitle, t.sampleSub] }[step];
+
   function issue(next: Kind) {
     setKind(next);
     setCode(`PKSB-${next === "pass" ? "3D" : "S"}${Date.now().toString(36).toUpperCase().slice(-6)}`);
@@ -50,72 +70,67 @@ export function TicketSteps({ step, setStep, copy: { t }, singleFare, places }: 
   }
 
   return (
-    <section className="pa-steps" aria-labelledby="pa-step-title">
-      {step !== "tickets" && <button type="button" className="pn-link" onClick={() => setStep("tickets")}>{t.back}</button>}
+    <section className={`pa-ticket is-${step}`} aria-labelledby="pa-step-title">
+      <div className="pa-ticket__words">
+        {step !== "tickets" && <button type="button" className="pn-link" onClick={() => setStep("tickets")}>{t.back}</button>}
+        <h3 id="pa-step-title" ref={title} tabIndex={-1}>{heading[0]}</h3>
+        <p>{heading[1]}</p>
+      </div>
+      <PickIsland line={line} roads={[line]} ride={ride} here={here} picks={picks} picked={pass || step === "tickets" ? "" : picked?.id ?? ""} label={t.popular} share={step === "tickets" ? 0.6 : 0.52}
+        onPick={step === "destination" ? (id) => setDestination(picks.find((p) => p.id === id)!.name) : undefined} />
+      {step !== "tickets" && <p className="pa-ticket__fare">
+        <strong>฿{fare}</strong>
+        <span><b>{pass ? t.pass : t.single}</b> {pass ? t.passText : t.singleText}</span>
+      </p>}
 
-      {step === "tickets" && <>
-        <h3 id="pa-step-title" ref={title} tabIndex={-1}>{t.ticketsTitle}</h3>
-        <p>{t.ticketsSub}</p>
-        <ul className="pa-options">
-          <li>
-            <div><h4>{t.single}</h4><p>{t.singleText}</p></div>
-            <strong>฿{singleFare}</strong>
-            <button type="button" className="pa-button pa-button--main" onClick={() => setStep("destination")}>{t.trySingle}</button>
-          </li>
-          <li>
-            <div><h4>{t.pass}</h4><p>{t.passText}</p></div>
-            <strong>฿{PASS_FARE_THB}</strong>
-            <button type="button" className="pa-button" onClick={() => setStep("payment")}>{t.tryPass}</button>
-          </li>
-        </ul>
-      </>}
+      <div className="pa-ticket__stub">
+        {step === "tickets" && (
+          <ul className="pa-options">
+            <li>
+              <strong>฿{singleFare}</strong>
+              <div><h4>{t.single}</h4><p>{t.singleText}</p></div>
+              <button type="button" className="pa-button pa-button--main" onClick={() => setStep("destination")}>{t.trySingle}</button>
+            </li>
+            <li>
+              <strong>฿{PASS_FARE_THB}</strong>
+              <div><h4>{t.pass}</h4><p>{t.passText}</p></div>
+              <button type="button" className="pa-button" onClick={() => setStep("payment")}>{t.tryPass}</button>
+            </li>
+          </ul>
+        )}
 
-      {step === "destination" && (
-        <form onSubmit={(e) => { e.preventDefault(); if (destination.trim()) issue("single"); }}>
-          <h3 id="pa-step-title" ref={title} tabIndex={-1}>{t.whereGoing}</h3>
-          <p>{t.whereSub}</p>
-          <label className="pa-field">
-            <span className="pa-label">{t.destination}</span>
-            <input type="text" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder={t.destinationHint} />
-          </label>
-          <fieldset className="pa-places">
-            <legend className="pa-label">{t.popular}</legend>
-            {places.map((d) => (
-              <button key={d} type="button" className="pa-button" aria-pressed={destination === d} onClick={() => setDestination(d)}>{d}</button>
-            ))}
-          </fieldset>
-          <button type="submit" className="pa-button pa-button--main" disabled={!destination.trim()}>{t.previewTicket}, ฿{singleFare}</button>
-        </form>
-      )}
+        {step === "destination" && (
+          <form onSubmit={(e) => { e.preventDefault(); if (destination.trim()) issue("single"); }}>
+            <label className="pa-field">
+              <span className="pa-label">{t.destination}</span>
+              <input type="text" value={destination} onChange={(e) => setDestination(e.target.value)} placeholder={t.destinationHint} />
+            </label>
+            <button type="submit" className="pa-button pa-button--main" disabled={!destination.trim()}>{t.previewTicket}, ฿{singleFare}</button>
+          </form>
+        )}
 
-      {step === "payment" && <>
-        <h3 id="pa-step-title" ref={title} tabIndex={-1}>{t.payTitle}, ฿{PASS_FARE_THB}</h3>
-        <p>{t.paySub}</p>
-        <div role="group" aria-label={t.cardGroup}>
-          <dl className="pa-facts">
-            <div><dt>{t.cardNumber}</dt><dd>{TEST_CARD}</dd></div>
-            <div><dt>{t.expiry}</dt><dd>12 / 28</dd></div>
-          </dl>
-        </div>
-        <button type="button" className="pa-button pa-button--main" onClick={() => issue("pass")}>{t.makePass}</button>
-        <small>{t.payNote}</small>
-      </>}
+        {step === "payment" && <>
+          <div role="group" aria-label={t.cardGroup}>
+            <dl className="pa-facts">
+              <div><dt>{t.cardNumber}</dt><dd>{TEST_CARD}</dd></div>
+              <div><dt>{t.expiry}</dt><dd>12 / 28</dd></div>
+            </dl>
+          </div>
+          <button type="button" className="pa-button pa-button--main" onClick={() => issue("pass")}>{t.makePass}</button>
+          <small>{t.payNote}</small>
+        </>}
 
-      {step === "ticket" && <>
-        <h3 id="pa-step-title" ref={title} tabIndex={-1}>{t.sampleTitle}</h3>
-        <p>{t.sampleSub}</p>
-        <div className="pa-sample">
+        {step === "ticket" && <>
           <SampleCode payload={code} />
           <dl className="pa-facts">
-            <div><dt>{kind === "pass" ? t.pass : t.single}</dt><dd>฿{kind === "pass" ? PASS_FARE_THB : singleFare}</dd></div>
-            <div><dt>{t.code}</dt><dd>{code}</dd></div>
             {kind === "single"
               ? <div><dt>{t.dropOff}</dt><dd>{destination}</dd></div>
               : <div><dt>{t.validity}</dt><dd>{t.hours72}</dd></div>}
+            <div><dt>{t.code}</dt><dd>{code}</dd></div>
           </dl>
-        </div>
-        <p>{t.confirm}</p>
-      </>}
+          <p>{t.confirm}</p>
+        </>}
+      </div>
     </section>
   );
 }

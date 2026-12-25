@@ -1,15 +1,18 @@
 /**
  * The depa · USDOT research site: one bus ticket, and the sheets it stands on.
  *
- * The tabs are the dividers of one ticket book. The first opens the ticket;
- * each of the others opens a room on its own colour of paper. The address keeps
- * the open tab, and every old link into a section still lands on its sheet.
+ * The first tab opens the ticket; each of the others opens a room of the
+ * research. All of it stands on the same drawn island as the live console, in
+ * its own blue. The address keeps the open tab, and every old link into a section still lands on its sheet.
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { SlimDay } from "@shared/insights";
-import "@fontsource/overpass/latin-400.css";
-import "@fontsource/overpass/latin-600.css";
-import "@fontsource/overpass/latin-800.css";
+import "@fontsource/kanit/latin-400.css";
+import "@fontsource/kanit/latin-500.css";
+import "@fontsource/kanit/latin-600.css";
+import "@fontsource/kanit/thai-400.css";
+import "@fontsource/kanit/thai-500.css";
+import "@fontsource/kanit/thai-600.css";
 import { VisitorPrivacyNotice } from "../VisitorPrivacyNotice";
 import { loadPaperManifest, PaperTab, type PaperManifest } from "./PaperTab";
 import { Build } from "./rooms/Build";
@@ -92,6 +95,8 @@ export default function ToolkitHub({ record }: { record?: SlimDay[] }) {
   return (
     <div className={`tkt is-room-${tab}`} style={{ zoom }}>
       <a className="tkt-skip" href={`#panel-${tab}`} onClick={(e) => { e.preventDefault(); panel.current?.focus(); }}>Skip to the page</a>
+      <header className="tkt-mast">
+      <a href={BUS}>Phuket Smart Bus</a>
       <nav className="tkt-tabs" role="tablist" aria-label="Research sections" onKeyDown={move}
         onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(null); }}>
         {tabs.map((t) => (
@@ -101,6 +106,7 @@ export default function ToolkitHub({ record }: { record?: SlimDay[] }) {
           </button>
         ))}
       </nav>
+      </header>
       <main id={`panel-${tab}`} role="tabpanel" aria-labelledby={tabs.some((t) => t.id === tab) ? `tab-${tab}` : undefined}
         aria-busy={tab === "paper" && paper === undefined ? true : undefined} ref={panel} tabIndex={-1}>
         {tab === "overview" && <TicketPage record={record} room={room} first={first} />}
