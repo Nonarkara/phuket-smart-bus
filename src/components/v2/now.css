@@ -175,7 +175,7 @@
 /* The end's name keeps its own line, so the two ends break the same way. */
 .nb.is-wide.is-live .nb-end > p > b { display: block; }
 .nb.is-wide.is-replay .nb-foot { flex-direction: column; align-items: flex-start; gap: 0; }
-@media (max-width: 1200px) { .nb-date i { display: none; } .nb.is-wide .nb-figure.is-money { font-size: var(--t-figure); } }
+@media (max-width: 1200px) { .nb-date i { display: none; } .nb.is-wide .nb-figure:is(.is-word, .is-money) { font-size: var(--t-figure); } }
 @media (max-width: 1100px) { .nb.is-wide .nb-end__foot .nb-warn { max-width: 112px; } .nb.is-wide .nb-end__foot .nb-warn b { white-space: normal; } .nb.is-wide .nb-end:last-of-type .nb-warn { margin-left: auto; } .nb.is-wide .nb-end > p { font-size: var(--t-body); } }
 .v2.now .nb-card :is(.v2-plan__kicker, dt) { color: var(--quiet); }
 .v2.now .nb-card .v2-plan__close { font-size: var(--t-title); }
