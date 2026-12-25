@@ -5,7 +5,7 @@ import "./systems.css";
 /** /ops, the real day: what the buses did, and an estimate of who was missed. */
 export type OpsPlace = "now" | "buses" | "trips";
 /** /opsim, the what-if: a modelled day, and what changing it would do and cost. */
-export type SimPlace = "fleet" | "case" | "replay" | "day" | "money" | "roads";
+export type SimPlace = "fleet" | "case" | "replay" | "day" | "money" | "roads" | "seat";
 export type Place = OpsPlace | SimPlace;
 
 const OPS: [OpsPlace, string, string][] = [
@@ -20,6 +20,7 @@ const SIM: [SimPlace, string, string][] = [
   ["day", "Hour by hour", "/opsim/day"],
   ["money", "One trip", "/roi"],
   ["roads", "Road safety", "/governor"],
+  ["seat", "Driver's seat", "/opsim/drive"],
 ];
 
 export const isSim = (place: Place) => SIM.some(([id]) => id === place);

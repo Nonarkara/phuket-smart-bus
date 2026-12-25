@@ -318,7 +318,7 @@ These read as hits but are not. Each is recorded so a reviewer can test the reas
 Owner's request, 2026-12-25: a clean cut between `/ops` and `/opsim`, two clear functions, equally strong. The drawing awaits the owner's yes.
 
 - **`/ops` answers: what is happening, and what did we miss today?** Its places are Now, Buses and Trips. Its buses are real. Its ground is night sea `#0a2630` and its name is Phuket Smart Bus.
-- **`/opsim` answers: what if we changed it, and who would pay?** Its places are Add buses, The case, Run a day, Hour by hour, One trip and Road safety. Its ground is the red of the ฿100 note, `#450f20`, and its name is Smart Bus Simulator.
+- **`/opsim` answers: what if we changed it, and who would pay?** Its places are Add buses, The case, Run a day, Hour by hour, One trip, Road safety and Driver's seat. Its ground is the red of the ฿100 note, `#450f20`, and its name is Smart Bus Simulator.
 - **A fact has one home.** Missed riders so far today: `/ops`. How many buses to add, what they cost and who lends: `/opsim`. `/ops` never recommends a bus; it links to the simulator.
 - **One door each way**, the last link of the menu, painted in the colour of the room it opens on.
 - **Same hand**: one family (Kanit), one kind of drawing, one yellow for the bus. Only the ground, the land and the name change. The simulator's colours are declared once, on `.is-sim` in `systems.css`.
@@ -445,6 +445,18 @@ Asked for by the owner on 2026-12-24, and again the same evening: the layout of 
 - **Two questions, never one score.** The two banks' figures never contain savings or CO₂.
 - **Riders are a range on the first screen**: the years to profit at half and at double stand under the figure.
 - **Every assumption is on the page, open to change, with its source and date, or the word "Assumed" in yellow.** The input grounds are the page's only filled shapes.
+
+## The driver's seat (`/opsim/drive`)
+
+Asked for by the owner on 2026-12-25: a simple but persuasive 3D ride from the driver's own seat, by day, by night and in the rain, so people can imagine drivers anyone can watch and a safety bonus every three months. The drawing awaits the owner's yes.
+
+- **The road is the first screen**, from the seat of a right-hand-drive bus. Under it one strip: drive or stop, the speed, the next stop, the hour, the rain, and the road from the side with its hills.
+- **"Simulation, drawn from map data" stands on the picture at all times**, full screen too. It must never pass for a camera.
+- **The picture is drawn, not photographed**: real hills, road, buildings, stops, lights and crossings; invented trees, shop fronts, signs, people and traffic. No real shop's name. The page lists which is which.
+- **One recorded trip, without its plate or date.** Never a driver's name or a score for a driver anyone could recognise.
+- **The page does not claim the trackers prove safe driving.** They send a speed about once a minute and no more.
+- **A live view of a real driver is a proposal**, until the drivers, the operator and a lawyer have agreed.
+- The jasmine garland on the windscreen is deliberate. The movement waits for a press when the reader asks for less motion.
 
 ## The case for electric buses (`/opsim/case`)
 

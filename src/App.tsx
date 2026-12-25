@@ -50,6 +50,7 @@ const Study = lazy(() => import("./components/v2/Study").then((m) => ({ default:
 const Research = lazy(() => import("./components/v2/Research").then((m) => ({ default: m.Research })));
 const Opsim = lazy(() => import("./components/v2/Opsim").then((m) => ({ default: m.Opsim })));
 const OpsimCase = lazy(() => import("./components/v2/OpsimCase").then((m) => ({ default: m.OpsimCase })));
+const Seat = lazy(() => import("./components/v2/Seat").then((m) => ({ default: m.Seat })));
 const Plan = lazy(() => import("./components/v2/Plan").then((m) => ({ default: m.Plan })));
 const RoadSafety = lazy(() => import("./components/v2/RoadSafety").then((m) => ({ default: m.RoadSafety })));
 const DriverTablet = lazy(() => import("./components/v2/DriverTablet").then((m) => ({ default: m.DriverTablet })));
@@ -285,6 +286,10 @@ export default function App() {
   // /opsim/case — the case for electric buses, from a few riders to every landing passenger.
   if (pathname.startsWith("/opsim/case")) {
     return <Suspense fallback={<RouteLoading />}><OpsimCase /></Suspense>;
+  }
+  // /opsim/drive — one recorded trip seen from the driver's seat, in 3D.
+  if (pathname.startsWith("/opsim/drive")) {
+    return <Suspense fallback={<RouteLoading />}><Seat /></Suspense>;
   }
   if (pathname.startsWith("/opsim")) {
     return <Suspense fallback={<RouteLoading />}><Opsim /></Suspense>;
