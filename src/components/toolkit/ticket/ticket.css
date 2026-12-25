@@ -132,8 +132,11 @@
 .tkt-pick { border: 0; margin: 0 0 24px; padding: 0; min-width: 0; }
 .tkt-pick legend { padding: 0; font-size: var(--t-lead); margin-bottom: 8px; }
 .tkt-pick > div { display: flex; flex-wrap: wrap; padding: 2px 0 0 2px; }
-.tkt-pick button { min-width: 56px; min-height: 48px; padding: 4px 18px 0; font: 800 var(--t-lead)/1 var(--font); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 0; margin: -2px 0 0 -2px; cursor: pointer; }
+.tkt-pick button { min-width: 56px; min-height: 48px; padding: 4px 14px 0; font: 800 var(--t-lead)/1 var(--font); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 0; margin: -2px 0 0 -2px; cursor: pointer; }
 .tkt-pick button[aria-pressed="true"] { background: var(--carbon); border-color: var(--carbon); color: #fff; }
+/* Where the choices need more than one line, each line fills its width, so the
+   last choice never stands alone. */
+@media (max-width: 1280px) { .tkt-pick button { flex-grow: 1; } }
 .tkt .is-seat { fill: none; stroke: var(--ink); stroke-width: 2; }
 .tkt .is-sure { fill: var(--ink); }
 .tkt .is-mid { fill: var(--carbon); fill-opacity: .55; }
