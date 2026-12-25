@@ -150,7 +150,7 @@ export function Plan() {
   return (
     <div className="plan is-sim" ref={shell}>
       <div className="plan__zoom" style={{ zoom, "--plan-gutter": `${gutter}px` } as React.CSSProperties}>
-        <h1 className="plan__sr">Plan: demand and supply</h1>
+        <h1 className="plan__sr">Hour by hour: riders missed, and what more buses would carry</h1>
 
         {!d ? (
           <>

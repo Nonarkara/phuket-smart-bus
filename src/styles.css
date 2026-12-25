@@ -3877,40 +3877,6 @@ a { color: var(--amber-text); }
  *   - Critical alert flips to inverted ink-on-amber.
  */
 
-/* Critical alert banner — top of /v2 when service gap > 25.
-   Flat amber strip, ink text. No gradient, no shadow, no bounce. */
-.v2-alert-banner {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 8px 24px;
-  background: var(--amber);
-  border-bottom: 1px solid var(--ink);
-  color: var(--ink);
-  font-family: var(--font-body);
-  font-size: var(--t-body);
-  position: relative;
-  z-index: 2000;
-}
-.v2-alert-banner__icon {
-
-  font-size: var(--t-body);
-  font-weight: 700;
-}
-.v2-alert-banner__content {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-.v2-alert-banner__content strong {
-  font-weight: 600;
-  letter-spacing: 0;
-}
-.v2-alert-banner__content span {
-  opacity: 0.78;
-  font-size: var(--t-micro);
-  letter-spacing: 0.02em;
-}
 
 /* ============================================================================
  * ?demo=tuesday — DemoCaption overlay
@@ -4493,20 +4459,6 @@ a { color: var(--amber-text); }
   overflow: hidden;
 }
 
-/* ── Alert strip ─────────────────────────────────────────────────────────── */
-.v2 .v2-alert-banner {
-  background: #fff3cd !important;
-  border-bottom: 1px solid #e8d49a !important;
-  color: #7a5700 !important;
-  font-size: var(--t-micro);
-  padding: 8px 20px;
-  gap: 10px;
-  flex-shrink: 0;
-  backdrop-filter: none !important;
-}
-.v2 .v2-alert-banner__icon { color: var(--ax-warn) !important; font-size: var(--t-lead); }
-.v2 .v2-alert-banner strong { color: #5a3d00 !important; font-weight: 700; }
-.v2 .v2-alert-banner span { color: #7a5700 !important; }
 .v2 .v2-coordination-banner { display: none; } /* redundant with alert strip */
 
 /* ── Header: brand | story | clock on row 1; timebar on row 2 ────────────── */
@@ -7368,13 +7320,6 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
    wall's. Two classes on one element, so this beats .v2--operations
    whatever the source order. */
 
-.v2--operations .v2-alert-banner {
-  background: #231f14 !important;
-  border-bottom-color: #5e4a20 !important;
-  color: #f2d28a !important;
-}
-.v2--operations .v2-alert-banner strong { color: #fff7e5 !important; }
-.v2--operations .v2-alert-banner span { color: #d5c399 !important; }
 .v2--operations .v2-flight-row--next { background: rgba(70, 185, 134, 0.08); }
 .v2--operations .v2-decision-rail__head > span,
 .v2--operations .v2-decision-rail__source > strong,
@@ -7417,7 +7362,6 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
 
 @media (max-width: 1359px), (max-height: 819px) {
   .v2 { zoom: 1 !important; }
-  .v2 .v2-alert-banner { display: none; }
   .v2 .v2-header {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-rows: 44px 44px 48px;
@@ -7531,7 +7475,6 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
 /* Toolkit narrative redesign: the running system is the opening proof. The
    page stays quiet and architectural; the writing and live causal chain carry
    the character. No floating cards, gradients or decorative dashboards. */
-.v2--toolkit .v2-alert-banner,
 .v2--toolkit .v2-timebar,
 .v2--toolkit .v2-footer { display: none; }
 .v2--toolkit .v2-header { grid-template-rows: 56px; }
@@ -8540,8 +8483,6 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-header__time { font-size: var(--t-lead); }
 .v2--operations .v2-header__clock { font-size: var(--t-label); }
 .v2--operations .v2-mode-btn { font-size: var(--t-micro); padding: 6px 14px; }
-.v2--operations .v2-alert-banner { font-size: var(--t-label); padding: 9px 24px; }
-.v2--operations .v2-alert-banner strong { font-size: var(--t-body); }
 
 /* Timebar: play, days, speeds, sweep, report — one row, one size */
 .v2--operations .v2-timebar__play { width: 30px; height: 30px; font-size: var(--t-label); }
@@ -8906,12 +8847,6 @@ button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255,
    Zoom scales the whole console, so the budget is 900 css px of height. The
    left column is the one that may scroll; the map column never does. */
 
-/* Alert strip: one line, not two */
-.v2--operations .v2-alert-banner { padding: 7px 24px; }
-.v2--operations .v2-alert-banner__content { flex-direction: row; align-items: baseline; gap: 12px; min-width: 0; }
-.v2--operations .v2-alert-banner__content strong,
-.v2--operations .v2-alert-banner__content span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.v2--operations .v2-alert-banner__content span { font-size: var(--t-label); }
 
 /* Header story never wraps into a third line */
 .v2--operations .v2-header { grid-template-rows: 54px 42px; }
@@ -9163,10 +9098,6 @@ button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255,
 .v2-source__btn + .v2-source__btn { border-left: 1px solid var(--ax-line-2); }
 .v2-source__btn:hover { color: var(--ax-ink); background: var(--ax-paper); }
 .v2-source__btn.is-active { background: var(--ax-ink); color: var(--ax-panel); }
-.v2-source__btn--live .v2-telemetry-dot { background: var(--ax-ink-3); }
-.v2-source__btn--live.is-available .v2-telemetry-dot {
-  background: var(--ax-accent); box-shadow: 0 0 6px var(--ax-accent); animation: v2-pulse 2s infinite;
-}
 .v2--operations .v2-source__btn { font-size: var(--t-micro); }
 /* Fleet deep link: a clickable ghost in the same group, but uses a hairline
    border so the eye reads "more pages" not "more state". */

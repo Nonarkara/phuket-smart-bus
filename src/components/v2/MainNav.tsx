@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { appPath } from "../../lib/paths";
 import "./systems.css";
 
@@ -29,6 +30,9 @@ export const systemHome = (place: Place) => appPath(isSim(place) ? "/opsim" : "/
 /** The places of this system, then the one door to the other, painted in the other's colour. */
 export function MainNav({ current, className }: { current: Place; className?: string }) {
   const sim = isSim(current);
+  useEffect(() => {
+    document.title = `${[...OPS, ...SIM].find(([id]) => id === current)![1]} · ${systemName(current)}`;
+  }, [current]);
   return (
     <nav className={`now-nav ${className ?? ""}`} aria-label="Main">
       {(sim ? SIM : OPS).map(([id, label, href]) => (

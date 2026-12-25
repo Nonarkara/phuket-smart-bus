@@ -42,7 +42,7 @@
 .plan__nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: var(--t-lead); text-decoration: none; color: var(--paper); }
 .plan__nav a[aria-current="page"] { font-weight: 600; color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
 .plan__controls { display: flex; flex-wrap: wrap; gap: 0 28px; margin-left: auto; }
-.plan__seg { display: flex; gap: 2px; }
+.plan__seg { display: flex; flex-wrap: wrap; gap: 2px; }
 .plan__seg a { display: inline-flex; align-items: center; text-decoration: none; }
 .plan__seg :is(button, a) { min-height: 44px; min-width: 44px; padding: 0 10px; font-size: var(--t-lead); color: var(--quiet); }
 .plan__seg :is([aria-pressed="true"], [aria-current="page"]) { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
@@ -149,7 +149,8 @@
 .plan__top .plan__bar > * { pointer-events: auto; }
 .plan__top.is-wall .plan__controls { position: absolute; z-index: 2; top: 4px; right: var(--plan-gutter, 40px); flex-direction: column; align-items: flex-end; gap: 0; }
 .plan__top .plan__brand, .plan__top .plan__nav a, .plan__top .plan__seg :is(button, a) { text-shadow: 0 0 10px var(--sea), 0 0 3px var(--sea); }
-.plan__top.is-tall .plan__bar { flex-direction: column; align-items: flex-start; }
+/* On a phone the menu stands above the island: no word lies on the land. */
+.plan__top.is-tall .plan__bar { position: relative; flex-direction: column; align-items: flex-start; padding-bottom: 8px; }
 .plan__top.is-wall .plan__seg :is(button, a) { min-width: 40px; padding: 0 8px; }
 .plan__top.is-tall .plan__nav { margin-left: -10px; }
 .plan__tall-controls { padding: 4px var(--plan-gutter, 20px) 0; }

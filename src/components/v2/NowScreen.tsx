@@ -21,6 +21,8 @@ import "@fontsource/kanit/latin-500.css";
 import "@fontsource/kanit/latin-600.css";
 import "@fontsource/kanit/thai-400.css";
 import "@fontsource/kanit/thai-600.css";
+import { flightDataGapHours } from "../../engine/opsFlightSchedule";
+import { twoFigures } from "../../engine/missedToday";
 import "./now.css";
 
 /** What the live tiles read. Everything here is measured, or says it is not. */
@@ -34,7 +36,7 @@ export type NowLive = {
   km: number | null;
   kmBasis: string;
   /** Modelled riders nobody carried so far, and which buses they were weighed against. Null before the day has any. */
-  missed: { riders: number; against: "record" | "timetable" } | null;
+  missed: { riders: number; against: string } | null;
 };
 
 /** The replay's opening values. The heartbeat writes the refs every frame after that. */
@@ -75,8 +77,6 @@ type Props = {
 };
 
 const people = (n: number) => n.toLocaleString();
-/** Two figures are all an estimate can carry. */
-const aboutRiders = (n: number) => (n < 100 ? Math.round(n / 5) * 5 : Math.round(n / 10) * 10);
 
 /** Which bus shape means what, with how many of each are on the drawing. */
 function MarkerKey({ buses, beyond }: { buses: readonly DrawnBus[]; beyond: number }) {
@@ -145,8 +145,8 @@ function LiveEndDay({ live, side }: { live: NowLive; side: "southbound" | "north
 function MissedToday({ missed }: { missed: NonNullable<NowLive["missed"]> }) {
   return (
     <p className="nb-missed">
-      <a href="#seats-by-hour"><b>{people(aboutRiders(missed.riders))}</b> riders missed so far today</a>
-      <span className="nb-quiet">by estimate, against {missed.against === "record" ? "the buses recorded" : "the timetable"}</span>
+      <a href="#seats-by-hour"><b>{people(twoFigures(missed.riders))}</b> riders missed so far today</a>
+      <span className="nb-quiet">by estimate, against {missed.against}. {flightDataGapHours().arr.length > 0 && "Some hours have no flight data."}</span>
     </p>
   );
 }

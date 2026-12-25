@@ -78,7 +78,7 @@
 .nd .pi-body { fill: #fff; stroke: var(--sea); stroke-width: 1.6; }
 .nd .pi-glass { fill: none; stroke: var(--sea); stroke-width: 2.4; }
 .nd .pi-square { fill: var(--sea); stroke: #fff; stroke-width: 1.8; }
-.nd .is-other .pi-body { fill: var(--quiet); }
+.nd .is-other .pi-body { fill: var(--quiet); stroke-width: 3.4; paint-order: stroke; }
 .nd .is-other .pi-square { stroke: var(--quiet); }
 .nd-bus:is(:hover, .is-focused) .pi-body { fill: var(--bus); }
 .nd-bus:is(:hover, .is-focused) .pi-square { stroke: var(--bus); }
@@ -176,7 +176,7 @@
 .nb.is-wide.is-live .nb-end > p > b { display: block; }
 .nb.is-wide.is-replay .nb-foot { flex-direction: column; align-items: flex-start; gap: 0; }
 @media (max-width: 1200px) { .nb-date i { display: none; } .nb.is-wide .nb-figure.is-money { font-size: var(--t-figure); } }
-@media (max-width: 1100px) { .nb.is-wide .nb-end > p { font-size: var(--t-body); } }
+@media (max-width: 1100px) { .nb.is-wide .nb-end__foot .nb-warn { max-width: 112px; } .nb.is-wide .nb-end__foot .nb-warn b { white-space: normal; } .nb.is-wide .nb-end:last-of-type .nb-warn { margin-left: auto; } .nb.is-wide .nb-end > p { font-size: var(--t-body); } }
 .v2.now .nb-card :is(.v2-plan__kicker, dt) { color: var(--quiet); }
 .v2.now .nb-card .v2-plan__close { font-size: var(--t-title); }
 @media (max-width: 1360px) { .nb.is-wide .nb-hour a + span { display: none; } }
@@ -265,7 +265,7 @@
 .v2.now .now-evidence__tile * { text-transform: none; letter-spacing: 0; }
 .v2.now .now-evidence__tile :is(.v2-service, .v2-equation-block, .v2-decision-rail, .v2-fleet, .v2-conditions, .v2-flights, .v2-balance, .v2-hour-plan) { border: 0; background: none; max-height: none; height: auto; overflow: visible; margin: 0; }
 .v2.now .now-evidence__tile .v2-equation__term { border-left: 0; }
-.v2.now .now-evidence__tile .v2-decision-rail__source a { color: var(--paper); }
+.v2.now .now-evidence__tile :is(p, figcaption) a { color: var(--paper); }
 .v2.now .now-evidence__tile :is(.v2-fleet__eyebrow, .v2-flights__eyebrow, .v2-service__head > span:first-child) { display: none; }
 .v2.now .now-evidence__tile :is(.v2-service, .v2-fleet, .v2-flights, .v2-decision-rail, .v2-balance, .v2-hour-plan), .v2.now .now-evidence__tile :is(.v2-service, .v2-fleet, .v2-flights, .v2-decision-rail, .v2-equation-block, .v2-hour-plan) > * { padding-left: 0; padding-right: 0; }
 .v2.now .now-evidence__tile .v2-flights__callout-item { border: 0; padding: 6px 0; background: none; flex-wrap: wrap; white-space: normal; min-width: 0; }
@@ -322,12 +322,12 @@
   .nb.is-wide .nb-hour { text-align: left; }
 }
 @media (max-width: 899px) { .nb.is-tall .nb-mast { gap: 8px; } .nb.is-tall .now-nav a { padding: 0 8px; } }
-@media (min-width: 720px) and (max-width: 899px) { .nb-date { display: none; } }
+@media (min-width: 720px) and (max-width: 899px) { .nb-date { display: none; } .nb-clock { margin-left: auto; } }
 @media (max-width: 719px) {
   .nb-clock { order: 2; justify-self: end; }
-  .v2.now .nb-date { order: 4; justify-self: end; text-align: right; font-size: var(--t-micro); }
+  .v2.now .nb-date { order: 1; justify-self: end; font-size: var(--t-micro); }
   .nb-date i { display: none; }
-  .nb.is-tall .nb-mast { display: grid; grid-template-columns: auto 1fr; align-items: center; height: auto; padding: 8px 16px 0; gap: 0 12px; }
+  .nb.is-tall .nb-mast { display: grid; grid-template-columns: auto 1fr auto; align-items: center; height: auto; padding: 8px 16px 0; gap: 0 12px; }
   .nb-mast h1 { font-size: var(--t-lead); }
   .now-nav--head { display: none; }
   .v2.now .nb.is-tall :is(.nb-ends, .nb-under, .nb-missed) { padding-left: 16px; padding-right: 16px; }
@@ -358,6 +358,13 @@
   .v2.now .is-tall .v2-timebar__more-panel { inset: 50px 0 auto 0; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .v2.now { scroll-behavior: auto; } }
+.now-missed { margin: 0 0 32px; }
+.now-missed figcaption { max-width: 65ch; }
+.now-missed ol { margin: 14px 0 0; padding: 0; list-style: none; max-width: 640px; }
+.now-missed li { display: grid; grid-template-columns: 52px minmax(0, 1fr) 40px; align-items: center; gap: 10px; min-height: 24px; font-variant-numeric: tabular-nums; }
+.now-missed i { height: 10px; background: var(--warn); }
+.now-missed em { grid-column: 2 / -1; font-style: normal; color: var(--quiet); }
+.now-missed b { text-align: right; font-weight: 600; }
 .nb-basis { max-width: 65ch; margin: 0 0 16px; color: var(--now-quiet, inherit); }
 
 /* Phone: the radar line is a third row of controls. Lift the stack clear of Leaflet's attribution strip,
@@ -368,3 +375,5 @@
   .now-radar input[type="range"] { flex: 1 1 100px; }
   .now-radar span { flex: 1 1 100%; }
 }
+
+@media (max-width: 359px) { .nb.is-tall .nb-mast { grid-template-columns: auto 1fr; } .v2.now .nb-date { order: 4; justify-self: start; } }

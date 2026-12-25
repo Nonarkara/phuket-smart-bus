@@ -57,6 +57,8 @@ import { BusPlanPanel } from "./components/v2/BusPlanPanel";
 import { TelemetryStatusModal } from "./components/v2/TelemetryStatusModal";
 import { DayReportModal } from "./components/v2/DayReportModal";
 import { LiveFleetPanel } from "./components/v2/LiveFleetPanel";
+import { missedToday } from "./engine/missedToday";
+import { MissedByHour } from "./components/v2/MissedByHour";
 import { LiveFeedBar } from "./components/v2/LiveFeedBar";
 import { LiveServiceBlock } from "./components/v2/LiveServiceBlock";
 import { appPath, researchPath } from "./lib/paths";
@@ -100,7 +102,7 @@ const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frid
 export default function DashboardV2({ source }: { source: OpsSource }) {
   const [viewMode, setViewMode] = useState<ViewMode>(() => (source === "live" ? getInitialViewMode() : "operations"));
   // Before anything reads the clock. The scripted demo brings its own.
-  useState(() => { if (source === "sim" && !new URLSearchParams(window.location.search).has("demo")) openReplay(); });
+  useState(() => { if (source === "sim" && new URLSearchParams(window.location.search).get("demo") !== "tuesday") openReplay(); });
   const [simDay, setSimDayState] = useState(() => getSimulationDay());
   const [state, setState] = useState(() => computeSimState());
   const [metrics, setMetrics] = useState(() => getHeadlineMetrics());
@@ -267,8 +269,6 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
     return () => { alive = false; clearInterval(timer); };
   }, [source]);
   const liveAvailable = live.summary.busesReporting > 0 && live.feedAgeSec !== null && live.feedAgeSec < 120;
-  const sourceRef = useRef(source);
-  sourceRef.current = source;
   const liveSummary = live.summary;
   // The day's record: the trips the buses ran, counted for the whole fleet and
   // for the airport line on its own. Null until the record answers, and the
@@ -287,6 +287,8 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
       ? recordStatus === "live" ? "recorded departures + still due" : `last recorded departures · ${recordDate}`
       : "published timetable · live record unavailable"
     : undefined;
+  // The same three cases, in the words of the missed-riders estimate.
+  const missedAgainst = !getLiveAirportSupply() ? "the timetable" : recordStatus === "live" ? "the buses recorded" : "the last buses recorded";
   // The current browser window may have an observed zero. A browser that
   // has not observed any service yet has no number, not a zero-trip day.
   const observedSince = liveSummary.observedSinceMin;
@@ -301,12 +303,21 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
   // the map shows real buses. Leaving hands the replay clock back.
   useEffect(() => {
     if (source !== "live") return;
-    const dow = bangkokDow(Date.now());
-    setSimulationDay(dow);
-    setSimDayState(dow);
+    let dow = -1;
+    // A wall screen stays open past midnight, so the weekday is checked, not remembered.
+    const followDay = () => {
+      const today = bangkokDow(Date.now());
+      if (today === dow) return;
+      dow = today;
+      setSimulationDay(today);
+      setSimDayState(today);
+      setState(computeSimState());
+    };
     setClockOverride(() => getBangkokNowFractionalMinutes());
-    setState(computeSimState());
+    followDay();
+    const timer = setInterval(followDay, 5_000);
     return () => {
+      clearInterval(timer);
       setClockOverride(null);
       resetClockAnchor();
       setState(computeSimState());
@@ -342,7 +353,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
     let stopped = false;
 
     const writeFrame = (t: number) => {
-      if (sourceRef.current === "live") {
+      if (source === "live") {
         // Real buses, tweened between tracker fixes. The live money cells are
         // React-bound (they change per trip, not per frame).
         mapRef.current?.syncNow(getLiveMapVehicles());
@@ -421,7 +432,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
       clearInterval(heartbeat);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, []);
+  }, [source]);
 
   const replayControls = (
     <SimulationControls
@@ -456,6 +467,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
   if (viewMode === "operations") {
     const isLive = source === "live";
     const tracked = isLive && liveAvailable && live.status === "live";
+    const missedSoFar = isLive ? missedToday(state.simMinutes).total : 0;
     const nowLive: NowLive | null = isLive ? {
       feed: live.status,
       summary: liveSummary,
@@ -466,7 +478,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
       km: observedKm,
       kmBasis,
       // Until 03:00 the page still shows yesterday's service, and the model has started a new day.
-      missed: state.simMinutes >= 180 && state.paxAbandoned > 0 ? { riders: state.paxAbandoned, against: getLiveAirportSupply() ? "record" : "timetable" } : null,
+      missed: missedSoFar > 0 ? { riders: missedSoFar, against: missedAgainst } : null,
     } : null;
     const sources = (
       <Evidence id="sources" title="Where these numbers come from">
@@ -551,6 +563,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
           )}
           <Evidence id="seats-by-hour" title={isLive ? "Riders missed, hour by hour" : "Seats by hour"} size="tall" modelled>
             <p className="nb-basis">{flightGapNote()}</p>
+            {isLive && <MissedByHour simMinutes={state.simMinutes} against={missedAgainst} />}
             <OperatingEquation rows={hourlyBalance} simMinutes={state.simMinutes} flights={dailyFlights} supplyBasis={supplyBasis} />
             <HourAnalysis rows={hourlyBalance} simMinutes={state.simMinutes} onHour={isLive ? undefined : scrubToHour} />
             {isLive && <p className="now-also"><a className="now-button" href={appPath("/opsim/day")}>Try to carry them in the simulator</a></p>}
@@ -637,8 +650,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
           <a className="v2-source__btn" href={appPath("/ops")}>Live buses</a>
           <a className="v2-source__btn" href={appPath("/opsim")}>Simulator</a>
           {/* Deep link to the dedicated Fleet Detail screen — every data point
-              per real bus (raw GPS, pax counter, odometer, day ledger). Always
-              visible (works in SIM too — the day ledger survives either way). */}
+              per real bus (raw GPS, pax counter, odometer, day ledger). */}
           <a
             className="v2-source__btn v2-source__btn--fleet"
             href={appPath("/fleet")}

@@ -24,13 +24,15 @@
 }
 .plan.is-sim { --line: #6f3342; } /* .plan draws its hairlines with --line and its shore with --shore */
 
+.is-sim .nb-figure.is-money { color: var(--bus); }
+
 /* The door stands in the colour of the room it opens on. */
 .now-nav a.now-nav__door:not([aria-current]) { margin-left: 10px; padding: 0 14px; background: #7d2f43; color: #fff; font-weight: 500; text-decoration: none; }
 .now-nav a.now-nav__door:not([aria-current]):hover { background: #a24e5c; }
 .is-sim .now-nav a.now-nav__door:not([aria-current]) { background: #1b4a57; }
 .is-sim .now-nav a.now-nav__door:not([aria-current]):hover { background: #286372; }
 
-/* The simulator has seven links. On a phone they stand in two lines, four and three. */
+/* The simulator has seven links. On a phone they stand in two lines, four and three (three lines below 340px). */
 .sea.is-tall .now-nav, .plan__top.is-tall .now-nav { flex-wrap: wrap; }
 .is-sim.is-tall .now-nav a, .plan__top.is-tall .now-nav a, .v2.now.is-sim .now-nav a { font-size: var(--t-label); }
 .is-sim.is-tall .now-nav a:not(.now-nav__door), .plan__top.is-tall .now-nav a:not(.now-nav__door) { padding: 0 6px; }
