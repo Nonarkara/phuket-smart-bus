@@ -378,13 +378,13 @@ Owner's decision, 2026-12-23, replacing the boarding pass and the tiles on this 
 - **A time the timetable gets wrong is left out**, such as the last run's repeated minute at Rawai.
 - **The taxi fare appears only for trips that start or end at the airport**, because its figure is that road's average.
 - **Buses are drawn as buses**: a white bus is moving and its windscreen points the way it goes, a dark square is standing. Buses on other lines are greyer.
-- **The sheets are the same island** (Owner's request, 2026-12-25; the drawing awaits the owner's yes). `PickIsland.tsx` draws it with its places as buttons. "Where are you" has the island first and every stop by line under it. "How to pay" is one ticket through all its steps: the rider's road in yellow as far as they go, the fare as the largest thing, and a stub behind a dotted line that holds what to do. No sheet is a form on an empty ground.
+- **The sheets are the same island** (Owner's request and approval, 2026-12-25). `PickIsland.tsx` draws it with its places as buttons. "Where are you" has the island first and every stop by line under it. "How to pay" is one ticket through all its steps: the rider's road in yellow as far as they go, the fare as the largest thing, and a stub behind a dotted line that holds what to do. No sheet is a form on an empty ground.
 - **The street map is one tap away**, full screen, for the reader who needs street names. It replaces the 60% map rule here, because the drawing is itself the map.
 - **The Thai and Chinese have not been read by a fluent speaker yet.**
 
 ## The USDOT ticket
 
-Owner's decision, 2026-12-24: one bus ticket ("learn from boarding passes"). Owner's request, 2026-12-25: "reshape all other branches to share the same graphic identity" as Now and the rider's island. So the ticket is now drawn on the island, and the coloured papers and Overpass are gone. The new drawing awaits the owner's yes.
+Owner's decision, 2026-12-24: one bus ticket ("learn from boarding passes"). Owner's request, 2026-12-25: "reshape all other branches to share the same graphic identity" as Now and the rider's island. So the ticket is now drawn on the island, and the coloured papers and Overpass are gone. The owner approved the new drawing the same day.
 
 - **The front page is a ticket the reader fills in.** Pick a landing time and a place, and the ticket prints the bus, its road and its times. The island lies across the ticket, north on the left (north up on a phone), with the places on one line under it. What the reader rides is yellow; the rest of the road is white.
 - **Blue is this site's own sea**, as teal is Now's and red is /opsim's: sea `#13265c`, footer `#0c1a42`, words `#eef3ff`, land from `#22397f` to `#a2b9e8` by height. The five copies (Passenger, Driver, Fleet, Operator, City and bank) are five steps of that blue, getting lighter. They overlap at the foot of the first screen, and each edge states its answer in one line.
