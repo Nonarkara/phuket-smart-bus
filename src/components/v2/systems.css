@@ -30,15 +30,27 @@
 .is-sim .now-nav a.now-nav__door:not([aria-current]) { background: #1b4a57; }
 .is-sim .now-nav a.now-nav__door:not([aria-current]):hover { background: #286372; }
 
-/* On a phone the places run on to a second line; none is cut off at the edge. */
+/* The simulator has seven links. On a phone they stand in two lines, four and three. */
 .sea.is-tall .now-nav, .plan__top.is-tall .now-nav { flex-wrap: wrap; }
-.sea.is-tall .now-nav a.now-nav__door:not([aria-current]), .plan__top.is-tall .now-nav a.now-nav__door:not([aria-current]) { margin-left: 8px; }
-/* The simulator has more places, so a wide page writes the day over its drawing. */
+.is-sim.is-tall .now-nav a, .plan__top.is-tall .now-nav a, .v2.now.is-sim .now-nav a { font-size: var(--t-label); }
+.is-sim.is-tall .now-nav a:not(.now-nav__door), .plan__top.is-tall .now-nav a:not(.now-nav__door) { padding: 0 6px; }
+.is-sim.is-tall .now-nav, .plan__top.is-tall .now-nav { gap: 0 4px; margin-left: -6px; }
+@media (min-width: 1200px) { .v2.now.is-sim .now-nav a { font-size: var(--t-lead); } }
+/* The day stands over the simulated drawing on a wide page, so the menu has the whole line. */
 @media (min-width: 720px) { .v2.now.is-sim .nb-date { display: none; } .v2.now.is-sim .nb-clock { margin-left: auto; } }
-@media (min-width: 720px) and (max-width: 1199px) { .is-sim .nb-mast .now-nav a { padding: 0 6px; font-size: var(--t-body); } }
+@media (min-width: 720px) and (max-width: 1199px) { .is-sim .now-nav a:not(.now-nav__door) { padding: 0 6px; font-size: var(--t-body); } }
+@media (min-width: 720px) and (max-width: 999px) {
+  .v2.now.is-sim .nb-mast { flex-wrap: wrap; height: auto; gap: 0 12px; padding-top: 10px; }
+  .v2.now.is-sim .now-nav--head { order: 5; flex: 1 0 100%; margin-left: -6px; }
+}
 @media (max-width: 719px) {
   .v2.now .nb-day { display: none; }
   .v2.now.is-sim .now-nav--foot { display: none; }
-  .v2.now.is-sim .now-nav--head { display: flex; flex-wrap: wrap; order: 5; grid-column: 1 / -1; margin: 4px 0 0 -8px; }
+  .v2.now.is-sim .now-nav--head { display: flex; flex-wrap: wrap; order: 5; grid-column: 1 / -1; gap: 0 4px; margin: 0 0 0 -6px; }
+  .v2.now.is-sim .now-nav a:not(.now-nav__door) { padding: 0 6px; }
   .v2.now:not(.is-sim) .now-nav--foot a.now-nav__door:not([aria-current]) { margin: 0; }
+}
+@media (max-width: 389px) {
+  .is-sim.is-tall .now-nav, .plan__top.is-tall .now-nav, .v2.now.is-sim .now-nav--head { gap: 0 2px; }
+  .is-sim.is-tall .now-nav a:not(.now-nav__door), .plan__top.is-tall .now-nav a:not(.now-nav__door), .v2.now.is-sim .now-nav a:not(.now-nav__door) { padding: 0 4px; }
 }

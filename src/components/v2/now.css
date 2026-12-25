@@ -101,7 +101,7 @@
 .nb-corner.is-right { right: 28px; text-align: right; }
 .v2.now .nb-missed { display: grid; max-width: 216px; font-size: var(--t-lead); line-height: 1.25; text-shadow: 0 0 10px var(--sea), 0 0 10px var(--sea), 0 0 4px var(--sea); }
 .nb-missed b { display: block; font-size: var(--t-hero); font-weight: 500; line-height: 1.1; color: #fff; }
-.nb-missed span { font-size: var(--t-label); }
+.nb-missed span { font-size: var(--t-label); text-wrap: balance; }
 .v2.now .nb.is-tall .nb-missed { max-width: none; padding: 0 20px 12px; }
 .nb.is-tall .nb-missed b { display: inline; font-size: var(--t-figure); }
 .nb-key { display: grid; gap: 7px; }

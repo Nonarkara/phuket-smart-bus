@@ -192,11 +192,11 @@ test("the live screen estimates today's missed riders, and says it is an estimat
   await expect(page.locator(".nb-missed")).toContainText(/\d+.*riders missed so far today.*by estimate/s);
 });
 
-test("Toolkit navigation and data source fit a phone, one above the other", async ({ page }) => {
+test("Toolkit navigation and the links to other screens fit a phone, one above the other", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/v2?view=toolkit&source=live");
   const tabs = page.getByRole("tablist", { name: "Dashboard views" });
-  const source = page.getByRole("group", { name: "Data source" });
+  const source = page.getByRole("group", { name: "Screens" });
   await expect(source).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
   const [tabBox, sourceBox] = await Promise.all([tabs.boundingBox(), source.boundingBox()]);
@@ -565,7 +565,7 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, hei
     await expect(layers).toBeFocused();
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Phuket conditions" })).toContainText("Modelled sea and weather");
+    await expect(page.getByRole("region", { name: "Phuket conditions" })).toHaveCount(0); // the day's real weather belongs to /ops
     await expect(page.getByRole("link", { name: "Live buses", exact: true }).filter({ visible: true })).toHaveAttribute("href", "/ops");
   });
 }
