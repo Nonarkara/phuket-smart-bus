@@ -433,3 +433,15 @@ Asked for by the owner on 2026-12-24, and again the same evening: the layout of 
 - **Two questions, never one score.** The two banks' figures never contain savings or CO₂.
 - **Riders are a range on the first screen**: the years to profit at half and at double stand under the figure.
 - **Every assumption is on the page, open to change, with its source and date, or the word "Assumed" in yellow.** The input grounds are the page's only filled shapes.
+
+## The case for electric buses (`/opsim/case`)
+
+Asked for by the owner on 2026-12-25: a case a funder can test, for ADB, another country's aid or a foreign partner. Same frame, colours and type as `/opsim`. The drawing awaits the owner's yes.
+
+- **The motto belongs to the new service**: "The next bus is just 8 minutes" is quoted as a promise beside the fleet it takes, with today's gap under it. It never appears on a page about today's buses.
+- **The first screen shows a realistic share of passengers.** Everyone is the outer limit and the page says so.
+- **People coming out of the airport stand above the buses out at once**, on one clock. Salmon is the people who come out when no Smart Bus runs. An hour with no flight list says "No flight data".
+- **The cash that repays a loan and the gains to the country are two sums**, never one score. A fare is not a gain.
+- **A benefit nobody has measured in Phuket is described and left without a number**: traffic delay, missed flights, ambulances, comfort.
+- **What riders may do and what the loan needs stand on one drawing**, so a reader sees where they do not meet.
+- **Funders and owners are types of terms.** What only a lawyer or the operator can answer is written as an open question. The page compares structures and does not judge today's operator.
