@@ -78,7 +78,7 @@ const Pilot = () => (
     <ol className="tkt-gates">
       {GATES.map(([when, what, detail, gate]) => <li key={what}><span>{when}</span><h3>{what}</h3><p>{detail}</p><p className="is-gate"><b>To go on</b>{gate}</p></li>)}
     </ol>
-    <p className="tkt-lead">The record of departures is already running. <a href={`${BUS}research`}>Open the recorded trips</a> or <a href={`${BUS}plan`}>plan a day with more buses</a>.</p>
+    <p className="tkt-lead">The record of departures is already running. <a href={`${BUS}research`}>Open the recorded trips</a> or <a href={`${BUS}opsim/day`}>plan a day with more buses</a>.</p>
   </Sheet>
 );
 

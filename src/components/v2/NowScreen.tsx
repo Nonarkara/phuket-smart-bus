@@ -11,7 +11,7 @@ import { floodReading } from "../../../shared/weather";
 import { appPath } from "../../lib/paths";
 import { directionLabel } from "./DemandSupplyGapRail";
 import { ROUTE_SHORT, seen } from "./LiveFleetPanel";
-import { MainNav } from "./MainNav";
+import { MainNav, systemName } from "./MainNav";
 import { isDrawn, NowDrawing, tallLayout, wideLayout, type DrawnBus } from "./NowDrawing";
 import { toKm, toPage } from "../passenger/view";
 import { BusShape } from "../passenger/IslandMap";
@@ -21,6 +21,8 @@ import "@fontsource/kanit/latin-500.css";
 import "@fontsource/kanit/latin-600.css";
 import "@fontsource/kanit/thai-400.css";
 import "@fontsource/kanit/thai-600.css";
+import { flightDataGapHours } from "../../engine/opsFlightSchedule";
+import { twoFigures } from "../../engine/missedToday";
 import "./now.css";
 
 /** What the live tiles read. Everything here is measured, or says it is not. */
@@ -33,6 +35,8 @@ export type NowLive = {
   tripBasis: string;
   km: number | null;
   kmBasis: string;
+  /** Modelled riders nobody carried so far, and which buses they were weighed against. Null before the day has any. */
+  missed: { riders: number; against: string } | null;
 };
 
 /** The replay's opening values. The heartbeat writes the refs every frame after that. */
@@ -51,7 +55,6 @@ type Props = {
   clock: ReactNode;
   /** Minute of the service day. */
   minute: number;
-  onSource: (next: "live" | "sim") => void;
   /** The day's runs; null while there are none to show. */
   runs: readonly BusRun[] | null;
   /** The last try to read them got no answer. */
@@ -135,6 +138,16 @@ function LiveEndDay({ live, side }: { live: NowLive; side: "southbound" | "north
         </>
       )}
     </>
+  );
+}
+
+/** Riders nobody carried so far today. GPS cannot see them, so this is the model's day run against the buses recorded. */
+function MissedToday({ missed }: { missed: NonNullable<NowLive["missed"]> }) {
+  return (
+    <p className="nb-missed">
+      <a href="#seats-by-hour"><b>{people(twoFigures(missed.riders))}</b> riders missed so far today</a>
+      <span className="nb-quiet">by estimate, against {missed.against}. {flightDataGapHours().arr.length > 0 && "Some hours have no flight data."}</span>
+    </p>
   );
 }
 
@@ -242,14 +255,15 @@ function BusCard({ at, children }: { at: { x: number; y: number }; children: Rea
  * where the long waits were. The words stand in the sea at the end of the road
  * they are about. The evidence sits below the first screen.
  */
-export function NowScreen({ width, height, dateLabel, clock, minute, onSource, runs, runsFailed, runsUpTo, buses, focusedId, onBus, onBackground, busCard, streetMap, hour, live, replay, replayControls, children }: Props) {
+export function NowScreen({ width, height, dateLabel, clock, minute, runs, runsFailed, runsUpTo, buses, focusedId, onBus, onBackground, busCard, streetMap, hour, live, replay, replayControls, children }: Props) {
   const wide = width >= 960 && width / height >= 1.15 && height >= (live ? 600 : 640);
   const phone = width < 720;
   const [street, setStreet] = useState(false);
   const foot = replay ? 104 : width < 1280 ? 66 : 46;
   // A tall page gives the drawing what the masthead, the figures and the foot leave.
-  const drawingHeight = wide ? height : Math.max(420, Math.min(height - (phone ? 300 : 262) - (replay ? 60 : 0), width * 1.5));
+  const drawingHeight = wide ? height : Math.max(420, Math.min(height - (phone ? 300 : 262) - (replay ? (phone ? 150 : 60) : live?.missed ? 58 : 0), width * 1.5));
   const layout = useMemo(() => (wide ? wideLayout(width, height, MAST, foot) : tallLayout(width, drawingHeight)), [wide, width, height, foot, drawingHeight]);
+  const place = live ? "now" : "replay";
   const verdict = live ? airportVerdict(live.service, live.record) : null;
   // Said only where there are no lines to read. Lines and a note never share the space.
   const noLines = live && (runs === null
@@ -290,7 +304,8 @@ export function NowScreen({ width, height, dateLabel, clock, minute, onSource, r
   const startDay = live ? <LiveEndDay live={live} side="southbound" /> : <ReplayRiders replay={replay!} />;
   const endDay = live ? <LiveEndDay live={live} side="northbound" /> : <ReplayDone replay={replay!} />;
   const hourLine = live && <HourLine hour={hour} />;
-  const facts = live ? <LiveFacts live={live} /> : <p><a href="#every-bus">{replay!.busesOut} buses out</a></p>;
+  const facts = live ? <LiveFacts live={live} /> : <><p className="nb-day">{dateLabel}</p><p><a href="#every-bus">{replay!.busesOut} buses out</a></p></>;
+  const missed = live?.missed && <MissedToday missed={live.missed} />;
   const saving = recordNotice(useRecordHealth());
   const caption = (
     <p className="nb-caption">
@@ -305,12 +320,8 @@ export function NowScreen({ width, height, dateLabel, clock, minute, onSource, r
     <div className={`nb ${wide ? "is-wide" : "is-tall"} ${live ? "is-live" : "is-replay"}`}
       onKeyDown={(e) => { if (e.key === "Escape" && focusedId && !street) onBackground(); }}>
       <header className="nb-mast">
-        <h1>{verdict ? <><span aria-hidden="true">Phuket Smart Bus</span><span className="sr-only">Phuket Smart Bus. {verdict.headline}</span></> : "Phuket Smart Bus"}</h1>
-        <MainNav current="now" className="now-nav--head" />
-        <div className="nb-seg" role="group" aria-label="Data source">
-          <button type="button" aria-pressed={live !== null} onClick={() => onSource("live")}>Live</button>
-          <button type="button" aria-pressed={live === null} onClick={() => onSource("sim")}>Replay a day</button>
-        </div>
+        <h1>{verdict ? <><span aria-hidden="true">Phuket Smart Bus</span><span className="sr-only">Phuket Smart Bus. {verdict.headline}</span></> : systemName(place)}</h1>
+        <MainNav current={place} className="now-nav--head" />
         <p className="nb-date">{dateLabel}</p>
         <strong className="nb-clock">{clock}</strong>
       </header>
@@ -322,7 +333,7 @@ export function NowScreen({ width, height, dateLabel, clock, minute, onSource, r
             {key}
             {streetLink}
           </div>
-          <div className="nb-corner is-right" style={{ bottom: height - chart.top + 22 }}>{facts}</div>
+          <div className="nb-corner is-right" style={{ bottom: height - chart.top + 22 }}>{missed}{facts}</div>
           {/* Distinct keys: the replay cells are written per frame, so React
               must never reuse those nodes for the live words. */}
           <section key={live ? "live-a" : "sim-a"} className="nb-end is-left" style={{ top: chart.top - 12, bottom: height - chart.bottom, width: chart.left - 62 }}>
@@ -345,6 +356,7 @@ export function NowScreen({ width, height, dateLabel, clock, minute, onSource, r
             <section key={live ? "live-a" : "sim-a"} className="nb-end is-left">{start}</section>
             <section key={live ? "live-b" : "sim-b"} className="nb-end is-right">{end}</section>
           </div>
+          {missed}
           {replayControls && <div className="nb-controls">{replayControls}</div>}
           <div className="nb-drawing" style={{ height: drawingHeight }}>{drawing}{note}{card}</div>
           <div className="nb-under">
@@ -359,7 +371,7 @@ export function NowScreen({ width, height, dateLabel, clock, minute, onSource, r
         </main>
       )}
       <div className="now-evidence">{children}</div>
-      <MainNav current="now" className="now-nav--foot" />
+      <MainNav current={place} className="now-nav--foot" />
       {street && <Sheet title="Street map" close="Close" bleed onClose={() => { setStreet(false); onBackground(); }}><div className="nb-street" role="region" aria-label="Fleet map">{streetMap}{busCard && <div className="nb-card is-corner">{busCard}</div>}</div></Sheet>}
     </div>
   );
@@ -415,13 +427,13 @@ export function LiveBusCard({ row, pinned, onClose }: { row: LiveVehicleRow | nu
   );
 }
 
-/** The screens that are not one of the four places. */
-export function AlsoHere({ onView, onDevices }: { onView: (view: "toolkit") => void; onDevices?: () => void }) {
+/** The screens of the real day that are not one of its places. */
+export function AlsoHere({ onDevices }: { onDevices: () => void }) {
   return (
     <nav className="now-also" aria-label="More screens">
       <a className="now-button" href={appPath("/study")}>Weekly archive</a>
-      <button type="button" className="now-button" onClick={() => onView("toolkit")}>Research toolkit</button>
-      {onDevices && <button type="button" className="now-button" onClick={onDevices}>Tracker devices</button>}
+      <a className="now-button" href={`${appPath("/v2")}?view=toolkit`}>Research toolkit</a>
+      <button type="button" className="now-button" onClick={onDevices}>Tracker devices</button>
     </nav>
   );
 }

@@ -17,7 +17,6 @@ import { AIRPORT_PUBLISHED } from "../../engine/publishedRunning";
 import { appPath } from "../../lib/paths";
 import { BusColumns, RoadBand } from "./OpsimDrawing";
 import { COST_INK, COST_NAMES, MoneyChart } from "./OpsimMoney";
-import { PlanNav } from "./PlanNav";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "@fontsource/kanit/thai-500.css";
 import "./opsim.css";
@@ -255,7 +254,7 @@ function Page({ w, h, tall }: Room) {
         <Beyond plan={plan} added={added} chosen={chosen} />
         <Assumptions i={i} set={set} reset={() => { setSeat("big"); setI(DEFAULTS); }} />
         <Riders i={slow} />
-        <div className="sea__foot"><p>Everything here is by estimate, in today’s prices. The operator’s own accounts and a week of counted riders would replace the assumptions.</p><a href={appPath("/opsim/day")}>Missed riders, hour by hour</a></div>
+        <div className="sea__foot"><p>Everything here is by estimate, in today’s prices. The operator’s own accounts and a week of counted riders would replace the assumptions.</p><a href={appPath("/opsim/day")}>Which hours need a bus</a></div>
       </div>
     </>
   );
@@ -616,7 +615,7 @@ function Riders({ i }: { i: Inputs }) {
 
 export function Opsim() {
   return (
-    <SeaFrame place="plan" title="Add buses and see the money" className="os" controls={<PlanNav current="fleet" className="sea__seg" />}>
+    <SeaFrame place="fleet" title="Add buses and see the money" className="os">
       {(room) => <Page {...room} />}
     </SeaFrame>
   );

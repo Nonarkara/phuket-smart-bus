@@ -354,7 +354,7 @@ function OperatorCopy({ queue, departs }: { queue: Queue; departs: number }) {
           <li><svg viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="16" className="is-seat" /></svg>Seat</li>
         </ul>
       </div>
-      <Stub title="Operator" to={`${BUS}plan`} link="Plan a whole day">
+      <Stub title="Operator" to={`${BUS}opsim/day`} link="Plan a whole day">
         <h3>By estimate</h3>
         <p>{people(queue.mid)} riders, and anywhere from {people(queue.low)} to {people(queue.high)}. {BASIS}</p>
         <h3>Still to settle</h3>

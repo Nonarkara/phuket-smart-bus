@@ -16,6 +16,7 @@
   --paper: #eaf5f2;
   --quiet: #a9c4c2;
   --line: #25454f;
+  --shore: #7fd6cf;
   --bus: #ffdf2b;
   --warn: #ff9d7a;
   --font-display: "Kanit", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -34,14 +35,14 @@
 .plan button { font: inherit; color: inherit; background: none; border: 0; border-radius: 0; cursor: pointer; }
 .plan :focus-visible { outline: 3px solid var(--bus); outline-offset: 2px; }
 
-/* The masthead: name, four places, then the day and the supply. */
+/* The masthead: name, the places, then the day and the supply. */
 .plan__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; padding: 6px var(--plan-gutter, 40px); }
 .plan__brand { white-space: nowrap; font-weight: 600; font-size: var(--t-title); text-decoration: none; color: #fff; }
 .plan__nav { display: flex; gap: 4px; }
 .plan__nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; font-size: var(--t-lead); text-decoration: none; color: var(--paper); }
 .plan__nav a[aria-current="page"] { font-weight: 600; color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
 .plan__controls { display: flex; flex-wrap: wrap; gap: 0 28px; margin-left: auto; }
-.plan__seg { display: flex; gap: 2px; }
+.plan__seg { display: flex; flex-wrap: wrap; gap: 2px; }
 .plan__seg a { display: inline-flex; align-items: center; text-decoration: none; }
 .plan__seg :is(button, a) { min-height: 44px; min-width: 44px; padding: 0 10px; font-size: var(--t-lead); color: var(--quiet); }
 .plan__seg :is([aria-pressed="true"], [aria-current="page"]) { color: #fff; font-weight: 600; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
@@ -57,8 +58,8 @@
 .pd .pd-road { fill: none; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .pd .pd-road.is-casing { stroke: var(--sea); stroke-width: 9px; }
 .pd .pd-road.is-other { stroke-width: 2.2px; stroke-opacity: 0.5; }
-.pd .pi-water { fill: none; stroke: #7fd6cf; stroke-width: 1.1px; vector-effect: non-scaling-stroke; }
-.pd-grid { stroke: #7fd6cf; stroke-opacity: 0.12; }
+.pd .pi-water { fill: none; stroke: var(--shore); stroke-width: 1.1px; vector-effect: non-scaling-stroke; }
+.pd-grid { stroke: var(--shore); stroke-opacity: 0.12; }
 .pd-grid.is-hour { stroke-opacity: 0.24; }
 .pd-stop { fill: var(--sea); stroke: var(--paper); stroke-width: 2; }
 .pd-place { font-size: var(--t-body); font-weight: 500; stroke: var(--sea); stroke-width: 7px; paint-order: stroke; stroke-linejoin: round; }
@@ -148,11 +149,9 @@
 .plan__top .plan__bar > * { pointer-events: auto; }
 .plan__top.is-wall .plan__controls { position: absolute; z-index: 2; top: 4px; right: var(--plan-gutter, 40px); flex-direction: column; align-items: flex-end; gap: 0; }
 .plan__top .plan__brand, .plan__top .plan__nav a, .plan__top .plan__seg :is(button, a) { text-shadow: 0 0 10px var(--sea), 0 0 3px var(--sea); }
-.plan__top.is-tall .plan__bar { flex-direction: column; align-items: flex-start; }
+/* On a phone the menu stands above the island: no word lies on the land. */
+.plan__top.is-tall .plan__bar { position: relative; flex-direction: column; align-items: flex-start; padding-bottom: 8px; }
 .plan__top.is-wall .plan__seg :is(button, a) { min-width: 40px; padding: 0 8px; }
-.plan__pages { margin-left: auto; }
-.plan__tall-controls .plan__pages { margin: 0 0 0 -8px; gap: 0; }
-.plan__tall-controls .plan__pages a { font-size: var(--t-label); padding: 0 8px; white-space: nowrap; }
 .plan__top.is-tall .plan__nav { margin-left: -10px; }
 .plan__tall-controls { padding: 4px var(--plan-gutter, 20px) 0; }
 .plan__tall-controls .plan__controls { margin-left: 0; width: 100%; gap: 0; flex-direction: column; align-items: flex-start; }

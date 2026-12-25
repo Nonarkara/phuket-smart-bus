@@ -44,6 +44,7 @@
 }
 .fb.is-tall .fb-read { grid-template-columns: minmax(0, 1fr); }
 .fb.is-tall .sea__map { order: 2; }
+.fb.is-tall .fb-count:has(.is-word) { flex-wrap: wrap; gap: 8px; }
 .fb.is-tall .fb-lines { grid-template-columns: minmax(0, 1fr); }
 .fb.is-tall .fb-line > .is-quiet { min-height: 0; }
 .fb.is-tall .fb-clock { display: none; }

@@ -1,7 +1,6 @@
 import type { OpsFlight } from "../../engine/opsFlightSchedule";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
 import { appPath } from "../../lib/paths";
-import { scrubToHour } from "./scrubToHour";
 import { DemandSupplyBalanceChart } from "./DemandSupplyBalanceChart";
 
 type Props = {
@@ -16,6 +15,9 @@ type Props = {
    */
   supplyBasis?: string;
 };
+
+/** The simulator can replay an hour; the real day can only be read. */
+type HourProps = Pick<Props, "rows" | "simMinutes"> & { onHour?: (hour: number) => void };
 
 function hourLabel(hour: number) {
   return `${String(hour).padStart(2, "0")}:00`;
@@ -104,20 +106,21 @@ export function OperatingEquation({ rows, simMinutes, flights, supplyBasis }: Pr
  * and the investor read that says what is modelled and what is not. It is
  * here because it is worth a scroll, not because it is worth a screen.
  */
-export function HourAnalysis({ rows, simMinutes }: Props) {
+export function HourAnalysis({ rows, simMinutes, onHour }: HourProps) {
   const d = derive(rows, simMinutes, []);
   if (!d) return null;
   const { hour, now, windowRows } = d;
+  const Row = onHour ? "button" : "div";
   const windowLabel = windowRows.length === 1 ? "Next hour" : `Next ${windowRows.length} hours`;
 
   return (
     <aside className="v2-decision-rail" aria-label="Demand, supply and bus gap by hour">
-      <DemandSupplyBalanceChart rows={rows} simMinutes={simMinutes} variant="rail" />
+      <DemandSupplyBalanceChart rows={rows} simMinutes={simMinutes} variant="rail" onHour={onHour} />
 
       <section className="v2-hour-plan">
         <header>
           <span>{windowLabel}</span>
-          <small>Tap an hour to replay it</small>
+          {onHour && <small>Tap an hour to replay it</small>}
         </header>
         <div className="v2-hour-plan__legend" aria-hidden="true">
           <span>Time</span><span>Riders</span><span>Trips</span><span>Short</span>
@@ -127,18 +130,17 @@ export function HourAnalysis({ rows, simMinutes }: Props) {
             const rowDemand = row.busEligiblePax + row.outEligiblePax;
             const rowSeats = row.busSeats + row.outSeats;
             return (
-              <button
+              <Row
                 key={row.hour}
-                className={`${row.hour === hour ? "is-now" : ""} ${row.busesToAdd > 0 ? "is-short" : ""}`}
-                type="button"
-                onClick={() => scrubToHour(row.hour)}
+                {...(onHour ? { type: "button" as const, onClick: () => onHour(row.hour) } : {})}
+                className={`v2-hour-plan__row ${row.hour === hour ? "is-now" : ""} ${row.busesToAdd > 0 ? "is-short" : ""}`}
                 title={`${directionLabel(row)} · ฿${row.missedThb.toLocaleString()} missed`}
               >
                 <strong>{hourLabel(row.hour)}</strong>
                 <span>{rowDemand}</span>
                 <span>{Math.round(rowSeats / 25)}</span>
                 <b>{row.busesToAdd > 0 ? row.busesToAdd : "OK"}</b>
-              </button>
+              </Row>
             );
           })}
         </div>
@@ -147,12 +149,10 @@ export function HourAnalysis({ rows, simMinutes }: Props) {
       <footer className="v2-decision-rail__source">
         <strong>How to read this</strong>
         <p>
-          Test extra departures only where seats are short in that direction. A boarding is not proof
-          that a taxi trip was avoided. The CO₂ scenario assumes a shift from private rides;
-          flight demand is modelled.
+          Seats are short only in the direction named. Riders are modelled from the flights.
         </p>
         <p className="v2-decision-rail__now">
-          This hour is {now.busesToAdd} {now.busesToAdd === 1 ? "trip" : "trips"} short · {directionLabel(now)}. <a href={appPath("/opsim/day")}>How many buses that takes over a day</a>.
+          This hour is {now.busesToAdd} {now.busesToAdd === 1 ? "trip" : "trips"} short · {directionLabel(now)}.{onHour && <> <a href={appPath("/opsim/day")}>Which buses would fix it, hour by hour</a>.</>}
         </p>
       </footer>
     </aside>

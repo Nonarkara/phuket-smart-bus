@@ -16,7 +16,6 @@ import { TURNAROUND_MIN } from "../../engine/demandSupplyEngine";
 import { AIRPORT_PUBLISHED } from "../../engine/publishedRunning";
 import { appPath } from "../../lib/paths";
 import { AnswerChart, chartSides, ElectricChart, EveryoneDay, EveryoneIsland, hhmm } from "./OpsimCaseDrawing";
-import { PlanNav } from "./PlanNav";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "@fontsource/kanit/thai-500.css";
 import "./opsim.css";
@@ -669,7 +668,7 @@ function Basis({ c, set }: { c: Choices; set: (change: Partial<Choices>) => void
 
 export function OpsimCase() {
   return (
-    <SeaFrame place="plan" title="The case for electric buses" className="os" controls={<PlanNav current="case" className="sea__seg" />}>
+    <SeaFrame place="case" title="The case for electric buses" className="os">
       {(room) => <Page {...room} />}
     </SeaFrame>
   );

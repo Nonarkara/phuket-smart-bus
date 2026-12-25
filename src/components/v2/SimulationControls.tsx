@@ -29,9 +29,6 @@ const DAY_OPTIONS = [
 ];
 
 interface SimulationControlsProps {
-  /** bar = every control in one strip; tile = days on their own line, the rest
-   *  under Replay tools; compact = days under Replay tools too. */
-  layout?: "bar" | "tile" | "compact";
   clockState: { mode: "playing" | "paused"; speed: number };
   onClockStateChange: (state: { mode: "playing" | "paused"; speed: number }) => void;
   simDay: number;
@@ -42,7 +39,7 @@ interface SimulationControlsProps {
   supply?: { recorded: boolean; recordedLabel: string; onChange: (recorded: boolean) => void } | null;
 }
 
-export function SimulationControls({ layout = "bar", clockState, onClockStateChange, simDay, onDayChange, onStartDaySweep, onOpenDayReport, supply: choice }: SimulationControlsProps) {
+export function SimulationControls({ clockState, onClockStateChange, simDay, onDayChange, onStartDaySweep, onOpenDayReport, supply: choice }: SimulationControlsProps) {
   const [sliderValue, setSliderValue] = useState(getSimulatedMinutes());
 
   // Animate slider thumb while playing (polled locally at 100ms)
@@ -118,7 +115,6 @@ export function SimulationControls({ layout = "bar", clockState, onClockStateCha
 
   return (
     <div className="v2-timebar">
-      {layout === "bar" && <>{days}{supply}</>}
       <button
         type="button"
         className="v2-timebar__play"
@@ -150,8 +146,7 @@ export function SimulationControls({ layout = "bar", clockState, onClockStateCha
         }}
       />
       <span className="v2-timebar__label">{formatSimTime(sliderValue)}</span>
-      {layout !== "bar" ? (
-        <details
+      <details
           className="v2-timebar__more"
           onKeyDown={(event) => {
             if (event.key !== "Escape" || !event.currentTarget.open) return;
@@ -159,15 +154,13 @@ export function SimulationControls({ layout = "bar", clockState, onClockStateCha
             event.currentTarget.querySelector("summary")?.focus();
           }}
         >
-          <summary>Replay tools</summary>
+          <summary>Day and speed</summary>
           <div className="v2-timebar__more-panel">
-            {layout === "compact" && days}
+            {days}
             {supply}
             {tools}
           </div>
         </details>
-      ) : tools}
-      {layout === "tile" && days}
     </div>
   );
 }

@@ -163,24 +163,40 @@ test("mocked shell updates copy when switching language", async ({ page }) => {
 });
 
 
-test("ops console separates the replay from the live fleet", async ({ page }) => {
-  await open(page, "/ops?source=sim");
+test("the real day and the simulated day are two systems with one door between them", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "/ops");
+  const places = page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link");
+  await expect(places).toHaveText(["Now", "Buses", "Trips", "Simulator"]);
+  await expect(page.locator(".v2[data-source=live]")).toHaveCount(1);
+  await expect(page.locator(".nb-first")).not.toContainText("in fares missed");
+  // An hour on /ops is a fact to read. Only the simulator lets a reader act on it.
+  await expect(page.locator("#seats-by-hour").getByRole("link", { name: /in the simulator/ })).toHaveAttribute("href", "/opsim/day");
+  await expect(page.locator("button.v2-hour-plan__row, button.v2-balance__col")).toHaveCount(0);
 
-  const source = page.getByRole("group", { name: "Data source" });
-  await expect(source.getByRole("button", { name: "Replay a day" })).toHaveAttribute("aria-pressed", "true");
+  await places.filter({ hasText: "Simulator" }).click();
+  await expect(page).toHaveURL(/\/opsim$/);
+  await expect(places).toHaveText(["Add buses", "The case", "Run a day", "Hour by hour", "One trip", "Road safety", "Live buses"]);
+  await places.filter({ hasText: "Run a day" }).click();
+  await expect(page).toHaveURL(/\/opsim\/replay$/);
+  await expect(page.locator(".v2[data-source=sim]")).toHaveCount(1);
   await expect(page.locator(".nb-end")).toContainText(["in fares missed so far, by estimate", "by estimate"]);
-  await source.getByRole("button", { name: "Live", exact: true }).click();
-  await expect(source.getByRole("button", { name: "Live", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator(".nb-first")).not.toContainText("fares missed");
-  // Four places, the same four on every screen size.
-  await expect(page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link")).toHaveText(["Now", "Buses", "Trips", "Plan"]);
+  await places.filter({ hasText: "Live buses" }).click();
+  await expect(page).toHaveURL(/\/ops$/);
 });
 
-test("Toolkit navigation and data source fit a phone, one above the other", async ({ page }) => {
+test("the live screen estimates today's missed riders, and says it is an estimate", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.install({ time: new Date("2026-12-08T12:30:00Z") }); // 19:30 Bangkok
+  await open(page, "/ops");
+  await expect(page.locator(".nb-missed")).toContainText(/\d+.*riders missed so far today.*by estimate/s);
+});
+
+test("Toolkit navigation and the links to other screens fit a phone, one above the other", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, "/v2?view=toolkit&source=live");
   const tabs = page.getByRole("tablist", { name: "Dashboard views" });
-  const source = page.getByRole("group", { name: "Data source" });
+  const source = page.getByRole("group", { name: "Screens" });
   await expect(source).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
   const [tabBox, sourceBox] = await Promise.all([tabs.boundingBox(), source.boundingBox()]);
@@ -215,9 +231,9 @@ test("the phone preprint leads with the abstract and leaves page images availabl
   await expect(paper.getByText("Preview the paper", { exact: true })).toBeFocused();
 });
 
-test("desktop ops gives the drawing the whole first screen without losing the flight chart", async ({ page }) => {
+test("a simulated day gives the drawing the whole first screen without losing the flight chart", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, "/ops?source=sim");
+  await open(page, "/opsim/replay");
   await expect(page.locator(".nd")).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
   expect(await page.locator(".nd").boundingBox()).toEqual({ x: 0, y: 0, width: 1440, height: 900 });
@@ -445,8 +461,7 @@ test("ops never changes itself to the simulation when the trackers fail", async 
   await expect(page.locator(".v2-livebar__headline")).toHaveText("Tracker unreachable");
   await expect(page.locator(".v2[data-source=live]")).toHaveCount(1);
   await expect(page.getByText(/fares missed/i)).toHaveCount(0);
-  await page.getByRole("button", { name: "Replay a day" }).click();
-  await expect(page.locator(".v2[data-source=sim]")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /replay|run a day/i })).toHaveCount(0);
 });
 
 test("an unavailable service record is not zero trips in desktop Ops", async ({ page }) => {
@@ -525,9 +540,9 @@ test("a new-day archive outage keeps the last tracker date and uses the timetabl
 });
 
 for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, height: 768 }]) {
-  test(`ops shows the answer and the drawing on the first screen at ${width}px`, async ({ page }) => {
+  test(`the simulated day shows the answer and the drawing on the first screen at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    await open(page, "/ops?source=sim");
+    await open(page, "/opsim/replay");
     const drawing = page.locator(".nd");
     await expect(drawing).toBeVisible();
     await page.evaluate(async () => { await document.fonts.ready; });
@@ -540,7 +555,7 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, hei
     if (width === 390) {
       const slider = page.getByRole("slider", { name: "Simulation time" });
       expect((await slider.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-      const replayTools = page.getByText("Replay tools", { exact: true });
+      const replayTools = page.getByText("Day and speed", { exact: true });
       await replayTools.press("Enter");
       const dayReport = page.getByRole("button", { name: "Day report", exact: true });
       await expect(dayReport).toBeInViewport({ ratio: 1 });
@@ -566,15 +581,15 @@ for (const { width, height } of [{ width: 390, height: 844 }, { width: 1024, hei
     await expect(layers).toBeFocused();
     await page.getByRole("button", { name: "Close", exact: true }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Phuket conditions" })).toContainText("Modelled sea and weather");
-    await expect(page.getByRole("link", { name: "Plan", exact: true }).filter({ visible: true })).toHaveAttribute("href", "/opsim");
+    await expect(page.getByRole("region", { name: "Phuket conditions" })).toHaveCount(0); // the day's real weather belongs to /ops
+    await expect(page.getByRole("link", { name: "Live buses", exact: true }).filter({ visible: true })).toHaveAttribute("href", "/ops");
   });
 }
 
 test("a 320px phone can replay a day and open the card of one bus", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await open(page, "/ops?source=sim");
-  const tools = page.getByText("Replay tools", { exact: true });
+  await open(page, "/opsim/replay");
+  const tools = page.getByText("Day and speed", { exact: true });
   await expect(tools).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
@@ -600,7 +615,7 @@ test("Buses says how many are out, or that no tracker answers, and never counts 
   await open(page, "/fleet");
   await expect(page.getByRole("group", { name: /^Phuket with \d+ buses on it$/ })).toBeVisible();
   await expect(page.getByLabel("How many buses")).toContainText(/buses are out|not answering/);
-  await expect(page.getByRole("link", { name: "Plan", exact: true })).toHaveAttribute("href", "/opsim");
+  await expect(page.getByRole("link", { name: "Simulator", exact: true })).toHaveAttribute("href", "/opsim");
 
   await page.route("**/api/live-buses*", (route) => route.fulfill({ status: 503, body: "unavailable" }));
   await open(page, "/fleet");
@@ -646,7 +661,9 @@ test("old links to the retired pages open the pages that replaced them", async (
   await open(page, "/plan");
   await expect(page).toHaveURL(/\/opsim$/);
   await open(page, "/v2?view=insights&source=sim");
-  await expect(page).toHaveURL(/\/ops\?source=sim$/);
+  await expect(page).toHaveURL(/\/opsim\/replay$/);
+  await open(page, "/ops?source=sim");
+  await expect(page).toHaveURL(/\/opsim\/replay$/);
   await expect(page.locator(".nd")).toBeVisible();
 });
 
@@ -687,7 +704,7 @@ test("the base map defaults to street, offers satellite on request, and remember
   const asked: string[] = [];
   page.on("request", (req) => { const u = req.url(); if (/tile\.openstreetmap|arcgisonline/.test(u)) asked.push(new URL(u).hostname); });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await open(page, "/ops?source=sim");
+  await open(page, "/opsim/replay");
   const openMap = () => page.getByRole("button", { name: /^Street map/ }).click();
   await openMap();
   const base = page.getByRole("group", { name: "Base map" });

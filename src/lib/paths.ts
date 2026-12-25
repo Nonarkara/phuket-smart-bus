@@ -37,8 +37,12 @@ export function retiredTarget(pathname: string, search: string): string | null {
   const path = routePath(pathname);
   if (/^\/(capacity|plan)(\/|$)/.test(path)) return appPath("/opsim");
   const params = new URLSearchParams(search);
-  if (path === "/v2" && params.get("view") === "insights") {
-    return appPath("/ops") + (params.get("source") === "sim" ? "?source=sim" : "");
+  // Until 2026-12-26 the replay was a mode of /ops. It is a page of the simulator now.
+  const insights = path === "/v2" && params.get("view") === "insights";
+  if (insights || /^\/ops(\/|$)/.test(path)) {
+    if (params.has("demo")) return `${appPath("/opsim/replay")}?demo=${encodeURIComponent(params.get("demo")!)}`;
+    if (params.get("source") === "sim") return appPath("/opsim/replay");
+    if (insights) return appPath("/ops");
   }
   return null;
 }

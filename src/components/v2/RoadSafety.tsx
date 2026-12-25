@@ -8,7 +8,6 @@ import { appPath } from "../../lib/paths";
 import { ROADS, Terrain } from "../passenger/IslandMap";
 import { matrixOf, toKm, toPage, type View } from "../passenger/view";
 import { LAND, SOUTH_KM } from "./NowDrawing";
-import { PlanNav } from "./PlanNav";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "./roadSafety.css";
 
@@ -110,7 +109,7 @@ function Page({ w, h, tall }: Room) {
 
 export function RoadSafety() {
   return (
-    <SeaFrame place="plan" title="Road safety" className="rs-safe" controls={<PlanNav current="roads" className="sea__seg" />}>
+    <SeaFrame place="roads" title="Road safety" className="rs-safe">
       {(room) => <Page {...room} />}
     </SeaFrame>
   );

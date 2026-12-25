@@ -9,10 +9,7 @@ import type { Plan } from "../../engine/fleetInvest";
 import { AIRPORT_LINE } from "../../engine/dayLines";
 import { BusShape, ROADS, Terrain } from "../passenger/IslandMap";
 import { ems, matrixOf, toKm, toPage, type Point, type View } from "../passenger/view";
-import { SOUTH_KM, WEST_KM } from "./NowDrawing";
-
-/** The island in the red of the ฿100 note, which is the fare. */
-export const LAND = ["#6d2438", "#7d2f43", "#8f3d4f", "#a24e5c", "#b5636c", "#c97d80", "#dd9d99"];
+import { LAND, SOUTH_KM, WEST_KM } from "./NowDrawing";
 
 const PLACES: [stop: string, name: string][] = [["Phuket Airport", "Airport"], ["Rawai Beach", "Rawai"], ["Patong PEA", "Patong"], ["Big C Kamala", "Kamala"], ["Karon Circle", "Karon"], ["Surin Beach", "Surin"], ["Kata Palm", "Kata"]];
 type Track = { cum: number[]; pts: Point[] };
