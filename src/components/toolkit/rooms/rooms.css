@@ -34,6 +34,15 @@
 .tkt h1.tkt-says { min-height: 2.12em; }
 .tkt-lead { font-size: var(--t-lead); max-width: 58ch; margin: 24px 0 0 !important; }
 .tkt-pick + .tkt-lead { margin-top: 0 !important; }
+/* Six Show filters sit 12px over the sheet at 1440, so "Law and money" wraps
+   alone. 14px side padding is the same inset the phone already uses. */
+.tkt.is-room-fieldnotes .tkt-pick button { padding-inline: 14px; }
+/* Four contract names cannot share a phone row two-and-two: the longest is
+   235px in a 354px sheet, so the last name lands alone. One name to a line. */
+@media (max-width: 800px) {
+  #legal .tkt-pick > div { display: grid; grid-template-columns: minmax(0, 1fr); }
+  #legal .tkt-pick button { width: 100%; margin-left: 0; text-align: left; }
+}
 .tkt-from { display: grid; gap: 12px; }
 .tkt-from :is(a, b) { font-weight: 600; }
 .tkt-from span { display: block; font-size: var(--t-label); overflow-wrap: anywhere; }
