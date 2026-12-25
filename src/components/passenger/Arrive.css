@@ -172,7 +172,7 @@
 .rp-letter li.is-smart { background: var(--bus); }
 .rp-letter li small { font-size: var(--t-label); text-align: right; }
 .rp-letter li .rp-heads i { width: 9px; height: 9px; }
-.rp-balloons { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 22px; margin-top: 12px; }
+.rp-balloons { display: flex; flex-direction: column; gap: 14px; margin-top: 12px; }
 .rp-balloons figure { margin: 0; }
 .rp-balloons svg { display: block; }
 .rp-balloons figcaption { margin-top: 4px; font-size: var(--t-label); }
