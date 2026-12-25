@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from "node:fs";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Arrive } from "./Arrive";
 
@@ -12,6 +12,8 @@ vi.mock("../../engine/liveOps", () => ({
   subscribeLiveFeed: () => () => {},
 }));
 const stays = readFileSync("public/data/stays.json", "utf8");
+
+Element.prototype.scrollIntoView = () => {}; // jsdom has none
 
 describe("Arrive", () => {
   beforeEach(() => {
@@ -77,13 +79,48 @@ describe("Arrive", () => {
     expect(screen.getByRole("heading", { name: "Take the bus." })).toBeInTheDocument();
   });
 
-  it("grades every way on eight letters, and says why when one is opened", async () => {
+  it("puts a grade in every window of the bus, Green open first, and says why for the one tapped", async () => {
     render(<Arrive />);
     await userEvent.selectOptions(screen.getByRole("combobox"), "patong");
-    const budget = screen.getByRole("button", { name: /^B Budget Bus 3 Van 2 App 1 Taxi 1 Rent 1$/ });
-    await userEvent.click(budget);
-    expect(budget).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("button", { name: "G Green, 3 of 3" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/One balloon is one kilogram/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "B Budget, 3 of 3" }));
     expect(screen.getByText(/A sedan takes four people, or two with two big bags/)).toBeInTheDocument();
+    expect(screen.queryByText(/One balloon is one kilogram/)).toBeNull();
+    expect([...document.querySelectorAll(".ar-mark[data-letter=B]")].map((m) => m.getAttribute("data-grade"))).toEqual(["3", "2", "1", "1", "1"]);
+  });
+
+  it("says the CO₂ the bus spares, and says so when a full car is as light", async () => {
+    render(<Arrive />);
+    await userEvent.selectOptions(screen.getByRole("combobox"), "patong");
+    await userEvent.click(screen.getByRole("button", { name: "and 2–4 kg of CO₂" }));
+    expect(screen.getByText(/The bus is usually the lightest way/)).toBeInTheDocument();
+    for (let i = 0; i < 3; i++) await userEvent.click(screen.getByRole("button", { name: "One traveller more" }));
+    for (let i = 0; i < 4; i++) await userEvent.click(screen.getByRole("button", { name: "One big bag fewer" }));
+    expect(screen.queryByRole("button", { name: /kg of CO₂/ })).toBeNull();
+    expect(screen.getByText(/a car is about as light for each of you/)).toBeInTheDocument();
+  });
+
+  it("lets the slider drive the bus, with the sea on its right at Karon and a real hill after Kamala", async () => {
+    render(<Arrive />);
+    await userEvent.selectOptions(screen.getByRole("combobox"), "kata");
+    const drive = screen.getByRole("slider", { name: "Drive the bus" });
+    expect(drive).toHaveAttribute("aria-valuetext", "13:00  Airport");
+    fireEvent.change(drive, { target: { value: "940" } });
+    expect(drive.getAttribute("aria-valuetext")).toMatch(/The sea is on the right/);
+    fireEvent.change(drive, { target: { value: "620" } });
+    expect(drive.getAttribute("aria-valuetext")).toMatch(/On the hill, \d+ m up/);
+  });
+
+  it("opens on the place of a shared card, and ignores one it does not know", () => {
+    window.history.replaceState(null, "", "/?to=surin");
+    const { unmount } = render(<Arrive />);
+    expect(screen.getByRole("combobox")).toHaveValue("surin");
+    unmount();
+    window.history.replaceState(null, "", "/?to=nowhere");
+    render(<Arrive />);
+    expect(screen.getByRole("heading", { name: "Where are you going?" })).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
   });
 
   it("finds a hotel by name and takes its area with it", async () => {

@@ -296,9 +296,9 @@ test("somebody who has just landed gets the bus, alone or as four, and a taxi on
   await page.getByRole("button", { name: "Patong", exact: true }).click(); // its beach on the drawing
   await expect(page.getByRole("heading", { name: "Take the bus." })).toBeVisible();
   for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "One traveller more" }).click();
-  await expect(page.locator(".ar-mark[data-way=taxi]").nth(1)).toHaveAttribute("data-grade", "1"); // four big bags: two taxis
+  await expect(page.locator(".ar-mark[data-way=taxi][data-letter=B]")).toHaveAttribute("data-grade", "1"); // four big bags: two taxis
   for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "One big bag fewer" }).click();
-  await expect(page.locator(".ar-mark[data-way=taxi]").nth(1)).toHaveAttribute("data-grade", "2");
+  await expect(page.locator(".ar-mark[data-way=taxi][data-letter=B]")).toHaveAttribute("data-grade", "2");
   await expect(page.getByRole("heading", { name: "Take the bus." })).toBeVisible();
   await page.getByRole("combobox").selectOption("maikhao");
   await expect(page.getByRole("heading", { name: "Take a taxi." })).toBeVisible();
@@ -311,6 +311,32 @@ test("somebody who has just landed gets the bus, alone or as four, and a taxi on
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("the ride plays once by itself, stops when told, and stays still for somebody who asked for less motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, "/?to=patong");
+  await page.getByRole("combobox").selectOption("surin");
+  const late = page.getByRole("button", { name: "See the answer for the next bus" });
+  if (await late.count()) await late.click(); // the bus sleeps at night, whatever the hour this runs
+  const drive = page.getByRole("slider", { name: "Drive the bus" });
+  await expect.poll(async () => Number(await drive.inputValue())).toBeGreaterThan(30);
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  const at = await drive.inputValue();
+  await page.waitForTimeout(400);
+  expect(await drive.inputValue()).toBe(at);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("combobox").selectOption("kata");
+  await page.waitForTimeout(600);
+  await expect(drive).toHaveValue("0");
+});
+
+test("the card is a picture made on the phone, and it never names the hotel", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-24T05:00:00Z"));
+  await open(page, "/?to=patong");
+  const saved = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Share my bus card" }).click();
+  expect((await saved).suggestedFilename()).toBe("phuket-bus.png");
+});
+
 for (const [width, height] of [[2560, 1200], [1440, 789], [1024, 768], [390, 844], [320, 568]] as const) {
   test(`the arrival page keeps inside ${width}x${height} in three languages`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -318,19 +344,21 @@ for (const [width, height] of [[2560, 1200], [1440, 789], [1024, 768], [390, 844
     for (const lang of ["EN", "ไทย", "中文"]) {
       await page.getByRole("button", { name: lang, exact: true }).click();
       await page.getByRole("combobox").selectOption(lang === "EN" ? "rawai" : "naiharn");
-      for (const letter of ["B", "D"]) await page.getByRole("button", { name: new RegExp(`^${letter} `) }).click();
+      for (const letter of ["B", "D", "G"]) await page.getByRole("button", { name: new RegExp(`^${letter} `) }).click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       // The last language button is the first thing a narrow phone pushes off its edge.
       const last = (await page.getByRole("button", { name: "中文" }).boundingBox())!;
       expect(last.x + last.width).toBeLessThanOrEqual(width + 0.5);
       expect(await page.evaluate(() => { const s = document.querySelector(".ar")!; return s.scrollWidth - s.clientWidth; })).toBeLessThanOrEqual(0);
     }
-    // Six ways to go at most: no letter's name may run under the first column.
+    // Six ways to go at most: no letter's name may run into the first column, and no head out of its window.
     for (const [lang, place] of [["EN", "kata"], ["ไทย", "kata"], ["EN", "kathu"], ["EN", "oldtown"], ["EN", "chalong"]] as const) {
       await page.getByRole("button", { name: lang, exact: true }).click();
       await page.getByRole("combobox").selectOption(place);
-      expect(await page.evaluate(() => [...document.querySelectorAll(".ar-grades li button")].filter((row) =>
-        row.querySelector("strong > span")!.getBoundingClientRect().right > row.querySelector(".ar-mark")!.getBoundingClientRect().left).length)).toBe(0);
+      if (!(await page.locator(".ar-grades details[open]").count())) await page.locator(".ar-grades summary").click();
+      expect(await page.evaluate(() => [...document.querySelectorAll(".ar-grades tbody tr")].filter((row) =>
+        row.querySelector("th > span")!.getBoundingClientRect().right > row.querySelector(".ar-mark")!.getBoundingClientRect().left).length)).toBe(0);
+      expect(await page.evaluate(() => [...document.querySelectorAll(".rp-bus button")].filter((b) => b.scrollWidth > b.clientWidth).length)).toBe(0);
     }
     await expect(page.locator(".mn")).toHaveCount(width >= 900 ? 1 : 0);
   });

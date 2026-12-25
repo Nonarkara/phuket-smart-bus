@@ -6,7 +6,7 @@
  * The answer comes from trip.ts. The board for a rider who already stands at a
  * stop is PassengerApp, one link away.
  */
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "@fontsource/kanit/latin-400.css";
 import "@fontsource/kanit/latin-500.css";
 import "@fontsource/kanit/latin-600.css";
@@ -19,14 +19,18 @@ import { appPath } from "../../lib/paths";
 import { VisitorPrivacyNotice } from "../VisitorPrivacyNotice";
 import { AREA_GROUPS, AREA_NAMES, ARRIVE_TEXT, MANUAL_TEXT, type ArriveText } from "./arriveText";
 import { ArriveMap } from "./ArriveMap";
-import { gradeWays, LETTERS, perHead, type Letter, type Way } from "./grades";
+import { AsleepBus, Ride } from "./Ride";
+import { BusToy, calm, honk, hop } from "./Buses";
+import { busKg, carKg } from "./carbon";
+import { gradeWays, perHead, type Letter } from "./grades";
+import { Report } from "./Report";
 import { Manual } from "./Manual";
 import { clock, kmText } from "./NextBoard";
 import { usePageChrome, useMedia } from "./page";
 import { useRiderBoard, type RiderBoard } from "./riderBoard";
 import { agoText, readRiderLang, RIDER_LANGS, RIDER_TEXT, saveRiderLang, waitText, type RiderLang } from "./riderText";
 import { Sheet } from "./Sheet";
-import { AIRPORT_LINE, answer, areaOf, doubtful, FIND_CAR_MIN, HIRE_DESK_MIN, plain, searchStays, smartBus, stayOf, stopOf, TO_STOP_MIN, type Answer, type BusTrip, type Destination, type Range, type StayFile, type StayRow } from "./trip";
+import { AIRPORT_LINE, INLAND_STOPS, TOWN_STOPS, answer, areaOf, doubtful, FIND_CAR_MIN, HIRE_DESK_MIN, plain, searchStays, smartBus, stayOf, stopOf, TO_STOP_MIN, type Answer, type BusTrip, type Destination, type Range, type StayFile, type StayRow } from "./trip";
 
 /** Passport control, bags and customs. The traveller can change it. */
 const OUT_AFTER_MIN = 30;
@@ -63,7 +67,9 @@ export function Arrive() {
   const html = RIDER_LANGS.find((l) => l.id === lang)!.html;
   const desk = useMedia(DESK);
   const [help, setHelp] = useState(false);
-  const [to, setTo] = useState<Destination | null>(null);
+  // A shared card links to its place.
+  const [to, setTo] = useState<Destination | null>(() => areaOf(new URLSearchParams(window.location.search).get("to") ?? ""));
+  const onMove = useRef<((p: number) => void) | null>(null);
   const [people, setPeople] = useState(1);
   /** Null until the traveller says otherwise: one big bag each. */
   const [packed, setPacked] = useState<number | null>(null);
@@ -83,7 +89,7 @@ export function Arrive() {
   const screen = useRef<HTMLDivElement>(null);
   useEffect(() => { screen.current?.scrollTo?.(0, 0); }, [to]);
 
-  const map = <ArriveMap t={t} lang={lang} board={board} to={to} result={result} hits={hits.map((h) => h.d)} onPlace={(id) => setTo(areaOf(id))} />;
+  const map = <ArriveMap onMove={onMove} t={t} lang={lang} board={board} to={to} result={result} hits={hits.map((h) => h.d)} onPlace={(id) => setTo(areaOf(id))} />;
   const phone = (
     <div className={`ar${result ? ` is-${result.take}` : ""}`}>
       <header className="pa-top">
@@ -97,7 +103,7 @@ export function Arrive() {
       </header>
       <main>
         <Ask {...{ t, lang, to, setTo, typed, setTyped, hits, stays, people, setPeople, bags, setBags: setPacked, ready }} shift={(by) => setShift((s) => s + by)} />
-        {to && result ? <Result t={t} lang={lang} to={to} result={result} ready={ready} people={people} onReady={(min) => setShift((s) => s + ((min - ready + 1440) % 1440))}>{map}<WalkLink t={t} to={to} result={result} /></Result> : map}
+        {to && result ? <Result t={t} lang={lang} to={to} result={result} ready={ready} people={people} onMove={onMove} onReady={(min) => setShift((s) => s + ((min - ready + 1440) % 1440))}>{map}<WalkLink t={t} to={to} result={result} /></Result> : <><Meet t={t} lang={lang} />{map}</>}
         <About t={t} lang={lang} board={board} result={result} ready={ready} count={typeof stays === "string" ? 0 : stays.file.stays.length} />
       </main>
     </div>
@@ -237,25 +243,67 @@ function reasons({ take, because, bus, car, save, laterMin }: Answer, people: nu
   ].filter(Boolean);
 }
 
-function Result({ t, lang, to, result, ready, people, onReady, children }: { t: ArriveText; lang: RiderLang; to: Destination; result: Answer; ready: number; people: number; onReady: (min: number) => void; /** The drawing, right under the answer it shows. */ children: React.ReactNode }) {
+/** The three buses, waiting to be tapped. They are the key to the drawing under them. */
+function Meet({ t, lang }: { t: ArriveText; lang: RiderLang }) {
+  return (
+    <div className="ar-meet">
+      {(["smart", "town", "inland"] as const).map((kind) => (
+        <button key={kind} type="button" onClick={(e) => { honk(); hop(e.currentTarget.querySelector(".by-body")); }}>
+          <svg viewBox="-3 -73 158 75" aria-hidden="true"><BusToy kind={kind} /></svg>
+          <i className={`is-${kind}`} /><b>{t.long[kind]}</b> <span>{t.toward[kind]}{kind !== "smart" && `${STOP[lang]}${t.notTracked}`}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const CARBON = [
+  { name: "UK government factors, 2025", url: "https://greencalculus.com/data/business-travel-freight-logistics-emission-factors/" },
+  { name: "TGO", url: "https://www.nationthailand.com/news/policy/40059019" },
+  { name: "Phuket Smart Bus", url: "https://phuketsmartbus.com/about" },
+];
+/** Whole kilograms the bus spares each traveller, never rounded in its favour. Empty when it may spare none. */
+function spared(to: Destination, { bus, car }: Answer, people: number, t: ArriveText): string {
+  const [low, high] = busKg(to, bus!, car, people), byCar = carKg(to, car, people);
+  const [least, most] = [Math.floor(byCar - high), Math.floor(byCar - low)];
+  return most < 1 ? "" : least < 1 ? t.upTo(String(most)) : least === most ? String(most) : `${least}–${most}`;
+}
+
+function Result({ t, lang, to, result, ready, people, onMove, onReady, children }: { onMove: React.RefObject<((p: number) => void) | null>; t: ArriveText; lang: RiderLang; to: Destination; result: Answer; ready: number; people: number; onReady: (min: number) => void; /** The drawing, right under the answer it shows. */ children: React.ReactNode }) {
   const { take, bus, others, car } = result;
+  const [letter, setLetter] = useState<Letter>("G");
+  const grades = useRef<HTMLDivElement>(null);
+  const kg = take === "bus" ? spared(to, result, people, t) : "";
+  const ways = gradeWays(result, ready, people, to);
+  const share = async () => {
+    const { drawCard, sendCard } = await import("./card");
+    const way = ways.find((w) => w.grades)!;
+    const stop = bus && stopOf(bus);
+    const road = !bus || !stop ? [] : bus.kind === "smart" ? AIRPORT_LINE.poly.filter((_, i) => AIRPORT_LINE.cum[i]! <= AIRPORT_LINE.stops[bus.stop]!.alongM).map(([lat, lng]) => ({ lat: lat!, lng: lng! })) : (bus.kind === "town" ? TOWN_STOPS : INLAND_STOPS).slice(0, bus.stop + 1);
+    const place = AREA_NAMES[to.area]![lang], url = `https://bus.nonarkara.org/?to=${to.area}`;
+    const { save } = result;
+    await sendCard(await drawCard({ head: t.cardHead, place, money: save[1] > 0 ? t.cardMoney(save[0] > 0 ? range(perHead(save, people)) : t.upTo(baht(Math.round(save[1] / people)))) : range(perHead(bus!.fare, people)), carbon: kg && t.cardCarbon(kg), way, road, site: "bus.nonarkara.org" }), `${t.cardHead} ${place}.`, url);
+  };
   const head = take === "car" ? t.takeCar : result.because === "ride" ? t.takeRide : { smart: t.takeBus, town: t.takeTown, inland: t.takeInland }[bus!.kind];
   return (
     <>
       <section className="ar-answer" aria-live="polite" data-take={take} data-because={result.because}>
         <h2>{head}</h2>
         {take === "bus" && <strong>{money(result, people, t)}</strong>}
-        <p>{reasons(result, people, t, lang).join(lang === "zh" ? "" : " ").replace(/(\d) (?=min|h|นาที|ชม|分|小)/g, "$1\u00a0")}</p>
+        {kg && <button type="button" className="ar-kg" onClick={() => { setLetter("G"); grades.current?.scrollIntoView({ behavior: calm() ? "auto" : "smooth" }); }}>{t.lessCarbon(kg, people > 1)}</button>}
+        {result.because === "late" && <AsleepBus />}
+        <p>{result.because === "late" && `${t.asleep} `}{reasons(result, people, t, lang).join(lang === "zh" ? "" : " ").replace(/(\d) (?=min|h|นาที|ชม|分|小)/g, "$1\u00a0")}</p>
         {result.because === "late" && <button type="button" onClick={() => onReady(Math.floor((bus!.departMin - TO_STOP_MIN) / 15) * 15)}>{t.seeFirst}</button>}
       </section>
+      {take === "bus" && <Ride t={t} lang={lang} bus={bus!} onMove={onMove} />}
       {children}
+      <div ref={grades}><Report t={t} lang={lang} ways={ways} letter={letter} onLetter={setLetter} baht={range} sources={CARBON} onShare={take === "bus" ? share : null} /></div>
       <section className="ar-compare">
         <h3><span>{t.compare}</span> <small>{t.priceEach}</small></h3>
         <Lines t={t} lang={lang} ready={ready} buses={[...(bus ? [bus] : []), ...others]} car={car} people={people} />
         <p className="ar-fine">{t.legend} {t.carNote(car.rush)} {car.estimate && `${t.taxi}: ${t.estimatePrice}`}</p>
       </section>
       <Hidden t={t} />
-      <Grades t={t} lang={lang} ways={gradeWays(result, ready, people)} />
       <span className="sr-only">{to.name ?? AREA_NAMES[to.area]![lang]}</span>
     </>
   );
@@ -335,40 +383,6 @@ function Lines({ t, lang, ready, buses, car, people }: { t: ArriveText; lang: Ri
       {drive("taxi", t.taxi, car.taxi, car.endMin, FIND_CAR_MIN, "", car.estimate ? "≈ " : "")}
       {drive("rent", t.rent, car.rent, car.rentEndMin, HIRE_DESK_MIN, t.rentNote)}
     </ul>
-  );
-}
-
-/** Eight letters down, one column for each way, 1 to 3 in each. A line opens to say why. */
-function Grades({ t, lang, ways }: { t: ArriveText; lang: RiderLang; ways: Way[] }) {
-  const [open, setOpen] = useState<Letter | null>(null);
-  const facts = (l: Letter): string[] => {
-    if (l === "B") return ways.map((w) => `${t.short[w.id]} ${range(w.each)}`);
-    if (l === "D") return ways.filter((w) => w.grades && w.minutes).map((w) => `${t.short[w.id]} ${w.minutes![0] === w.minutes![1] ? "" : "≈ "}${waitText(RIDER_TEXT[lang], Math.round((w.minutes![0] + w.minutes![1]) / 2))}`);
-    return [];
-  };
-  return (
-    <section className="ar-grades" style={{ "--ways": ways.length } as React.CSSProperties}>
-      <h3>{t.gradeTitle}</h3>
-      <p className="ar-fine">{t.gradeNote}</p>
-      <div className="ar-ways" aria-hidden="true">{ways.map((w) => <span key={w.id} className={`is-${w.id}`}>{t.short[w.id]}</span>)}</div>
-      <ul>
-        {LETTERS.map((l) => (
-          <li key={l}>
-            <button type="button" aria-expanded={open === l} onClick={() => setOpen(open === l ? null : l)}>
-              <strong><b lang="en">{l}</b> <span>{t.letters[l]}</span></strong>
-              {ways.map((w) => (
-                <span key={w.id} className={`ar-mark is-${w.id}`} data-way={w.id} data-grade={w.grades?.[l] ?? ""}>
-                  <span className="sr-only">{t.short[w.id]} </span>{w.grades?.[l] ?? "–"}
-                  {w.grades && <i style={{ "--n": w.grades[l] } as React.CSSProperties} />}
-                </span>
-              ))}
-            </button>
-            {open === l && <p>{t.why[l]}{facts(l).length > 0 && <strong>{facts(l).map((f, i) => <Fragment key={i}>{i > 0 && " · "}<span>{f}</span></Fragment>)}</strong>}</p>}
-          </li>
-        ))}
-      </ul>
-      {ways.some((w) => !w.grades) && <p className="ar-fine">{t.notGraded}</p>}
-    </section>
   );
 }
 
