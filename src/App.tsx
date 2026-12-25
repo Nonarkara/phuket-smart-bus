@@ -49,6 +49,7 @@ const FleetConsole = lazy(() => import("./components/v2/FleetConsole").then((m) 
 const Study = lazy(() => import("./components/v2/Study").then((m) => ({ default: m.Study })));
 const Research = lazy(() => import("./components/v2/Research").then((m) => ({ default: m.Research })));
 const Opsim = lazy(() => import("./components/v2/Opsim").then((m) => ({ default: m.Opsim })));
+const OpsimCase = lazy(() => import("./components/v2/OpsimCase").then((m) => ({ default: m.OpsimCase })));
 const Plan = lazy(() => import("./components/v2/Plan").then((m) => ({ default: m.Plan })));
 const RoadSafety = lazy(() => import("./components/v2/RoadSafety").then((m) => ({ default: m.RoadSafety })));
 const DriverTablet = lazy(() => import("./components/v2/DriverTablet").then((m) => ({ default: m.DriverTablet })));
@@ -273,6 +274,10 @@ export default function App() {
   // /opsim/day — the riders missed hour by hour (this was /plan until 2026-12-24).
   if (pathname.startsWith("/opsim/day")) {
     return <Suspense fallback={<RouteLoading />}><Plan /></Suspense>;
+  }
+  // /opsim/case — the case for electric buses, from a few riders to every landing passenger.
+  if (pathname.startsWith("/opsim/case")) {
+    return <Suspense fallback={<RouteLoading />}><OpsimCase /></Suspense>;
   }
   if (pathname.startsWith("/opsim")) {
     return <Suspense fallback={<RouteLoading />}><Opsim /></Suspense>;

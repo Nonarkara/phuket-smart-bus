@@ -1,9 +1,10 @@
 import { appPath } from "../../lib/paths";
 
-export type PlanPage = "fleet" | "day" | "money" | "roads";
+export type PlanPage = "fleet" | "case" | "day" | "money" | "roads";
 
 const PAGES: [PlanPage, string, string][] = [
   ["fleet", "Add buses", "/opsim"],
+  ["case", "The case", "/opsim/case"],
   ["day", "Missed riders", "/opsim/day"],
   ["money", "One trip", "/roi"],
   ["roads", "Road safety", "/governor"],
