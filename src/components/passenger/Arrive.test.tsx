@@ -48,6 +48,16 @@ describe("Arrive", () => {
     expect(screen.getByText(/14,269/)).toBeInTheDocument();
   });
 
+  it("lets a night arrival see what the first bus would give", async () => {
+    vi.setSystemTime(new Date("2026-12-24T18:00:00Z")); // 01:00 in Bangkok
+    render(<Arrive />);
+    await userEvent.selectOptions(screen.getByRole("combobox"), "patong");
+    expect(screen.getByRole("heading", { name: "Take a taxi." })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "See the answer for the next bus" }));
+    expect(screen.getByText("Out at 08:00")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Take the bus." })).toBeInTheDocument();
+  });
+
   it("grades every way on eight letters, and says why when one is opened", async () => {
     render(<Arrive />);
     await userEvent.selectOptions(screen.getByRole("combobox"), "patong");

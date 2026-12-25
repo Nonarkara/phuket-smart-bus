@@ -45,6 +45,7 @@
 .ar-answer[data-take="car"] { background: var(--deep); color: #fff; }
 .ar-answer h2 { font-size: var(--t-display); font-weight: 600; line-height: 1; letter-spacing: -.02em; text-wrap: balance; }
 .ar-answer p { margin-top: 8px; line-height: 1.35; }
+.ar-answer button { min-height: 44px; margin-top: 6px; color: inherit; text-align: left; text-decoration: underline; text-underline-offset: .22em; }
 .ar-answer[data-because="ride"] h2, .ar :lang(th) .ar-answer h2 { font-size: var(--t-hero); }
 
 .ar-compare { padding: 14px 20px 18px; background: #fff; }

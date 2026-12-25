@@ -26,7 +26,7 @@ import { usePageChrome, useMedia } from "./page";
 import { useRiderBoard, type RiderBoard } from "./riderBoard";
 import { agoText, readRiderLang, RIDER_LANGS, RIDER_TEXT, saveRiderLang, waitText, type RiderLang } from "./riderText";
 import { Sheet } from "./Sheet";
-import { AIRPORT_LINE, answer, areaOf, FIND_CAR_MIN, HIRE_DESK_MIN, plain, searchStays, smartBus, stayOf, TOWN_STOPS, type Answer, type BusTrip, type Destination, type Range, type StayFile, type StayRow } from "./trip";
+import { AIRPORT_LINE, answer, areaOf, FIND_CAR_MIN, HIRE_DESK_MIN, plain, searchStays, smartBus, stayOf, TO_STOP_MIN, TOWN_STOPS, type Answer, type BusTrip, type Destination, type Range, type StayFile, type StayRow } from "./trip";
 
 /** Passport control, bags and customs. The traveller can change it. */
 const OUT_AFTER_MIN = 30;
@@ -90,7 +90,7 @@ export function Arrive() {
       </header>
       <main>
         <Ask {...{ t, lang, to, setTo, stays, people, setPeople, bags, setBags: setPacked, ready }} shift={(by) => setShift((s) => s + by)} />
-        {to && result && <Result t={t} lang={lang} to={to} result={result} ready={ready} people={people} />}
+        {to && result && <Result t={t} lang={lang} to={to} result={result} ready={ready} people={people} onReady={(min) => setShift((s) => s + ((min - ready + 1440) % 1440))} />}
         <ArriveMap t={t} lang={lang} board={board} to={to} result={result} onPlace={(id) => setTo(areaOf(id))} />
         {to && result && <WalkLink t={t} to={to} result={result} />}
         <About t={t} lang={lang} board={board} result={result} ready={ready} count={typeof stays === "string" ? 0 : stays.file.stays.length} />
@@ -212,7 +212,7 @@ function reasons({ take, because, bus, car, saveThb, laterMin }: Answer, people:
   return [t.noSaving(kmText(bus!.walkM!))];
 }
 
-function Result({ t, lang, to, result, ready, people }: { t: ArriveText; lang: RiderLang; to: Destination; result: Answer; ready: number; people: number }) {
+function Result({ t, lang, to, result, ready, people, onReady }: { t: ArriveText; lang: RiderLang; to: Destination; result: Answer; ready: number; people: number; onReady: (min: number) => void }) {
   const { take, bus, other, car } = result;
   const head = take === "car" ? t.takeCar : result.because === "ride" ? t.takeRide : bus!.kind === "town" ? t.takeTown : t.takeBus;
   return (
@@ -220,6 +220,7 @@ function Result({ t, lang, to, result, ready, people }: { t: ArriveText; lang: R
       <section className="ar-answer" aria-live="polite" data-take={take} data-because={result.because}>
         <h2>{head}</h2>
         <p>{reasons(result, people, t, lang).join(lang === "zh" ? "" : " ").replace(/(\d) (?=min|h|นาที|ชม|分|小)/g, "$1\u00a0")}</p>
+        {result.because === "late" && <button type="button" onClick={() => onReady(Math.floor((bus!.departMin - TO_STOP_MIN) / 15) * 15)}>{t.seeFirst}</button>}
       </section>
       <section className="ar-compare">
         <h3><span>{t.compare}</span> <small>{t.priceEach}</small></h3>
