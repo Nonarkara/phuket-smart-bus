@@ -4871,16 +4871,17 @@ a { color: var(--amber-text); }
 .v2-hour-plan > header { padding: 14px 18px 10px; display: flex; align-items: baseline; justify-content: space-between; }
 .v2-hour-plan > header small { color: var(--ax-ink-3); font-size: var(--t-micro); }
 .v2-hour-plan__legend,
-.v2-hour-plan button { display: grid; grid-template-columns: 1fr .8fr .7fr .65fr; align-items: center; text-align: right; }
+.v2-hour-plan .v2-hour-plan__row { display: grid; grid-template-columns: 1fr .8fr .7fr .65fr; align-items: center; text-align: right; }
 .v2-hour-plan__legend { padding: 0 18px 6px; color: var(--ax-ink-3); font: 700 var(--t-micro)/1 var(--font-body); text-transform: uppercase; }
 .v2-hour-plan__legend span:first-child,
-.v2-hour-plan button strong { text-align: left; }
-.v2-hour-plan button { width: 100%; min-height: 40px; padding: 0 18px; border: 0; border-top: 1px solid var(--ax-line); background: transparent; color: var(--ax-ink-2);  font-size: var(--t-micro); cursor: pointer; }
-.v2-hour-plan button:hover,
-.v2-hour-plan button.is-now { background: var(--ax-paper); color: var(--ax-ink); }
-.v2-hour-plan button.is-now strong::after { content: " NOW"; color: var(--ax-accent); font-size: var(--t-micro); }
-.v2-hour-plan button b { color: var(--ax-accent); }
-.v2-hour-plan button.is-short b { color: var(--ax-neg); }
+.v2-hour-plan .v2-hour-plan__row strong { text-align: left; }
+.v2-hour-plan .v2-hour-plan__row { width: 100%; min-height: 40px; padding: 0 18px; border: 0; border-top: 1px solid var(--ax-line); background: transparent; color: var(--ax-ink-2);  font-size: var(--t-micro); }
+.v2-hour-plan button.v2-hour-plan__row { cursor: pointer; }
+.v2-hour-plan button.v2-hour-plan__row:hover,
+.v2-hour-plan .v2-hour-plan__row.is-now { background: var(--ax-paper); color: var(--ax-ink); }
+.v2-hour-plan .v2-hour-plan__row.is-now strong::after { content: " NOW"; color: var(--ax-accent); font-size: var(--t-micro); }
+.v2-hour-plan .v2-hour-plan__row b { color: var(--ax-accent); }
+.v2-hour-plan .v2-hour-plan__row.is-short b { color: var(--ax-neg); }
 
 /* Panel internal section rows (common spacing) */
 .v2 .v2-panel__section {
@@ -7393,7 +7394,7 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-fleet__problem-pill {
   font-size: var(--t-micro);
 }
-.v2--operations .v2-hour-plan button,
+.v2--operations .v2-hour-plan .v2-hour-plan__row,
 .v2--operations .v2-fleet__driver-name,
 .v2--operations .v2-fleet__route-dir,
 .v2--operations .v2-fleet__load-num,
@@ -8023,7 +8024,7 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
     font-size: 13px;
   }
 
-  .v2--operations .v2-hour-plan button,
+  .v2--operations .v2-hour-plan .v2-hour-plan__row,
   .v2--operations .v2-fleet__row,
   .v2--operations .v2-fleet__driver-name,
   .v2--operations .v2-fleet__route-dir,
@@ -8032,7 +8033,7 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
     font-size: 15px;
   }
 
-  .v2--operations .v2-hour-plan button { min-height: 44px; }
+  .v2--operations .v2-hour-plan .v2-hour-plan__row { min-height: 44px; }
   .v2--operations .v2-fleet__row { min-height: 44px; }
 }
 
@@ -8594,8 +8595,8 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-equation__operator { font-size: var(--t-lead); }
 .v2--operations .v2-hour-plan > header small { font-size: var(--t-micro); }
 .v2--operations .v2-hour-plan__legend { font-size: var(--t-micro); }
-.v2--operations .v2-hour-plan button { font-size: var(--t-body); min-height: 42px; }
-.v2--operations .v2-hour-plan button.is-now strong::after { font-size: var(--t-micro); }
+.v2--operations .v2-hour-plan .v2-hour-plan__row { font-size: var(--t-body); min-height: 42px; }
+.v2--operations .v2-hour-plan .v2-hour-plan__row.is-now strong::after { font-size: var(--t-micro); }
 
 /* ── Demand-vs-supply balance chart ──────────────────────────────────────── */
 .v2-balance {
@@ -8645,12 +8646,12 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
   border: 0;
   background: transparent;
   color: inherit;
-  cursor: pointer;
 
   min-width: 0;
 }
-.v2-balance__col:hover .v2-balance__up,
-.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255, 0.06); }
+button.v2-balance__col { cursor: pointer; }
+button.v2-balance__col:hover .v2-balance__up,
+button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255, 0.06); }
 .v2-balance__col.is-now .v2-balance__up,
 .v2-balance__col.is-now .v2-balance__down { background: rgba(70, 185, 134, 0.12); }
 .v2-balance__col.is-now .v2-balance__hour { color: var(--ax-accent); font-weight: 800; }

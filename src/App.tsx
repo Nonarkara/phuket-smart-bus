@@ -271,6 +271,13 @@ export default function App() {
 
   // /opsim — add buses, see the money. Before /ops, whose prefix it shares.
   // /opsim/day — the riders missed hour by hour (this was /plan until 2026-12-24).
+  // /opsim/replay — a modelled day on a clock the reader moves (a mode of /ops until 2026-12-26).
+  if (pathname.startsWith("/opsim/replay")) {
+    return <>
+      <Suspense fallback={<RouteLoading />}><DashboardV2 source="sim" /></Suspense>
+      {DEMO_MODE && <DemoCaption />}
+    </>;
+  }
   if (pathname.startsWith("/opsim/day")) {
     return <Suspense fallback={<RouteLoading />}><Plan /></Suspense>;
   }
@@ -311,18 +318,12 @@ export default function App() {
 
   // v2 dashboard at /v2 path
   if (pathname.startsWith("/v2")) {
-    return <>
-      <Suspense fallback={<RouteLoading />}><DashboardV2 /></Suspense>
-      {DEMO_MODE && <DemoCaption />}
-    </>;
+    return <Suspense fallback={<RouteLoading />}><DashboardV2 source="live" /></Suspense>;
   }
 
   // Full-screen ops dashboard — DashboardV2 with Axiom styling
   if (isOps) {
-    return <>
-      <Suspense fallback={<RouteLoading />}><DashboardV2 /></Suspense>
-      {DEMO_MODE && <DemoCaption />}
-    </>;
+    return <Suspense fallback={<RouteLoading />}><DashboardV2 source="live" /></Suspense>;
   }
 
   // Mobile: render tourist app directly
@@ -354,7 +355,7 @@ export default function App() {
       </a>
       <nav className="desktop-rider__nav" aria-label="Other surfaces">
         <a href={appPath("/ops")}>OPS</a>
-        <a href={appPath("/opsim")}>PLAN</a>
+        <a href={appPath("/opsim")}>SIMULATOR</a>
         <a href={`${appPath("/v2")}?view=toolkit`}>TOOLKIT</a>
         <a href={appPath("/roi")}>ROI</a>
         <a href={appPath("/governor")}>IMPACT</a>

@@ -12,7 +12,7 @@
  * MODELLED — the passenger counters read zero — so every rider figure is a
  * range (half to double the model's capture rates) and says so.
  */
-import { PlanNav } from "./PlanNav";
+import { MainNav, systemHome, systemName } from "./MainNav";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setMeasuredAirportSupply } from "../../engine/fleetSimulator";
 import { CAPTURE_SCALES, type Band } from "../../engine/planner";
@@ -123,16 +123,8 @@ export function Plan() {
   const drawW = Math.floor(design - gutter * 2);
   const aria = `A typical ${word}: the airport road on the island, the day's buses as lines, and the riders missed at each end by the hour. Modelled.`;
 
-  const brand = <a className="plan__brand" href={appPath("/ops")}>Phuket Smart Bus</a>;
-  const nav = (
-    <nav className="plan__nav" aria-label="Screens">
-      <a href={appPath("/ops")}>Now</a>
-      <a href={appPath("/fleet")}>Buses</a>
-      <a href={appPath("/research")}>Trips</a>
-      <a href={appPath("/opsim")} aria-current="page">Plan</a>
-    </nav>
-  );
-  const pages = <PlanNav current="day" className="plan__seg plan__pages" />;
+  const brand = <a className="plan__brand" href={systemHome("day")}>{systemName("day")}</a>;
+  const nav = <MainNav current="day" className="plan__nav" />;
   const controls = (
     <div className="plan__controls">
       <div role="group" aria-label="Weekday" className="plan__seg">
@@ -147,7 +139,7 @@ export function Plan() {
     </div>
   );
   const bar = (withControls: boolean) => (
-    <header className="plan__bar">{brand}{nav}{mode !== "tall" && pages}{withControls && controls}</header>
+    <header className="plan__bar">{brand}{nav}{withControls && controls}</header>
   );
   const oneLine = d && (
     <p className="plan__basis">
@@ -156,7 +148,7 @@ export function Plan() {
   );
 
   return (
-    <div className="plan" ref={shell}>
+    <div className="plan is-sim" ref={shell}>
       <div className="plan__zoom" style={{ zoom, "--plan-gutter": `${gutter}px` } as React.CSSProperties}>
         <h1 className="plan__sr">Plan: demand and supply</h1>
 
@@ -196,7 +188,7 @@ export function Plan() {
               {bar(false)}
               <TallIsland width={Math.floor(design)} label="The island and the airport road, Airport at the north end and Rawai at the south." />
             </div>
-            <div className="plan__tall-controls">{pages}{controls}</div>
+            <div className="plan__tall-controls">{controls}</div>
             <main className="plan__main">
               <TallChart d={d} width={drawW} label={aria} />
               <Key wide={false} />

@@ -17,7 +17,6 @@ import { AIRPORT_PUBLISHED } from "../../engine/publishedRunning";
 import { appPath } from "../../lib/paths";
 import { BusColumns, RoadBand } from "./OpsimDrawing";
 import { COST_INK, COST_NAMES, MoneyChart } from "./OpsimMoney";
-import { PlanNav } from "./PlanNav";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "@fontsource/kanit/thai-500.css";
 import "./opsim.css";
@@ -616,7 +615,7 @@ function Riders({ i }: { i: Inputs }) {
 
 export function Opsim() {
   return (
-    <SeaFrame place="plan" title="Add buses and see the money" className="os" controls={<PlanNav current="fleet" className="sea__seg" />}>
+    <SeaFrame place="fleet" title="Add buses and see the money" className="os">
       {(room) => <Page {...room} />}
     </SeaFrame>
   );

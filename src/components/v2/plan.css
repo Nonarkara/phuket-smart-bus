@@ -16,6 +16,7 @@
   --paper: #eaf5f2;
   --quiet: #a9c4c2;
   --line: #25454f;
+  --shore: #7fd6cf;
   --bus: #ffdf2b;
   --warn: #ff9d7a;
   --font-display: "Kanit", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -57,8 +58,8 @@
 .pd .pd-road { fill: none; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .pd .pd-road.is-casing { stroke: var(--sea); stroke-width: 9px; }
 .pd .pd-road.is-other { stroke-width: 2.2px; stroke-opacity: 0.5; }
-.pd .pi-water { fill: none; stroke: #7fd6cf; stroke-width: 1.1px; vector-effect: non-scaling-stroke; }
-.pd-grid { stroke: #7fd6cf; stroke-opacity: 0.12; }
+.pd .pi-water { fill: none; stroke: var(--shore); stroke-width: 1.1px; vector-effect: non-scaling-stroke; }
+.pd-grid { stroke: var(--shore); stroke-opacity: 0.12; }
 .pd-grid.is-hour { stroke-opacity: 0.24; }
 .pd-stop { fill: var(--sea); stroke: var(--paper); stroke-width: 2; }
 .pd-place { font-size: var(--t-body); font-weight: 500; stroke: var(--sea); stroke-width: 7px; paint-order: stroke; stroke-linejoin: round; }
@@ -150,9 +151,6 @@
 .plan__top .plan__brand, .plan__top .plan__nav a, .plan__top .plan__seg :is(button, a) { text-shadow: 0 0 10px var(--sea), 0 0 3px var(--sea); }
 .plan__top.is-tall .plan__bar { flex-direction: column; align-items: flex-start; }
 .plan__top.is-wall .plan__seg :is(button, a) { min-width: 40px; padding: 0 8px; }
-.plan__pages { margin-left: auto; }
-.plan__tall-controls .plan__pages { margin: 0 0 0 -8px; gap: 0; }
-.plan__tall-controls .plan__pages a { font-size: var(--t-label); padding: 0 8px; white-space: nowrap; }
 .plan__top.is-tall .plan__nav { margin-left: -10px; }
 .plan__tall-controls { padding: 4px var(--plan-gutter, 20px) 0; }
 .plan__tall-controls .plan__controls { margin-left: 0; width: 100%; gap: 0; flex-direction: column; align-items: flex-start; }

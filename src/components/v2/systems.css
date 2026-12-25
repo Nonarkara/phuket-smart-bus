@@ -1,0 +1,44 @@
+/* Two systems, one drawing hand. /ops is the night sea: what happened. /opsim
+   is the red of the ฿100 note: what would happen if. Rules: STYLE.md, "Two systems". */
+.sea.is-sim, .plan.is-sim, .v2.now.is-sim {
+  --sea: #450f20;
+  --paper: #fff0e8;
+  --quiet: #e2b4ae;
+  --line: #8fe0c0;
+  --shore: #8fe0c0;
+  --hair: #6f3342;
+  --warn: #ffa877;
+
+  --now-tile: #5a1a2d;
+  --now-raised: #75293d;
+  --now-hover: #8f3d4f;
+  --now-stripe: rgba(255, 168, 119, .1);
+
+  --land-0: #6d2438;
+  --land-1: #7d2f43;
+  --land-2: #8f3d4f;
+  --land-3: #a24e5c;
+  --land-4: #b5636c;
+  --land-5: #c97d80;
+  --land-6: #dd9d99;
+}
+.plan.is-sim { --line: #6f3342; } /* .plan draws its hairlines with --line and its shore with --shore */
+
+/* The door stands in the colour of the room it opens on. */
+.now-nav a.now-nav__door:not([aria-current]) { margin-left: 10px; padding: 0 14px; background: #7d2f43; color: #fff; font-weight: 500; text-decoration: none; }
+.now-nav a.now-nav__door:not([aria-current]):hover { background: #a24e5c; }
+.is-sim .now-nav a.now-nav__door:not([aria-current]) { background: #1b4a57; }
+.is-sim .now-nav a.now-nav__door:not([aria-current]):hover { background: #286372; }
+
+/* On a phone the places run on to a second line; none is cut off at the edge. */
+.sea.is-tall .now-nav, .plan__top.is-tall .now-nav { flex-wrap: wrap; }
+.sea.is-tall .now-nav a.now-nav__door:not([aria-current]), .plan__top.is-tall .now-nav a.now-nav__door:not([aria-current]) { margin-left: 8px; }
+/* The simulator has more places, so a wide page writes the day over its drawing. */
+@media (min-width: 720px) { .v2.now.is-sim .nb-date { display: none; } .v2.now.is-sim .nb-clock { margin-left: auto; } }
+@media (min-width: 720px) and (max-width: 1199px) { .is-sim .nb-mast .now-nav a { padding: 0 6px; font-size: var(--t-body); } }
+@media (max-width: 719px) {
+  .v2.now .nb-day { display: none; }
+  .v2.now.is-sim .now-nav--foot { display: none; }
+  .v2.now.is-sim .now-nav--head { display: flex; flex-wrap: wrap; order: 5; grid-column: 1 / -1; margin: 4px 0 0 -8px; }
+  .v2.now:not(.is-sim) .now-nav--foot a.now-nav__door:not([aria-current]) { margin: 0; }
+}

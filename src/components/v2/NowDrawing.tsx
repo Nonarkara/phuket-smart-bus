@@ -14,7 +14,7 @@ import { ems, matrixOf, noseTurn, toKm, toPage, type View } from "../passenger/v
 
 export type DrawnBus = { id: string; plate: string; lat: number; lng: number; heading: number; moving: boolean; airportLine: boolean };
 
-export const LAND = ["#17424a", "#1d4f54", "#255e5f", "#306f6b", "#40817a", "#57968c", "#76aea2"];
+export const LAND = ["#17424a", "#1d4f54", "#255e5f", "#306f6b", "#40817a", "#57968c", "#76aea2"].map((sea, i) => `var(--land-${i}, ${sea})`); // red on /opsim: systems.css
 /** The road's reach in kilometres: south from the airport, and west from 98.28 E. */
 export const SOUTH_KM = 37.27;
 export const WEST_KM = [-6.42, 0.57] as const;

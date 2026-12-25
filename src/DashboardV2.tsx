@@ -1,15 +1,11 @@
 /**
- * Phuket Smart Bus v2 — One Page, One Story
+ * The clockwork behind two pages that share one drawing and nothing else:
  *
- * The simulation IS the product. Watch a day unfold:
- * Flights land → Passengers arrive → Buses collect them → Revenue accumulates
+ *   /ops           source "live": the real buses, on the real clock.
+ *   /opsim/replay  source "sim":  a modelled day, on a clock the reader moves.
  *
- * Every number traces back to the demand-supply chain. Nothing decorative.
- *
- * Two views on the same engine:
- *   · Operations (default) — three columns: demand / map+fleet / supply
- *
- * Switching views does NOT alter the simulation clock — both views share it.
+ * Which one it is comes from the address and never changes while the page is
+ * open. /v2?view=toolkit shows the research panel in the older frame.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -48,7 +44,7 @@ import { getHeadlineMetrics } from "./engine/headlineMetrics";
 import { BUS_LINES, countOnMap, getOwnMapVehicles } from "./engine/mapVehicleSnapshot";
 import { getHourlyBalance, getOperatorFleet, getHourPeaks } from "./engine/v2OpsPanel";
 import { flightGapNote } from "./engine/nowReadout";
-import { Counter } from "./components/v2/V2Shared";
+import { scrubToHour } from "./components/v2/scrubToHour";
 import { AlsoHere, Evidence, LiveBusCard, LiveTotals, NowScreen, type NowLive } from "./components/v2/NowScreen";
 import { V2LiveMap, type V2MapHandle } from "./components/v2/V2LiveMap";
 import { SimulationControls } from "./components/v2/SimulationControls";
@@ -65,20 +61,15 @@ import { LiveFeedBar } from "./components/v2/LiveFeedBar";
 import { LiveServiceBlock } from "./components/v2/LiveServiceBlock";
 import { appPath, researchPath } from "./lib/paths";
 
-type ViewMode = "operations" | "toolkit" | "live";
+type ViewMode = "operations" | "toolkit";
 
-/** LIVE = real PKSB buses on the real clock; SIMULATION = the replay engine. */
-type OpsSource = "live" | "sim";
+/** "live" = real PKSB buses on the real clock (/ops); "sim" = the modelled day (/opsim/replay). */
+export type OpsSource = "live" | "sim";
 
-/** LIVE, unless the reader asks for SIMULATION (`?source=sim`, or `?demo=`).
- *  The console never changes to SIMULATION by itself. It used to when no bus
- *  was reporting or the feed was down for two minutes: a modelled fleet and
- *  modelled baht then replaced the real ones on a wall nobody was touching.
- *  LIVE has its own words for "connecting", "quiet" and "unreachable". */
-function getInitialSource(): OpsSource {
-  if (typeof window === "undefined") return "live";
-  const params = new URLSearchParams(window.location.search);
-  return params.has("demo") || params.get("source") === "sim" ? "sim" : "live";
+/** The simulator opens at this hour of the day, not on the empty road of 05:30. */
+function openReplay() {
+  const now = getBangkokNowFractionalMinutes();
+  setSimulatedMinutes(now < 480 ? 720 : now);
 }
 
 function hhmm(min: number): string {
@@ -87,8 +78,7 @@ function hhmm(min: number): string {
 
 function getInitialViewMode(): ViewMode {
   if (typeof window === "undefined") return "operations";
-  const requested = new URLSearchParams(window.location.search).get("view");
-  return requested === "toolkit" ? requested : "operations";
+  return new URLSearchParams(window.location.search).get("view") === "toolkit" ? "toolkit" : "operations";
 }
 
 /** 1440×900 is the design reference; wall screens scale up, never down.
@@ -107,8 +97,10 @@ function formatClockLabel(min: number): string {
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-export default function DashboardV2() {
-  const [viewMode, setViewMode] = useState<ViewMode>(getInitialViewMode);
+export default function DashboardV2({ source }: { source: OpsSource }) {
+  const [viewMode, setViewMode] = useState<ViewMode>(() => (source === "live" ? getInitialViewMode() : "operations"));
+  // Before anything reads the clock. The scripted demo brings its own.
+  useState(() => { if (source === "sim" && !new URLSearchParams(window.location.search).has("demo")) openReplay(); });
   const [simDay, setSimDayState] = useState(() => getSimulationDay());
   const [state, setState] = useState(() => computeSimState());
   const [metrics, setMetrics] = useState(() => getHeadlineMetrics());
@@ -195,11 +187,6 @@ export default function DashboardV2() {
 
   const currentHourBucket = hourlyFlights[Math.floor(state.simMinutes / 60) % 24] ?? hourlyFlights[0];
   const responsePct = state.paxWantBus > 0 ? Math.round((state.paxBoarded / state.paxWantBus) * 100) : 100;
-  // Honest split: "waiting" is the queue RIGHT NOW; "walked away" is
-  // cumulative abandonment. The old serviceGap (demand − boarded) summed
-  // both into one fake "waiting" number.
-  const serviceGap = state.paxAtAirport;
-  const standbyBusesNeeded = Math.ceil(serviceGap / 25);
   const currentDemandPax = currentHourBucket?.arrivalPax ?? 0;
 
   // Hourly demand-supply balance rows. Memoized by the engine.
@@ -240,29 +227,30 @@ export default function DashboardV2() {
 
   const [isTelemetryModalOpen, setIsTelemetryModalOpen] = useState(false);
 
-  // ── LIVE ⇄ SIMULATION ──────────────────────────────────────────────────
-  // The tracker is polled for as long as the console is open. The week
-  // archive is /api/collect/tick (a minute cron), not this screen.
-  const [source, setSource] = useState(getInitialSource);
+  // The tracker and the day's record are polled for as long as the real day is
+  // open. The simulator asks neither. The week archive is /api/collect/tick (a
+  // minute cron), not this screen.
   const [live, setLive] = useState(() => getLiveFeedState());
   useEffect(() => {
+    if (source !== "live") return;
     const stop = startLiveFeed();
     const refresh = () => setLive(getLiveFeedState());
     const unsubscribe = subscribeLiveFeed(refresh);
     const tick = setInterval(refresh, 1000); // "feed 6s old", "seen 40s" tick
     return () => { stop(); unsubscribe(); clearInterval(tick); };
-  }, []);
+  }, [source]);
   // The day's SERVICE, from the record: which trips the buses ran, how long
   // they took, what is still due. The tracker says where the buses are; this
   // says what the service did. Polled on its own, slower cadence — the record
   // does not change by the second.
   const [service, setService] = useState(() => getLiveServiceState());
   useEffect(() => {
+    if (source !== "live") return;
     const stop = startLiveService();
     const refresh = () => setService(getLiveServiceState());
     const unsubscribe = subscribeLiveService(refresh);
     return () => { stop(); unsubscribe(); };
-  }, []);
+  }, [source]);
   // Today's runs along the airport road, from the same record. An answer that
   // fails keeps the last lines of the same day; a new day starts without any.
   const [today, setToday] = useState<{ date: string; runs: BusRun[] | null; readAt: number; failed: boolean } | null>(null);
@@ -308,22 +296,9 @@ export default function DashboardV2() {
   const tripBasis = recordTrips !== null ? recordLabel : observedBasis;
   const kmBasis = recordKm !== null ? recordLabel : observedBasis;
 
-  const chooseSource = (next: OpsSource) => {
-    clearFocus(); // a bus of one source is not a bus of the other
-    // The replay opens at this hour of the day, not on the empty road of 05:30.
-    if (next === "sim" && source === "live") {
-      const now = getBangkokNowFractionalMinutes();
-      setSimulatedMinutes(now < 480 ? 720 : now);
-    }
-    setSource(next);
-    const url = new URL(window.location.href);
-    url.searchParams.set("source", next);
-    window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
-  };
-
   // LIVE runs the demand model on the real Bangkok clock and today's weekday,
   // so the flight board, equation and balance chart describe THIS hour while
-  // the map shows real buses. Leaving LIVE hands the replay clock back.
+  // the map shows real buses. Leaving hands the replay clock back.
   useEffect(() => {
     if (source !== "live") return;
     const dow = bangkokDow(Date.now());
@@ -339,20 +314,7 @@ export default function DashboardV2() {
     };
   }, [source]);
 
-  // Any "replay this hour" click (hour tables, balance chart, flight board)
-  // made while LIVE switches to SIMULATION at that hour. It is not written to
-  // the address: one stray click must not keep a wall on SIMULATION after a reload.
-  useEffect(() => {
-    const onScrub = () => {
-      if (sourceRef.current !== "live") return;
-      setFocus({ id: null, pinned: false });
-      setSource("sim");
-    };
-    window.addEventListener("pksb:scrub-to-hour", onScrub);
-    return () => window.removeEventListener("pksb:scrub-to-hour", onScrub);
-  }, []);
-
-  const handleViewModeChange = (next: Exclude<ViewMode, "live">) => {
+  const handleViewModeChange = (next: ViewMode) => {
     setViewMode(next);
     const url = new URL(window.location.href);
     if (next === "operations") url.searchParams.delete("view");
@@ -461,9 +423,8 @@ export default function DashboardV2() {
     };
   }, []);
 
-  const replayControls = (layout: "bar" | "tile" | "compact") => (
+  const replayControls = (
     <SimulationControls
-      layout={layout}
       clockState={clockState}
       onClockStateChange={setClockState}
       simDay={simDay}
@@ -492,7 +453,7 @@ export default function DashboardV2() {
     </>
   );
 
-  if (viewMode === "operations" || viewMode === "live") {
+  if (viewMode === "operations") {
     const isLive = source === "live";
     const tracked = isLive && liveAvailable && live.status === "live";
     const nowLive: NowLive | null = isLive ? {
@@ -504,11 +465,13 @@ export default function DashboardV2() {
       tripBasis,
       km: observedKm,
       kmBasis,
+      // Until 03:00 the page still shows yesterday's service, and the model has started a new day.
+      missed: state.simMinutes >= 180 && state.paxAbandoned > 0 ? { riders: state.paxAbandoned, against: getLiveAirportSupply() ? "record" : "timetable" } : null,
     } : null;
     const sources = (
       <Evidence id="sources" title="Where these numbers come from">
-        {isLive ? feedBar : <p>The buses follow the recorded service or the published timetable along the real roads. Riders, boardings and fares are modelled from the flight schedule.</p>}
-        <AlsoHere onView={handleViewModeChange} onDevices={isLive ? undefined : () => setIsTelemetryModalOpen(true)} />
+        {isLive ? feedBar : <p>The buses follow the recorded service or the published timetable along the real roads. Riders, boardings and fares are modelled from the flight schedule. No bus here is a real one: <a href={appPath("/ops")}>those are on Live buses</a>.</p>}
+        {isLive && <AlsoHere onDevices={() => setIsTelemetryModalOpen(true)} />}
       </Evidence>
     );
     // Counted from the frame the map painted, so the key and the map agree.
@@ -517,7 +480,7 @@ export default function DashboardV2() {
     const drawn = (isLive ? getLiveMapVehicles() : getOwnMapVehicles(state.simMinutes).filter((v) => BUS_LINES.has(v.route)))
       .map((v) => ({ id: v.id, plate: v.plate ?? "", lat: v.lat, lng: v.lng, heading: v.heading, moving: v.status === "moving", airportLine: v.route === "rawai-airport" }));
     return (
-      <div className="v2 v2--operations now" style={{ zoom: opsScale }} data-source={source}>
+      <div className={`v2 v2--operations now ${isLive ? "" : "is-sim"}`} style={{ zoom: opsScale }} data-source={source}>
         <NowScreen
           width={width / opsScale}
           height={height / opsScale}
@@ -537,7 +500,6 @@ export default function DashboardV2() {
           busCard={!focus.id ? null : isLive
             ? <LiveBusCard row={liveSummary.rows.find((r) => `live-${r.plate}` === focus.id) ?? null} pinned={focus.pinned} onClose={clearFocus} />
             : <BusPlanPanel row={focusedRow} pinned={focus.pinned} onClose={clearFocus} />}
-          onSource={chooseSource}
           hour={currentBalance}
           live={nowLive}
           replay={isLive ? null : {
@@ -559,7 +521,7 @@ export default function DashboardV2() {
             },
             busesOut: operatorRows.length,
           }}
-          replayControls={isLive ? null : replayControls("compact")}
+          replayControls={isLive ? null : replayControls}
           streetMap={
             <>
               <V2LiveMap
@@ -587,19 +549,22 @@ export default function DashboardV2() {
               <LiveTotals live={nowLive} />
             </Evidence>
           )}
-          <Evidence id="seats-by-hour" title="Seats by hour" size="tall" modelled>
+          <Evidence id="seats-by-hour" title={isLive ? "Riders missed, hour by hour" : "Seats by hour"} size="tall" modelled>
             <p className="nb-basis">{flightGapNote()}</p>
             <OperatingEquation rows={hourlyBalance} simMinutes={state.simMinutes} flights={dailyFlights} supplyBasis={supplyBasis} />
-            <HourAnalysis rows={hourlyBalance} simMinutes={state.simMinutes} flights={dailyFlights} />
+            <HourAnalysis rows={hourlyBalance} simMinutes={state.simMinutes} onHour={isLive ? undefined : scrubToHour} />
+            {isLive && <p className="now-also"><a className="now-button" href={appPath("/opsim/day")}>Try to carry them in the simulator</a></p>}
           </Evidence>
           <Evidence id="flights" title="Flights today" modelled>
             <FlightTimeline flights={dailyFlights} simMinutes={state.simMinutes} />
           </Evidence>
-          <Evidence id="conditions" title="Weather, sea and flood">
-            <PhuketConditionsStrip />
-          </Evidence>
+          {isLive && (
+            <Evidence id="conditions" title="Weather, sea and flood">
+              <PhuketConditionsStrip />
+            </Evidence>
+          )}
           {sources}
-          <Evidence id="every-bus" title="Every bus" size="wide" modelled={!isLive}>
+          <Evidence id="every-bus" title={isLive ? "Every bus" : "Every simulated bus"} size="wide" modelled={!isLive}>
             {isLive
               ? <LiveFleetPanel key="fleet-live" summary={liveSummary} status={live.status} detail={live.detail} />
               : <OperatorFleetPanel key="fleet-sim" rows={operatorRows} waitingAtCurb={state.paxAtAirport} nextDepartureMin={state.nextDeparture} />}
@@ -612,17 +577,6 @@ export default function DashboardV2() {
 
   return (
     <div className={`v2 v2--${viewMode}`} style={{ zoom: opsScale }} data-source={source}>
-      {/* Actionable Intelligence Banner — numbers from the engine, not vibes */}
-      {source === "sim" && serviceGap > 25 && (
-        <div className="v2-alert-banner">
-          <span className="v2-alert-banner__icon">⚠</span>
-          <div className="v2-alert-banner__content">
-            <strong>Model: {serviceGap.toLocaleString()} riders waiting at the airport curb.</strong>
-            <span>At 25 seats each, test {standbyBusesNeeded} extra departures to clear that queue.</span>
-          </div>
-        </div>
-      )}
-
       <header className="v2-header">
         <div className="v2-header__brand">
           <span className="v2-header__eyebrow">
@@ -675,31 +629,13 @@ export default function DashboardV2() {
           <span className="v2-header__time"><span ref={clockRef}>{initFrame.clock}</span> BKK</span>
           <span className="v2-header__sep" aria-hidden="true">·</span>
           <span className="v2-header__speed">
-            {source === "live" ? "REAL TIME" : `${clockState.speed}× ${clockState.mode === 'playing' ? '▶' : '⏸'}`}
+            REAL TIME
           </span>
         </div>
 
-        {/* Data source: real PKSB buses on the real clock, or the replay. */}
-        <div className="v2-source" role="group" aria-label="Data source">
-          <button
-            type="button"
-            className={`v2-source__btn v2-source__btn--live ${source === "live" ? "is-active" : ""} ${liveAvailable ? "is-available" : ""}`}
-            aria-pressed={source === "live"}
-            onClick={() => chooseSource("live")}
-            title="Phuket Smart Bus tracker positions and service records when available. Demand and fares are estimates."
-          >
-            <span className="v2-telemetry-dot" aria-hidden="true" />
-            Live{liveSummary.busesReporting > 0 ? ` · ${liveSummary.busesReporting}` : ""}
-          </button>
-          <button
-            type="button"
-            className={`v2-source__btn ${source === "sim" ? "is-active" : ""}`}
-            aria-pressed={source === "sim"}
-            onClick={() => chooseSource("sim")}
-            title="Replay any day from the timetable + flight demand model"
-          >
-            Replay a day
-          </button>
+        <div className="v2-source" role="group" aria-label="Screens">
+          <a className="v2-source__btn" href={appPath("/ops")}>Live buses</a>
+          <a className="v2-source__btn" href={appPath("/opsim")}>Simulator</a>
           {/* Deep link to the dedicated Fleet Detail screen — every data point
               per real bus (raw GPS, pax counter, odometer, day ledger). Always
               visible (works in SIM too — the day ledger survives either way). */}
@@ -722,7 +658,7 @@ export default function DashboardV2() {
           </a>
         </div>
 
-        {source === "live" ? feedBar : replayControls("bar")}
+        {feedBar}
       </header>
 
       {/* TOOLKIT view — the research this console was built to serve */}
@@ -741,9 +677,8 @@ export default function DashboardV2() {
       />
 
       <footer className="v2-footer">
-        {source === "live" ? (
-        // LIVE accumulator: observed supply (buses, trips, km) and estimated
-        // money. No "walked away" cell — GPS can't see who didn't board.
+        {/* Observed supply (buses, trips, km) and estimated money. No "walked
+            away" cell: GPS can't see who didn't board. */}
         <div className="v2-accum" key="accum-live">
           <div className="v2-accum__item">
             <span className="v2-accum__val">{liveSummary.busesReporting}</span>
@@ -771,45 +706,6 @@ export default function DashboardV2() {
             <span className="v2-accum__label">{liveSummary.riders > 0 ? "CO₂ · estimated vs taxi" : "CO₂ · needs riders"}</span>
           </div>
         </div>
-        ) : (
-        <>
-        {/* Accumulator bar. The streaming cells (trips/km/pax/money/CO₂) render
-            STATIC opening placeholders and are ref-written by the rAF loop each
-            frame — never re-bound to React state, so the 4Hz coarse re-render
-            can't clobber the buttery live numbers. Buses Now / Avg Load stay
-            React-bound (they change slowly, coarse cadence is imperceptible). */}
-        <div className="v2-accum" key="accum-sim">
-          <div className="v2-accum__item">
-            <span className="v2-accum__val"><Counter value={operatorRows.length} /></span>
-            <span className="v2-accum__label">PKSB buses out</span>
-          </div>
-          <div className="v2-accum__item">
-            <span className="v2-accum__val" ref={tripsRef}>{initFrame.tot.tripsCompleted.toLocaleString()}</span>
-            <span className="v2-accum__label">Trips done · airport line</span>
-          </div>
-          <div className="v2-accum__item">
-            <span className="v2-accum__val" ref={kmRef}>{initFrame.tot.kmDriven.toLocaleString()}</span>
-            <span className="v2-accum__label">Bus-km · airport line</span>
-          </div>
-          <div className="v2-accum__item">
-            <span className="v2-accum__val" ref={paxRef}>{initFrame.tot.paxDelivered.toLocaleString()}</span>
-            <span className="v2-accum__label">Riders delivered</span>
-          </div>
-          <div className="v2-accum__item v2-accum__item--accent">
-            <span className="v2-accum__val" ref={revEarnedRef}>฿{initFrame.tot.revenueThb.toLocaleString()}</span>
-            <span className="v2-accum__label">Fares · delivered × ฿100</span>
-          </div>
-          <div className="v2-accum__item">
-            <span className="v2-accum__val"><span ref={co2Ref}>{initFrame.tot.co2SavedKg.toLocaleString()}</span> kg</span>
-            <span className="v2-accum__label">CO₂ saved vs taxi</span>
-          </div>
-          <div className="v2-accum__item">
-            <span className="v2-accum__val">{metrics.now.avgLoadPct}%</span>
-            <span className="v2-accum__label">Avg load · airport line</span>
-          </div>
-        </div>
-        </>
-        )}
       </footer>
 
       {modals}

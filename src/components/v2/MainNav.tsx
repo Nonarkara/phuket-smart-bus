@@ -1,21 +1,39 @@
 import { appPath } from "../../lib/paths";
+import "./systems.css";
 
-export type Place = "now" | "buses" | "trips" | "plan";
+/** /ops, the real day: what the buses did, and an estimate of who was missed. */
+export type OpsPlace = "now" | "buses" | "trips";
+/** /opsim, the what-if: a modelled day, and what changing it would do and cost. */
+export type SimPlace = "fleet" | "replay" | "day" | "money" | "roads";
+export type Place = OpsPlace | SimPlace;
 
-const PLACES: { id: Place; label: string; href: string }[] = [
-  { id: "now", label: "Now", href: "/ops" },
-  { id: "buses", label: "Buses", href: "/fleet" },
-  { id: "trips", label: "Trips", href: "/research" },
-  { id: "plan", label: "Plan", href: "/opsim" },
+const OPS: [OpsPlace, string, string][] = [
+  ["now", "Now", "/ops"],
+  ["buses", "Buses", "/fleet"],
+  ["trips", "Trips", "/research"],
+];
+const SIM: [SimPlace, string, string][] = [
+  ["fleet", "Add buses", "/opsim"],
+  ["replay", "Run a day", "/opsim/replay"],
+  ["day", "Hour by hour", "/opsim/day"],
+  ["money", "One trip", "/roi"],
+  ["roads", "Road safety", "/governor"],
 ];
 
-/** The console's four places. Live or replay is a mode of Now, not a place. */
+export const isSim = (place: Place) => SIM.some(([id]) => id === place);
+/** The name at the top left. It is the first word on which system this is. */
+export const systemName = (place: Place) => (isSim(place) ? "Smart Bus Simulator" : "Phuket Smart Bus");
+export const systemHome = (place: Place) => appPath(isSim(place) ? "/opsim" : "/ops");
+
+/** The places of this system, then the one door to the other, painted in the other's colour. */
 export function MainNav({ current, className }: { current: Place; className?: string }) {
+  const sim = isSim(current);
   return (
     <nav className={`now-nav ${className ?? ""}`} aria-label="Main">
-      {PLACES.map(({ id, label, href }) => (
+      {(sim ? SIM : OPS).map(([id, label, href]) => (
         <a key={id} href={appPath(href)} aria-current={id === current ? "page" : undefined}>{label}</a>
       ))}
+      <a className="now-nav__door" href={appPath(sim ? "/ops" : "/opsim")}>{sim ? "Live buses" : "Simulator"}</a>
     </nav>
   );
 }
