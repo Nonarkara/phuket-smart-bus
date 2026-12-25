@@ -11,6 +11,7 @@ import roads from "../data/directRoads.json";
 import { CUSTOMS_MAX, CUSTOMS_MIN, DEMAND_SCALE, TURNAROUND_MIN } from "./demandSupplyEngine";
 import { DEFAULTS, financeOf, KG_PER_KWH, KG_PER_LITRE, KM_PER_BUS_DAY, LENDERS, loanBook, profitOf, rateOfReturn, type Case, type Inputs, type LoanBook, type Profit, type Terms } from "./fleetInvest";
 import { getPublishedAirportDepartures } from "./fleetSimulator";
+import { ASSUMED } from "./tripCost";
 import { flightDataGapHours, getOpsFlightScheduleFor } from "./opsFlightSchedule";
 
 export const DAY = 1440;
@@ -74,11 +75,22 @@ export type Choices = {
   funder: Funder;
   /** Share of the buses that are electric, 0 to 1. The rest are diesel. */
   electric: number;
+  /** Baht each driver earns for three safe months. Counted as if every driver earns it every time, which is the most it can cost. */
+  bonus: number;
 };
+/** Days a year a full-time driver works: one day off a week, 13 holidays and 6 days of leave, the least Thai law allows. */
+export const DRIVER_DAYS = 365 - 52 - 13 - 6;
+/**
+ * What a driver earns in three months here: a shift's pay for every day worked. Nakhonchai Air shared ฿9.26 million among
+ * 292 drivers for six months without an accident (2019), about 13% of the ฿40,000 a month its drivers average (2018).
+ */
+export const PAY_3_MONTHS = (DEFAULTS.shiftBaht * DRIVER_DAYS) / 4;
+/** The safety bonus, spread over the shifts a driver works in a year. */
+export const bonusPerShift = (bonus: number) => (4 * bonus) / DRIVER_DAYS;
 /** What a lender would test: a figure that turns out worse than the page says. */
 export type Shock = { price?: number; running?: number; rampMonths?: number; loanYears?: number; terms?: Partial<Terms> };
 /** Two of every three: of the places to stay the site lists in the two areas, 814 are in Patong and 411 in the Old Town. */
-export const DEFAULT_CHOICES: Choices = { kind: "coach", share: 0.15, patong: 0.67, fare: 100, back: 1, headway: 8, filled: false, funder: "bank", electric: 1 };
+export const DEFAULT_CHOICES: Choices = { kind: "coach", share: 0.15, patong: 0.67, fare: 100, back: 1, headway: 8, filled: false, funder: "bank", electric: 1, bonus: 10_000 };
 
 /** Going back, people leave when their flight says so and not when a bus has room: at most this much of the seats can sell. */
 export const BACK_FULL = 0.85;
@@ -205,6 +217,10 @@ export type Everyone = {
   /** Buses to buy: the most out at once, and spares for the two weeks a year each is in the workshop. */
   fleet: number;
   kmPerDay: number;
+  /** Drivers on the payroll, so that every shift has one. */
+  drivers: number;
+  /** The safety bonus in a year, all drivers together. Part of the running costs. */
+  bonusPerYear: number;
   /** Money and years: the fleet as a business of its own, with the loan chosen. */
   money: Case;
   inputs: Inputs;
@@ -248,14 +264,15 @@ export function everyone(choices: Choices, shock: Shock = {}): Everyone {
   const mix = (e: number, d: number) => plug * e + (1 - plug) * d;
   const i: Inputs = {
     ...DEFAULTS, ...termsOf(funder, shock), fare, daysPerYear: 365, busBaht: { ...DEFAULTS.busBaht, electric: mix(baht, diesel.baht) * (shock.price ?? 1) }, chargerBaht: DEFAULTS.chargerBaht * plug, rampMonths: shock.rampMonths ?? 0,
-    kwhPerKm: mix(DEFAULTS.kwhPerKm, DEFAULTS.dieselBaht / diesel.kmPerLitre / DEFAULTS.kwhBaht) * drive, shiftBaht: DEFAULTS.shiftBaht * drive, repairsPerKm: DEFAULTS.repairsPerKm * mix(1, DIESEL_REPAIRS) * drive + battery * plug, insurancePerKm: DEFAULTS.insurancePerKm * drive,
+    kwhPerKm: mix(DEFAULTS.kwhPerKm, DEFAULTS.dieselBaht / diesel.kmPerLitre / DEFAULTS.kwhBaht) * drive, shiftBaht: (DEFAULTS.shiftBaht + bonusPerShift(choices.bonus)) * drive, repairsPerKm: DEFAULTS.repairsPerKm * mix(1, DIESEL_REPAIRS) * drive + battery * plug, insurancePerKm: DEFAULTS.insurancePerKm * drive,
   };
   const money = financeOf(i, fleet, riders + goingBack);
 
+  const shifts = (kmPerDay * 365) / ASSUMED.shiftKm;
   const taxiTrips = (riders + goingBack) / DEFAULTS.perTaxi;
   const taxiKm = PLACES.reduce((a, p) => a + taxiTrips * part[p] * ROAD[p].km, 0);
   return {
-    choices, riders, goingBack, trips, busy, fleet, electric, kmPerDay, money, inputs: i, taxiTrips, taxiKm,
+    choices, riders, goingBack, trips, busy, fleet, electric, kmPerDay, drivers: Math.ceil(shifts / DRIVER_DAYS), bonusPerYear: shifts * bonusPerShift(choices.bonus), money, inputs: i, taxiTrips, taxiKm,
     outsideHours: arriving.reduce((a, n, m) => a + (busRuns(m) ? 0 : n), 0),
     peak: { buses: most, minute: busy.indexOf(most) },
     profit: profitOf(i, money),
@@ -292,4 +309,11 @@ export function likelyShare({ headway, fare, patong }: Pick<Choices, "headway" |
 export function concession(choices: Choices, years: number): { cover: number; ownerReturn: number | null; repaid: boolean } {
   const { money, book } = everyone(choices, { loanYears: years });
   return { cover: money.cover ?? 0, repaid: book.unpaid <= 0, ownerReturn: rateOfReturn([-money.ownMoney, ...money.years.slice(0, years).map((y) => y.cash)]) };
+}
+
+/** What a safety bonus of each size does to the same fleet: from none to three times the one proposed. */
+export const BONUS_STEPS = [0, 5_000, 10_000, 15_000, 20_000, 30_000];
+export type BonusRow = { bonus: number; day: Everyone; pays: number | null };
+export function bonusRows(choices: Choices): BonusRow[] {
+  return [...new Set([...BONUS_STEPS, choices.bonus])].sort((a, b) => a - b).map((bonus) => ({ bonus, day: everyone({ ...choices, bonus }), pays: shareToPay({ ...choices, bonus }, 40) }));
 }

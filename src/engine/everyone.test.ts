@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import roads from "../data/directRoads.json";
-import { ARRIVALS, batteryBaht, BACK_FULL, concession, busRuns, DAY, DEFAULT_CHOICES, everyone, kerbOf, KINDS, likelyShare, LOADING_MIN, minuteOf, NO_DATA_HOURS, shareToPay, TODAY, whereIs } from "./everyone";
+import { ARRIVALS, batteryBaht, BACK_FULL, bonusRows, DRIVER_DAYS, concession, busRuns, DAY, DEFAULT_CHOICES, everyone, kerbOf, KINDS, likelyShare, LOADING_MIN, minuteOf, NO_DATA_HOURS, shareToPay, TODAY, whereIs } from "./everyone";
 import { AOT_YEAR, DEFAULTS } from "./fleetInvest";
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -72,9 +72,22 @@ describe("a direct bus every few minutes", () => {
   });
   it("spends what the kilometres cost, and needs more small buses than coaches", () => {
     const battery = (day.fleet * batteryBaht("coach")) / DEFAULTS.busYears;
-    const perKm = DEFAULTS.kwhPerKm * DEFAULTS.kwhBaht + DEFAULTS.shiftBaht / 150 + DEFAULTS.repairsPerKm + DEFAULTS.insurancePerKm;
+    const perKm = DEFAULTS.kwhPerKm * DEFAULTS.kwhBaht + (DEFAULTS.shiftBaht + (4 * DEFAULT_CHOICES.bonus) / DRIVER_DAYS) / 150 + DEFAULTS.repairsPerKm + DEFAULTS.insurancePerKm;
     expect(day.money.years[0]!.running).toBeCloseTo(day.kmPerDay * 365 * perKm + battery, -2);
     expect(everyone({ ...DEFAULT_CHOICES, share: 1, kind: "small" }).fleet).toBeGreaterThan(day.fleet);
+  });
+  it("pays every driver four bonuses a year out of the fares, and claims nothing back for them", () => {
+    const [none, ...some] = bonusRows(DEFAULT_CHOICES);
+    expect(none!.day.bonusPerYear).toBe(0);
+    for (const { bonus, day: d } of some) {
+      // Drivers are whole people on the page, and shares of one in the sum.
+      expect(d.bonusPerYear).toBeLessThanOrEqual(d.drivers * 4 * bonus);
+      expect(d.bonusPerYear).toBeGreaterThan((d.drivers - 1) * 4 * bonus);
+      expect(d.money.years[0]!.running - none!.day.money.years[0]!.running).toBeCloseTo(d.bonusPerYear, -1);
+      expect(d.money.years[0]!.fares).toBe(none!.day.money.years[0]!.fares);
+      expect(d.money.cover!).toBeLessThan(none!.day.money.cover!);
+    }
+    expect(bonusRows({ ...DEFAULT_CHOICES, bonus: 12_000 }).map((r) => r.bonus)).toContain(12_000);
   });
   it("pays from some share of the passengers up, and never when the ride is nearly free", () => {
     const at = shareToPay(DEFAULT_CHOICES)!;

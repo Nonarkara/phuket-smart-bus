@@ -454,6 +454,7 @@ Asked for by the owner on 2026-12-25: a case a funder can test, for ADB, another
 - **People coming out of the airport stand above the buses out at once**, on one clock. Salmon is the people who come out when no Smart Bus runs. An hour with no flight list says "No flight data".
 - **Electric against diesel is one bus bought twice** (Non, 2026-12-25): two lines of money that cross, and a percentage beside every pair of figures. Diesel is salmon, electric sea green, and the crossing is the yellow dot. The CO₂ of the power stations is always counted, so electric is never "zero".
 - **Softer loan terms and the right to grow are things to ask for**, never offers, and the page says how little they change the riders needed.
+- **The drivers’ safety bonus is a proposed cost, never a promised gain** (Non, 2026-12-25): paid every three months, set by the reader, in every sum on the page. No crash avoided and no baht saved is counted for it.
 - **The cash that repays a loan and the gains to the country are two sums**, never one score. A fare is not a gain.
 - **A benefit nobody has measured in Phuket is described and left without a number**: traffic delay, missed flights, ambulances, comfort.
 - **What riders may do and what the loan needs stand on one drawing**, so a reader sees where they do not meet.

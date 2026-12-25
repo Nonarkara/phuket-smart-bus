@@ -9,9 +9,10 @@
  */
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 import { ADB_HURDLE_PCT, CARBON_USD, CASES, gainsOf, HIGHWAY_2024, HIGHWAY_KM, HOUR_BAHT, isNight, LAST_LEG_BAHT, LIFE_BAHT, LONGER_MIN, rowOf, shocksOf, taxiCost, type Row } from "../../engine/bankCase";
-import { ARRIVALS, BACK_FULL, BAHT_PER_USD, BATTERY_USD_PER_KWH, batteryBaht, clockOf, concession, DAY, DEFAULT_CHOICES, everyone, FIRST_BUS, FUNDERS, kerbOf, KINDS, LAST_BUS, likelyShare, LOADING_MIN, ROAD, SERVICE_ELASTICITY, shareToPay, TIME_ELASTICITY, TODAY, type Choices, type Everyone, type Funder, type Kind } from "../../engine/everyone";
+import { ARRIVALS, BACK_FULL, BAHT_PER_USD, BATTERY_USD_PER_KWH, batteryBaht, bonusRows, clockOf, concession, DAY, DEFAULT_CHOICES, DRIVER_DAYS, everyone, FIRST_BUS, FUNDERS, kerbOf, KINDS, LAST_BUS, likelyShare, LOADING_MIN, PAY_3_MONTHS, ROAD, SERVICE_ELASTICITY, shareToPay, TIME_ELASTICITY, TODAY, type Choices, type Everyone, type Funder, type Kind } from "../../engine/everyone";
 import { RESALE, stepsOf, termRows, versus, type Side } from "../../engine/electric";
 import { AOT_YEAR, CURVE, DEFAULTS, FLEET_TODAY, planOf } from "../../engine/fleetInvest";
+import { ASSUMED } from "../../engine/tripCost";
 import { TURNAROUND_MIN } from "../../engine/demandSupplyEngine";
 import { AIRPORT_PUBLISHED } from "../../engine/publishedRunning";
 import { appPath } from "../../lib/paths";
@@ -134,6 +135,7 @@ function Page({ w, h, tall }: Room) {
         <Cash day={day} />
         <Terms c={slow} />
         <Grow c={slow} />
+        <Bonus c={slow} chosen={c.bonus} day={day} set={set} />
         <TwoKinds c={slow} />
         <Funders c={slow} set={set} />
         <Owners day={day} />
@@ -164,7 +166,7 @@ function Facts({ day }: { day: Everyone }) {
     ["Buses leaving the airport", `${n0(day.trips.length)} a day`, `${busiest} in the busiest hour. The timetable has 30 a day`, false],
     ["To buy them", million(day.money.capital), "with the spares", false],
     ["Electric against diesel", `${inWords(v.electric.perKm, v.diesel.perKm)} a km`, `${inWords(v.electric.price, v.diesel.price)} to buy, ${inWords(v.electric.kg, v.diesel.kg)} CO₂. ${v.evenYears === null ? "Never ahead" : `Ahead after ${v.evenYears.toFixed(1)} years`}`, false],
-    ["Fares a year", million(year.fares), `${million(year.running)} to run them, before the loan`, year.fares < year.running],
+    ["Fares a year", million(year.fares), `${million(year.running)} to run them${day.choices.bonus ? ", safety bonus included" : ""}, before the loan`, year.fares < year.running],
     ["In profit", day.profit.month === null ? "never" : `after ${yearsTo(day)} years`, `with a loan for ${FUNDERS[day.choices.funder].loanShare}% of the price at ${FUNDERS[day.choices.funder].loanPct}% a year`, day.profit.month === null],
   ];
   return (
@@ -271,7 +273,7 @@ function Electric({ c, chosen, fleet, set, width }: { c: Choices; chosen: number
               {row("To buy, with its charger, ฿ million", (s) => s.price, m0)}
               {row("Energy, ฿ a km", (s) => s.energy, baht)}
               {row("Repairs and new battery, ฿ a km", (s) => s.repairs + s.battery, baht)}
-              {row("Driver and insurance, ฿ a km", (s) => s.rest, baht)}
+              {row("Driver, safety bonus and insurance, ฿ a km", (s) => s.rest, baht)}
               {row("All driving, ฿ a km", (s) => s.perKm, baht)}
               {row("CO₂, grams a km", (s) => s.kg * 1000, n0)}
               {row("Ten years, less its sale, ฿ million", (s) => s.life, m0)}
@@ -352,6 +354,51 @@ function Grow({ c }: { c: Choices }) {
       <div className="oe-two">
         <p className="os-prose"><b>What opens the next step.</b> For twelve months in a row: riders at or above the “safe from” line, counted at the door; the loan covered at least {DEFAULTS.cover} times; and the promised gap kept, as the trackers record it.</p>
         <p className="os-prose"><b>What it costs.</b> In the first step the next bus is {first.headway} minutes away, not {last.headway}. The motto has to wait for the last step, and fewer riders come while it does. In return the bank risks {first.day ? million(first.lend) : "less"} at the start{last.day ? ` and not ${million(last.day.money.loan)}` : ""}.</p>
+      </div>
+    </section>
+  );
+}
+
+const NCA = "https://www.transtimenews.co/7104/";
+const NCA_PAY = "https://www.prachachat.net/hilight-prachachat/news-160562";
+const TCRP = "https://www.cutr.usf.edu/wp-content/uploads/2012/08/TCRP-Synthesis-97-Final-Report.pdf";
+const ISRAEL = "https://mdpi.com/2071-1050/13/6/3398";
+const GAO = "https://www.gao.gov/products/gao-12-329";
+
+function Bonus({ c, chosen, day, set }: { c: Choices; chosen: number; day: Everyone; set: (change: Partial<Choices>) => void }) {
+  const rows = useMemo(() => bonusRows(c).map((r) => ({ ...r, gains: gainsOf(r.day) })), [c]);
+  const none = rows[0]!;
+  const here = rows.find((r) => r.bonus === c.bonus)!;
+  const aRide = day.bonusPerYear / 365 / (day.riders + day.goingBack);
+  const floor = FUNDERS[c.funder].cover;
+  const safe = (r: typeof here) => (r.pays === null ? "no share up to 40%" : `${r.pays}%`);
+  return (
+    <section className="is-wide">
+      <h2>{c.bonus ? `A bonus for three safe months takes about ฿${aRide < 1 ? aRide.toFixed(1) : aRide.toFixed(0)} of each ฿${c.fare} fare` : "No safety bonus for the drivers"}</h2>
+      <p className="os-prose">Every driver who drives safely for three months is paid a bonus at once, not at the end of the year. This is a proposal: nobody has agreed to it. The sums take the dearest case, in which all <b>{n0(day.drivers)} drivers</b> earn it every time.</p>
+      <div className="oe-mix oe-bonus">
+        <Lever id="oe-bonus" label="Bonus for three safe months" shown={chosen ? `฿${n0(chosen)}` : "none"} value={chosen} min={0} max={30_000} step={1000} onChange={(bonus) => set({ bonus })} />
+        <p className="os-prose is-quiet">{c.bonus ? `About ${Math.round((c.bonus / PAY_3_MONTHS) * 100)}% on top of three months’ pay, ${million(day.bonusPerYear)} a year in all. ` : ""}The whole page follows this.</p>
+      </div>
+      <div className="sea__scroll" tabIndex={0} role="region" aria-label="What the safety bonus changes">
+        <table className="sea__table oe-sizes oe-bonuses">
+          <thead><tr><th scope="col">Bonus</th><th scope="col" className="is-num">A year, ฿ million</th><th scope="col" className="is-num">Loan covered</th><th scope="col" className="is-num">Riders needed</th><th scope="col" className="is-num">Economic return</th></tr></thead>
+          <tbody>{rows.map((r) => (
+            <tr key={r.bonus} className={r.bonus === c.bonus ? "is-here" : undefined} aria-current={r.bonus === c.bonus || undefined}><th scope="row">{r.bonus ? `฿${n0(r.bonus)}` : "None"}</th>
+              <td className="is-num">{r.bonus ? m0(r.day.bonusPerYear) : "0"}</td>
+              <td className="is-num">{r.day.money.cover! < floor ? <span className="is-warn">{signedTimes(r.day.money.cover!)}</span> : signedTimes(r.day.money.cover!)}</td>
+              <td className="is-num">{r.pays === null ? <span className="is-warn">none</span> : `${r.pays}%`}</td>
+              <td className="is-num">{r.gains.returnPct === null || Number(r.gains.returnPct.toFixed(1)) < ADB_HURDLE_PCT ? <span className="is-warn">{r.gains.returnPct === null ? "none" : `${r.gains.returnPct.toFixed(1)}%`}</span> : `${r.gains.returnPct.toFixed(1)}%`}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="oe-two">
+        <p className="os-prose"><b>What it changes.</b> {none.day.book.unpaid > 0 ? "With so few riders the fares do not repay the loan, with a bonus or without one. " : c.bonus ? <>With the bonus the fares cover the loan {signedTimes(here.day.money.cover!)} times and not {signedTimes(none.day.money.cover!)}. The riders needed {here.pays === none.pays ? `stay at ${safe(here)} of passengers` : `go from ${safe(none)} to ${safe(here)} of passengers`}. </> : "A larger bonus thins the loan’s cushion a little. "}The economic return falls faster, because the bonus is counted as a cost and no gain is set against it. ADB asks for {ADB_HURDLE_PCT}%.</p>
+        <p className="os-prose"><b>Does it make driving safer?</b> It may, but that is not proven, so no crash avoided and no baht saved is counted here. An American review for public transport found that rewards helped in several studies of workplaces, but that studies showing it for transit safety <a href={TCRP}>“appear to be nonexistent”</a> (2012). In an Israeli bus company <a href={ISRAEL}>92 drivers sped less and drove better</a> while small rewards were paid, but the study was small.</p>
+        <p className="os-prose"><b>Has it been done?</b> Yes, in Thailand. The coach company Nakhonchai Air has rewarded safe drivers since 1992. For the second half of 2019 it shared <a href={NCA}>฿9.26 million among 292 drivers</a>, about ฿32,000 each. That is some 13% of <a href={NCA_PAY}>their usual pay in 2018</a>.</p>
+        <p className="os-prose"><b>How to pay it fairly.</b> The trackers already record where a bus is and how fast it goes, about once a minute. They cannot see hard braking or a phone in the hand. A driver who reports a mistake must not lose the bonus for reporting it: American experts warn that <a href={GAO}>rewards for few reports may hide accidents</a>.</p>
+        <p className="os-prose is-quiet"><b>How many drivers.</b> One shift for every {ASSUMED.shiftKm} km at ฿{n0(ASSUMED.shiftBaht)}, and {DRIVER_DAYS} days of work a year, after the days off that Thai law requires.</p>
+        <p className="os-prose is-quiet"><b>How large a bonus.</b> ฿{n0(DEFAULT_CHOICES.bonus)} is <span className="os-guess">assumed</span>: {Math.round((DEFAULT_CHOICES.bonus / PAY_3_MONTHS) * 100)}% of three months’ pay here, a little under Nakhonchai Air’s share.</p>
       </div>
     </section>
   );
@@ -526,11 +573,11 @@ type Both = { day: Everyone; kerb: ReturnType<typeof kerbOf> };
 
 const GAPS = [5, 6, 8, 10, 12, 15, 20, 30];
 function Answer({ c, width }: { c: Choices; width: number }) {
-  const { kind, patong, fare, back, filled, funder } = c;
+  const { kind, patong, fare, back, filled, funder, electric, bonus } = c;
   const rows = useMemo(() => GAPS.map((headway) => {
-    const at = { ...DEFAULT_CHOICES, kind, patong, fare, back, filled, funder, headway };
+    const at = { ...DEFAULT_CHOICES, kind, patong, fare, back, filled, funder, electric, bonus, headway };
     return { headway, ...likelyShare(at), pays: shareToPay(at, 40) };
-  }), [kind, patong, fare, back, filled, funder]);
+  }), [kind, patong, fare, back, filled, funder, electric, bonus]);
   const here = likelyShare(c);
   const pays = useMemo(() => shareToPay(c, 40), [c]);
   const first = useMemo(() => everyone({ ...c, share: here.soon }).money.years[0]!, [c, here.soon]);
