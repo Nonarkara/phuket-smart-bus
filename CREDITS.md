@@ -44,7 +44,7 @@ The instruction sheet is set in [Noto Sans](https://github.com/notofonts/latin-g
 
 ## The USDOT ticket
 
-The typeface is [Overpass](https://github.com/RedHatOfficial/Overpass) by Delve Fonts for Red Hat, SIL Open Font License 1.1, packaged by [Fontsource](https://fontsource.org/fonts/overpass). The square code on the ticket is drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. The two photographs of the Las Vegas bus are by Eric Fischer and Sean MacEntee, both CC BY 2.0, and are credited beside each picture.
+The square code on the ticket is drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. The two photographs of the Las Vegas bus are by Eric Fischer and Sean MacEntee, both CC BY 2.0, and are credited beside each picture.
 
 ## Everything else
 

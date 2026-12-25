@@ -37,7 +37,7 @@ test("the USDOT ticket answers on a phone's first screen, and its tabs work from
   await page.evaluate(() => document.fonts.ready);
   // The first sheet's times stand clear of the four copies underneath.
   const copies = (await page.locator(".tkt-edge").first().boundingBox())!;
-  for (const time of await page.locator(".tkt-answer .is-big dd").all()) {
+  for (const time of await page.locator(".tkt-answer__time dd").all()) {
     const box = (await time.boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(copies.y + 1);
   }
@@ -275,10 +275,24 @@ test("the USDOT ticket follows the reader's landing time and place", async ({ pa
   await page.getByLabel("You are going to").selectOption({ label: "Rawai Beach" });
   await expect(answer).toContainText("Reaches Rawai Beach");
   await expect(answer).toContainText("15:20");
-  await page.getByRole("slider", { name: "Your plane lands at" }).fill(String(14 * 60));
+  await page.getByRole("slider", { name: "Plane lands" }).fill(String(14 * 60));
   await expect(answer).toContainText("15:00");
   // The flight list has no landings that fill this bus: say so, never zero.
   await expect(page.locator(".tkt-edge", { hasText: "Operator" })).toContainText("No flight data");
+});
+
+test("the USDOT fleet copy draws a record that arrives after the page", async ({ page, baseURL }) => {
+  const url = new URL(baseURL!);
+  url.hostname = "depa-usdot.localhost";
+  await page.route("**/api/research/period*", async (route) => {
+    await new Promise((done) => setTimeout(done, 1000));
+    await route.fulfill({ json: { ok: true, days: ["2026-12-21", "2026-12-22"].map((date) => ({
+      date,
+      lines: [{ routeId: "rawai-airport", trips: [{ plate: "10-1159", dir: "fwd", departMs: Date.parse(`${date}T13:02:00+07:00`), arriveMs: Date.parse(`${date}T15:20:00+07:00`), minutes: 138 }] }],
+    })) } });
+  });
+  await open(page, url.href);
+  await expect(page.locator(".tkt-punch circle")).toHaveCount(2);
 });
 
 test("an old link into the USDOT site still lands on its sheet", async ({ page, baseURL }) => {

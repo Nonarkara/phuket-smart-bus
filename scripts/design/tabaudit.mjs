@@ -19,8 +19,8 @@ const INVENTORY = () => {
     const w = parseInt(cs.fontWeight, 10) || 400;
     const size = parseFloat(cs.fontSize);
     const label = e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
-    // The ticket is one family, Overpass (STYLE.md, "The USDOT ticket").
-    if (!/^Overpass$|Plex Sans Thai|ui-monospace/i.test(fam) && !["HTML", "HEAD", "BODY", "TITLE", "SCRIPT", "STYLE"].includes(e.tagName) && e.closest(".tkt")) {
+    // The ticket is one family, Kanit (STYLE.md, "The USDOT ticket").
+    if (!/^Kanit$|ui-monospace/i.test(fam) && !["HTML", "HEAD", "BODY", "TITLE", "SCRIPT", "STYLE"].includes(e.tagName) && e.closest(".tkt")) {
       offenders.push({ rule: "unknown face", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });
     }
     if (/Times|Georgia/i.test(fam)) offenders.push({ rule: "serif leaking", fam, w, size, el: label, text: e.textContent.trim().slice(0, 40) });

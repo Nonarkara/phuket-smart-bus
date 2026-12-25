@@ -1,11 +1,10 @@
 /** Phuket: what a visitor pays, who runs what, who has to agree, and the island they all share. */
 import { useState } from "react";
 import { rideMinutes } from "../ticket/trip";
-import { Choose, Sheet, useWidth, type Source } from "../ticket/parts";
-import { ROADS } from "../../passenger/IslandMap";
+import { LAND, Choose, Sheet, useWidth, type Source } from "../ticket/parts";
+import { ROADS, Terrain } from "../../passenger/IslandMap";
 import { matrixOf, toKm, toPage, type View } from "../../passenger/view";
 import { LINES } from "../../v2/fleetRows";
-import island from "../../../data/island.json";
 
 const PATONG = 9;
 const RIDES: { id: string; name: string; note: string; low: number; high: number }[] = [
@@ -86,9 +85,9 @@ function Runners() {
     ]} stub={<><h3>{on.name}</h3><p>{on.note}</p></>}>
       <div className="tkt-island is-still" ref={el} style={{ height: w ? h : undefined }}>
         {w > 0 && <svg width={w} height={h} role="img" aria-label="Phuket with north on the left and the three Phuket Smart Bus lines">
-          <g transform={matrixOf(view)} className="tkt-island__ground">{island.land.map((d, i) => <path key={i} d={d} />)}</g>
+          <Terrain matrix={matrixOf(view)} land={LAND} />
           <g transform={matrixOf(view)}>
-            {LINES.map((l) => <path key={l.routeId} d={ROADS.get(l.routeId)} className={`tkt-island__road${l.routeId === on.road ? "" : " is-other"}`} />)}
+            {LINES.map((l) => <path key={l.routeId} d={ROADS.get(l.routeId)} className={`tkt-island__road ${l.routeId === on.road ? "is-ride" : "is-other"}`} />)}
           </g>
           {PLACES.map(([name, lat, lng, anchor, dx, dy]) => {
             const p = toPage(view, toKm(lat, lng));

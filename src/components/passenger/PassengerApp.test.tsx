@@ -116,6 +116,23 @@ describe("PassengerApp", () => {
     expect(screen.getByRole("button", { name: /I am at another stop/ })).toHaveFocus();
   });
 
+  it("changes the stop from a place on the island", async () => {
+    render(<PassengerApp entry="stops" />);
+    const island = within(screen.getByRole("group", { name: "Main places" }));
+    expect(island.getByRole("button", { name: "Airport" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(island.getByRole("button", { name: "Old Town" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Sanamchai" })).toBeInTheDocument();
+  });
+
+  it("does not ask a rider on the free line to pay the crew", async () => {
+    stopAt(0, "dragon-line");
+    render(<PassengerApp />);
+    await userEvent.click(screen.getByRole("button", { name: "How to pay" }));
+    expect(screen.getByRole("heading", { name: "This bus is free." })).toBeInTheDocument();
+    expect(screen.queryByText("Pay the crew on the bus")).toBeNull();
+  });
+
   it("puts focus back on the button that opened the ticket steps", async () => {
     render(<PassengerApp />);
     await userEvent.click(screen.getByRole("button", { name: "How to pay" }));
@@ -138,10 +155,11 @@ describe("PassengerApp", () => {
     await userEvent.click(screen.getByRole("button", { name: "How to pay" }));
     await userEvent.click(screen.getByRole("button", { name: "Try a single ride" }));
     expect(screen.getByRole("button", { name: /Preview the ticket/ })).toBeDisabled();
-    await userEvent.click(screen.getByRole("button", { name: "Patong Beach" }));
+    await userEvent.click(screen.getByRole("button", { name: "Patong" }));
     await userEvent.click(screen.getByRole("button", { name: /Preview the ticket/ }));
     expect(screen.getByRole("heading", { name: /not valid for boarding/i })).toBeInTheDocument();
-    expect(within(screen.getByRole("dialog")).getByText("Patong Beach")).toBeInTheDocument();
+    expect(within(screen.getByRole("dialog")).getAllByText("Patong").length).toBe(2); // on the island and on the stub
+    expect(within(screen.getByRole("dialog")).queryByRole("button", { name: "Patong" })).toBeNull();
     expect(screen.getByText(/Nothing has been booked or paid/)).toBeInTheDocument();
   });
 

@@ -37,7 +37,6 @@
     "@fontsource/kanit": "^5.3.1",
     "@fontsource/noto-sans": "^5.3.1",
     "@fontsource/noto-sans-thai": "^5.3.1",
-    "@fontsource/overpass": "^5.3.1",
     "@types/compression": "^1.8.1",
     "better-sqlite3": "^12.8.0",
     "compression": "^1.8.1",

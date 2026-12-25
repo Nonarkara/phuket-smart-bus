@@ -10,8 +10,7 @@ The reference is Braun's control surfaces and civil-aviation operations boards �
 
 - Display: **Josefin Sans**. Geometric, high x-height, drawn-on-a-device feel. Used for the few display moments only.
 - **Exception — the arrival page's instruction sheet (`.mn`):** one family, **Noto Sans**, by the owner's request of 2026-12-24 (see "The arrival page").
-- **Exception — the USDOT site (`/toolkit`, `.tkt`):** one family, **Overpass**, at 400, 600 and 800 (see "The USDOT ticket"). Overpass anywhere else is a leak, and the audits fail it.
-- **Exception — the rider's page (`.pa-shell`) and the four console places (`.v2.now`, `.sea`, `.plan`):** one family, **Kanit**, by the owner's decision of 2026-12-23 (see "The rider's island" and "The Now drawing"). Kanit anywhere else is a leak.
+- **Exception — the rider's page (`.pa-shell`) and the four console places (`.v2.now`, `.sea`, `.plan`) and the USDOT site (`.tkt`):** one family, **Kanit**, by the owner's decision of 2026-12-23 (see "The rider's island" and "The Now drawing"). Kanit anywhere else is a leak.
 - Body: **Source Sans 3**. Humanist, warm, legible at 17px on a phone in sunlight. Thai: **IBM Plex Sans Thai** (non-looped — Sarabun is banned). Chinese: Simplified, falls back to the system CJK face.
 - **No third family. There is no monospace UI face.** JetBrains Mono was removed 2026-10-19: it set "4 min" in a code-editor face at 44px on the rider's phone and read as a developer console, which is what it is. Figures that must line up use `font-variant-numeric: tabular-nums` in the body face. Do not reintroduce a monospace as a typographic voice — weight and colour do that job.
 - A monospace is allowed in exactly one place, via `--font-code` (the platform's face, never a download): `<pre>`/`<code>`, raw tracker JSON, ticket numbers. Braces and indentation have to line up there and nowhere else.
@@ -115,7 +114,7 @@ With the exception closed, the switch that turned it off went with it: a switch 
 - **A probe that only measures the loaded state gives a false pass.** The rider's `/pass` page opens on the day pass; the week-pass button was `#1e63b8` — a saturated blue on the rider's warm paper — and a colour sweep that never clicked the control called the route clean. Same for the selected stop card, which is blue only once a stop is chosen. Click the controls.
 - **A probe that claims to click must prove it clicked.** `page.evaluate()` takes **one** argument. The sweep passed `(selectors, index)`; the index was silently dropped, `set[undefined]` was `undefined`, and not one control was ever clicked — on any route, in any state. The sweep was measuring the loaded state and calling it "every state the page can be in". The argument is now one object, and the toolkit's Phuket tab is the proof: with the click working, the marine routes' `#497e9b` appears; without it, the toolkit reads clean.
 - **A colour is a colour whether CSS or SVG painted it.** The first sweep had no `stroke`/`fill` handling at all, so the four marine ferry routes on the toolkit's system map were invisible to it. The sweep now reads SVG paint, and reports **one global count** of distinct blues with the routes each appears on — a per-route sum cannot answer "how many blues are left", which is the only question this record asks.
-- The USDOT site has its own paper colours: see "The USDOT ticket".
+- The USDOT site is the island drawing in its own blue: see "The USDOT ticket".
 - The fleet console declares its own law: **one accent** (`--ax-accent`). Its speed ramp runs neutral → `--ax-warn` → the accent at 55% → the accent full, so the four speed bands stay distinct without inventing a hue.
 - **The editorial console's palette is four hues with one job each.** The console (`.v2`) carries a warm paper ground and four hues, and each hue means exactly one thing: **green `#0f7a47` is what was earned** — boarded, saved, live, the action button; **blue `#1d5fa8` is the navigational layer** — links, the current chapter, the second structural hue, and the reason the page is not ninety per cent green; **amber `#b8720c` asks for attention**; **red `#b4341f` is money that leaked**. Structure is ink and hairlines, never colour. A colour that means nothing is decoration, and the toolkit region used to carry a dozen hard-coded greens and ambers that meant nothing in particular — they are now tokens. The dark operations wall and the dark sub-nav have their own four, because a green that reads as "earned" on paper disappears on charcoal.
 
@@ -275,12 +274,11 @@ node scripts/design/space.mjs "/v2?view=toolkit" /ops --base http://127.0.0.1:41
 - font "Source Sans 3": body face, humanist, chosen
 - font "IBM Plex Sans Thai": non-looped Thai, required — Sarabun is banned
 - font "Noto Sans": the instruction sheet beside the phone, owner's request 2026-12-24; scoped to `.mn`
-- font "Kanit": the rider's page, Thai and Latin in one family — owner's decision 2026-12-23; scoped to `.pa-shell`, Now (`.v2.now`), `.plan` and `.sea`
+- font "Kanit": the rider's page, Thai and Latin in one family — owner's decision 2026-12-23; scoped to `.pa-shell`, Now (`.v2.now`), `.plan`, `.sea` and the USDOT site (`.tkt`)
 - colour #8fd4cd: the sea, ground of the rider's page
 - colour #ffdf2b: the bus on the rider's page: its road and its line of time
-- font "Overpass": the USDOT site, one family; scoped to `.tkt`
-- colour #14213f: ink and backing of the USDOT ticket
-- colour #2438a6: carbon blue, what the reader filled in on the USDOT ticket
+- colour #13265c: the sea on the USDOT site
+- colour #9fb7ee: solid parts of a drawing on the USDOT site
 - font "--font-code": monospace is correct for code and ticket identifiers; never a UI voice
 - colour #a23a26: PKSB operator livery red, brand not accent
 - colour #0f7a47: the earned green — what was boarded, what was saved, what is live. The one accent.
@@ -391,17 +389,20 @@ Owner's decision, 2026-12-23, replacing the boarding pass and the tiles on this 
 - **A time the timetable gets wrong is left out**, such as the last run's repeated minute at Rawai.
 - **The taxi fare appears only for trips that start or end at the airport**, because its figure is that road's average.
 - **Buses are drawn as buses**: a white bus is moving and its windscreen points the way it goes, a dark square is standing. Buses on other lines are greyer.
+- **The sheets are the same island** (Owner's request and approval, 2026-12-25). `PickIsland.tsx` draws it with its places as buttons. "Where are you" has the island first and every stop by line under it. "How to pay" is one ticket through all its steps: the rider's road in yellow as far as they go, the fare as the largest thing, and a stub behind a dotted line that holds what to do. No sheet is a form on an empty ground.
 - **The street map is one tap away**, full screen, for the reader who needs street names. It replaces the 60% map rule here, because the drawing is itself the map.
 - **The Thai and Chinese have not been read by a fluent speaker yet.**
 
 ## The USDOT ticket
 
-Owner's decision, 2026-12-24 ("learn from boarding passes … different fonts or style but still interactively engaging"), replacing the paper-and-red publication. The site for depa and the U.S. Department of Transportation is one bus ticket.
+Owner's decision, 2026-12-24: one bus ticket ("learn from boarding passes"). Owner's request, 2026-12-25: "reshape all other branches to share the same graphic identity" as Now and the rider's island. So the ticket is now drawn on the island, and the coloured papers and Overpass are gone. The owner approved the new drawing the same day.
 
-- **The front page is a ticket the reader fills in.** Pick a landing time and a place, and the ticket prints the bus, its road and its times. It has five copies on five colours of paper, one for each reader who has to say yes: Passenger white `#f5f8f7`, Driver `#f5df6e`, Fleet `#f2bdb8`, Operator `#b3d9ba`, City and bank `#aacce3`. The copies overlap at the foot of the first screen, and each edge states its answer in one line.
-- **The tabs are the dividers of the ticket book.** Each room of the research is drawn on one paper colour. Ink and the backing are `#14213f`. Carbon blue `#2438a6` is what the reader filled in or picked, and nothing else.
+- **The front page is a ticket the reader fills in.** Pick a landing time and a place, and the ticket prints the bus, its road and its times. The island lies across the ticket, north on the left (north up on a phone), with the places on one line under it. What the reader rides is yellow; the rest of the road is white.
+- **Blue is this site's own sea**, as teal is Now's and red is /opsim's: sea `#13265c`, footer `#0c1a42`, words `#eef3ff`, land from `#22397f` to `#a2b9e8` by height. The five copies (Passenger, Driver, Fleet, Operator, City and bank) are five steps of that blue, getting lighter. They overlap at the foot of the first screen, and each edge states its answer in one line.
+- **Yellow `#ffdf2b` is what the reader filled in or picked, and the answer to it.** Salmon `#ff9d7a` is a cost. Solid parts of a drawing are `#9fb7ee`.
+- **The tabs are the same underlined places as the console's masthead.**
 - **A sheet is one finding**: a sentence that says it, a drawing that shows it, and a stub at the right edge with the sources. Sheets are the full width of the page and torn along dotted lines. No cards, shadows or rounded corners.
-- **One family, Overpass** (drawn from the U.S. highway alphabet), with IBM Plex Sans Thai for Thai words. The eight type tokens are declared on `.tkt`. The page is laid out at up to 1600 px and enlarged with `zoom` beyond that.
+- **One family, Kanit**, Thai included. The eight type tokens are declared on `.tkt`. The page is laid out at up to 1600 px and enlarged with `zoom` beyond that.
 - **An estimate says so in the same line, and an hour with no flight data says "No flight data"**, never 0. A recorded departure is "a bus left"; an empty place is "no departure recorded".
 - **On a phone** a stub follows its sheet, a table becomes a list whose rows name their own columns, and the first screen still holds both times.
 - **The Paper tab** appears only when `public/papers/data-before-rail/manifest.json` exists. It frames the PDF from its own origin, so the CSP's `frame-src` carries `'self'`. The PDF keeps its own faces (`paper/`). A correction to the paper stands above its abstract.
