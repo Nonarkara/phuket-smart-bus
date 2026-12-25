@@ -25,6 +25,15 @@
     "maikhao": { "taxi": [300, 600] },
     "naithon": { "taxi": [300, 600] }
   },
+  "rental": {
+    "checked": "2026-12-25",
+    "note": "One day of a small automatic. ฿700 is the low-season start in the first source; the second gives ฿800 to 1,200 from local firms and up to 60% more in high season. Fuel, full cover (฿150 to 500 a day) and a deposit of ฿5,000 to 10,000 are not in it.",
+    "day": [700, 1900],
+    "sources": [
+      { "name": "Patong Thailand", "url": "https://www.patong-thailand.com/2026/11/phuket-airport-complete-guide-terminals.html" },
+      { "name": "Aster of Asia", "url": "https://asterofasia.com/blog/phuket-car-rental-prices-deposit-insurance-2026.md" }
+    ]
+  },
   "townBus": {
     "source": "https://phuketbusroutes.com/",
     "checked": "2026-10-15",

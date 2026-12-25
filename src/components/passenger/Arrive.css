@@ -15,6 +15,8 @@
   .ar .pa-top { gap: 0; padding: 4px 0 0 16px; }
   .ar .pa-top h1 { font-size: var(--t-label); }
   .ar .pa-top button { min-width: 44px; }
+  .ar .ar-set { grid-template-columns: 1fr; }
+  .ar .ar-set output { margin-right: auto; }
 }
 
 /* The question */
@@ -30,9 +32,11 @@
 .ar-hits li + li button { border-top: 1px solid #07262e33; }
 .ar-hits small { flex: none; font-size: var(--t-label); }
 .ar-none { padding-top: 10px; font-size: var(--t-label); }
-.ar-set { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 6px; font-size: var(--t-label); font-weight: 500; }
+.ar-set { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; margin-top: 6px; font-size: var(--t-label); font-weight: 500; }
 .ar-set > div { display: flex; align-items: center; }
+.ar-set > :last-child { grid-column: 1 / -1; }
 .ar-set output { margin-right: 4px; white-space: nowrap; }
+.ar-set > :not(:first-child) output { margin-right: auto; padding-right: 4px; }
 .ar-set button { width: 44px; height: 44px; font-size: var(--t-lead); text-align: center; }
 .ar-set button:disabled { opacity: .35; cursor: default; }
 
@@ -60,6 +64,28 @@
 .ar-lines .is-smart .is-ride { background: var(--bus); outline: 1.5px solid var(--deep); outline-offset: -1.5px; }
 .ar-line .is-maybe { height: 10px; background: repeating-linear-gradient(90deg, var(--deep) 0 2px, #fff 2px 5px); }
 .ar-line .is-walk { height: 4px; background: radial-gradient(circle, var(--deep) 2px, #0000 2.2px) 0 0 / 7px 4px repeat-x; }
+.ar-lines .ar-line ~ small { grid-row: 3; }
+
+/* Eight letters, 1 to 3. The line under a figure is as long as its grade. The yellow column is the Smart Bus. */
+.ar-grades { padding: 6px 20px 22px; background: #fff; }
+.ar-grades h3 { font-size: var(--t-lead); font-weight: 500; }
+.ar-grades h3 + .ar-fine { margin: 2px 0 10px !important; }
+.ar-ways, .ar-grades li button { display: grid; grid-template-columns: minmax(114px, 1fr) repeat(var(--ways), minmax(0, 44px)); width: 100%; }
+.ar-ways span { padding: 6px 0 2px; font-size: var(--t-micro); text-align: center; white-space: nowrap; }
+.ar-ways span:first-child { grid-column: 2; }
+.ar-grades li { border-top: 1px solid #07262e33; }
+.ar-grades li button { min-height: 44px; align-items: stretch; }
+.ar-grades li button > strong { align-self: center; display: flex; gap: 8px; font-size: var(--t-label); font-weight: 400; }
+.ar-grades li button > strong b { width: 13px; font-weight: 600; }
+.ar-grades li button > strong span { text-decoration: underline dotted 1px; text-underline-offset: .28em; }
+.ar-grades [aria-expanded="true"] > strong span { text-decoration-style: solid; }
+.ar-mark { position: relative; display: grid; place-items: center; padding-bottom: 5px; font-weight: 600; }
+.ar-mark i { position: absolute; left: 5px; bottom: 7px; width: calc((100% - 10px) * var(--n) / 3); height: 4px; background: var(--deep); }
+.ar-grades .is-smart:not([data-grade=""]) { background: var(--bus); }
+.ar-grades li > p { padding: 4px 0 14px 21px; font-size: var(--t-label); line-height: 1.4; }
+.ar-grades li > p strong { display: block; margin-top: 6px; font-weight: 500; }
+.ar-grades li > p strong span { white-space: nowrap; }
+
 .ar-fine { margin-top: 12px !important; font-size: var(--t-micro); }
 
 /* The island */
