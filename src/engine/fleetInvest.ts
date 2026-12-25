@@ -25,7 +25,7 @@ export type FleetCurve = {
 type Runs = {
   /** Passengers a day in the flights this was run on. */
   modelPassengersPerDay: number;
-  curves: Record<Service, { riders: number[]; waitMin: number[]; gapMin: number[] }[]>;
+  curves: Record<Service, { riders: number[]; fromAirport: number[]; waitMin: number[]; gapMin: number[] }[]>;
 };
 /** The flight list has no arrivals or no departures in some daytime hours. `filled` gives those hours their neighbours' flights. */
 export type Flights = "listed" | "filled";
@@ -58,9 +58,13 @@ export type Inputs = {
   busBaht: Record<Power, number>;
   /** Electric only: a share of a charger, for each bus. */
   chargerBaht: number;
+  /** Share of the purchase someone gives and never gets back. */
+  grantShare: number;
   loanShare: number;
   loanPct: number;
   loanYears: number;
+  /** Years at the start when only interest is paid. */
+  graceYears: number;
   busYears: number;
   dieselBaht: number;
   kmPerLitre: number;
@@ -70,6 +74,8 @@ export type Inputs = {
   repairsPerKm: number;
   insurancePerKm: number;
   daysPerYear: number;
+  /** Months until all the modelled riders have found the added buses. 0 is from the first day. */
+  rampMonths: number;
   ownerPct: number;
   taxPct: number;
   cover: number;
@@ -93,9 +99,11 @@ export const DEFAULTS: Inputs = {
   fare: 100,
   busBaht: { diesel: ASSUMED.busBaht, electric: 5_000_000 },
   chargerBaht: 500_000,
+  grantShare: 0,
   loanShare: 65,
   loanPct: ASSUMED.loanPct,
   loanYears: ASSUMED.loanYears,
+  graceYears: 0,
   busYears: 10,
   dieselBaht: DIESEL.baht,
   kmPerLitre: ASSUMED.kmPerLitre,
@@ -105,6 +113,7 @@ export const DEFAULTS: Inputs = {
   repairsPerKm: ASSUMED.repairsPerKm,
   insurancePerKm: ASSUMED.insurancePerKm,
   daysPerYear: 350,
+  rampMonths: 0,
   ownerPct: 10,
   taxPct: 20,
   cover: 1.3,
@@ -131,7 +140,7 @@ export function demandScale(i: Inputs, curve = curveFor(i)): number {
 }
 
 /** A row of the curve at any strength of demand, read between the two nearest that were run. */
-export function curveAt(scale: number, key: "riders" | "waitMin" | "gapMin", service: Service, curve = CURVE): number[] {
+export function curveAt(scale: number, key: "riders" | "fromAirport" | "waitMin" | "gapMin", service: Service, curve = CURVE): number[] {
   const s = Math.min(curve.scales.at(-1)!, Math.max(curve.scales[0]!, scale));
   const hi = Math.max(1, curve.scales.findIndex((x) => x >= s));
   const t = (s - curve.scales[hi - 1]!) / (curve.scales[hi]! - curve.scales[hi - 1]!);
@@ -177,7 +186,9 @@ export type Case = {
   added: number;
   ridersPerDay: number;
   ridersPerYear: number;
+  /** The price of the buses and chargers. Grant, loan and own money add up to it. */
   capital: number;
+  grant: number;
   loan: number;
   ownMoney: number;
   years: Year[];
@@ -197,32 +208,45 @@ export type Case = {
 const WRITE_OFF_YEARS = 5;
 const CARRY_YEARS = 5;
 
+/** The share of the modelled riders who have found the added buses by month `m`, counted from 0. */
+const found = (i: Inputs, m: number) => (i.rampMonths > 0 ? Math.min(1, (m + 1) / i.rampMonths) : 1);
+
+/** A loan never runs longer than the buses it bought. After the grace years it is paid in level months. */
+function loanPlan(i: Inputs, loan: number) {
+  const loanMonths = 12 * Math.min(i.loanYears, i.busYears);
+  const graceMonths = Math.min(12 * i.graceYears, loanMonths - 12);
+  return { loanMonths, graceMonths, monthly: loan ? loanPayment(loan, i.loanPct, (loanMonths - graceMonths) / 12) : 0 };
+}
+
 /** The added buses as a business of their own, from the fares of the riders they add. */
 export function financeOf(i: Inputs, added: number, ridersPerDay: number): Case {
   const ridersPerYear = ridersPerDay * i.daysPerYear;
   const capital = added * busPrice(i);
-  const loan = (capital * i.loanShare) / 100;
-  const ownMoney = capital - loan;
-  const fares = ridersPerYear * i.fare;
+  const grant = (capital * i.grantShare) / 100;
+  const toFind = capital - grant;
+  const loan = (toFind * i.loanShare) / 100;
+  const ownMoney = toFind - loan;
   const running = added * runningCost(i).total;
-  const operating = fares - running;
-  const monthly = loan ? loanPayment(loan, i.loanPct, i.loanYears) : 0;
+  const { loanMonths, graceMonths, monthly } = loanPlan(i, loan);
   let owed = loan;
   const losses: { year: number; left: number }[] = [];
   const years = Array.from({ length: i.busYears }, (_, k): Year => {
     const year = k + 1;
     let interest = 0;
     let repaid = 0;
-    if (year <= i.loanYears) {
-      for (let m = 0; m < 12; m++) {
-        const due = (owed * i.loanPct) / 1200;
-        interest += due;
-        repaid += monthly - due;
-        owed -= monthly - due;
-      }
+    let fares = 0;
+    for (let m = k * 12; m < year * 12; m++) {
+      fares += (ridersPerYear * i.fare * found(i, m)) / 12;
+      if (m >= loanMonths) continue;
+      const due = (owed * i.loanPct) / 1200;
+      const back = m < graceMonths ? 0 : monthly - due;
+      interest += due;
+      repaid += back;
+      owed -= back;
     }
     if (owed < 0.5) owed = 0;
-    let profit = operating - interest - (year <= WRITE_OFF_YEARS ? capital / WRITE_OFF_YEARS : 0);
+    const operating = fares - running;
+    let profit = operating - interest - (year <= WRITE_OFF_YEARS ? toFind / WRITE_OFF_YEARS : 0);
     if (profit < 0) losses.push({ year, left: -profit });
     else
       for (const l of losses) {
@@ -247,15 +271,143 @@ export function financeOf(i: Inputs, added: number, ridersPerDay: number): Case 
     ridersPerDay,
     ridersPerYear,
     capital,
+    grant,
     loan,
     ownMoney,
     years,
     cover: covers.length ? Math.min(...covers) : null,
     value: presentValue(flows, i.ownerPct),
     ownerReturn: rateOfReturn(flows),
-    projectReturn: rateOfReturn([-capital, ...years.map((y) => y.operating)]),
+    projectReturn: rateOfReturn([-toFind, ...years.map((y) => y.operating)]),
     paybackYears: sum >= 0 ? paybackYears : null,
   };
+}
+
+// ── when it turns to profit ───────────────────────────────────────────────
+
+export type CostPart = "purchase" | "energy" | "driver" | "repairs" | "insurance" | "interest" | "tax";
+export const COST_PARTS: CostPart[] = ["purchase", "energy", "driver", "repairs", "insurance", "interest", "tax"];
+/** Everything earned and everything spent up to the end of a year. Year 0 is the day the buses are bought. */
+export type Running = { year: number; fares: number; spent: Record<CostPart, number>; total: number };
+
+export type Profit = {
+  sofar: Running[];
+  /** The month the fares have paid for everything: the buses, driving them, interest and tax. Null when the buses wear out first. */
+  month: number | null;
+  /** Round trips driven by then, by all the added buses. */
+  roundTrips: number | null;
+  roundTripsPerYear: number;
+};
+
+export function profitOf(i: Inputs, c: Case): Profit {
+  const parts = runningCost(i);
+  const sofar: Running[] = [{ year: 0, fares: 0, spent: { purchase: c.capital - c.grant, energy: 0, driver: 0, repairs: 0, insurance: 0, interest: 0, tax: 0 }, total: c.capital - c.grant }];
+  for (const y of c.years) {
+    const old = sofar.at(-1)!;
+    const spent = { ...old.spent, interest: old.spent.interest + y.interest, tax: old.spent.tax + y.tax };
+    for (const p of ["energy", "driver", "repairs", "insurance"] as const) spent[p] += c.added * parts[p];
+    sofar.push({ year: y.year, fares: old.fares + y.fares, spent, total: old.total + y.running + y.interest + y.tax });
+  }
+  const roundTripsPerYear = c.added * ROUND_TRIPS_PER_BUS * i.daysPerYear;
+  let month: number | null = null;
+  // The last crossing: a year's tax can take the total back under water.
+  for (let k = 1; k < sofar.length; k++) {
+    const [a, b] = [sofar[k - 1]!, sofar[k]!].map((v) => v.fares - v.total) as [number, number];
+    if (a < 0 && b >= 0) month = Math.ceil(12 * (k - 1 + -a / (b - a)));
+  }
+  const end = sofar.at(-1)!;
+  if (!c.added || end.fares < end.total) month = null;
+  return { sofar, month, roundTrips: month === null ? null : (roundTripsPerYear * month) / 12, roundTripsPerYear };
+}
+
+// ── the lender's side ─────────────────────────────────────────────────────
+
+export type LenderId = "small" | "big" | "development";
+export type Terms = Pick<Inputs, "grantShare" | "loanShare" | "loanPct" | "loanYears" | "graceYears" | "cover">;
+/** Three kinds of lender, with typical terms. Not offers from any bank; the page says where each figure is from. */
+export const LENDERS: Record<LenderId, Terms> = {
+  small: { grantShare: 0, loanShare: 50, loanPct: 10.67, loanYears: 4, graceYears: 0, cover: 1.3 },
+  big: { grantShare: 0, loanShare: DEFAULTS.loanShare, loanPct: DEFAULTS.loanPct, loanYears: DEFAULTS.loanYears, graceYears: 0, cover: DEFAULTS.cover },
+  development: { grantShare: 25, loanShare: 80, loanPct: 3, loanYears: 10, graceYears: 2, cover: 1.1 },
+};
+
+export type LoanBook = {
+  lent: number;
+  /** What the bank gets back in all, interest and loan. */
+  received: number;
+  /** Received less lent: what it earned, or lost when below 0. */
+  gain: number;
+  /** Still unpaid when the buses wear out. */
+  unpaid: number;
+  /** Months the company could not pay in full. */
+  lateMonths: number;
+  /** The month the bank has its own money back. Null when it never does. */
+  backMonth: number | null;
+  /** What was still out at the end of each year. */
+  out: number[];
+};
+
+/**
+ * What the lender really gets: each month the company can pay no more than its
+ * fares leave after driving and tax. What it cannot pay is carried forward with
+ * interest until the buses wear out. Nobody else steps in.
+ */
+export function loanBook(i: Inputs, c: Case): LoanBook {
+  const { loanMonths, graceMonths, monthly } = loanPlan(i, c.loan);
+  const running = (c.added * runningCost(i).total) / 12;
+  let [owed, due, received, lateMonths] = [c.loan, 0, 0, 0];
+  let backMonth: number | null = null;
+  const out: number[] = [];
+  for (let m = 0; m < i.busYears * 12; m++) {
+    const interest = (owed * i.loanPct) / 1200;
+    owed += interest;
+    if (m < loanMonths) due += m < graceMonths ? (c.loan * i.loanPct) / 1200 : monthly;
+    else due = owed;
+    const left = Math.max(0, (c.ridersPerYear * i.fare * found(i, m)) / 12 - running - c.years[Math.floor(m / 12)]!.tax / 12);
+    const paid = Math.min(due, owed, left);
+    if (paid < Math.min(due, owed) - 1) lateMonths++;
+    due -= paid;
+    owed -= paid;
+    received += paid;
+    if (backMonth === null && c.loan > 0 && received >= c.loan) backMonth = m + 1;
+    if (m % 12 === 11) out.push(owed);
+  }
+  return { lent: c.loan, received, gain: received - c.loan, unpaid: owed < 1 ? 0 : owed, lateMonths, backMonth, out };
+}
+
+/** What stops a deal, worst first. `owner`: the bank is repaid but the owner never sees its own money again. */
+export type Deal = "none" | "unpaid" | "late" | "thin" | "owner" | "yes";
+export function dealOf(i: Inputs, c: Case, book = loanBook(i, c)): Deal {
+  if (!c.added || !c.loan) return "none";
+  if (book.unpaid > 0) return "unpaid";
+  if (book.lateMonths > 0) return "late";
+  if (c.cover !== null && c.cover < i.cover) return "thin";
+  return c.paybackYears === null ? "owner" : "yes";
+}
+
+export type Best = { added: number; loanShare: number; score: number };
+/** How a lender keeps score: a bank by the interest it earns, a development bank by riders' savings and CO₂
+ * over the buses' life, in the share of the buses its loan paid for (the way banks count financed emissions). */
+export function scoreOf(id: LenderId, i: Inputs, c: Case, book = loanBook(i, c)): number {
+  if (id !== "development") return book.gain;
+  const island = (c.ridersPerYear * riderGain(i) + co2Saved(i, c.added, c.ridersPerYear) * i.carbonBaht) * i.busYears;
+  return c.capital ? (island * c.loan) / c.capital : 0;
+}
+
+/** The highest-scoring deal this lender can strike at the terms set, over every number of buses and size of loan. Null when no deal works. */
+export function bestDeal(id: LenderId, i: Inputs, riders: number[]): Best | null {
+  let best: Best | null = null;
+  for (let loanShare = 10; loanShare <= 90; loanShare += 5) {
+    const next = { ...i, loanShare };
+    for (let n = 1; n < riders.length; n++) {
+      const c = financeOf(next, n, riders[n]!);
+      const book = loanBook(next, c);
+      const score = scoreOf(id, next, c, book);
+      // Of two equal scores, the smaller loan.
+      if ((!best || score > best.score + 1) && dealOf(next, c, book) === "yes") best = { added: n, loanShare, score };
+    }
+  }
+  return best;
 }
 
 /** Riders a day one bus must add for its fares to pay for it, its loan, its tax and its owner. */
@@ -299,6 +451,8 @@ export type Plan = {
   buses: Bus[];
   /** Fares a year at which one bus pays for everything, its owner included. */
   yearlyCost: number;
+  /** Of the riders the added buses bring, how many leave the airport. The rest ride to it. */
+  fromAirport: number[];
   waitMin: number[];
   gapMin: number[];
   /** The sweet spot: the last bus whose own riders pay for it, with the whole loan covered. 0 when the first does not. */
@@ -322,7 +476,8 @@ export function planOf(i: Inputs, base = CURVE): Plan {
   const curve = curveFor(i, base);
   const scale = demandScale(i, curve);
   const all = curveAt(scale, "riders", i.service, curve);
-  const riders = all.map((r) => ((r - all[0]!) * SEATS_OF[i.power]) / SEATS);
+  const extra = (row: number[]) => row.map((r) => ((r - row[0]!) * SEATS_OF[i.power]) / SEATS);
+  const riders = extra(all);
   const cases = riders.map((r, n) => financeOf(i, n, r));
   const yearlyCost = ridersToPay(i) * i.daysPerYear * i.fare;
   const buses = riders.slice(1).map((r, k): Bus => {
@@ -341,6 +496,7 @@ export function planOf(i: Inputs, base = CURVE): Plan {
     cases,
     buses,
     yearlyCost,
+    fromAirport: extra(curveAt(scale, "fromAirport", i.service, curve)),
     waitMin: curveAt(scale, "waitMin", i.service, curve),
     gapMin: curveAt(scale, "gapMin", i.service, curve),
     best,

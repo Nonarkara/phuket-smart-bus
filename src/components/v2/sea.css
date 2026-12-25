@@ -37,7 +37,7 @@
 .sea :where(button, summary, select) { cursor: pointer; }
 .sea :focus-visible { outline: 3px solid var(--bus); outline-offset: 2px; }
 .sea b { font-weight: 600; }
-.sea__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sea__sr { font-size: var(--t-body); position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The strip along the top */
 .sea__mast { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; min-height: 58px; padding: 0 var(--gutter); }

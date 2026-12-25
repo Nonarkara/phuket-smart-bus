@@ -9,7 +9,10 @@ import type { Plan } from "../../engine/fleetInvest";
 import { AIRPORT_LINE } from "../../engine/dayLines";
 import { BusShape, ROADS, Terrain } from "../passenger/IslandMap";
 import { ems, matrixOf, toKm, toPage, type View } from "../passenger/view";
-import { LAND, SOUTH_KM, WEST_KM } from "./NowDrawing";
+import { SOUTH_KM, WEST_KM } from "./NowDrawing";
+
+/** The island in the red of the ฿100 note, which is the fare. */
+const LAND = ["#6d2438", "#7d2f43", "#8f3d4f", "#a24e5c", "#b5636c", "#c97d80", "#dd9d99"];
 
 const PLACES: [stop: string, name: string][] = [["Phuket Airport", "Airport"], ["Rawai Beach", "Rawai"], ["Patong PEA", "Patong"], ["Big C Kamala", "Kamala"], ["Karon Circle", "Karon"], ["Surin Beach", "Surin"], ["Kata Palm", "Kata"]];
 const CUM = (() => {
@@ -52,7 +55,9 @@ export function RoadBand({ width, height, left, right, top, gapShare, label }: {
   }, [view]);
   const buses = [];
   for (let s = gapShare / 2; s < 1; s += gapShare) {
-    buses.push({ key: `s${s}`, south: true, ...onRoad(view, s) }, { key: `n${s}`, south: false, ...onRoad(view, 1 - s + gapShare / 4 > 1 ? 1 : 1 - s + gapShare / 4) });
+    buses.push({ key: `s${s}`, south: true, ...onRoad(view, s) });
+    // Half a gap further on, so the two directions are never drawn on top of each other.
+    if (s + gapShare / 2 < 1) buses.push({ key: `n${s}`, south: false, ...onRoad(view, s + gapShare / 2) });
   }
   return (
     <svg className="sd os-road" width={width} height={height} role="img" aria-label={label}>
