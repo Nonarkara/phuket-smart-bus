@@ -1,9 +1,11 @@
+import { DEFAULTS, KG_PER_KWH, KG_PER_LITRE } from "../../engine/fleetInvest";
+import { BUS_KG_PER_KM } from "./carbon";
 import { gradeWays, LETTERS } from "./grades";
 import { answer, areaOf, carsFor } from "./trip";
 
 const at = (h: number, m = 0) => h * 60 + m;
 const go = (area: string, people = 1, bags = 0, ready = at(12)) =>
-  Object.fromEntries(gradeWays(answer(areaOf(area)!, ready, people, bags), ready, people).map((w) => [w.id, w]));
+  Object.fromEntries(gradeWays(answer(areaOf(area)!, ready, people, bags), ready, people, areaOf(area)!).map((w) => [w.id, w]));
 
 describe("the eight letters", () => {
   it("counts a big bag as a person: four fit one car, four with four bags need two", () => {
@@ -18,7 +20,7 @@ describe("the eight letters", () => {
 
   it("gives every way that arrives a whole number from 1 to 3 on every letter", () => {
     for (const area of ["patong", "kata", "oldtown", "rawai", "kathu", "naiyang"]) for (const people of [1, 2, 4, 8]) for (const ready of [at(12), at(17), at(23, 50)]) {
-      for (const w of gradeWays(answer(areaOf(area)!, ready, people, people), ready, people)) {
+      for (const w of gradeWays(answer(areaOf(area)!, ready, people, people), ready, people, areaOf(area)!)) {
         if (w.grades) for (const l of LETTERS) expect([1, 2, 3]).toContain(w.grades[l]);
       }
     }
@@ -43,5 +45,23 @@ describe("the eight letters", () => {
     expect(go("naiharn").smart!.grades!.A).toBe(1);
     expect(go("naithon").town!.grades).toBeNull();
     expect(go("naithon").taxi!.grades).not.toBeNull();
+  });
+
+  it("works Green out: 3 for the lighter bus, never 3 for a car, and no figure for a van", () => {
+    const one = go("patong"), four = go("patong", 4);
+    expect([one.smart!, one.taxi!, one.rent!].map((w) => w.grades!.G)).toEqual([3, 1, 1]);
+    expect([four.smart!, four.taxi!].map((w) => w.grades!.G)).toEqual([2, 2]); // one full car is about as light
+    expect(one.van!.kg).toBeNull();
+    expect(one.taxi!.kg![0]).toBeCloseTo(37.3 * 0.163, 5);
+    expect(one.smart!.kg![1]).toBeLessThan(one.taxi!.kg![0]);
+  });
+
+  it("counts the car from the stop into the bus's CO₂", () => {
+    expect(go("naiharn").smart!.kg![0]).toBeGreaterThan(go("rawai").smart!.kg![0]);
+  });
+
+  it("uses the same bus figures as the simulator", () => {
+    expect(BUS_KG_PER_KM.electric).toBeCloseTo(DEFAULTS.kwhPerKm * KG_PER_KWH, 6);
+    expect(BUS_KG_PER_KM.diesel).toBeCloseTo(KG_PER_LITRE / DEFAULTS.kmPerLitre, 6);
   });
 });

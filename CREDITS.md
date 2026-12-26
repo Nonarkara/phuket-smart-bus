@@ -28,6 +28,8 @@ The Dr Non pose sheet in `src/assets/dr-non-poses.webp` was supplied by Dr Non A
 
 `src/data/island.json` is drawn by `scripts/build-island.py` from the [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) open dataset on AWS (Mapzen, Tilezen). Only the heights of the land are used; the lines in the sea mark distance from the shore, not depth. The tiles are open data; Mapzen asks for the attribution given in its [source list](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
+`src/data/ride.json`, the hills along the airport bus road and where the sea is beside it, is worked out by `scripts/build-ride.py` from the same Terrain Tiles.
+
 The rider's typeface is [Kanit](https://github.com/cadsondemak/kanit) by Cadson Demak, SIL Open Font License 1.1, packaged by [Fontsource](https://fontsource.org/fonts/kanit).
 
 ## The hotel search and the instruction sheet
