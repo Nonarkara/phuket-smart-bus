@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type { SlimDay } from "@shared/insights";
 import { addDays, archiveSide, daysText, waitText, WINDOW_DAYS, windowEnding, type ArchiveSide, type Way } from "../../engine/archive";
+import { serviceDate } from "../../engine/busDay";
 import { bangkokDate } from "../../engine/liveOps";
 import { appPath, researchPath } from "../../lib/paths";
 import { SeaFrame } from "./SeaFrame";
@@ -65,7 +66,8 @@ async function getJson<T>(url: string): Promise<T> {
 
 export function Study() {
   const today = bangkokDate(Date.now());
-  const latest = addDays(today, -1);
+  // The last finished service day. A service day ends at 03:00: until then yesterday's is still running and not yet in the record.
+  const latest = addDays(serviceDate(Date.now()), -1);
   const [through, setThrough] = useState(latest);
   const [lineId, setLineId] = useState<Line["id"]>("rawai-airport");
   const [trips, setTrips] = useState<Loaded<{ days: SlimDay[]; pending: string[] }>>({ state: "loading" });
@@ -86,7 +88,7 @@ export function Study() {
   useEffect(() => {
     let alive = true;
     setLedgers({ state: "loading" });
-    // One day past the window, so the newest view also reads today's sample.
+    // One day past the window, so from 03:00 the newest view also reads today's sample.
     getJson<{ days?: Day[] }>(`${appPath("/api/collect/week")}?from=${dates[0]}&days=${WINDOW_DAYS + 1}&detail=vehicles`)
       .then((b) => alive && setLedgers({ state: "ready", value: b.days ?? [] }))
       .catch(() => alive && setLedgers({ state: "failed" }));
