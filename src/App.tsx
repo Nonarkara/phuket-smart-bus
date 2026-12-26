@@ -40,7 +40,7 @@ import { DemoCaption, buildTuesdayDemoClock } from "./components/DemoCaption";
 import "./components/passenger/PassengerApp.css";
 import { setClockOverride } from "./engine/fleetSimulator";
 import { haversineDistanceMeters } from "./lib/geo";
-import { appPath, isToolkitHost, routePath } from "./lib/paths";
+import { appPath, isToolkitFrontDoor, routePath } from "./lib/paths";
 
 const DashboardV2 = lazy(() => import("./DashboardV2"));
 const ToolkitHub = lazy(() => import("./components/toolkit/ToolkitHub"));
@@ -303,9 +303,9 @@ export default function App() {
   // legacy /tourist shell instead.
   // A preview address (*.pages.dev) shows what the bus domain will show.
   const host = typeof window === "undefined" ? "" : window.location.hostname;
-  const isToolkitPreview = host === "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev";
-  const isBusHost = host.startsWith("bus.") || (host.endsWith("phuket-smart-bus.pages.dev") && !isToolkitPreview);
-  const isFrontDoor = pathname === "/" || pathname === "";
+  const isToolkitDomain = isToolkitFrontDoor(host);
+  const isBusHost = host.startsWith("bus.") || (host.endsWith("phuket-smart-bus.pages.dev") && !isToolkitDomain);
+  const isFrontDoor = pathname === "/" || pathname === "" || pathname === "/index.html";
   // Five of the six old rider links (/stops /info /more /pass /ride) open the
   // board for a rider at a stop, at the part each one names, on every host. They used to open the
   // legacy shell: a 440px column on a black desktop page, five of the six on
@@ -323,9 +323,6 @@ export default function App() {
 
   // The same bundle serves two front doors. The preview branch no longer
   // needs its own fork of App; the browser's hostname selects the product.
-  const isToolkitDomain = isToolkitHost(host)
-    || isToolkitPreview
-    || host === "depa-usdot.localhost";
   if ((isFrontDoor && isToolkitDomain) || pathname === "/toolkit" || pathname.startsWith("/toolkit/")) {
     return <Suspense fallback={<RouteLoading />}><ToolkitHub /></Suspense>;
   }
@@ -343,7 +340,7 @@ export default function App() {
   // The old rider shell runs on simulated buses, so only /tourist opens it, and
   // "/" on a host with no front page of its own. Until 2026-12-27 every
   // misspelled address landed there and showed them unlabelled.
-  if (!isFrontDoor && !pathname.startsWith("/tourist")) {
+  if (!isFrontDoor && !/^\/tourist(\/|$)/.test(pathname)) {
     return <Suspense fallback={<RouteLoading />}><NotFound /></Suspense>;
   }
 

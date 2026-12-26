@@ -13,7 +13,7 @@ import "@fontsource/kanit/thai-400.css";
 import "@fontsource/kanit/thai-500.css";
 import "@fontsource/kanit/thai-600.css";
 import { getOpsFlightSchedule } from "../../engine/opsFlightSchedule";
-import { appPath } from "../../lib/paths";
+import { appPath, isToolkitFrontDoor } from "../../lib/paths";
 import { VisitorPrivacyNotice } from "../VisitorPrivacyNotice";
 import { bkkClock } from "../v2/fleetRows";
 import type { Arrival } from "./arrivals";
@@ -80,7 +80,7 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
 
       <footer className="pa-foot">
         <p>{t.prototype}</p>
-        <p><a className="pa-link" href={appPath("/")}>{t.landed}</a></p>
+        <p><a className="pa-link" href={appPath(isToolkitFrontDoor(window.location.hostname) ? "/compare" : "/")}>{t.landed}</a></p>
         <nav>
           <a className="pa-link" href={appPath("/ops")}>{t.operators}</a>
           <a className="pa-link" href="https://depa-usdot.nonarkara.org/">{t.research}</a>

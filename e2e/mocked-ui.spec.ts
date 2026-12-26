@@ -200,19 +200,6 @@ test("the live screen estimates today's missed riders, and says it is an estimat
   await expect(page.locator(".nb-missed")).toContainText(/\d+.*riders missed so far today.*by estimate/s);
 });
 
-test("Toolkit navigation and the links to other screens fit a phone, one above the other", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, "/v2?view=toolkit&source=live");
-  const tabs = page.getByRole("tablist", { name: "Dashboard views" });
-  const source = page.getByRole("group", { name: "Screens" });
-  await expect(source).toBeVisible();
-  await page.evaluate(async () => { await document.fonts.ready; });
-  const [tabBox, sourceBox] = await Promise.all([tabs.boundingBox(), source.boundingBox()]);
-  expect(tabBox!.y + tabBox!.height).toBeLessThanOrEqual(sourceBox!.y + 1);
-  const studyBox = (await source.getByRole("link", { name: "Study" }).boundingBox())!;
-  expect(studyBox.x + studyBox.width).toBeLessThanOrEqual(390);
-});
-
 test("the phone preprint leads with the abstract and leaves page images available on request", async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.addInitScript(() => Object.defineProperty(navigator, "pdfViewerEnabled", { value: false }));
@@ -701,6 +688,8 @@ test("old links to the retired pages open the pages that replaced them", async (
   await open(page, "/ops?source=sim");
   await expect(page).toHaveURL(/\/opsim\/replay$/);
   await expect(page.locator(".nd")).toBeVisible();
+  await open(page, "/v2?view=toolkit");
+  await expect(page).toHaveURL(/\/toolkit$/);
 });
 
 test("live ops shows the gap open now and absences as no departure recorded, with the drawing still the first screen", async ({ page }) => {

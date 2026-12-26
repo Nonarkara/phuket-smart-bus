@@ -28,10 +28,11 @@ const PASSED_HEADERS = ["content-type", "content-disposition", "cache-control", 
 
 export function relayFromPublicSite(fetchImpl: typeof fetch = fetch): RequestHandler {
   return async (request, response) => {
-    // The path comes from the list above, never from the caller.
-    const target = new URL(request.path, PUBLIC_SITE);
-    target.search = new URL(request.originalUrl, PUBLIC_SITE).search;
     try {
+      // The path comes from the list above, never from the caller. Inside the
+      // try: a malformed address throws here, and must not stop the server.
+      const target = new URL(request.path, PUBLIC_SITE);
+      target.search = new URL(request.originalUrl, PUBLIC_SITE).search;
       const upstream = await fetchImpl(target, { signal: AbortSignal.timeout(TIMEOUT_MS) });
       const body = Buffer.from(await upstream.arrayBuffer());
       for (const name of PASSED_HEADERS) {

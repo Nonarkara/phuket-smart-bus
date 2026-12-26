@@ -4,7 +4,7 @@
  * misspelled address opened the old rider shell and its simulated buses.
  */
 import { useState } from "react";
-import { appPath, isToolkitHost } from "../../lib/paths";
+import { appPath, isToolkitFrontDoor } from "../../lib/paths";
 import { BusToy } from "./Buses";
 import { usePageChrome } from "./page";
 import { readRiderLang, RIDER_LANGS, saveRiderLang, type RiderLang } from "./riderText";
@@ -29,7 +29,7 @@ const TEXT: Record<RiderLang, { head: string; why: string; go: string; taxi: str
   },
   zh: {
     head: "没有这个页面", why: "网址可能有误，或页面已移走。", go: "您可以前往",
-    taxi: "机场出发坐巴士还是打车", stop: "您所在车站的下一班车", live: "巴士现在在哪里", study: "研究网站", language: "语言",
+    taxi: "从机场出发，坐巴士还是打车", stop: "您所在车站的下一班车", live: "巴士现在在哪里", study: "研究网站", language: "语言",
   },
 };
 
@@ -37,7 +37,7 @@ export default function NotFound() {
   const [lang, setLang] = useState<RiderLang>(readRiderLang);
   const html = RIDER_LANGS.find((l) => l.id === lang)!.html;
   const t = TEXT[lang];
-  const research = isToolkitHost(window.location.hostname);
+  const research = isToolkitFrontDoor(window.location.hostname);
   const bus = (path: string) => (research ? `https://bus.nonarkara.org${path}` : appPath(path));
   usePageChrome(`${t.head} · Phuket Smart Bus`, html);
 

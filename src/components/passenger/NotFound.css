@@ -6,4 +6,5 @@
 .nf-bus > path { stroke: var(--deep); stroke-width: 1.6; }
 .nf h1 { font-size: var(--t-hero); font-weight: 500; line-height: 1.2; margin-bottom: 8px; }
 .nf nav { display: flex; flex-direction: column; align-items: flex-start; margin-top: 24px; font-size: var(--t-lead); }
+@media (min-width: 1920px) { .pa-shell.nf { zoom: 1.4; min-height: calc(100vh / 1.4); } }
 @media (min-width: 900px) { .nf .pa-top { padding: 12px 32px; } }

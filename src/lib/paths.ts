@@ -17,6 +17,10 @@ export function appPath(path = "/"): string {
 /** The research site answers on its short name and on its first one. */
 export const isToolkitHost = (host: string) => host === "usdot.nonarkara.org" || host === "depa-usdot.nonarkara.org";
 
+/** Hosts whose "/" is the research site: its two names, its preview, and the same on the Studio. */
+export const isToolkitFrontDoor = (host: string) => isToolkitHost(host)
+  || host === "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev" || /^(depa-)?usdot\.localhost$/.test(host);
+
 /** The public research gate runs on the bus hostname. */
 export function researchPath(path: string): string {
   if (typeof window !== "undefined" && isToolkitHost(window.location.hostname)) {
@@ -38,7 +42,7 @@ export function retiredTarget(pathname: string, search: string): string | null {
   if (/^\/(capacity|plan)(\/|$)/.test(path)) return appPath("/opsim");
   const params = new URLSearchParams(search);
   // The research panel in the old frame, with an unlabelled simulated day beside it. Retired 2026-12-27.
-  if (path === "/v2" && params.get("view") === "toolkit") return appPath("/toolkit");
+  if (/^\/v2\/?$/.test(path) && params.get("view") === "toolkit") return appPath("/toolkit");
   // Until 2026-12-26 the replay was a mode of /ops. It is a page of the simulator now.
   const insights = path === "/v2" && params.get("view") === "insights";
   if (insights || /^\/ops(\/|$)/.test(path)) {

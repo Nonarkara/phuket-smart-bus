@@ -35,16 +35,18 @@ const env = {
 
 const children = new Map();
 
-/** Starts one program, and starts it again two seconds after it stops. */
-function run(name, file) {
+/** Starts one program, and starts it again two seconds after it stops. One that keeps failing waits longer each time, up to a minute. */
+function run(name, file, wait = 2_000) {
+  const startedAt = Date.now();
   const log = openSync(join(logs, `${name}.log`), "a");
   const child = spawn(process.execPath, [join(built, file)], { cwd: root, env, stdio: ["ignore", log, log] });
   closeSync(log);
   children.set(name, child);
   child.on("exit", (code, signal) => {
     if (stopping) return;
-    note(`${name} stopped (${signal ?? code}). Starting it again.`);
-    setTimeout(() => { if (!stopping) run(name, file); }, 2_000);
+    const next = Date.now() - startedAt > 60_000 ? 2_000 : wait;
+    note(`${name} stopped (${signal ?? code}). Starting it again in ${next / 1_000} s.`);
+    setTimeout(() => { if (!stopping) run(name, file, Math.min(next * 2, 60_000)); }, next);
   });
 }
 

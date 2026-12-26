@@ -604,7 +604,7 @@ const FUNDER_NAMES: Record<Funder, string> = { bank: "Development bank", aid: "A
 const FUNDER_IDS: Funder[] = ["bank", "aid", "partner", "thai"];
 function Funders({ c, set }: { c: Choices; set: (change: Partial<Choices>) => void }) {
   const days = useMemo(() => FUNDER_IDS.map((funder) => everyone({ ...c, funder })), [c]);
-  const lentUsd = days[0]!.money.loan / BAHT_PER_USD / 1e6;
+  const lentUsd = Math.round(days[0]!.money.loan / BAHT_PER_USD / 1e6);
   const row = (name: string, cell: (d: Everyone, f: Funder) => ReactNode) => <tr key={name}><th scope="row">{name}</th>{days.map((d, i) => <td key={FUNDER_IDS[i]}>{cell(d, FUNDER_IDS[i]!)}</td>)}</tr>;
   const words = (name: string, w: Record<Funder, ReactNode>) => row(name, (_, f) => w[f]);
   return (
@@ -638,7 +638,7 @@ function Funders({ c, set }: { c: Choices; set: (change: Partial<Choices>) => vo
         </table>
       </div>
       <div className="oe-two">
-        <p className="os-prose"><b>Size.</b> US${lentUsd.toFixed(0)} million {lentUsd <= 30 ? "is a small loan for ADB. Its quicker route for small company loans takes deals" : "is above the limit of ADB’s quicker route for small company loans, which takes deals"} <a href="https://www.adb.org/sites/default/files/institutional-document/1185726/fast-annual-report-2025-redacted.pdf">up to US$30 million</a>. {lentUsd <= 30 && "Another way is to join several towns, or both roads and today’s line, in one loan."}</p>
+        <p className="os-prose"><b>Size.</b> US${lentUsd} million {lentUsd <= 30 ? "is a small loan for ADB. Its quicker route for small company loans takes deals" : "is above the limit of ADB’s quicker route for small company loans, which takes deals"} <a href="https://www.adb.org/sites/default/files/institutional-document/1185726/fast-annual-report-2025-redacted.pdf">up to US$30 million</a>. {lentUsd <= 30 && "Another way is to join several towns, or both roads and today’s line, in one loan."}</p>
         <p className="os-prose"><b>Aid.</b> Thailand is <a href="https://webfs.oecd.org/oda/DAClists/DAC%20List%20of%20Aid%20Recipients%20-%202025%20flows.pdf">on the OECD’s list</a> of countries that can receive it. <a href="https://www.jica.go.jp/english/activities/schemes/finance_co/standard/__icsFiles/afieldfile/2026/03/27/20260401_EN.pdf">Japan’s table for April 2026</a> has fixed rates near 3% over 20 to 30 years. The sums here stop at ten, because the buses do. The risk of the yen is not counted.</p>
         <p className="os-prose"><b>A partner from China.</b> At least 51% of a bus company <a href="https://osos.boi.go.th/EN/faq-group/70/Doing-business-in-land-transportation/">must be Thai</a>. China Eximbank once lent Thailand’s finance ministry US$400 million at <a href="https://china.aiddata.org/projects/35096/">3% over 15 years</a>, for up to 85% of contracts with Chinese companies.</p>
         <p className="os-prose is-quiet">The {FUNDERS.bank.loanPct}% of the development bank, the {FUNDERS.partner.loanPct}% of the partner’s loan and the shares lent are <span className="os-guess">assumed</span>. ADB priced its 2020 baht loan to a Thai company <a href="https://www.adb.org/sites/default/files/project-documents/54268/54268-001-xarr-en.pdf">1.8 points over its base rate</a>. The Thai bank’s are typical terms, as on <a href={appPath("/opsim")}>Add buses</a>.</p>
