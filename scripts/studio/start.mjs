@@ -7,7 +7,8 @@
  * is not mounted this file is not there either, so launchd tries again each minute.
  */
 import { spawn } from "node:child_process";
-import { appendFileSync, closeSync, copyFileSync, existsSync, mkdirSync, openSync, statSync, truncateSync } from "node:fs";
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, statSync, truncateSync } from "node:fs";
+import { appendFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -39,12 +40,34 @@ const env = {
 
 const children = new Map();
 
+const waiting = new Map();
+/**
+ * Writes a program's log here, in the background. A program that wrote its own
+ * stopped for each line until the drive answered, and every page waited with it.
+ */
+async function keep(name, text) {
+  const queue = waiting.get(name);
+  if (queue) {
+    // Never let a stalled drive fill the memory.
+    if (queue.length < 20_000) queue.push(text);
+    return;
+  }
+  const file = join(logs, `${name}.log`);
+  let next = [text];
+  while (next.length) {
+    waiting.set(name, []);
+    await appendFile(file, Buffer.concat(next)).catch(() => {}); // A lost log line must never stop the buses.
+    next = waiting.get(name);
+  }
+  waiting.delete(name);
+}
+
 /** Starts one program, and starts it again two seconds after it stops. One that keeps failing waits longer each time, up to a minute. */
 function run(name, file, wait = 2_000) {
   const startedAt = Date.now();
-  const log = openSync(join(logs, `${name}.log`), "a");
-  const child = spawn(process.execPath, [join(built, file)], { cwd: root, env, stdio: ["ignore", log, log] });
-  closeSync(log);
+  const child = spawn(process.execPath, [join(built, file)], { cwd: root, env, stdio: ["ignore", "pipe", "pipe"] });
+  child.stdout.on("data", (text) => keep(name, text));
+  child.stderr.on("data", (text) => keep(name, text));
   children.set(name, child);
   child.on("exit", (code, signal) => {
     if (stopping) return;
