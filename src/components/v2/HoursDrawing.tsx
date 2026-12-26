@@ -66,9 +66,9 @@ export function HoursDrawing({ rows, simMinutes, live, against, onHour, children
         <span><i className="is-rev" /> carried to the airport</span>
         <span><i className="is-short" /> missed</span>
         <span><i className="is-seats" /> seats that hour</span>
-        {live && <span>Paler hours are still to come.</span>}
-        {onHour && <span>Press an hour to go to it.</span>}
       </p>
+      {live && <p className="hd-hint">Paler hours are still to come.</p>}
+      {onHour && <p className="hd-hint">Press an hour to go to it.</p>}
       <div className="hd-foot">
       <details className="hd-more">
         <summary>The hours as a table</summary>
