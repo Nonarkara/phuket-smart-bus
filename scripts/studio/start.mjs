@@ -16,7 +16,7 @@ const logs = join(root, "studio-logs");
 const LOG_LIMIT = 20_000_000;
 
 const built = join(root, "dist/server/server");
-if (!existsSync(join(built, "index.js"))) {
+if (!existsSync(join(built, "studio-index.mjs"))) {
   console.error("Not built yet. Run: npm run build");
   process.exit(1);
 }
@@ -64,8 +64,9 @@ process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
 
 note("Starting.");
-run("worker", "worker.js");
-run("web", "index.js");
+// One file each: the drive is slow, and the unbundled server reads hundreds.
+run("worker", "studio-worker.mjs");
+run("web", "studio-index.mjs");
 
 // One old copy of each log is kept, so the logs never pass about 80 MB.
 setInterval(() => {
