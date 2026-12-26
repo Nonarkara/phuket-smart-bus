@@ -317,7 +317,7 @@ These read as hits but are not. Each is recorded so a reviewer can test the reas
 
 ## Two systems
 
-Owner's request, 2026-12-25: a clean cut between `/ops` and `/opsim`, two clear functions, equally strong. The drawing awaits the owner's yes.
+Owner's request, 2026-12-25: a clean cut between `/ops` and `/opsim`, two clear functions, equally strong. Live with the owner's yes.
 
 - **`/ops` answers: what is happening, and what did we miss today?** Its places are Now, Buses and Trips. Its buses are real. Its ground is night sea `#0a2630` and its name is Phuket Smart Bus.
 - **`/opsim` answers: what if we changed it, and who would pay?** Its places are Add buses, The case, Run a day, Hour by hour, One trip, Road safety and Driver's seat. Its ground is the red of the ฿100 note, `#450f20`, and its name is Smart Bus Simulator.
@@ -443,7 +443,7 @@ Owner's decision, 2026-12-24 ("Let's build it"), replacing the page of figures a
 
 ## The fleet simulator (`/opsim`)
 
-Asked for by the owner on 2026-12-24, and again the same evening: the layout of Now in other colours, any number of buses, income against each cost, the month the buses turn a profit, and a game three lenders can play. The drawing awaits the owner's yes.
+Asked for by the owner on 2026-12-24, and again the same evening: the layout of Now in other colours, any number of buses, income against each cost, the month the buses turn a profit, and a game three lenders can play. Live with the owner's yes.
 
 - **Laid out like Now**: the island above, the graph under it, one yellow figure at each end. At the airport's end the fleet, at Rawai's end the years until the added buses make a profit.
 - **Red, like the ฿100 note that is the fare**, so nobody takes it for Now: ground `#450f20`, words `#fff0e8`, savings and CO₂ `#8fe0c0`, a warning `#ffa877`. Yellow keeps its job: the bus, its fares and the figure that matters. Declared on `.is-sim`, shared by every page of the simulator.
@@ -455,7 +455,7 @@ Asked for by the owner on 2026-12-24, and again the same evening: the layout of 
 
 ## The driver's seat (`/opsim/drive`)
 
-Asked for by the owner on 2026-12-25: a simple but persuasive 3D ride from the driver's own seat, by day, by night and in the rain, so people can imagine drivers anyone can watch and a safety bonus every three months. The drawing awaits the owner's yes.
+Asked for by the owner on 2026-12-25: a simple but persuasive 3D ride from the driver's own seat, by day, by night and in the rain, so people can imagine drivers anyone can watch and a safety bonus every three months. Live with the owner's yes.
 
 - **The road is the first screen**, from the seat of a right-hand-drive bus. Under it one strip: drive or stop, the speed, the next stop, the hour, the rain, and the road from the side with its hills.
 - **"Simulation, drawn from map data" stands on the picture at all times**, full screen too. It must never pass for a camera.
@@ -467,13 +467,14 @@ Asked for by the owner on 2026-12-25: a simple but persuasive 3D ride from the d
 
 ## The case for electric buses (`/opsim/case`)
 
-Asked for by the owner on 2026-12-25: a case a funder can test, for ADB, another country's aid or a foreign partner. Same frame, colours and type as `/opsim`. The drawing awaits the owner's yes.
+Asked for by the owner on 2026-12-25: a case a funder can test, for ADB, another country's aid or a foreign partner. Same frame, colours and type as `/opsim`. Live with the owner's yes.
 
 - **The motto belongs to the new service**: "The next bus is just 8 minutes" is quoted as a promise beside the fleet it takes, with today's gap under it. It never appears on a page about today's buses.
 - **The first screen shows a realistic share of passengers.** Everyone is the outer limit and the page says so.
 - **People coming out of the airport stand above the buses out at once**, on one clock. Salmon is the people who come out when no Smart Bus runs. An hour with no flight list says "No flight data".
 - **Electric against diesel is one bus bought twice** (Non, 2026-12-25): two lines of money that cross, and a percentage beside every pair of figures. Diesel is salmon, electric sea green, and the crossing is the yellow dot. The CO₂ of the power stations is always counted, so electric is never "zero".
 - **Softer loan terms and the right to grow are things to ask for**, never offers, and the page says how little they change the riders needed.
+- **The drivers’ safety bonus is a proposed cost, never a promised gain** (Non, 2026-12-25): paid every three months, set by the reader, in every sum on the page. No crash avoided and no baht saved is counted for it.
 - **The cash that repays a loan and the gains to the country are two sums**, never one score. A fare is not a gain.
 - **A benefit nobody has measured in Phuket is described and left without a number**: traffic delay, missed flights, ambulances, comfort.
 - **What riders may do and what the loan needs stand on one drawing**, so a reader sees where they do not meet.

@@ -190,6 +190,9 @@
 .oe-dearer { fill: var(--warn); opacity: 0.35; }
 .oe-answer > .oe-span { grid-column: 1 / -1; margin-top: 0; }
 .oe-mix { margin-top: 14px; }
+.oe-bonus { max-width: 620px; margin-bottom: 18px; }
+.sea.is-tall .oe-bonuses th[scope="row"] { min-width: 0; }
+.oe-sizes tr.is-here > * { font-weight: 600; color: var(--bus); }
 .sea.is-tall .oe-answer > div + div { margin-top: 18px; }
 .sea:not(.is-tall) .oe-facts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .sea.is-tall .oe-facts > :nth-child(3) { grid-column: 1 / -1; }

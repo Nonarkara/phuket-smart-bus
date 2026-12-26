@@ -8,7 +8,7 @@
  * Bangkok's city buses, because no Thai price for a new diesel coach was found.
  */
 import { DEFAULTS, KG_PER_KWH, KG_PER_LITRE, LENDERS, loanMonthly, type Terms } from "./fleetInvest";
-import { batteryBaht, DIESEL_REPAIRS, everyone, KINDS, shareToPay, type Choices, type Everyone } from "./everyone";
+import { batteryBaht, bonusPerShift, DIESEL_REPAIRS, everyone, KINDS, shareToPay, type Choices, type Everyone } from "./everyone";
 import { ASSUMED } from "./tripCost";
 
 /** What is left of the price after ten years: a study of Thai tractor trucks (2023). None was found for buses. */
@@ -18,7 +18,7 @@ export type Side = {
   day: Everyone;
   /** One bus, with its share of a charger. */
   price: number;
-  /** Baht a kilometre. `rest` is the driver and insurance, the same for both. */
+  /** Baht a kilometre. `rest` is the driver, the safety bonus and insurance, the same for both. */
   energy: number;
   repairs: number;
   battery: number;
@@ -46,7 +46,7 @@ export function versus(choices: Choices, change: { km?: number; diesel?: number;
   const kind = KINDS[choices.kind];
   const [e, d] = [1, 0].map((electric) => everyone({ ...choices, electric })) as [Everyone, Everyone];
   const kmPerBusYear = ((e.kmPerDay * 365) / e.fleet) * (change.km ?? 1);
-  const rest = DEFAULTS.shiftBaht / ASSUMED.shiftKm + DEFAULTS.insurancePerKm;
+  const rest = (DEFAULTS.shiftBaht + bonusPerShift(choices.bonus)) / ASSUMED.shiftKm + DEFAULTS.insurancePerKm;
   const side = (day: Everyone, bus: number, charger: number, energy: number, repairs: number, battery: number, kg: number, left: number): Side => {
     const perKm = energy + repairs + battery + rest;
     const price = bus + charger;
