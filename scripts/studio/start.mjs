@@ -30,6 +30,8 @@ const env = {
   PORT: process.env.PORT || "3001",
   // This Mac only. Read the security note in docs/STUDIO.md before changing it.
   HOST: process.env.HOST || "127.0.0.1",
+  // The drive can stall for minutes. The built pages are answered from memory.
+  PAGES_IN_MEMORY: "1",
   PKSB_DB_PATH: join(root, "studio-data/pksb.sqlite3")
 };
 

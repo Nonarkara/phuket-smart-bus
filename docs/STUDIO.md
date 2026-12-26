@@ -39,7 +39,7 @@ If the drive is not mounted, nothing starts and nothing is written to the intern
 
 ## Updating
 
-`git pull`, then `npm ci` if `package-lock.json` changed, then `npm run build`, then the restart line above.
+`git pull`, then `npm ci` if `package-lock.json` changed, then `npm run build`, then the restart line above. The server keeps the built pages in memory, so a new build shows only after the restart.
 
 ## Security
 

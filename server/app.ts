@@ -62,6 +62,7 @@ import {
   getNationalityBreakdown
 } from "./services/providers/flightProvider.js";
 import { getWeatherAdvisories, getWeatherSnapshot } from "./services/providers/weatherProvider.js";
+import { pagesInMemory } from "./services/pagesInMemory.js";
 import { RELAYED_PATHS, relayFromPublicSite } from "./services/publicRelay.js";
 import { BUS_SEAT_CAPACITY } from "../shared/productConfig.js";
 import type {
@@ -924,6 +925,7 @@ export function createApp() {
     response.redirect(302, `http://bus.localhost:${request.socket.localPort}/`);
   });
 
+  if (process.env.PAGES_IN_MEMORY === "1") app.use(pagesInMemory(clientDir).handler);
   app.use(express.static(clientDir));
   app.get("*", (_request, response) => {
     response.sendFile(path.join(clientDir, "index.html"));
