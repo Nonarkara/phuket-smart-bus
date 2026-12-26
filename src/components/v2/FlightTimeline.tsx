@@ -24,6 +24,7 @@
 import { useRef, useState } from "react";
 import type { OpsFlight } from "../../engine/opsFlightSchedule";
 import { captureRateFor } from "../../engine/travelBehavior";
+import { DEMAND_SCALE } from "../../engine/demandSupplyEngine";
 import { Counter } from "./V2Shared";
 
 interface FlightTimelineProps {
@@ -31,9 +32,7 @@ interface FlightTimelineProps {
   simMinutes: number;
 }
 
-const HOUR_WIDTH_PX = 44;
-const HOUR_GAP_PX = 1;
-const ROW_GAP_PX = 0;
+const HOUR_WIDTH_PX = 40;
 
 interface HourCol {
   hour: number;
@@ -77,6 +76,13 @@ function buildHourCols(flights: OpsFlight[]): HourCol[] {
     col.capturePax += capture
     col.flights.push(flight)
   }
+  // Hours stand on the airport's average day, the scale every rider figure uses.
+  // The flights listed under the chart keep their own passengers.
+  for (const col of cols) {
+    col.arrPax = Math.round(col.arrPax * DEMAND_SCALE)
+    col.depPax = Math.round(col.depPax * DEMAND_SCALE)
+    col.capturePax = Math.round(col.capturePax * DEMAND_SCALE)
+  }
   // Active flights = any flight within 30 min of the hour
   for (const col of cols) {
     col.activeFlights = col.flights.filter((f) => Math.abs(f.schedMin - col.hour * 60) <= 30)
@@ -105,7 +111,7 @@ export function FlightTimeline({ flights, simMinutes }: FlightTimelineProps) {
   function showCurrentHour() {
     const rail = scrollRef.current;
     if (!rail) return;
-    rail.scrollLeft = Math.max(0, currentHour * (HOUR_WIDTH_PX + HOUR_GAP_PX) - rail.clientWidth / 2 + HOUR_WIDTH_PX / 2);
+    rail.scrollLeft = Math.max(0, ((currentHour + 0.5) / 24) * rail.scrollWidth - rail.clientWidth / 2);
     rail.focus({ preventScroll: true });
   }
 
@@ -116,11 +122,11 @@ export function FlightTimeline({ flights, simMinutes }: FlightTimelineProps) {
           <span className="v2-flights__eyebrow">Flight schedule · HKT</span>
           <h2 className="v2-flights__h">Today's arrivals &amp; departures</h2>
           <p className="v2-flights__lede">
-            {totalFlights} flights · {totalPax.toLocaleString()} pax ·{" "}
+{totalFlights} flights, {totalPax.toLocaleString()} passengers on this weekday, scaled to AOT’s 2025 total. About{" "}
             <span className="v2-flights__captureval">
               <Counter value={totalCapture} />
             </span>{" "}
-            would choose a bus, by estimate
+            of those landing would choose a bus, by estimate.
           </p>
         </div>
         <div className="v2-flights__legend">
@@ -134,7 +140,7 @@ export function FlightTimeline({ flights, simMinutes }: FlightTimelineProps) {
           </span>
           <span className="v2-flights__legend-item">
             <span className="v2-flights__swatch v2-flights__swatch--capture" />
-            Bus-catchable
+            Would choose a bus
           </span>
         </div>
       </header>
@@ -143,25 +149,31 @@ export function FlightTimeline({ flights, simMinutes }: FlightTimelineProps) {
       <div className="v2-flights__rail" ref={scrollRef} tabIndex={0} role="region" aria-label="Flight chart by hour">
         <div
           className="v2-flights__hours"
-          style={{ width: cols.length * (HOUR_WIDTH_PX + HOUR_GAP_PX) }}
+          style={{ minWidth: cols.length * HOUR_WIDTH_PX }}
         >
           {cols.map((col) => {
             const isCurrent = col.hour === currentHour
             const isPeak = col.hour === peakHour.hour && col.arrPax > 0
             const totalHeight = ((col.arrPax + col.depPax) / maxPax) * 100
-            const arrHeight = totalHeight > 0 ? (col.arrPax / (col.arrPax + col.depPax)) * totalHeight : 0
-            const depHeight = totalHeight - arrHeight
-            const captureRatio = col.arrPax > 0 ? col.capturePax / col.arrPax : 0
+            const arrHeight = totalHeight > 0 ? ((col.arrPax - col.capturePax) / maxPax) * 100 : 0
+            const depHeight = (col.depPax / maxPax) * 100
             return (
               <div
                 key={col.hour}
                 className={`v2-flights__col ${isCurrent ? "is-current" : ""} ${isPeak ? "is-peak" : ""}`}
-                style={{ width: HOUR_WIDTH_PX, marginRight: HOUR_GAP_PX, marginBottom: ROW_GAP_PX }}
+                
               >
                 <span className="v2-flights__hourlabel">
                   {String(col.hour).padStart(2, "0")}
                 </span>
                 <div className="v2-flights__bars">
+                  {col.capturePax > 0 && (
+                    <div
+                      className="v2-flights__bar v2-flights__bar--capture"
+                      style={{ height: `${(col.capturePax / maxPax) * 100}%` }}
+                      title={`${col.capturePax} would choose a bus`}
+                    />
+                  )}
                   {col.arrivals > 0 && (
                     <div
                       className="v2-flights__bar v2-flights__bar--arr"
@@ -174,13 +186,6 @@ export function FlightTimeline({ flights, simMinutes }: FlightTimelineProps) {
                       className="v2-flights__bar v2-flights__bar--dep"
                       style={{ height: `${depHeight}%` }}
                       title={`${col.departures} departures · ${col.depPax} pax`}
-                    />
-                  )}
-                  {col.capturePax > 0 && (
-                    <div
-                      className="v2-flights__bar v2-flights__bar--capture"
-                      style={{ height: `${(captureRatio * 100)}%` }}
-                      title={`${col.capturePax} could be captured`}
                     />
                   )}
                 </div>
@@ -198,8 +203,7 @@ export function FlightTimeline({ flights, simMinutes }: FlightTimelineProps) {
           <div
             className="v2-flights__cursor"
             style={{
-              left: currentHour * (HOUR_WIDTH_PX + HOUR_GAP_PX) +
-                (minutesIntoHour / 60) * HOUR_WIDTH_PX,
+              left: `${((currentHour + minutesIntoHour / 60) / 24) * 100}%`,
             }}
             aria-label={`Now: ${String(currentHour).padStart(2, "0")}:${String(minutesIntoHour).padStart(2, "0")}`}
           >
@@ -242,15 +246,14 @@ function ActiveHourCallout({ col, hour, minutesIntoHour }: { col: HourCol; hour:
               ? Math.round(f.pax * captureRateFor(f.city))
               : 0
             const delta = Math.round(f.schedMin - nowMin)
-            const sign = delta >= 0 ? "+" : "−"
             return (
               <li key={`${f.flightNo}-${f.schedMin}-${f.type}`} className={`v2-flights__callout-item v2-flights__callout-item--${f.type}`}>
                 <span className="v2-flights__callout-fno">{f.flightNo}</span>
                 <span className="v2-flights__callout-type">
-                  {f.type === "arr" ? "IN" : "OUT"}
+                  {f.type === "arr" ? "lands" : "leaves"}
                 </span>
                 <span className="v2-flights__callout-time-rel">
-                  {sign}{String(Math.abs(delta)).padStart(2, "0")}min
+                  {delta >= 0 ? `in ${delta} min` : `${-delta} min ago`}
                 </span>
                 <span className="v2-flights__callout-route">
                   {f.type === "arr" ? "from " : "to "}{f.city}
@@ -259,11 +262,11 @@ function ActiveHourCallout({ col, hour, minutesIntoHour }: { col: HourCol; hour:
                   {f.aircraftCode} · {f.seats} seats
                 </span>
                 <span className="v2-flights__callout-pax">
-                  {f.pax} pax <span className="v2-flights__callout-load">{f.loadPct}%</span>
+                  {f.pax} passengers <span className="v2-flights__callout-load">{f.loadPct}%</span>
                 </span>
                 {capture > 0 && (
                   <span className="v2-flights__callout-capture">
-                    +{capture} bus
+                    {capture} by bus
                   </span>
                 )}
               </li>

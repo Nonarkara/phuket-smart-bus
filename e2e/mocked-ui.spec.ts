@@ -172,7 +172,7 @@ test("the real day and the simulated day are two systems with one door between t
   await expect(page.locator(".nb-first")).not.toContainText("in fares missed");
   // An hour on /ops is a fact to read. Only the simulator lets a reader act on it.
   await expect(page.locator("#seats-by-hour").getByRole("link", { name: /in the simulator/ })).toHaveAttribute("href", "/opsim/day");
-  await expect(page.locator("button.v2-hour-plan__row, button.v2-balance__col")).toHaveCount(0);
+  await expect(page.locator("#seats-by-hour [role=button]")).toHaveCount(0);
 
   await places.filter({ hasText: "Simulator" }).click();
   await expect(page).toHaveURL(/\/opsim$/);
@@ -265,6 +265,8 @@ test("a simulated day gives the drawing the whole first screen without losing th
   })).toBe(true);
   const chart = page.getByRole("region", { name: "Flight chart by hour" });
   await expect(chart).toBeVisible();
+  expect(await chart.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0); // a wide page shows all 24 hours
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Show current hour" }).click();
   await expect(chart).toBeFocused();
   expect(await chart.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
@@ -533,13 +535,13 @@ test("live fleet readings fit their tile on both operations entry points", async
   } }));
   for (const entry of ["/ops", "/v2"]) {
     await open(page, entry);
-    const list = page.locator(".v2[data-source=live]").getByRole("list", { name: "Live bus readings" });
-    const bus = list.getByRole("listitem");
+    const list = page.locator(".v2[data-source=live]").getByRole("region", { name: "Buses heard now" });
+    const bus = list.locator("tbody tr");
     await expect(bus).toContainText("10-1230");
     await expect(bus).toContainText("Phuket International Airport Terminal 2");
     await expect(bus).toContainText("52 km/h");
-    await expect(bus).toContainText("On bus13");
-    await expect(bus.locator("dt")).toHaveText(["Speed", "On bus", "Seen", "Trips", "Km"]);
+    await expect(bus).toContainText("13");
+    await expect(list.locator("thead th")).toHaveText(["Bus", "Line", "Going to", "Speed", "On board", "Heard", "Trips", "Kilometres"]);
     await page.evaluate(async () => { await document.fonts.ready; });
     expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     await bus.scrollIntoViewIfNeeded();
@@ -570,7 +572,7 @@ test("a new-day archive outage keeps the last tracker date and uses the timetabl
   const trips = page.locator(".now-totals > div").filter({ has: page.getByText("Trips", { exact: true }) });
   await expect(trips).toContainText("last tracker record · 2026-12-07");
   await expect(page.locator(".nb-note")).toContainText("The last record we hold is from 2026-12-07.");
-  await expect(page.locator(".v2-equation__term--supply")).toContainText("published timetable · live record unavailable");
+  await expect(page.locator("#seats-by-hour .hd-say")).toContainText("against the timetable");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(trips).toContainText("last tracker record · 2026-12-07");
 });

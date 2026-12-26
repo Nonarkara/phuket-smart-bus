@@ -366,7 +366,7 @@ export default function App() {
       <nav className="desktop-rider__nav" aria-label="Other surfaces">
         <a href={appPath("/ops")}>OPS</a>
         <a href={appPath("/opsim")}>SIMULATOR</a>
-        <a href={`${appPath("/v2")}?view=toolkit`}>TOOLKIT</a>
+        <a href={appPath("/toolkit")}>TOOLKIT</a>
         <a href={appPath("/roi")}>ROI</a>
         <a href={appPath("/governor")}>IMPACT</a>
         <a href={appPath("/fleet")}>FLEET</a>

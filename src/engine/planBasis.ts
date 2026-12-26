@@ -4,15 +4,15 @@
  * the plan runs on EVERY usable recorded day of that weekday, and reports the
  * typical result and how far it varies.
  *
- *   - a day with too few complete trips (tracker outage) is left out;
+ *   - a day with too few departures (tracker outage) is left out;
  *   - a day recorded far more thinly than that weekday's usual (< 85% of the
- *     median trip count, either direction) is flagged and left out;
+ *     median departures, either direction) is flagged and left out;
  *   - a service day that has not finished is left out;
  *   - fewer than 3 usable days is not a basis: the plan falls back to the
  *     published timetable and says so (a figure with fewer than 3 days
  *     behind it is not shown).
  */
-import type { SlimDay } from "@shared/insights";
+import { leavings, type SlimDay } from "@shared/insights";
 import { MIN_DAYS } from "@shared/baseline";
 import { measuredSupplyFor } from "./measuredSupply";
 import { setMeasuredAirportSupply, type MeasuredAirportSupply } from "./fleetSimulator";
@@ -32,12 +32,12 @@ const median = (xs: number[]): number => {
 export function recordedDaysOf(days: SlimDay[], dow: number, today: string): DayUse[] {
   const mine = days.filter((d) => weekdayOf(d.date) === dow).sort((a, b) => b.date.localeCompare(a.date));
   const rows: DayUse[] = mine.map((d) => {
-    const trips = d.lines.find((l) => l.routeId === "rawai-airport")?.trips ?? [];
-    const southbound = trips.filter((t) => t.dir === "fwd").length;
-    const northbound = trips.filter((t) => t.dir === "rev").length;
+    const line = d.lines.find((l) => l.routeId === "rawai-airport");
+    const southbound = leavings(line, "fwd").length;
+    const northbound = line?.reached?.length ?? leavings(line, "rev").length;
     if (d.date >= today) return { date: d.date, used: false, southbound, northbound, why: "the service day had not finished", supply: null };
     const supply = measuredSupplyFor(d);
-    if (!supply) return { date: d.date, used: false, southbound, northbound, why: "too few complete trips (tracker outage)", supply: null };
+    if (!supply) return { date: d.date, used: false, southbound, northbound, why: "too few departures (tracker outage)", supply: null };
     return { date: d.date, used: true, southbound, northbound, supply };
   });
   const usual = {
