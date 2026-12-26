@@ -32,6 +32,8 @@ const env = {
   HOST: process.env.HOST || "127.0.0.1",
   // The drive can stall for minutes. The built pages are answered from memory.
   PAGES_IN_MEMORY: "1",
+  // Stop and try again rather than run without the database.
+  REQUIRE_DATABASE: "1",
   PKSB_DB_PATH: join(root, "studio-data/pksb.sqlite3")
 };
 
