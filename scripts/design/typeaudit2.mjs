@@ -30,7 +30,7 @@ const BASE_DEFAULT = "https://bus.nonarkara.org";
 // point the instrument at a fixture. A rule that can only be run against
 // the live site cannot be proven to fail.
 const ALL_ROUTES = [
-  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/opsim", "/opsim/day", "/opsim/replay", "/opsim/case",
+  "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research", "/opsim", "/opsim/day", "/opsim/replay", "/opsim/case", "/opsim/drive",
   "/toolkit", "/toolkit#phuket", "/toolkit#evidence", "/toolkit#build",
   "/toolkit#fieldnotes", "/toolkit#paper",
   "/roi", "/driver", "/v2", "/v2?view=toolkit",
@@ -78,17 +78,13 @@ const INVENTORY = () => {
 
     // THE RULE
     const isDisplay = /Josefin/.test(fam);
-    // The rider's page, Now and the planner are one family, Kanit (owner's
+    // The rider's page, Now, the planner and the USDOT site are one family, Kanit (owner's
     // decisions 2026-12-23 and 2026-12-24, STYLE.md): in there nothing else, and nowhere else.
-    const onKanit = !!e.closest(".pa-shell, .v2.now, .plan, .sea");
+    const onKanit = !!e.closest(".pa-shell, .v2.now, .plan, .sea, .tkt");
     // The instruction sheet beside the arrival page's phone is Noto Sans, and only it (2026-12-24).
     const onSheet = !!e.closest(".mn");
-    // The USDOT ticket is one family, Overpass, with the Thai body face for
-    // Thai words (STYLE.md, "The USDOT ticket"): in there nothing else, and nowhere else.
-    const onTicket = !!e.closest(".tkt");
     const isBody = onSheet ? /^Noto Sans( Thai)?$/.test(fam)
       : onKanit ? /^Kanit$/.test(fam)
-      : onTicket ? /^Overpass$|Plex Sans Thai/.test(fam)
       : /Source Sans|Plex Sans Thai/i.test(fam);
     const label = e.tagName.toLowerCase() + (e.className && typeof e.className === "string" ? "." + e.className.trim().split(/\s+/).slice(0, 2).join(".") : "");
     // THE FLOOR. The smallest text a reader can be asked to read is 11px.

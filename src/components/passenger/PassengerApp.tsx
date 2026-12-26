@@ -102,8 +102,7 @@ export function PassengerApp({ entry }: { entry?: RiderEntry } = {}) {
       )}
       {open && open !== "stops" && open !== "street" && (
         <Sheet title={t.howToPay} close={t.close} onClose={close}>
-          <TicketSteps step={open} setStep={setOpen} copy={copy} singleFare={fareOf(board.line)}
-            places={board.line.loop ? ["Old Town", "Limelight Phuket", "Queen Sirikit Park"] : airportLine ? ["Patong Beach", "Karon", "Kata", "Kamala", "Surin", "Rawai"] : ["Old Town", "Kathu", "Patong"]} />
+          <TicketSteps step={open} setStep={setOpen} copy={copy} singleFare={fareOf(board.line)} line={board.line} here={board.stop} />
         </Sheet>
       )}
     </div>

@@ -1,22 +1,27 @@
 /** What the ticket and the research sheets behind it are made of. */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 
+/** The island in this site's own blue: low ground to hilltops. */
+export const LAND = ["#22397f", "#2a4591", "#3655a5", "#4668b8", "#5c7fca", "#7b9ada", "#a2b9e8"];
+
 export const BUS = "https://bus.nonarkara.org/";
 export const baht = (n: number) => `${n < 0 ? "−" : ""}฿${Math.abs(Math.round(n)).toLocaleString("en")}`;
 
-export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number] {
-  const el = useRef<T>(null);
+/** The width of whatever element the ref is on. The ref is a function, so an
+    element that appears later (when a record arrives) is measured too. */
+export function useWidth<T extends HTMLElement>(): [(el: T | null) => void, number] {
+  const [el, setEl] = useState<T | null>(null);
   const [w, setW] = useState(0);
   useEffect(() => {
-    if (!el.current) return;
-    const read = () => el.current && setW(el.current.clientWidth);
+    if (!el) return;
+    const read = () => setW(el.clientWidth);
     read();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(read);
-    ro.observe(el.current);
+    ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  return [el, w];
+  }, [el]);
+  return [setEl, w];
 }
 
 export function Stub({ title, children, to, link }: { title: string; children: ReactNode; to?: string; link?: string }) {
@@ -69,15 +74,15 @@ export function Choose<T extends string | number>({ legend, options, value, set 
   );
 }
 
-/** The tabs above every page. */
-const TABS_PX = 54;
+/** The strip above every page. */
+const TABS_PX = 56;
 
 /** Drawn at up to 1600 px and enlarged beyond, so a wall shows the same page larger. `room` is what the first screen leaves for the island. */
 export function usePage() {
   const read = () => {
     const zoom = Math.max(1, window.innerWidth / 1600);
     const tall = window.innerHeight / zoom;
-    return { zoom, room: tall - 582 - TABS_PX, first: Math.min(tall - 4 * 46 - TABS_PX, 900) };
+    return { zoom, room: Math.min(tall - 4 * 46, 958) - TABS_PX - 258, first: Math.min(tall - 4 * 46 - TABS_PX, 900) };
   };
   const [page, setPage] = useState(read);
   useEffect(() => {

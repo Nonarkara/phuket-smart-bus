@@ -329,13 +329,13 @@ const PAGE_FN = function (opts) {
   }
 
   if (opts.toolkit) {
-    const masthead = document.querySelector(".tkt-tabs");
+    const masthead = document.querySelector(".tkt-mast");
     if (masthead && rendered(masthead)) {
       const height = Math.round(masthead.getBoundingClientRect().height);
       const budget = Math.ceil(56 * Math.max(1, vw / 1600));
       const evidence = { height, budget };
       if (height > budget) {
-        F.push({ pattern: "CH-TOOLKIT", severity: "S1", selector: ".tkt-tabs", evidence,
+        F.push({ pattern: "CH-TOOLKIT", severity: "S1", selector: ".tkt-mast", evidence,
           fix: "Keep the tabs in one row; everything else belongs on the ticket" });
       } else {
         A.push({ pattern: "CH-TOOLKIT", evidence: { ...evidence, status: "pass" } });

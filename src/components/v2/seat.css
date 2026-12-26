@@ -1,0 +1,74 @@
+/* The driver's seat (/opsim/drive). The frame and the words are in sea.css. */
+.dv-view { position: relative; background: #2a0913; overflow: hidden; }
+.dv-host { position: absolute; inset: 0; }
+.dv-view:fullscreen { height: 100% !important; }
+/* On the picture a word needs its own ground: the sky behind it changes. */
+.dv-tag, .sea .dv-full { position: absolute; bottom: 0; left: 0; padding: 4px 12px 4px var(--gutter); background: var(--sea); font-size: var(--t-label); }
+.sea .dv-full { left: auto; right: 0; min-height: 44px; padding: 0 var(--gutter) 0 14px; text-decoration: underline; text-underline-offset: 0.22em; }
+.sea .dv-full:hover { color: var(--bus); }
+.dv-state { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 20px; text-align: center; font-size: var(--t-lead); background: #2a0913; }
+.dv-state button { min-height: 44px; padding: 0 10px; text-decoration: underline; }
+
+.dv-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 32px; padding: 8px var(--gutter) 0; }
+.dv-say, .dv-sky { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; }
+.sea .dv-go { min-width: 124px; min-height: 48px; padding: 0 18px; background: var(--bus); color: #2a0913; font-size: var(--t-lead); font-weight: 600; }
+.sea .dv-go:hover:not(:disabled) { background: #fff; }
+.sea :is(.dv-go, .dv-places button):disabled { opacity: 0.5; cursor: default; }
+.dv-speed { min-width: 124px; font-size: var(--t-lead); }
+.dv-speed b { display: inline-block; min-width: 1.2em; text-align: right; font-size: var(--t-hero); font-weight: 500; line-height: 1; letter-spacing: -0.03em; color: var(--bus); }
+.dv-next { font-size: var(--t-lead); }
+.dv-next b { color: #fff; }
+.dv-time { display: flex; align-items: center; gap: 14px; }
+.dv-time > span { min-width: 92px; white-space: nowrap; }
+.dv-time b { color: #fff; }
+.dv-time input { width: 130px; height: 44px; margin: 0; accent-color: var(--bus); cursor: pointer; }
+.dv-sky .sea__seg { gap: 0; }
+.dv-sky .sea__seg button { font-size: var(--t-body); padding: 0 8px; }
+
+.dv-foot { padding: 6px var(--gutter) 0; }
+.dv-line { position: relative; }
+.dv-line svg { display: block; overflow: visible; }
+.dv-land { fill: var(--land-1); }
+.dv-road { fill: none; stroke: var(--paper); stroke-width: 2.5; stroke-linejoin: round; }
+.dv-here { stroke: var(--bus); stroke-width: 1.5; }
+.dv-dot { fill: var(--bus); stroke: var(--sea); stroke-width: 2; }
+.dv-line input { position: absolute; inset: 0 -8px; width: calc(100% + 16px); height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.dv-line:focus-within { outline: 3px solid var(--bus); outline-offset: 2px; }
+.dv-places { position: relative; height: 44px; }
+.dv-places button { position: absolute; min-height: 44px; padding: 0; font-size: var(--t-label); white-space: nowrap; }
+.dv-places button:hover:not(:disabled), .dv-places [aria-pressed="true"] { color: var(--bus); }
+.dv-places [aria-pressed="true"] { font-weight: 600; }
+.dv-now { padding: 0 var(--gutter); min-height: 24px; font-size: var(--t-label); }
+
+.dv .sea__foot p:first-child a { display: inline; min-height: 0; }
+.sea .dv-big { font-size: var(--t-hero); line-height: 1.08; letter-spacing: -0.02em; margin-bottom: 20px; }
+.dv-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 44px; font-size: var(--t-lead); line-height: 1.4; }
+.dv-three b { color: #fff; }
+.dv-prose { max-width: 66ch; }
+.dv-body :is(.dv-prose + .dv-prose, .dv-three + .dv-prose, table + .dv-prose, .dv-chart + .dv-prose) { margin-top: 14px; }
+.dv-prose b, .dv-list b { color: #fff; }
+.dv-bonus { margin: 6px 0; }
+.dv-bonus > span { min-width: 118px; }
+.dv-bonus input { width: 260px; min-width: 0; }
+.dv-list { display: grid; gap: 10px; }
+.dv-table td { white-space: normal; }
+.dv-chart { display: block; }
+.dv-chart text { fill: var(--quiet); font: 400 var(--t-label) var(--font-display); }
+.dv-hair { stroke: var(--hair); }
+.dv-limit { stroke: var(--warn); stroke-dasharray: 6 5; }
+.dv-stem { stroke: var(--bus); stroke-width: 3; }
+.dv-stem.is-over { stroke: var(--warn); }
+
+.dv.is-tall .dv-say { flex: 1 0 100%; justify-content: space-between; gap: 0 14px; }
+.dv.is-tall .dv-next { flex: 1 0 100%; padding: 6px 0; }
+.dv.is-tall .dv-sky { gap: 0 20px; margin-left: -8px; }
+.dv.is-tall .dv-sky .dv-time { padding-left: 8px; }
+.dv.is-tall .dv-stem { stroke-width: 1.6; }
+.dv.is-tall .dv-go { min-width: 148px; }
+.dv-jump { display: flex; align-items: center; gap: 12px; padding-top: 6px; }
+.dv-jump select { min-height: 44px; min-width: 150px; font-weight: 600; text-decoration: underline; }
+.dv-jump option { color: #2a0913; }
+.dv.is-tall .dv-now { padding-top: 4px; }
+.dv.is-tall .dv-big { font-size: var(--t-figure); }
+.dv.is-tall .dv-three { grid-template-columns: minmax(0, 1fr); }
+.dv.is-tall .dv-table :is(th, td) { padding-right: 12px; white-space: normal; }
