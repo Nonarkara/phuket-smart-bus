@@ -26,6 +26,7 @@
 .hd-key i.is-seats { height: 0; border-top: 2.5px solid var(--line); }
 .v2.now .hd-foot .nb-basis { margin-bottom: 16px; }
 .hd-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 48px; align-items: start; }
+.v2.now .hd-hint { margin-top: 6px; font-size: var(--t-label); color: var(--quiet); }
 .hd-more p { max-width: 65ch; margin-top: 12px; }
 .hd-more summary { cursor: pointer; }
 .hd-scroll { overflow-x: auto; }
@@ -38,6 +39,8 @@
 @media (max-width: 719px) {
   .v2.now .hd-say { flex-direction: column; gap: 12px; }
   .hd-say > strong { margin: 0 0 -10px; }
+  /* Two pairs, side by side: who was carried, then who was not and the seats. */
+  .hd-key { display: grid; grid-template: auto auto / auto auto; grid-auto-flow: column; justify-content: start; gap: 6px 16px; }
 }
 
 /* Every bus: a table of the ones that are sending, one line for each that is not. */
@@ -52,7 +55,8 @@
 .lf .is-num { text-align: right; }
 .lf :is(td, th):last-child { padding-right: 0; }
 .lf a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-underline-offset: .22em; text-decoration-thickness: 1px; }
-.lf ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); margin: 0; padding: 0; list-style: none; }
+/* Columns, not a grid: the list reads down each column, so an odd count strands nobody. */
+.lf ul { columns: 168px; column-gap: 0; margin: 0; padding: 0; list-style: none; }
 .lf li a { margin-right: 6px; }
 
 /* The day's flights in the drawing's own colours: yellow comes to the island, white leaves it. */
