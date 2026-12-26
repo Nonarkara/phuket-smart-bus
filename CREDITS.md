@@ -42,6 +42,10 @@ The instruction sheet is set in [Noto Sans](https://github.com/notofonts/latin-g
 
 `src/data/directRoads.json` is built by `scripts/build-direct-roads.py` from the transportation theme of [Overture Maps](https://overturemaps.org/), release 2026-12-16.0, which is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. The published figures used on `/opsim/case` are linked beside each one on the page.
 
+## The driver's seat
+
+`public/data/drive.bin` is built by `scripts/build-drive.py`. The hills are the same [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) as the island above. The road, streets, land cover, stops and signals are from [Overture Maps](https://overturemaps.org/), release 2026-12-16.0, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL; some building outlines there come from Google Open Buildings and Microsoft. Woods, fields and towns are Overture's land cover, from [ESA WorldCover](https://esa-worldcover.org/) 2020, CC BY 4.0, which contains modified Copernicus Sentinel data. The one trip is a recording from the bus's own tracker with its plate and date left out. It is drawn with [three.js](https://threejs.org/), MIT. Trees, signs, shop fronts and people are drawn in this project's own code.
+
 ## The USDOT ticket
 
 The square code on the ticket is drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. The two photographs of the Las Vegas bus are by Eric Fischer and Sean MacEntee, both CC BY 2.0, and are credited beside each picture.

@@ -176,13 +176,21 @@ test("the real day and the simulated day are two systems with one door between t
 
   await places.filter({ hasText: "Simulator" }).click();
   await expect(page).toHaveURL(/\/opsim$/);
-  await expect(places).toHaveText(["Add buses", "The case", "Run a day", "Hour by hour", "One trip", "Road safety", "Live buses"]);
+  await expect(places).toHaveText(["Add buses", "The case", "Run a day", "Hour by hour", "One trip", "Road safety", "Driver's seat", "Live buses"]);
   await places.filter({ hasText: "Run a day" }).click();
   await expect(page).toHaveURL(/\/opsim\/replay$/);
   await expect(page.locator(".v2[data-source=sim]")).toHaveCount(1);
   await expect(page.locator(".nb-end")).toContainText(["in fares missed so far, by estimate", "by estimate"]);
   await places.filter({ hasText: "Live buses" }).click();
   await expect(page).toHaveURL(/\/ops$/);
+});
+
+test("the driver's seat always says it is a simulation, and that nobody can be watched yet", async ({ page }) => {
+  await open(page, "/opsim/drive");
+  await expect(page.getByText("Simulation, drawn from map data")).toBeVisible();
+  await expect(page.getByText("no real driver can be watched here")).toBeAttached();
+  await page.getByRole("button", { name: "Storm" }).click();
+  await expect(page.getByRole("button", { name: "Storm" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the live screen estimates today's missed riders, and says it is an estimate", async ({ page }) => {
