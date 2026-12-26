@@ -1,0 +1,9 @@
+.pa-shell.nf { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; background: var(--sea); }
+.nf .pa-top { padding: 4px 20px; }
+.nf-name { margin-right: auto; font-weight: 600; }
+.nf main { width: 100%; max-width: 640px; margin: auto; padding: 24px 20px 72px; }
+.nf-bus { display: block; width: 100%; height: auto; margin-bottom: 32px; }
+.nf-bus > path { stroke: var(--deep); stroke-width: 1.6; }
+.nf h1 { font-size: var(--t-hero); font-weight: 500; line-height: 1.2; margin-bottom: 8px; }
+.nf nav { display: flex; flex-direction: column; align-items: flex-start; margin-top: 24px; font-size: var(--t-lead); }
+@media (min-width: 900px) { .nf .pa-top { padding: 12px 32px; } }

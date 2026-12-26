@@ -23,7 +23,9 @@ async function captureSnapshot() {
       getWeatherSnapshot(),
       getAqiSnapshot()
     ]);
-    writeVehicleSnapshot(snapshot.vehicles);
+    // Simulated buses are never saved: a stored position must be one a real bus sent.
+    const realVehicles = snapshot.vehicles.filter((vehicle) => vehicle.telemetrySource !== "schedule_mock");
+    writeVehicleSnapshot(realVehicles);
     writeWorkerHeartbeat("background-worker");
 
     const sourceStatuses = [
@@ -39,9 +41,9 @@ async function captureSnapshot() {
         : "degraded";
     writeHealthLog(healthStatus, JSON.stringify(sourceStatuses));
 
-    if (snapshot.vehicles.length > 0) {
+    if (realVehicles.length > 0) {
       console.log(
-        `[worker] Snapshot: ${snapshot.vehicles.length} vehicles (${snapshot.status.state}) saved to DB`
+        `[worker] Snapshot: ${realVehicles.length} vehicles (${snapshot.status.state}) saved to DB`
       );
     }
   } catch (error) {

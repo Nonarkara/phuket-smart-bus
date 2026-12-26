@@ -65,8 +65,22 @@ const SURFACES_FILE = opt("surfaces", null);
  */
 const BUILTIN_SURFACES = [
   {
+    id: "trips",
+    route: "/study",
+    label: "four weeks of trips",
+    probes: [
+      [".sea__brand", "header"],
+      [".ar-when > *", "body"],
+      [".sea__more > summary", "evidence"],
+      [".sea__foot > *", "foot"],
+    ],
+  },
+  {
+    // Retired from the site 2026-12-27 (it opens /toolkit). Its shape lives on in
+    // the fixture that proves this instrument, so it runs only when asked for.
     id: "toolkit",
-    route: "/v2?view=toolkit",
+    onlyWhenNamed: true,
+    route: "/gutter.html",
     label: "the toolkit briefing",
     probes: [
       [".v2-header__brand", "header"],
@@ -94,7 +108,7 @@ const p = await c.newPage();
 let failures = 0;
 
 for (const surface of SURFACES) {
-  if (SURFACE && surface.id !== SURFACE) continue;
+  if (SURFACE ? surface.id !== SURFACE : surface.onlyWhenNamed) continue;
   const route = ROUTE ?? surface.route;
   await p.goto(BASE + route, { waitUntil: "load", timeout: 60000 });
   await settle(p);

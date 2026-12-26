@@ -37,6 +37,8 @@ export function retiredTarget(pathname: string, search: string): string | null {
   const path = routePath(pathname);
   if (/^\/(capacity|plan)(\/|$)/.test(path)) return appPath("/opsim");
   const params = new URLSearchParams(search);
+  // The research panel in the old frame, with an unlabelled simulated day beside it. Retired 2026-12-27.
+  if (path === "/v2" && params.get("view") === "toolkit") return appPath("/toolkit");
   // Until 2026-12-26 the replay was a mode of /ops. It is a page of the simulator now.
   const insights = path === "/v2" && params.get("view") === "insights";
   if (insights || /^\/ops(\/|$)/.test(path)) {

@@ -56,6 +56,7 @@ const RoadSafety = lazy(() => import("./components/v2/RoadSafety").then((m) => (
 const DriverTablet = lazy(() => import("./components/v2/DriverTablet").then((m) => ({ default: m.DriverTablet })));
 const TripEarns = lazy(() => import("./components/v2/TripEarns").then((m) => ({ default: m.TripEarns })));
 const Arrive = lazy(() => import("./components/passenger/Arrive"));
+const NotFound = lazy(() => import("./components/passenger/NotFound"));
 const PassengerApp = lazy(() =>
   import("./components/passenger/PassengerApp").then((module) => ({ default: module.PassengerApp }))
 );
@@ -300,27 +301,30 @@ export default function App() {
   // desktop portal with the live corridor beside it. The old isMobile gate
   // predated that desktop portal and silently routed laptop visitors into the
   // legacy /tourist shell instead.
+  // A preview address (*.pages.dev) shows what the bus domain will show.
   const host = typeof window === "undefined" ? "" : window.location.hostname;
+  const isToolkitPreview = host === "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev";
+  const isBusHost = host.startsWith("bus.") || (host.endsWith("phuket-smart-bus.pages.dev") && !isToolkitPreview);
   const isFrontDoor = pathname === "/" || pathname === "";
   // Five of the six old rider links (/stops /info /more /pass /ride) open the
-  // board for a rider at a stop, at the part each one names. On this host they used to open the
+  // board for a rider at a stop, at the part each one names, on every host. They used to open the
   // legacy shell: a 440px column on a black desktop page, five of the six on
   // the same stops screen, showing simulated buses as "Healthy live service"
   // with seat counts no tracker sends.
   const riderEntry = (["stops", "info", "more", "pass", "ride"] as const)
     .find((name) => pathname === `/${name}` || pathname.startsWith(`/${name}/`));
   // The front door is for somebody who has just landed; /compare asked the same question.
-  if ((isFrontDoor || pathname.startsWith("/compare")) && host.startsWith("bus.")) {
+  if ((isFrontDoor && isBusHost) || pathname.startsWith("/compare")) {
     return <Suspense fallback={<RouteLoading />}><Arrive /></Suspense>;
   }
-  if (riderEntry && host.startsWith("bus.")) {
+  if (riderEntry) {
     return <Suspense fallback={<RouteLoading />}><PassengerApp entry={riderEntry} /></Suspense>;
   }
 
   // The same bundle serves two front doors. The preview branch no longer
   // needs its own fork of App; the browser's hostname selects the product.
   const isToolkitDomain = isToolkitHost(host)
-    || host === "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev"
+    || isToolkitPreview
     || host === "depa-usdot.localhost";
   if ((isFrontDoor && isToolkitDomain) || pathname === "/toolkit" || pathname.startsWith("/toolkit/")) {
     return <Suspense fallback={<RouteLoading />}><ToolkitHub /></Suspense>;
@@ -334,6 +338,13 @@ export default function App() {
   // Full-screen ops dashboard — DashboardV2 with Axiom styling
   if (isOps) {
     return <Suspense fallback={<RouteLoading />}><DashboardV2 source="live" /></Suspense>;
+  }
+
+  // The old rider shell runs on simulated buses, so only /tourist opens it, and
+  // "/" on a host with no front page of its own. Until 2026-12-27 every
+  // misspelled address landed there and showed them unlabelled.
+  if (!isFrontDoor && !pathname.startsWith("/tourist")) {
+    return <Suspense fallback={<RouteLoading />}><NotFound /></Suspense>;
   }
 
   // Mobile: render tourist app directly
@@ -366,7 +377,7 @@ export default function App() {
       <nav className="desktop-rider__nav" aria-label="Other surfaces">
         <a href={appPath("/ops")}>OPS</a>
         <a href={appPath("/opsim")}>SIMULATOR</a>
-        <a href={`${appPath("/v2")}?view=toolkit`}>TOOLKIT</a>
+        <a href={appPath("/toolkit")}>TOOLKIT</a>
         <a href={appPath("/roi")}>ROI</a>
         <a href={appPath("/governor")}>IMPACT</a>
         <a href={appPath("/fleet")}>FLEET</a>

@@ -208,7 +208,7 @@ const THEN: [string, string][] = [
 ];
 const Then = () => (
   <Sheet id="island-history" title="The roads were laid for tin, and the visitors came later." from={[
-    ["History of Phuket", "https://www.visitphuket.org/about-phuket/history/", "Province of Phuket"],
+    ["History of Phuket", "https://web.archive.org/web/20260713162030/https://www.visitphuket.org/about-phuket/history/", "Province of Phuket, saved copy of July 2026"],
     ["Tsunami count", "https://old.un.or.th/pdf/ddpm_tsunami.pdf", "Thailand’s disaster department, March 2005"],
     ["The toolkit document", "#toolkit-document", "The Patong bus, page 20"],
   ]}>

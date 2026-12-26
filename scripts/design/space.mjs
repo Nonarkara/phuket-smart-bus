@@ -47,7 +47,7 @@
  *   fail — and every finding names the element and the measurement, so it
  *   can be argued with.
  *
- *   node scripts/design/space.mjs /v2?view=toolkit /ops --base https://bus.nonarkara.org
+ *   node scripts/design/space.mjs /toolkit /ops --base https://bus.nonarkara.org
  */
 import { chromium } from "playwright";
 import { settle } from "./settle.mjs";

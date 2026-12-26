@@ -24,7 +24,7 @@
  *   Both widths are measured. A phone is the width that breaks; a desktop
  *   is the width that hides the break (the same grid fits at 1440).
  *
- *   node scripts/design/overflow.mjs /v2?view=toolkit /ops --base https://bus.nonarkara.org
+ *   node scripts/design/overflow.mjs /toolkit /ops --base https://bus.nonarkara.org
  */
 import { chromium } from "playwright";
 

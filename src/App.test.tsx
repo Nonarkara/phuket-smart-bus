@@ -79,6 +79,14 @@ describe("App", () => {
     expect(screen.getByRole("link", { name: "Open fleet monitoring" })).toHaveAttribute("href", "/fleet");
   });
 
+  it("says a misspelled address does not exist, and shows no simulated buses there", async () => {
+    window.history.replaceState({}, "", "/tuorist-typo");
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "This page does not exist" }, { timeout: 15_000 })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "The next bus from your stop" })).toHaveAttribute("href", "/stops");
+    expect(screen.queryByTestId("live-map")).not.toBeInTheDocument();
+  }, 30_000);
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });

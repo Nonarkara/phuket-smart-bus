@@ -1,43 +1,46 @@
 # Running the system on the Mac Studio
 
-Everything lives on the 7 TB drive: `/Volumes/Data/Projects/phuket/smart-bus`. Nothing is created on the Studio's internal SSD.
+Everything lives on the 7 TB drive: `/Volumes/Data/Projects/phuket/smart-bus`. The only file on the Studio's internal SSD is the launchd plist in `~/Library/LaunchAgents`.
 
-**What this is.** The public site, the live bus relay and the day-by-day record all run on Cloudflare, and they keep running whether or not the Studio is on. The Studio runs a second copy of the server and worker beside them (the Express backend in `server/`). It does not replace the cloud. If you later want the Studio to be the only home, that is a separate decision (it needs a tunnel and the collector moved over).
+**What this is.** The public site, the live bus relay and the day-by-day record all run on Cloudflare, and they keep running whether or not the Studio is on. The Studio runs a second copy of the server and worker beside them (the Express backend in `server/`). It does not replace the cloud. Making the Studio the only home is a separate decision (it needs a tunnel and the collector moved over).
 
-**Secrets.** Never put a token on GitHub. They go in `.env` on the drive (ignored by git). Copy `.env.example` to `.env`, and fill `SMARTBUS_BEARER_TOKEN` and `PKSB_INGEST_API_KEY` only if you set `DATA_MODE=live`. Demo mode (the default) needs neither.
+**Where to open it.** http://localhost:3001 on the Studio itself. It sends you to http://bus.localhost:3001, because the app picks its front page by the name in the address. The research site is http://depa-usdot.localhost:3001. No other machine can open either.
 
-## First time (Terminal, paste one line at a time)
+**Where its buses come from.** The live buses, weather and recorded days are read from the public site (`server/services/publicRelay.ts`), so the Studio never keeps a second, different record. Without the internet those parts say they have no answer. They never fall back to simulated buses.
+
+**Secrets.** Never put a token on GitHub. They go in `.env` on the drive (ignored by git). None is needed for the setup above.
+
+## First time (Terminal, one line at a time)
 
 1. `cd /Volumes/Data/Projects/phuket/smart-bus`
 2. `git fetch origin && git checkout main && git pull`
-3. `node -v` — must say v22 or higher. If not, install it: `brew install node@22`
-4. `npm ci`
+3. `node -v` must say v22 or higher. If not: `brew install node@22`
+4. `npm ci` (about 15 minutes on this drive)
 5. `npm run build`
-6. Test by hand: `bash scripts/studio/start.sh` then open http://localhost:3001 in a browser. Press Control-C to stop.
+6. `cp scripts/studio/org.nonarkara.phuket-smart-bus.plist ~/Library/LaunchAgents/`
+7. `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/org.nonarkara.phuket-smart-bus.plist`
 
-## Start automatically, and after a reboot
+The first start after the Studio itself restarts can take about two minutes, because the drive is slow. Later starts take seconds.
 
-1. `cp scripts/studio/org.nonarkara.phuket-smart-bus.plist ~/Library/LaunchAgents/`
-2. `launchctl load ~/Library/LaunchAgents/org.nonarkara.phuket-smart-bus.plist`
+## How it stays on
 
-It now starts at login and restarts itself if it stops. Log in as the Studio's user after a reboot (or turn on automatic login in System Settings > Users & Groups), otherwise it waits.
+launchd runs `scripts/studio/start.mjs` at login. That starts the web server and the worker, and starts either one again two seconds after it stops. If the starter itself stops, launchd starts it again within about a minute.
 
-Check: `curl http://localhost:3001/health/live`
-Logs: `/Volumes/Data/Projects/phuket/smart-bus/studio-logs/`
-Stop: `launchctl unload ~/Library/LaunchAgents/org.nonarkara.phuket-smart-bus.plist`
+It is started with node and not bash, because macOS does not let a background bash read an external drive (it fails with exit code 126).
 
-## If the drive is missing
+After a power cut the Studio turns itself on, but everything that starts at login waits until somebody logs in, unless automatic login is on (System Settings > Users & Groups).
 
-`start.sh` prints "The 7 TB drive is not mounted" and stops. Nothing is written to the internal SSD. Plug the drive in, then run `launchctl kickstart -k gui/$(id -u)/org.nonarkara.phuket-smart-bus`.
+- Check: `curl http://localhost:3001/health/ready`
+- Logs: `studio-logs/` (`web.log`, `worker.log`, `starter.log`). One old copy of the first two is kept at 20 MB each.
+- Restart: `launchctl kickstart -k gui/$(id -u)/org.nonarkara.phuket-smart-bus`
+- Stop: `launchctl bootout gui/$(id -u)/org.nonarkara.phuket-smart-bus`
 
-## Keeping it awake
-
-System Settings > Energy: turn on "Prevent automatic sleeping when the display is off" and "Start up automatically after a power failure".
+If the drive is not mounted, nothing starts and nothing is written to the internal SSD. launchd tries again every minute.
 
 ## Updating
 
-`cd /Volumes/Data/Projects/phuket/smart-bus && git pull && npm ci && npm run build`, then the kickstart line above.
+`git pull`, then `npm ci` if `package-lock.json` changed, then `npm run build`, then the restart line above.
 
-## Security note
+## Security
 
-The ingest and demand-request routes need `PKSB_INGEST_API_KEY` as a bearer token. Without it set, they answer 503. The server listens on every network address on port 3001; keep the Studio's router from forwarding that port to the internet.
+The server listens on `127.0.0.1` only. Before setting `HOST` to anything else or adding a tunnel, read the routes in `server/app.ts`: the ingest and demand-request routes answer 503 until `PKSB_INGEST_API_KEY` is set, and then need it as a bearer token.

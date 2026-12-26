@@ -72,14 +72,13 @@ start() {
 # The routes the type checks cover. Every route the app serves, so a rule
 # that holds on seven of nineteen is not a rule.
 #
-# The /v2 toolkit VIEW is in the list as well as /v2 itself: the console is
-# one route, but the toolkit briefing is a different surface with different
-# geometry, and a check that only ever saw the console had never seen it.
+# The page for an address the site does not have answers 404, which the space
+# check refuses to measure, so it is not here. src/App.test.tsx covers it.
 ROUTES=(
   "/" "/ops" "/fleet" "/fleet/raw" "/study" "/research" "/opsim" "/opsim/day" "/opsim/replay" "/opsim/case" "/opsim/drive"
   "/toolkit" "/toolkit#phuket" "/toolkit#evidence" "/toolkit#build"
   "/toolkit#fieldnotes" "/toolkit#paper"
-  "/roi" "/driver" "/v2" "/v2?view=toolkit"
+  "/roi" "/driver" "/v2"
   "/governor" "/info" "/more" "/stops" "/pass" "/ride" "/compare"
 )
 

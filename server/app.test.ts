@@ -607,6 +607,21 @@ describe("server app API", () => {
     expect(response.status).toBe(401);
   });
 
+  it("says it has no live backend while its own buses are simulated", async () => {
+    const app = await createTestApp({});
+    const response = await request(app).get("/api/capabilities");
+
+    expect(response.body).toMatchObject({ backend: false, mode: "demo" });
+  });
+
+  it("sends plain localhost to the bus site's front page", async () => {
+    const app = await createTestApp({});
+    const response = await request(app).get("/").set("Host", "localhost:3001");
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toMatch(/^http:\/\/bus\.localhost:\d+\/$/);
+  });
+
   it("refuses ingest when the store cannot keep what it is given", async () => {
     // The store's writes are no-ops when the database did not open. A device
     // that gets 202 believes its telemetry arrived; a device that gets 503

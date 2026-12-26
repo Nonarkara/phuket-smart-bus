@@ -267,7 +267,7 @@ function Contract() {
   const now = DEALS[at]!;
   return (
     <Sheet id="legal" title="The contract decides who loses when the seats are empty." from={[GUIDE,
-      ["Thailand’s partnership law", "https://www.pppthailand.go.th/", "Act of 2019 (B.E. 2562)"],
+      ["Thailand’s partnership law", "https://ppp.sepo.go.th/", "Act of 2019 (B.E. 2562)"],
       ["Paying for results", "https://www.adb.org/documents/piloting-results-based-lending-programs-working-paper", "Asian Development Bank pilot, 2013 to 2019"],
     ]} stub={<><h3>Not legal advice</h3><p>A Thai transport lawyer has to check the licence, the partnership law and the duty to tender before anyone signs.</p></>}>
       <Choose legend="Kind of contract" value={at} set={set} options={Object.entries(DEALS).map(([id, d]) => [id, d.tab] as const)} />

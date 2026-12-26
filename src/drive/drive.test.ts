@@ -5,7 +5,7 @@ import geometry from "@shared/lineGeometry.json";
 import { decodeWorld, type World } from "./world";
 import { Trip } from "./trip";
 import { lightAt, sunAt } from "./sky";
-import { bonusSums, hillLine, rainOf, speedSummary } from "../components/v2/seat";
+import { bonusSums, hillLine, rainOf, speedSummary } from "../components/v2/seatFacts";
 
 let world: World;
 beforeAll(() => {

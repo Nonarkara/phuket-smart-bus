@@ -12,7 +12,7 @@ import { isGaugeFresh } from "@shared/weather";
 import { DriveView, type Sight } from "../../drive/DriveView";
 import { clock, type Moment } from "../../drive/drive";
 import type { TripFix } from "../../drive/world";
-import { bonusSums, hillLine, rainOf, speedSummary } from "./seat";
+import { bonusSums, hillLine, rainOf, speedSummary } from "./seatFacts";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "./seat.css";
 

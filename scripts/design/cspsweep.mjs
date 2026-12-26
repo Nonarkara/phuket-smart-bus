@@ -39,7 +39,7 @@ const ALL_ROUTES = [
   "/", "/ops", "/fleet", "/fleet/raw", "/study", "/research",
   "/toolkit", "/toolkit#phuket", "/toolkit#evidence", "/toolkit#build",
   "/toolkit#fieldnotes", "/toolkit#paper",
-  "/roi", "/driver", "/v2", "/v2?view=toolkit",
+  "/roi", "/driver", "/v2",
   "/governor", "/info", "/more", "/stops", "/pass", "/ride", "/compare",
 ];
 

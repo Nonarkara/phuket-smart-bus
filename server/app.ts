@@ -62,6 +62,7 @@ import {
   getNationalityBreakdown
 } from "./services/providers/flightProvider.js";
 import { getWeatherAdvisories, getWeatherSnapshot } from "./services/providers/weatherProvider.js";
+import { RELAYED_PATHS, relayFromPublicSite } from "./services/publicRelay.js";
 import { BUS_SEAT_CAPACITY } from "../shared/productConfig.js";
 import type {
   DriverMonitorSample,
@@ -493,13 +494,13 @@ export function createApp() {
   });
 
   // The capability probe. The static Pages deployment answers this path
-  // with `backend: false` (functions/api/capabilities.ts); this server
-  // answers it with `backend: true`, and the client switches from the
-  // in-browser engine to the live API on its own. See src/dataProvider.ts.
+  // with `backend: false` (functions/api/capabilities.ts). This server answers
+  // `backend: true` only in live mode. In demo mode its buses are simulated, so
+  // the client must not take them for a live API. See src/dataProvider.ts.
   app.get("/api/capabilities", (_request, response) => {
     response.json({
-      backend: true,
-      mode: process.env.DATA_MODE ?? "demo",
+      backend: DATA_MODE === "live",
+      mode: DATA_MODE,
       engine: "server",
       builtAt: new Date().toISOString(),
     });
@@ -910,8 +911,17 @@ export function createApp() {
     response.json({ vehicles, count: vehicles.length, source: "sqlite" });
   });
 
+  app.get(RELAYED_PATHS, relayFromPublicSite());
+
   app.use("/api", (_request, _response, next) => {
     next(new HttpError(404, "not_found", "API endpoint not found"));
+  });
+
+  // The app picks its front page by hostname. Plain localhost is neither site and
+  // falls to the old simulated rider page, so send it to the bus site's front page.
+  app.get("/", (request, response, next) => {
+    if (request.hostname !== "localhost" && request.hostname !== "127.0.0.1") return next();
+    response.redirect(302, `http://bus.localhost:${request.socket.localPort}/`);
   });
 
   app.use(express.static(clientDir));
