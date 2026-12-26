@@ -454,12 +454,12 @@ export function LiveBusCard({ row, pinned, onClose }: { row: LiveVehicleRow | nu
 }
 
 /** The screens of the real day that are not one of its places. */
-export function AlsoHere({ onDevices }: { onDevices: () => void }) {
+export function AlsoHere() {
   return (
     <nav className="now-also" aria-label="More screens">
       <a className="now-button" href={appPath("/study")}>Weekly archive</a>
-      <a className="now-button" href={`${appPath("/v2")}?view=toolkit`}>Research toolkit</a>
-      <button type="button" className="now-button" onClick={onDevices}>Tracker devices</button>
+      <a className="now-button" href={appPath("/toolkit")}>Research toolkit</a>
+      <a className="now-button" href={`${appPath("/fleet/raw")}?view=table`}>Every tracker reading</a>
     </nav>
   );
 }

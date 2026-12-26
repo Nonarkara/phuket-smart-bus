@@ -54,7 +54,6 @@ import { OperatorFleetPanel } from "./components/v2/OperatorFleetPanel";
 import { ToolkitPanel } from "./components/v2/ToolkitPanel";
 import { PhuketConditionsStrip } from "./components/v2/PhuketConditionsStrip";
 import { BusPlanPanel } from "./components/v2/BusPlanPanel";
-import { TelemetryStatusModal } from "./components/v2/TelemetryStatusModal";
 import { DayReportModal } from "./components/v2/DayReportModal";
 import { LiveFleetPanel } from "./components/v2/LiveFleetPanel";
 import { missedForServiceDay } from "./engine/missedToday";
@@ -226,7 +225,6 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const [isTelemetryModalOpen, setIsTelemetryModalOpen] = useState(false);
 
   // The tracker and the day's record are polled for as long as the real day is
   // open. The simulator asks neither. The week archive is /api/collect/tick (a
@@ -448,12 +446,10 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
       observedSinceMin={liveSummary.observedSinceMin}
       countersOnline={liveSummary.paxOnBoardNow !== null}
       serviceBasis={serviceBasis}
-      onOpenDevices={() => setIsTelemetryModalOpen(true)}
     />
   );
   const modals = (
     <>
-      <TelemetryStatusModal isOpen={isTelemetryModalOpen} onClose={() => setIsTelemetryModalOpen(false)} />
       <DayReportModal isOpen={isReportOpen} simDay={simDay} onClose={() => setIsReportOpen(false)} onReplay={handleStartDaySweep} />
     </>
   );
@@ -475,7 +471,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
     const sources = (
       <Evidence id="sources" title="Where these numbers come from" size={isLive ? "half" : "wide"}>
         {isLive ? feedBar : <p>The buses follow the recorded service or the published timetable along the real roads. Riders, boardings and fares are modelled from the flight schedule. No bus here is a real one: <a href={appPath("/ops")}>those are on Live buses</a>.</p>}
-        {isLive && <AlsoHere onDevices={() => setIsTelemetryModalOpen(true)} />}
+        {isLive && <AlsoHere />}
       </Evidence>
     );
     // Counted from the frame the map painted, so the key and the map agree.

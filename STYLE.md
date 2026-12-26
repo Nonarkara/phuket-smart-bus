@@ -423,7 +423,7 @@ Owner's decision, 2026-12-24: one bus ticket ("learn from boarding passes"). Own
 
 - The toolkit deploys as a **preview deployment** of the `phuket-smart-bus` Pages project. `bus.nonarkara.org` is the **production branch** of the same project. The two never touch: `scripts/deploy-usdot.sh` deploys with `--branch=depa-usdot.nonarkara.org` and cannot overwrite production.
 - **Pages Functions only run on the production branch.** So `cloudflare/toolkit-domain-router.ts` — the Worker that holds the `depa-usdot.nonarkara.org` custom domain — routes `/api/*` to the production deployment and everything else to the toolkit's preview deployment. That split is why the published domain can serve the real tracker relay and the research archive at all.
-- **Test-data injection does not exist in a production build.** The DEVICES console's "Inject Live GPS Pulse" fabricates positions for real PKSB plate numbers; on a dev machine that is a fixture, on a published wall it is a lie. It is behind `import.meta.env.DEV`.
+- **There is no test-data injection on any screen.** The devices window that could fabricate positions for real plates was deleted on 2026-12-26. Every real tracker field is at `/fleet/raw?view=table`.
 
 ## /opsim/day — the planner (package 5–6)
 
