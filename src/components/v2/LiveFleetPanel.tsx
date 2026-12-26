@@ -1,3 +1,4 @@
+import { appPath } from "../../lib/paths";
 import type { LiveFeedStatus, LiveOpsSummary } from "../../engine/liveOps";
 
 export const ROUTE_SHORT: Record<string, string> = {
@@ -22,56 +23,55 @@ function emptyMessage(status: LiveFeedStatus, detail: string | null): string {
   }
 }
 
-/** One record per real bus: its line, where it's heading, who's on board, and its
- *  trips and km today — all from the trackers. No ฿ per plate: fares on a real
- *  bus would be modelled, and real-fleet screens never put a modelled figure on
- *  a real plate (CLAUDE.md hard rule, 2026-10-05). */
-export function LiveFleetPanel({ summary, status, detail }: { summary: LiveOpsSummary; status: LiveFeedStatus; detail: string | null }) {
-  const { rows } = summary;
-  return (
-    <div className="v2-fleet v2-fleet--live">
-      <header className="v2-fleet__head">
-        <div>
-          <span className="v2-fleet__eyebrow">Fleet · live GPS</span>
-          <strong className="v2-fleet__title">
-            {status === "live" || status === "quiet"
-              ? `${summary.busesReporting} reporting · ${summary.busesOnLine} on a line · ${summary.busesMoving} moving`
-              : emptyMessage(status, null)}
-          </strong>
-          <span className="v2-fleet__sub">
-            Trips and km count from when this screen opened. On bus: passenger counter only.
-          </span>
-        </div>
-      </header>
+const buses = (n: number) => `${n} ${n === 1 ? "bus" : "buses"}`;
 
-      <div className="v2-fleet__list" role="list" aria-label="Live bus readings" tabIndex={0}>
-        {rows.map((row) => (
-          <div role="listitem" key={row.plate} className={`v2-fleet__live-record ${row.reporting ? "" : "is-silent"}`}>
-            <div className="v2-fleet__live-identity">
-              <strong className="v2-fleet__plate-live">{row.plate}</strong>
-              <span className="v2-fleet__live-route">
-                <span className="v2-fleet__route-tag">{row.routeId ? ROUTE_SHORT[row.routeId] : row.reporting ? "Line not known yet" : "No signal"}</span>
-                <span className="v2-fleet__route-dir">
-                  {!row.reporting ? (row.routeId ? "no signal" : "") : row.destination && row.destination !== "-" ? `→ ${row.destination}` : row.routeId ? "" : row.speedKph > 4 ? "on shared road" : "parked"}
-                </span>
-              </span>
-            </div>
-            <dl className="v2-fleet__live-readings">
-              <div><dt>Speed</dt><dd>{row.reporting ? `${row.speedKph} km/h` : "—"}</dd></div>
-              <div>
-                <dt>On bus</dt>
-                <dd title={row.paxOnBoard === null ? "Riders not measured" : "Passenger counter"}>
-                  {row.paxOnBoard === null ? "—" : row.paxOnBoard}
-                </dd>
-              </div>
-              <div><dt>Seen</dt><dd title={row.reporting ? "Last fix" : "Not reporting — last fix"}>{seen(row.lastSeenSec)}</dd></div>
-              <div><dt>Trips</dt><dd>{row.reporting || row.trips > 0 ? row.trips : "—"}</dd></div>
-              <div><dt>Km</dt><dd>{row.reporting || row.km > 0 ? row.km.toFixed(1) : "—"}</dd></div>
-            </dl>
-          </div>
-        ))}
-        {rows.length === 0 && status !== "connecting" && status !== "offline" && <div className="v2-fleet__empty">{emptyMessage(status, detail)}</div>}
-      </div>
+/** One record per real bus that is sending: its line, where it's heading, its speed,
+ *  and its trips and km — all from the trackers. No ฿ per plate: fares on a real bus
+ *  would be modelled, and real-fleet screens never put a modelled figure on a real
+ *  plate (CLAUDE.md hard rule, 2026-10-05). A silent bus has one fact, when it was
+ *  last heard, so it gets one line and not an empty record. */
+export function LiveFleetPanel({ summary, status, detail }: { summary: LiveOpsSummary; status: LiveFeedStatus; detail: string | null }) {
+  const heard = summary.rows.filter((r) => r.reporting);
+  const silent = summary.rows.filter((r) => !r.reporting).sort((a, b) => a.lastSeenSec - b.lastSeenSec);
+  const groups = [
+    { name: "Last heard within a day", rows: silent.filter((r) => r.lastSeenSec < 86_400) },
+    { name: "Silent for a day or more", rows: silent.filter((r) => r.lastSeenSec >= 86_400) },
+  ].filter((g) => g.rows.length > 0);
+  // The passenger column stands only where a counter reports: no counter is not an empty bus.
+  const counted = heard.some((r) => r.paxOnBoard !== null);
+  return (
+    <div className="lf">
+      <p className="lf-sum"><b>{status === "live" || status === "quiet"
+        ? `${buses(summary.busesReporting)} heard, ${summary.busesOnLine} on a line, ${summary.busesMoving} moving`
+        : emptyMessage(status, detail)}</b></p>
+      {heard.length > 0 && (
+        <div className="lf-scroll" tabIndex={0} role="region" aria-label="Buses heard now">
+          <table>
+            <thead><tr><th scope="col">Bus</th><th scope="col">Line</th><th scope="col">Going to</th><th scope="col" className="is-num">Speed</th>{counted && <th scope="col" className="is-num">On board</th>}<th scope="col" className="is-num">Heard</th><th scope="col" className="is-num">Trips</th><th scope="col" className="is-num">Kilometres</th></tr></thead>
+            <tbody>
+              {heard.map((r) => (
+                <tr key={r.plate}>
+                  <th scope="row"><a href={`${appPath("/fleet/raw")}?bus=${encodeURIComponent(r.plate)}`}>{r.plate}</a></th>
+                  <td>{r.routeId ? ROUTE_SHORT[r.routeId] : "Not known yet"}</td>
+                  <td>{r.destination && r.destination !== "-" ? r.destination : "Unknown"}</td>
+                  <td className="is-num">{r.speedKph} km/h</td>
+                  {counted && <td className="is-num">{r.paxOnBoard ?? "no counter"}</td>}
+                  <td className="is-num">{seen(r.lastSeenSec)} ago</td>
+                  <td className="is-num">{r.trips}</td>
+                  <td className="is-num">{r.km.toFixed(1)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {heard.length > 0 && <p className="nb-quiet">Trips and kilometres count from when this screen opened.</p>}
+      {groups.map((g) => (
+        <section key={g.name} aria-label={g.name}>
+          <h3>{g.name}: {buses(g.rows.length)}</h3>
+          <ul>{g.rows.map((r) => <li key={r.plate}><a href={`${appPath("/fleet/raw")}?bus=${encodeURIComponent(r.plate)}`}>{r.plate}</a> <span className="nb-quiet">{seen(r.lastSeenSec)}</span></li>)}</ul>
+        </section>
+      ))}
     </div>
   );
 }

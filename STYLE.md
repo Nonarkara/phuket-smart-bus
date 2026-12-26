@@ -333,6 +333,9 @@ Owner's decision, 2026-12-23, replacing the bento tiles on **Now** (`/ops`). The
 - **Wide, north is on the left and time runs down from now. Tall, north is up and time runs left from now.** Wide needs 960px of width, 600px of height and a page wider than it is tall. A narrow chart holds the last four hours.
 - **The words stand at the end of the road they are about**: the airport's at the airport's end, Rawai's at Rawai's. The figure there is the largest thing on the page.
 - **Yellow is the way to Rawai** and the figure at the airport's end. The way back is white. A picked bus is yellow too, and nothing else but the slider. Colours: sea `#0a2630`, words `#eaf5f2`, yellow `#ffdf2b`, a long wait `#ff9d7a`, land from `#17424a` to `#76aea2` by height. Dark, because the wall runs all day in a room.
+- **When the day is over, the figure at each end is that end's longest wait today**, in salmon, with its two times; the same wait is a salmon mark on the edge of the runs. During the day it stands with the day's count.
+- **Riders and seats by the hour are one drawing** (`HoursDrawing.tsx`), not an equation, a chart and a table that say it three times.
+- **On a phone the four places stand at the bottom edge**, on Now, Buses and Trips alike.
 - **A line is made of positions a bus sent.** Where the bus was not seen on this road (a silent tracker, or another street, as in Patong) the line is dotted. When the lines cannot be read again, the time since the last good read is a blank band and the caption says so. On `/opsim/replay` the lines come from the same simulated buses the drawing shows.
 - **Unknown is a word, never 0.** With no tracker answering there is no count of buses. With no record there are no lines and no minutes.
 - **A modelled figure says "by estimate" beside it**, and the page links to its working. Below the first screen a striped panel is modelled and a plain one is measured.
@@ -352,9 +355,9 @@ Owner's decision, 2026-12-24 ("Build all six"). Each belongs to a place and uses
 
 - **Trips, four weeks (`/study`)**: a row a day, the two directions back to back. A mark is one recorded departure, salmon is a wait past the line's long-wait limit. Only recorded figures.
 - **Buses, one bus (`/fleet/raw`)**: the road one bus drove in a day and its speed under it. A silent tracker is a gap in both. The table of every tracker field is beside it.
-- **Simulator, what a trip earns (`/roi`)**: a bus from above, each seat coloured by what its fare pays for. The figure is the riders that pay for a trip. Costs are one warm family, what is left is yellow, a seat still needed is a dashed salmon outline. The page says "by estimate" and lists what is recorded, what is a dated price and what is assumed.
+- **Simulator, what a trip earns (`/roi`)**: a bus from above, each seat coloured by what its fare pays for. The figure is the riders that pay for a trip. Under it the airport road is yellow as far as the fares pay, dashed salmon beyond. Costs are one warm family, what is left is yellow, a seat still needed is a dashed salmon outline. The page says "by estimate" and lists what is recorded, what is a dated price and what is assumed.
 - **Simulator, road safety (`/governor`)**: one salmon mark for each person killed, in the district and not at the spot, with the dates and the source. What a bus could change is by estimate, with its working below.
-- **The driver's screen (`/driver`)** has no masthead: the next stop, the minutes, the road ahead spaced by its minutes. Its own larger type values. It always says the bus is simulated, and shows no lateness and no passenger count.
+- **The driver's screen (`/driver`)** has no masthead: the next stop, the minutes, the road ahead spaced by its minutes. On the simulator's red, because its bus is simulated. Its own larger type values. It always says the bus is simulated, and shows no lateness and no passenger count.
 
 ## The arrival page
 

@@ -523,7 +523,7 @@ function PeriodView({ routeId, name, from, to, loop }: { routeId: string; name: 
         </div>
       </details>
       <p className="rs-hint">
-        A wait counts from one recorded {word} start to the next; a bus whose tracker went quiet mid-{word} leaves no {word}, so a long wait can be a missing bus or a missing signal.
+        A wait counts from one recorded departure to the next. A bus whose tracker was silent as it left is not recorded, so a long wait can be a missing bus or a missing signal. Trip times come only from {word}s followed from end to end.
         {period && period.pending.length > 0 ? ` ${period.pending.length} more ${period.pending.length === 1 ? "day is" : "days are"} still being analysed — refresh in a minute.` : ""}
       </p>
     </section>

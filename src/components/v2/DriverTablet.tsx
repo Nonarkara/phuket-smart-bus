@@ -15,6 +15,7 @@ import "@fontsource/kanit/latin-600.css";
 import "@fontsource/kanit/thai-400.css";
 import "@fontsource/kanit/thai-600.css";
 import "./sea.css";
+import "./systems.css";
 import "./driverTablet.css";
 
 /** Stops a driver names first when there is no room for all of them. */
@@ -138,7 +139,7 @@ export function DriverTablet({ plate: asked }: { plate: string }) {
   };
 
   return (
-    <div className={`sea dt ${tall ? "is-tall" : "is-wide"}`} ref={el}>
+    <div className={`sea is-sim dt ${tall ? "is-tall" : "is-wide"}`} ref={el}>
       <div className="dt-page" style={{ zoom, minHeight: h, padding: `${tall ? 14 : 30}px ${pad}px` }}>{body()}</div>
     </div>
   );

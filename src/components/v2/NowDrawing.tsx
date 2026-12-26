@@ -14,6 +14,9 @@ import { ems, matrixOf, noseTurn, toKm, toPage, type View } from "../passenger/v
 
 export type DrawnBus = { id: string; plate: string; lat: number; lng: number; heading: number; moving: boolean; airportLine: boolean };
 
+/** A wait at one end of the road, in minutes of the service day. */
+export type DrawnWait = { end: "airport" | "rawai"; fromMin: number; toMin: number; min: number };
+
 export const LAND = ["#17424a", "#1d4f54", "#255e5f", "#306f6b", "#40817a", "#57968c", "#76aea2"].map((sea, i) => `var(--land-${i}, ${sea})`); // red on /opsim: systems.css
 /** The road's reach in kilometres: south from the airport, and west from 98.28 E. */
 export const SOUTH_KM = 37.27;
@@ -108,7 +111,7 @@ export function isDrawn({ view, land }: Layout, b: Pick<DrawnBus, "lat" | "lng">
   return p.x >= land.left + 8 && p.x <= land.right - 8 && p.y >= land.top + 8 && p.y <= land.bottom - 8;
 }
 
-export function NowDrawing({ width, height, layout, now, runs, upTo, buses, nameSize, focusedId, onBus, label }: {
+export function NowDrawing({ width, height, layout, now, runs, upTo, buses, nameSize, focusedId, onBus, waits, label }: {
   width: number;
   height: number;
   layout: Layout;
@@ -121,6 +124,8 @@ export function NowDrawing({ width, height, layout, now, runs, upTo, buses, name
   nameSize: number;
   focusedId: string | null;
   onBus: (id: string) => void;
+  /** The day's longest wait at each end, where it is worth a mark. */
+  waits: readonly DrawnWait[];
   label: string;
 }) {
   const { view, chart, land } = layout;
@@ -189,6 +194,16 @@ export function NowDrawing({ width, height, layout, now, runs, upTo, buses, name
         </g>
       ))}
       <g clipPath="url(#nd-chart)"><g transform={minutes}><Runs runs={runs} view={view} /></g></g>
+      {waits.map((w) => {
+        // On the edge of the runs where that end of the road is, as on Trips.
+        const from = Math.max(w.fromMin, start);
+        if (w.toMin <= from) return null;
+        const long = Math.abs(at(w.toMin) - at(from));
+        const airport = w.end === "airport";
+        return turned
+          ? <rect key={w.end} className="nd-wait" x={airport ? chart.left - 4 : chart.right - 4} width="8" y={at(w.toMin)} height={long}><title>{w.min} min without a bus</title></rect>
+          : <rect key={w.end} className="nd-wait" x={at(from)} width={long} y={airport ? chart.top - 4 : chart.bottom - 4} height="8"><title>{w.min} min without a bus</title></rect>;
+      })}
       {upTo !== null && (turned
         ? <rect className="nd-unread" x={chart.left} y={chart.top} width={chart.right - chart.left} height={Math.min(depth, (now - upTo) * pace)} />
         : <rect className="nd-unread" x={Math.max(chart.left, at(upTo))} y={chart.top} width={Math.min(depth, (now - upTo) * pace)} height={chart.bottom - chart.top} />)}

@@ -135,7 +135,7 @@ export function Study() {
             <details className="sea__more">
               <summary>How these numbers are made</summary>
               <ul>
-                <li>A bus is drawn when it left one end of the line and its tracker followed it to the other. A bus that went quiet on the way is not drawn, so some waits were shorter than they look.</li>
+                <li>A bus is drawn when its tracker saw it leave one end of the line, whether or not the signal lasted to the other end. A bus whose tracker was silent as it left is not drawn, so some waits were shorter than they look.</li>
                 <li>A day with fewer than five departures at an end is not judged: the trackers were down, or that end was barely seen.</li>
                 <li>A run is a bus leaving a halt of ten minutes or more. Hours moving count only steps of 50 m or more between positions at most three minutes apart. Runs cover every tracked bus, on every line and in town.</li>
                 <li>Kilometres come from the bus’s own odometer where it sends one, and from its positions where it does not. Positions alone read about 10% short.</li>
@@ -173,7 +173,7 @@ function Weeks({ sides, line, w, h, tall, pending }: { sides: ArchiveSide[]; lin
         : sides.map((s, i) => <div key={s.way} className="ar-one"><div className="ar-words">{words[i]}</div><div className="ar-chart">{chart([s], w - gutter * 2)}</div></div>)}
       <p className="ar-key">
         {line.id === "dragon-line" ? "" : <><b className="is-bus">Yellow</b> leaves {names.fwd!.replace("from ", "")}, white leaves {names.rev!.replace("from ", "")}. </>}
-        Each mark is one recorded bus leaving. <span className="is-warn">A salmon bar</span> is a wait over {over(sides)}. A trip the tracker lost is not drawn, so some waits were shorter.
+        Each mark is one recorded bus leaving. <span className="is-warn">A salmon bar</span> is a wait over {over(sides)}. A bus whose tracker was silent as it left is not drawn, so some waits were shorter.
         {pending.length > 0 && ` ${pending.length} ${pending.length === 1 ? "day is" : "days are"} still being worked out; open the page again in a minute.`}
       </p>
     </>
@@ -226,7 +226,7 @@ function Chart({ sides, line, width, rowH, label, pending }: { pending: string[]
                 {(!narrow || hour % 6 === 0) && <text className="ar-small" x={X(hour * 60)} y={TOP - 12} textAnchor="middle">{String(hour % 24).padStart(2, "0")}</text>}
               </g>
             ))}
-            <text className="ar-small" x={left ? countX : box.r + COUNT} y={TOP - 12} textAnchor="end">trips</text>
+            <text className="ar-small" x={left ? countX : box.r + COUNT} y={TOP - 12} textAnchor="end">left</text>
             {s.rows.map((row, i) => (
               <g key={row.date}>
                 {row.left.slice(1).map((m, j) => {
@@ -239,7 +239,7 @@ function Chart({ sides, line, width, rowH, label, pending }: { pending: string[]
                 })}
                 {row.left.map((m, j) => <rect key={j} className="ar-mark" x={X(m) - (narrow ? 1 : 1.5)} width={narrow ? 2 : 3} y={y(i) + 2.5} height={rowH - 5} />)}
                 {row.left.length === 0
-                  ? <text className="ar-small" x={(box.l + box.r) / 2} y={y(i) + rowH / 2 + 5} textAnchor="middle">{pending.includes(row.date) ? "still being worked out" : "no trip recorded"}</text>
+                  ? <text className="ar-small" x={(box.l + box.r) / 2} y={y(i) + rowH / 2 + 5} textAnchor="middle">{pending.includes(row.date) ? "still being worked out" : "no bus recorded"}</text>
                   : <text className="ar-small" x={countX} y={y(i) + rowH / 2 + 5} textAnchor={left ? "end" : "start"}>{row.left.length}</text>}
               </g>
             ))}

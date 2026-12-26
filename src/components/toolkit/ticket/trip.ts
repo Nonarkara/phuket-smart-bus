@@ -3,7 +3,7 @@
  * Times come from the published timetable, departures from the trackers' record,
  * riders from the demand model.
  */
-import type { SlimDay } from "@shared/insights";
+import { leavings, type SlimDay } from "@shared/insights";
 import timetable from "../../../data/timetables/airport-to-rawai.json";
 import northbound from "../../../data/timetables/rawai-to-airport.json";
 import { airportQueueAt } from "../../../engine/demandSupplyEngine";
@@ -63,9 +63,8 @@ export function punchCard(days: SlimDay[]): PunchCard {
   const kept = [...days].sort((a, b) => a.date.localeCompare(b.date));
   return {
     days: kept.map((d) => d.date),
-    punches: kept.flatMap((d, day) => (d.lines.find((l) => l.routeId === "rawai-airport")?.trips ?? [])
-      .filter((t) => t.dir === "fwd")
-      .map((t) => ({ day, min: (t.departMs - Date.parse(`${d.date}T00:00:00+07:00`)) / 60_000 }))),
+    punches: kept.flatMap((d, day) => leavings(d.lines.find((l) => l.routeId === "rawai-airport"), "fwd")
+      .map((ms) => ({ day, min: (ms - Date.parse(`${d.date}T00:00:00+07:00`)) / 60_000 }))),
   };
 }
 

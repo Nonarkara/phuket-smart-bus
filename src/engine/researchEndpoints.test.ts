@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { finishedServiceDates, RESEARCH_FIRST_DAY, RESEARCH_RULES, type D1Read } from "../../shared/researchStore";
+import { slimKey } from "../../shared/slimDays";
 import { onRequestGet as getPace } from "../../functions/api/research/pace";
 import { onRequestGet as getPeriod } from "../../functions/api/research/period";
 import { onRequestGet as getService } from "../../functions/api/research/service";
@@ -131,7 +132,7 @@ describe("research rolling endpoints (pace & period)", () => {
     const seed: Record<string, string> = {};
     // Leave the last 4 days uncached so COMPUTE_PER_REQUEST=2 leaves 2 pending
     for (const d of dates.slice(0, -4)) {
-      seed[`research:slim:${RESEARCH_RULES}:${d}`] = slimEntry(d);
+      seed[slimKey(d)] = slimEntry(d);
     }
 
     const kv = makeKv(seed);
@@ -150,7 +151,7 @@ describe("research rolling endpoints (pace & period)", () => {
 
     // Populate the remaining 4 days and call again -> pending is empty and KV caches the rollup
     for (const d of dates.slice(-4)) {
-      kv.store.set(`research:slim:${RESEARCH_RULES}:${d}`, slimEntry(d));
+      kv.store.set(slimKey(d), slimEntry(d));
     }
     const secondRes = await getPace({ request: new Request("https://bus.nonarkara.org/api/research/pace"), env });
     const second = (await secondRes.json()) as { ok: boolean; days: number; pending: string[] };
@@ -167,7 +168,7 @@ describe("research rolling endpoints (pace & period)", () => {
     const dates = finishedServiceDates("2026-11-23", RESEARCH_FIRST_DAY, 45);
     const seed: Record<string, string> = {};
     for (const d of dates) {
-      seed[`research:slim:${RESEARCH_RULES}:${d}`] = slimEntry(d);
+      seed[slimKey(d)] = slimEntry(d);
     }
     const kv = makeKv(seed);
     const env = { FIXES: makeEmptyD1(), GPS_HISTORY: kv };

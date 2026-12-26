@@ -3,16 +3,15 @@ import type { LiveFeedStatus, LiveOpsSummary, LiveVehicleRow } from "../../engin
 import type { AirportService } from "../../engine/liveService";
 import { FARE_THB } from "../../engine/demandSupplyEngine";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
-import { airportVerdict, flightGapIn, flightGapShort, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
+import { airportVerdict, longestWait, flightGapIn, flightGapShort, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
 import type { BusRun } from "../../engine/dayLines";
 import { usePhuketWeather } from "../../engine/weatherFeed";
 import { recordNotice, useRecordHealth } from "../../engine/collectorHealthFeed";
 import { floodReading } from "../../../shared/weather";
 import { appPath } from "../../lib/paths";
-import { directionLabel } from "./DemandSupplyGapRail";
 import { ROUTE_SHORT, seen } from "./LiveFleetPanel";
 import { MainNav, systemName } from "./MainNav";
-import { isDrawn, NowDrawing, tallLayout, wideLayout, type DrawnBus } from "./NowDrawing";
+import { isDrawn, NowDrawing, tallLayout, wideLayout, type DrawnBus, type DrawnWait } from "./NowDrawing";
 import { toKm, toPage } from "../passenger/view";
 import { BusShape } from "../passenger/IslandMap";
 import { Sheet } from "../passenger/Sheet";
@@ -113,6 +112,18 @@ function LiveEnd({ live, side }: { live: NowLive; side: "southbound" | "northbou
       </>
     );
   }
+  // With the last bus gone, the day's own figure is the useful one.
+  const wait = rhythm.figure === "Done" ? longestWait(live.service[side].departed) : null;
+  if (wait) {
+    return (
+      <>
+        <strong className="nb-figure is-long">{wait.min}</strong>
+        <p>min was the longest wait today <b>{from}</b></p>
+        <p className="nb-quiet">{clockOf(wait.fromMin)} to {clockOf(wait.toMin)}</p>
+        <p className="nb-quiet">No more buses due</p>
+      </>
+    );
+  }
   return (
     <>
       <strong className={`nb-figure ${/^\d+$/.test(rhythm.figure) ? "" : "is-word"} ${rhythm.long ? "is-long" : ""}`}>{rhythm.figure}</strong>
@@ -127,10 +138,17 @@ function LiveEndDay({ live, side }: { live: NowLive; side: "southbound" | "north
   if (!live.service || live.record !== "live") return null;
   const unseen = unseenDepartures(live.service, live.record).rows.find((r) => r.side === side);
   const dir = live.service[side];
+  const wait = dir.nextPublishedMin === null ? null : longestWait(dir.departed);
   return (
     <>
+      {wait && (
+        <>
+          <p>Longest wait today</p>
+          <p><b className="nb-warn">{wait.min} min</b>, {clockOf(wait.fromMin)} to {clockOf(wait.toMin)}</p>
+        </>
+      )}
       <p><b>{dir.departed.length} left today</b></p>
-      <p className="nb-quiet">{dir.stillDue} still due</p>
+      {dir.stillDue > 0 && <p className="nb-quiet">{dir.stillDue} still due</p>}
       {unseen && (
         <>
           <p><a href="#airport-record">Not seen leaving</a></p>
@@ -236,6 +254,7 @@ function ReplayDone({ replay }: { replay: NowReplay }) {
 
 const MAST = 58;
 const NO_RUNS: readonly BusRun[] = [];
+const NO_WAITS: readonly DrawnWait[] = [];
 const clockOf = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(Math.floor(m) % 60).padStart(2, "0")}`;
 
 /** The picked bus's card. It takes the keyboard, and gives it back to the bus when it closes. */
@@ -270,6 +289,13 @@ export function NowScreen({ width, height, dateLabel, clock, minute, runs, runsF
     ? verdict!.rhythms.length === 0 ? [verdict!.headline, verdict!.note] : [runsFailed ? "Today’s lines are not answering" : "Today’s lines are loading", null]
     : runs.length === 0 ? ["No airport bus has run yet today", null] : null);
   const { chart } = layout;
+  // The longest wait at each end, marked where it happened.
+  const waits = live?.service && live.record === "live"
+    ? (["southbound", "northbound"] as const).flatMap((side) => {
+      const wait = longestWait(live.service![side].departed);
+      return wait ? [{ end: side === "southbound" ? "airport" as const : "rawai" as const, ...wait }] : [];
+    })
+    : NO_WAITS;
   const shown = buses.filter((b) => isDrawn(layout, b));
   const beyond = buses.length - shown.length;
   // With no bus heard, how many move or stand is unknown, not zero.
@@ -281,7 +307,7 @@ export function NowScreen({ width, height, dateLabel, clock, minute, runs, runsF
   const drawing = (
     <NowDrawing
       width={width} height={drawingHeight} layout={layout} now={minute} runs={runs ?? NO_RUNS} upTo={runsUpTo ?? null} buses={buses} nameSize={phone ? 14 : wide ? 18 : 16}
-      focusedId={focusedId} onBus={onBus}
+      focusedId={focusedId} onBus={onBus} waits={waits}
       label={live ? "The airport road on the island with the buses heard now, and today’s runs along it" : "The airport road on the island with the replayed buses, and the day’s runs along it"}
     />
   );
@@ -312,7 +338,7 @@ export function NowScreen({ width, height, dateLabel, clock, minute, runs, runsF
       {live && saving && <><span className="nb-warn">{saving}</span>{" "}</>}
       {runs && runsUpTo != null
         ? <span className="nb-warn">Lines read up to {clockOf(runsUpTo)}. What ran since then is not known.</span>
-        : <>Each line is one bus: <b className="is-fwd">yellow</b> to Rawai, white to the airport. A wide gap is a long wait.{live && " Dots: not seen on this road."}</>}
+        : <>Each line is one bus: <b className="is-fwd">yellow</b> to Rawai, white to the airport. {waits.length > 0 ? <><span className="nb-warn">Salmon</span> is the day’s longest wait.</> : "A wide gap is a long wait."}{live && " Dots: not seen."}</>}
     </p>
   );
 
@@ -378,7 +404,7 @@ export function NowScreen({ width, height, dateLabel, clock, minute, runs, runsF
 }
 
 /** One evidence tile under the first screen. */
-export function Evidence({ id, title, size = "half", modelled, children }: { id: string; title: string; size?: "half" | "tall" | "wide"; modelled?: boolean; children: ReactNode }) {
+export function Evidence({ id, title, size = "half", modelled, children }: { id: string; title: string; size?: "half" | "wide"; modelled?: boolean; children: ReactNode }) {
   return (
     <section id={id} className={`now-evidence__tile is-${size} ${modelled ? "is-modelled" : ""}`} aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{title}</h2>
