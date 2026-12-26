@@ -3,7 +3,8 @@
  * are buttons in the sea. After that it shows the trip: where the bus leaves,
  * where to get off and how far the door is from there.
  */
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { BusToy } from "./Buses";
 import { AREA_NAMES, type ArriveText } from "./arriveText";
 import { IslandMap, roadPath } from "./IslandMap";
 import { clock, kmText } from "./NextBoard";
@@ -24,7 +25,7 @@ function apart(ys: number[], tall: number[], top: number, bottom: number): numbe
   return out;
 }
 
-export function ArriveMap({ t, lang, board, to, result, hits, onPlace }: { t: ArriveText; lang: RiderLang; board: RiderBoard; to: Destination | null; result: Answer | null; /** What the letters typed so far could mean. */ hits: Destination[]; onPlace: (area: string) => void }) {
+export function ArriveMap({ onMove, t, lang, board, to, result, hits, onPlace }: { /** Where the ride above puts its bus, 0 at the airport and 1 at the stop. */ onMove: RefObject<((p: number) => void) | null>; t: ArriveText; lang: RiderLang; board: RiderBoard; to: Destination | null; result: Answer | null; /** What the letters typed so far could mean. */ hits: Destination[]; onPlace: (area: string) => void }) {
   const el = useRef<HTMLDivElement>(null);
   const [{ w, h }, setSize] = useState({ w: 390, h: 480 });
   useLayoutEffect(() => {
@@ -65,7 +66,7 @@ export function ArriveMap({ t, lang, board, to, result, hits, onPlace }: { t: Ar
   // On a tablet the labels keep the left edge of the words above them.
   const left = Math.max(20, w / 2 - 300);
   const markW = w * 0.47 - left - 4;
-  const markY = apart(marks.map((m) => m.at.y), marks.map((m) => Math.min(2, Math.ceil((ems(m.title) * 19) / markW)) * 23 + 32), 40, h);
+  const markY = apart(marks.map((m) => m.at.y), marks.map((m) => Math.min(2, Math.ceil((ems(m.title) * 19) / markW)) * 23 + Math.ceil((ems(m.sub ?? "") * 14) / markW) * 18 + 14), 40, h);
 
   const names = (ids: string[], right: boolean) => {
     const at = ids.map((id) => ({ id, ...page(areaOf(id)!) }));
@@ -73,15 +74,39 @@ export function ArriveMap({ t, lang, board, to, result, hits, onPlace }: { t: Ar
     return at.map((a, i) => ({ ...a, row: ys[i]!, right }));
   };
   const places = to ? [] : [...names(WEST, false), ...names(EAST, true)];
-  const others = to ? [] : [TOWN_STOPS, INLAND_STOPS].map((line) => line.map(page));
-  const townRoad = bus && bus.kind !== "smart" ? (bus.kind === "town" ? TOWN_STOPS : INLAND_STOPS).slice(0, bus.stop + 1).map(page) : [];
+  // Untracked lines: straight from stop to stop, because nobody has published their road. Before a place is chosen, both; after that, the rider's own.
+  const untracked = (["town", "inland"] as const).filter((kind) => (to ? bus?.kind === kind : true)).map((kind) => ({ kind, road: (kind === "town" ? TOWN_STOPS : INLAND_STOPS).slice(0, to ? bus!.stop + 1 : undefined).map(page) }));
+  const last = to ? untracked[0]?.road.at(-1) : undefined;
+  // The bus of the ride above, on the island. Gone when it stands at either end, where the stops are.
+  const toy = useRef<SVGGElement>(null);
+  useEffect(() => {
+    onMove.current = (p) => {
+      const g = toy.current;
+      if (!g || !bus) return;
+      g.style.display = p <= 0 || p >= 1 ? "none" : "";
+      let at: { lat: number; lng: number };
+      if (bus.kind === "smart") {
+        const m = p * stops[bus.stop]!.alongM, i = Math.max(1, cum.findIndex((c) => c >= m)), u = (m - cum[i - 1]!) / (cum[i]! - cum[i - 1]! || 1), a = poly[i - 1]!, b = poly[i]!;
+        at = { lat: a[0]! + u * (b[0]! - a[0]!), lng: a[1]! + u * (b[1]! - a[1]!) };
+      } else {
+        const line = bus.kind === "town" ? TOWN_STOPS : INLAND_STOPS, min = p * line[bus.stop]!.min, i = Math.max(1, line.findIndex((s) => s.min >= min)), a = line[i - 1]!, b = line[i]!, u = (min - a.min) / (b.min - a.min || 1);
+        at = { lat: a.lat + u * (b.lat - a.lat), lng: a.lng + u * (b.lng - a.lng) };
+      }
+      const { x, y } = toPage(view, toKm(at.lat, at.lng));
+      g.setAttribute("transform", `translate(${x.toFixed(1)} ${(y + 6).toFixed(1)}) scale(.3) translate(-75 0)`);
+    };
+    return () => { onMove.current = null; };
+  }, [onMove, bus, view, stops, cum, poly]);
   const edge = (right: boolean) => (right ? w - 94 : 100);
 
   return (
     <div className={`ar-map${to ? " is-trip" : ""}`} ref={el}>
       <IslandMap view={view} width={w} height={h} line={AIRPORT_LINE} stop={stops[0]!} dots={bus?.kind === "smart" ? [stops[bus.stop]!] : []} buses={board.buses} onLine={board.onLine} now={board.now}
         scale={0.75} label={t.mapLabel} part={part}>
-        {[...others, townRoad].map((road, i) => road.length > 0 && <path key={i} className="ar-town" d={road.map((p, j) => `${j ? "L" : "M"}${p.x} ${p.y}`).join("")} />)}
+        {untracked.map(({ kind, road }) => {
+          const d = road.map((p, j) => `${j ? "L" : "M"}${p.x} ${p.y}`).join("");
+          return <g key={kind} className={`ar-town is-${kind}`}><path className="is-under" d={d} /><path className="is-over" d={d} /></g>;
+        })}
         <g className="pn-leads">
           {places.map((p) => <path key={p.id} d={`M${p.x} ${p.y}L${edge(p.right)} ${p.row}`} />)}
           {marks.map((m, i) => <path key={i} d={`M${m.at.x} ${m.at.y}L${w * 0.47} ${markY[i]! - 10}`} />)}
@@ -89,7 +114,8 @@ export function ArriveMap({ t, lang, board, to, result, hits, onPlace }: { t: Ar
         {places.map((p) => <circle key={p.id} cx={p.x} cy={p.y} r={4} className="pi-dot" strokeWidth={2} />)}
         {hits.map((d, i) => <g key={i} transform={`translate(${page(d).x} ${page(d).y})`}><path className="ar-door is-hit" d="M-7 6V-3L0-9L7-3V6Z" /></g>)}
         {to && <g transform={`translate(${page(to).x} ${page(to).y})`}><path className="ar-door" d="M-7 6V-3L0-9L7-3V6Z" /></g>}
-        {townRoad.length > 0 && <circle cx={townRoad.at(-1)!.x} cy={townRoad.at(-1)!.y} r={6} className="pi-dot" strokeWidth={3} />}
+        {last && <circle cx={last.x} cy={last.y} r={6} className="pi-dot" strokeWidth={3} />}
+        {bus && <g ref={toy} style={{ display: "none" }}><BusToy kind={bus.kind} /></g>}
       </IslandMap>
       {places.map((p) => (
         <button key={p.id} type="button" className={p.right ? "is-east" : undefined} style={{ top: p.row }} onClick={() => onPlace(p.id)}>{AREA_NAMES[p.id]![lang]}</button>
@@ -97,7 +123,6 @@ export function ArriveMap({ t, lang, board, to, result, hits, onPlace }: { t: Ar
       {marks.length > 0 && (
         <ol>{marks.map((m, i) => <li key={i} style={{ top: markY[i], left, width: markW }}><strong>{m.title}</strong>{m.sub && <span>{m.sub}</span>}</li>)}</ol>
       )}
-      {!to && <p className="ar-key">{t.mapKey}</p>}
       <p className="ar-heard" style={{ left }}>{board.reporting > 0 ? r.onMap(board.reporting) : board.feed === "connecting" ? r.liveConnecting : board.feed === "down" ? r.downShort : r.liveNone}</p>
     </div>
   );
