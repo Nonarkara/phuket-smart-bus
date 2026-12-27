@@ -3,7 +3,7 @@ import type { LiveFeedStatus, LiveOpsSummary, LiveVehicleRow } from "../../engin
 import type { AirportService } from "../../engine/liveService";
 import { FARE_THB } from "../../engine/demandSupplyEngine";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
-import { airportVerdict, longestWait, flightGapIn, flightGapShort, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
+import { airportVerdict, dayWait, longestWait, flightGapIn, flightGapShort, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
 import type { BusRun } from "../../engine/dayLines";
 import { usePhuketWeather } from "../../engine/weatherFeed";
 import { recordNotice, useRecordHealth } from "../../engine/collectorHealthFeed";
@@ -138,13 +138,13 @@ function LiveEndDay({ live, side }: { live: NowLive; side: "southbound" | "north
   if (!live.service || live.record !== "live") return null;
   const unseen = unseenDepartures(live.service, live.record).rows.find((r) => r.side === side);
   const dir = live.service[side];
-  const wait = dir.nextPublishedMin === null ? null : longestWait(dir.departed);
+  const wait = dir.nextPublishedMin === null ? null : dayWait(dir);
   return (
     <>
       {wait && (
         <>
           <p>Longest wait today</p>
-          <p><b className="nb-warn">{wait.min} min</b>, {clockOf(wait.fromMin)} to {clockOf(wait.toMin)}</p>
+          <p><b className="nb-warn">{wait.min} min</b>, {wait.running ? `since ${clockOf(wait.fromMin)}` : `${clockOf(wait.fromMin)} to ${clockOf(wait.toMin)}`}</p>
         </>
       )}
       <p><b>{dir.departed.length} left today</b></p>
@@ -292,7 +292,7 @@ export function NowScreen({ width, height, dateLabel, clock, minute, runs, runsF
   // The longest wait at each end, marked where it happened.
   const waits = live?.service && live.record === "live"
     ? (["southbound", "northbound"] as const).flatMap((side) => {
-      const wait = longestWait(live.service![side].departed);
+      const wait = dayWait(live.service![side]);
       return wait ? [{ end: side === "southbound" ? "airport" as const : "rawai" as const, ...wait }] : [];
     })
     : NO_WAITS;
