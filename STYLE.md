@@ -361,7 +361,7 @@ Owner's decision, 2026-12-24 ("Build all six"). Each belongs to a place and uses
 
 ## The walk to the bus
 
-Asked for by Non on 2026-12-27: City Hub's view of Phuket, brought to this site. It is `/study/walk` in Trips, and one sheet on the USDOT site's Phuket tab. Waiting for the owner's yes.
+Asked for by Non on 2026-12-27: City Hub's view of Phuket, brought to this site. It is `/study/walk` in Trips, and one sheet on the USDOT site's Phuket tab. Live with the owner's yes.
 
 - **City Hub's measuring, this site's drawing.** Nothing of the hub's frame, colours or typeface comes with it.
 - **Every building is on the island**: yellow is near a stop, pale is farther away. No district is coloured in, because the empty hills would look like people without a bus.
