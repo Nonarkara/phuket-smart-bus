@@ -485,6 +485,8 @@ export type MeasuredAirportSupply = {
   date: string;
   southbound: number[];
   northbound: AirportboundTrip[];
+  /** Departures recorded at Rawai itself; `northbound` also holds the trips that start at Kata. */
+  fromRawai?: number[];
   /** Median end-to-end minutes of that day's recorded trips. */
   medianTripMin: number | null;
 };

@@ -1,20 +1,17 @@
 /**
  * The airport line's day as lines: one line per bus run, where the bus was at
- * each minute. The Now screen draws them beside the road.
+ * each minute. The Trips screen draws them beside the road.
  *
- * LIVE reads them from the research archive, so every line is made of
- * positions the bus sent. The archive keeps only positions on the line's own
- * road, so a hole is either a silent tracker or a bus on another street (every
- * airport-bound bus has one at Patong). The hole is kept as a hole. REPLAY samples the same simulated buses that the
- * map shows, so the lines and the map cannot disagree.
+ * They come from the research archive, so every line is made of positions the
+ * bus sent. The archive keeps only positions on the line's own road, so a hole
+ * is either a silent tracker or a bus on another street (every airport-bound
+ * bus has one at Patong). The hole is kept as a hole.
  */
 import type { Departure, LineDay, Trip } from "@shared/research";
-import { projectOnLine, serviceDayWindow, serviceMinute } from "@shared/research";
+import { serviceMinute } from "@shared/research";
+import { PUBLISHED_DEPARTURES } from "@shared/serviceRecord";
 import { LINES } from "../components/v2/fleetRows";
-import { researchPath } from "../lib/paths";
-import { getSupplyVersion, getVehiclesNow, SERVICE_START } from "./fleetSimulator";
-import { getSimulationDay } from "./opsFlightSchedule";
-import { bangkokServiceDate } from "./time";
+import { getAirportDepartures, getMeasuredAirportSupply } from "./fleetSimulator";
 
 /** [minute of the service day, metres along the line] */
 export type DayPoint = [number, number];
@@ -76,47 +73,7 @@ export function runsOf(day: AirportDay, dayStartMs: number): BusRun[] {
   return runs;
 }
 
-/** Today's runs, or null when the archive does not answer for today. */
-export async function loadTodayRuns(nowMs = Date.now()): Promise<BusRun[] | null> {
-  const date = bangkokServiceDate(nowMs);
-  const window = serviceDayWindow(date);
-  if (!window) return null;
-  try {
-    const res = await fetch(`${researchPath("/api/research/day")}?date=${date}`, { signal: AbortSignal.timeout(20_000), cache: "no-store" });
-    if (!res.ok) return null;
-    const body = (await res.json()) as { date?: string; lines?: LineDay[] };
-    const line = body.date === date ? body.lines?.find((l) => l.routeId === "rawai-airport") : null;
-    if (!line || !Array.isArray(line.buses) || !Array.isArray(line.trips) || !(line.lengthM > 0)) return null;
-    return runsOf({ ...line, departures: Array.isArray(line.departures) ? line.departures : [] }, window[0]);
-  } catch {
-    return null;
-  }
-}
-
-const REPLAY_END = 26 * 60;
-let replay: { key: string; runs: BusRun[] } | null = null;
-
-/** The replayed day's runs, from the simulated buses themselves, every three minutes. */
-export function getReplayRuns(): BusRun[] {
-  const key = `${getSimulationDay()}:${getSupplyVersion()}`;
-  if (replay?.key === key) return replay.runs;
-  const trips = new Map<string, { plate: string; dir: BusRun["dir"]; points: DayPoint[] }>();
-  for (let m = SERVICE_START; m <= REPLAY_END; m += 3) {
-    for (const v of getVehiclesNow(undefined, m, { scheduledOnly: true })) {
-      if (v.routeId !== "rawai-airport" || v.vehicleId.startsWith("orange-") || v.tripStartMin == null) continue;
-      const dir = v.directionLabel === "Bus to Rawai" ? "fwd" : v.directionLabel === "Bus to Airport" ? "rev" : null;
-      if (!dir) continue;
-      const id = `${dir} ${v.tripStartMin}`; // the timetable run; the simulator may hand it to another bus
-      const trip = trips.get(id) ?? { plate: v.licensePlate, dir, points: [] };
-      const at: DayPoint = [m, projectOnLine(AIRPORT_LINE, v.coordinates[0], v.coordinates[1]).alongM];
-      const last = trip.points[trip.points.length - 1];
-      // Waiting at the kerb before or after the trip is not part of the run.
-      if (last && Math.abs(last[1] - at[1]) < 50 && trip.points.length === 1) trip.points[0] = at;
-      else if (!last || Math.abs(last[1] - at[1]) >= 50) trip.points.push(at);
-      trips.set(id, trip);
-    }
-  }
-  const runs = [...trips].flatMap(([id, t]) => (t.points.length > 1 ? [{ key: id, plate: t.plate, dir: t.dir, seen: [t.points], silent: [] }] : []));
-  replay = { key, runs };
-  return runs;
+/** When the simulated day's buses leave each end, in the supply in force. A trip that starts on the road (Kata Palm, mornings) is not a bus from Rawai. */
+export function getReplayDepartures(): { airport: number[]; rawai: number[] } {
+  return { airport: getAirportDepartures(), rawai: getMeasuredAirportSupply()?.fromRawai ?? PUBLISHED_DEPARTURES.rev };
 }
