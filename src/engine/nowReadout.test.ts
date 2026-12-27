@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AirportService, DirectionService } from "./liveService";
-import { airportVerdict, hourAdvice, unseenDepartures } from "./nowReadout";
+import { airportVerdict, dayWait, hourAdvice, unseenDepartures } from "./nowReadout";
 
 const dir = (over: Partial<DirectionService> = {}): DirectionService => ({
   published: [], departed: [500], arrived: [], publishedTripMin: null, recordedTripMin: null, publishedGapMin: null,
@@ -66,4 +66,22 @@ it("hourAdvice says how many trips short, or enough seats", () => {
   expect(hourAdvice(1)).toBe("This hour is 1 trip short, by estimate");
   expect(hourAdvice(3)).toContain("is 3 trips short");
   expect(hourAdvice(0)).toContain("Enough seats");
+});
+
+describe("dayWait", () => {
+  const gapNow = (sinceMin: number, long = true) => ({ sinceMin, lastMin: 683, usualMin: 33, long });
+
+  it("counts the wait still running when it is the longest", () => {
+    expect(dayWait({ departed: [525, 591, 683], gapNow: gapNow(96) })).toEqual({ fromMin: 683, toMin: 779, min: 96, running: true });
+  });
+
+  it("keeps the longest finished wait otherwise", () => {
+    expect(dayWait({ departed: [525, 591, 683], gapNow: gapNow(20, false) })).toMatchObject({ min: 92, running: false });
+    expect(dayWait({ departed: [525, 591, 683], gapNow: null })).toMatchObject({ min: 92, running: false });
+  });
+
+  it("says nothing after one departure until the wait is a long one", () => {
+    expect(dayWait({ departed: [683], gapNow: gapNow(20, false) })).toBeNull();
+    expect(dayWait({ departed: [], gapNow: null })).toBeNull();
+  });
 });

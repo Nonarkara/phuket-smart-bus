@@ -94,6 +94,17 @@ export function longestWait(departed: readonly number[]): Wait | null {
   return best;
 }
 
+/** The day's longest wait at one end, counting the one still running: no finished gap is the longest while riders stand in a longer one. */
+export function dayWait(dir: Pick<DirectionService, "departed" | "gapNow">): (Wait & { running: boolean }) | null {
+  const done = longestWait(dir.departed);
+  const last = dir.departed.at(-1);
+  if (dir.gapNow && last !== undefined) {
+    const min = Math.round(dir.gapNow.sinceMin);
+    if (done ? min > done.min : dir.gapNow.long) return { fromMin: last, toMin: last + dir.gapNow.sinceMin, min, running: true };
+  }
+  return done && { ...done, running: false };
+}
+
 export type UnseenDepartures = {
   /** Null = the record cannot say. */
   total: number | null;
