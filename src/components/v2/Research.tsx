@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AIRPORT_PUBLISHED, publishedRunningByDir } from "../../engine/publishedRunning";
 import type { Departure } from "@shared/research";
 import { appPath, researchPath } from "../../lib/paths";
-import { SeaFrame } from "./SeaFrame";
+import { SeaFrame, TripsNav } from "./SeaFrame";
 import { TripsDrawing, type Wait } from "./TripsDrawing";
 import { dirLabel, lineInsight, type SlimDay } from "@shared/insights";
 import "./research.css";
@@ -332,10 +332,7 @@ export function Research() {
         <button type="button" onClick={() => step(-1)} aria-label="The day before">‹</button>
         <button type="button" onClick={() => step(1)} disabled={isToday} aria-label="The day after">›</button>
       </div>
-      <nav className="sea__seg" aria-label="How long">
-        <a href={appPath("/research")} aria-current="page">One day</a>
-        <a href={appPath("/study")}>Four weeks</a>
-      </nav>
+      <TripsNav current="day" />
     </>
   );
 

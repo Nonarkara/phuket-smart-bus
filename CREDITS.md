@@ -48,6 +48,10 @@ The instruction sheet is set in [Noto Sans](https://github.com/notofonts/latin-g
 
 `public/data/drive.bin` is built by `scripts/build-drive.py`. The hills are the same [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) as the island above. The road, streets, land cover, stops and signals are from [Overture Maps](https://overturemaps.org/), release 2026-12-16.0, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL; some building outlines there come from Google Open Buildings and Microsoft. Woods, fields and towns are Overture's land cover, from [ESA WorldCover](https://esa-worldcover.org/) 2020, CC BY 4.0, which contains modified Copernicus Sentinel data. The one trip is a recording from the bus's own tracker with its plate and date left out. It is drawn with [three.js](https://threejs.org/), MIT. Trees, signs, shop fronts and people are drawn in this project's own code.
 
+## The walk to the bus
+
+`/study/walk` and its sheet on the USDOT site measure with [City Hub](https://hub.nonarkara.org)'s own code ([source](https://github.com/Nonarkara/city-hub), MIT), run by `scripts/build-walk.mts`. Streets, buildings, water and subdistricts are from [Overture Maps](https://overturemaps.org/), release 2026-12-16.0, © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL; 63% of the building outlines were traced by a machine (Microsoft and Google).
+
 ## The USDOT ticket
 
 The square code on the ticket is drawn with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT. The two photographs of the Las Vegas bus are by Eric Fischer and Sean MacEntee, both CC BY 2.0, and are credited beside each picture.

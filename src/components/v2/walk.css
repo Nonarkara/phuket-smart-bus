@@ -1,0 +1,70 @@
+/* The walk to the bus: the island with its buildings, and the ground round a
+   stop. Shared by /study/walk and the Phuket tab of the research site, so the
+   marks take their colours from whichever surface they stand on. */
+.wk-land { position: relative; overflow: hidden; }
+.wk-land > :is(svg, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.wk-land > svg:last-of-type { cursor: pointer; }
+.wk-land .pi-water { fill: none; stroke: var(--line); stroke-width: 1.1px; vector-effect: non-scaling-stroke; }
+.wk-road { fill: none; stroke: #fff; stroke-width: 1.4px; stroke-opacity: 0.75; vector-effect: non-scaling-stroke; }
+.wk-dot { fill: var(--sea); stroke: #fff; stroke-width: 1.6; }
+.wk-on circle { fill: #fff; stroke: var(--sea); stroke-width: 3; }
+.wk-land text, .wk-round text { font-size: var(--t-lead); font-weight: 500; fill: #fff; paint-order: stroke; stroke: var(--sea); stroke-width: 6px; stroke-linejoin: round; }
+.wk-land .wk-on text { font-weight: 600; }
+.wk-lost { position: absolute; left: 28px; bottom: 8px; margin: 0; color: var(--warn); }
+
+.wk-round { display: block; flex: none; max-width: 100%; }
+/* The island's own coast is drawn for the whole island; this close the surveyed one replaces it. */
+.wk-round .pi-water { display: none; }
+.wk-water { fill: var(--sea); }
+.wk-street { fill: none; stroke-width: 5px; stroke-linecap: round; }
+.wk-street.is-far { stroke: #fff; stroke-opacity: 0.2; }
+.wk-house.is-far { fill: #fff; fill-opacity: 0.26; }
+.wk-ring { fill: none; stroke: #fff; stroke-width: 1.6; }
+.wk-ring.is-half { stroke-dasharray: 3 6; stroke-opacity: 0.8; }
+
+/* The page */
+.wk-under { display: flex; justify-content: space-between; align-items: center; gap: 40px; padding: 12px var(--gutter) 0; min-height: 128px; }
+.wk-say { display: flex; align-items: center; gap: 24px; font-size: var(--t-lead); line-height: 1.32; }
+.wk-say > div { max-width: 31em; text-wrap: balance; }
+.wk .wk-say .sea__figure { flex: none; }
+.wk-pick p { display: flex; align-items: center; gap: 8px; padding: 0 10px; }
+.wk-key { width: 12px; height: 12px; background: #dcebf0; opacity: 0.6; }
+.wk-key.is-lit { background: var(--bus); opacity: 1; }
+p > .wk-key + .wk-key, .wk-pick .wk-key:last-of-type { margin-left: 12px; }
+
+.wk-one { display: flex; align-items: center; justify-content: center; gap: 72px; padding: 64px var(--gutter) 24px; }
+.wk-about { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.wk-choose { display: flex; align-items: center; gap: 4px; }
+.wk-choose select { min-width: 0; max-width: 100%; min-height: 52px; padding: 0 12px 0 0; font-size: var(--t-figure); font-weight: 500; line-height: 1.2; color: #fff; border-bottom: 2px solid var(--quiet); text-overflow: ellipsis; }
+.wk-choose option, .wk-choose optgroup { font-size: var(--t-body); color: #07262e; background: #fff; }
+.wk-choose button { flex: none; width: 44px; height: 52px; font-size: var(--t-figure); }
+.wk-choose button:hover { color: var(--bus); }
+.wk-strip figcaption { max-width: 60ch; }
+.wk-strip svg { margin-top: 14px; cursor: pointer; }
+.wk-strip .is-small { font-size: var(--t-micro); fill: var(--quiet); stroke-width: 0; }
+.wk-axis { stroke: var(--hair); }
+.wk-tick { stroke: #fff; stroke-opacity: 0.55; stroke-width: 2; }
+.wk-tick.is-on { stroke: var(--bus); stroke-opacity: 1; stroke-width: 4; }
+.wk-ramp { max-width: 60ch; }
+.wk-ramp i { display: inline-block; width: 72px; height: 10px; margin-right: 6px; background: linear-gradient(90deg in oklab, #fff3a8, #b77a10); }
+
+.wk-rows { display: grid; gap: 7px; }
+.sea__body .wk-rows li { max-width: none; }
+.wk-rows li { display: grid; grid-template-columns: 9.5em minmax(0, 1fr) 11em; gap: 16px; align-items: center; }
+.wk-rows li > span:last-child { text-align: right; }
+.wk-rows .is-none > span:last-child { color: var(--warn); }
+.wk-bar { height: 18px; }
+.wk-bar i { display: block; height: 100%; background: rgba(220, 235, 240, 0.3); }
+.wk-bar b { display: block; height: 100%; background: #ffdf2b; }
+
+.wk.is-tall .wk-under { display: none; }
+.wk.is-tall .wk-say { gap: 16px; padding: 4px 0; font-size: var(--t-body); }
+.wk.is-tall section > .wk-say { padding: 4px var(--gutter); }
+.wk.is-tall .wk-say .sea__figure { font-size: var(--t-hero); }
+.wk.is-tall .wk-pick { padding: 0 10px 8px; }
+.wk.is-tall .wk-one { flex-direction: column; gap: 24px; padding-top: 40px; }
+.wk.is-tall .wk-about { width: 100%; }
+@media (max-width: 899px) {
+  .wk-rows li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .wk-rows .wk-bar { grid-row: 2; grid-column: 1 / -1; height: 12px; margin-bottom: 6px; }
+}

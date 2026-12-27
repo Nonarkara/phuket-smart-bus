@@ -20,7 +20,7 @@ const BEACHES: [stop: string, name: string][] = [
   ["Karon Circle", "Karon"], ["Surin Beach", "Surin"], ["Kata Palm", "Kata"],
 ];
 
-function layout({ w, h, tall }: Room): { view: View; height: number; names: number } {
+export function layout({ w, h, tall }: Room): { view: View; height: number; names: number } {
   if (tall) {
     const k = Math.min((w - 104) / (WEST - EAST), 21);
     return { view: { turned: false, k, ox: w - 14 + EAST * k, oy: 24 }, height: Math.round(k * SOUTH_KM + 52), names: 20 };
@@ -32,23 +32,26 @@ function layout({ w, h, tall }: Room): { view: View; height: number; names: numb
   return { view: { turned: true, k, ox: (w - k * SOUTH_KM) / 2, oy }, height: names + 14, names };
 }
 
+/** The beaches whose names fit side by side, where their stop stands. */
+export function beachesOn(view: View, tall: boolean) {
+  const taken: [number, number][] = [];
+  return BEACHES.flatMap(([stop, name]) => {
+    const s = ALL_STOPS.find((q) => q.name.trim() === stop);
+    if (!s) return [];
+    const p = toPage(view, toKm(s.lat, s.lng));
+    const mid = tall ? p.y : p.x;
+    const half = tall ? NAME * 0.62 : (ems(name) * NAME) / 2 + 7;
+    if (taken.some(([a, b]) => mid + half >= a && mid - half <= b)) return [];
+    taken.push([mid - half, mid + half]);
+    return [{ name, ...p }];
+  });
+}
+
 export function FleetDrawing({ room, rows, picked, onPick }: { room: Room; rows: readonly Row[]; picked: string | null; onPick: (plate: string) => void }) {
   const { w, h, tall } = room;
   const { view, height, names } = useMemo(() => layout({ w, h, tall }), [w, h, tall]);
   const matrix = matrixOf(view);
-  const places = useMemo(() => {
-    const taken: [number, number][] = [];
-    return BEACHES.flatMap(([stop, name]) => {
-      const s = ALL_STOPS.find((q) => q.name.trim() === stop);
-      if (!s) return [];
-      const p = toPage(view, toKm(s.lat, s.lng));
-      const mid = tall ? p.y : p.x;
-      const half = tall ? NAME * 0.62 : (ems(name) * NAME) / 2 + 7;
-      if (taken.some(([a, b]) => mid + half >= a && mid - half <= b)) return [];
-      taken.push([mid - half, mid + half]);
-      return [{ name, ...p }];
-    });
-  }, [view, tall]);
+  const places = useMemo(() => beachesOn(view, tall), [view, tall]);
   const town = toPage(view, toKm(7.8835, 98.3905));
   const heard = rows.filter(isOut).sort((a, b) => Number(a.bus.plate === picked) - Number(b.bus.plate === picked) || Number(a.state === "driving") - Number(b.state === "driving"));
   const one = rows.find((r) => r.bus.plate === picked);
