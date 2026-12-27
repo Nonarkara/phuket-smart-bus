@@ -46,3 +46,4 @@
 .rt.is-tall .rt-legend { display: grid; grid-template-columns: auto auto; justify-content: start; }
 .rt.is-tall .rt-legend .is-over, .rt.is-tall .rt-legend .is-mid, .rt.is-tall .rt-legend .is-tail { flex: none; }
 .rt.is-tall .rt-legend li:last-child { grid-column: 1 / -1; }
+.rt.is-tall .rt-pick .sea__seg { margin-left: -10px; }

@@ -129,7 +129,7 @@ function Island({ room, way, from, hour, pick }: { room: Room; way: Way; from: s
         </g>
         {slow.map((l) => {
           const pts = between(l.from, l.to), p = pts[pts.length >> 1]!, at = toPage(view, toKm(p[0]!, p[1]!));
-          return <text key={l.from} className="rt-lost" x={at.x + (tall ? 0 : 18)} y={Math.max(24, at.y - 14)} textAnchor={tall ? "middle" : "start"}>+{lostOn(l, hour)} min</text>;
+          return <text key={l.from} className="rt-lost" x={at.x + (tall ? 8 : 18)} y={Math.max(24, at.y - 14)} textAnchor="start">+{lostOn(l, hour)} min</text>;
         })}
         {named.map((m) => {
           const wide = (ems(SHORT[m.id]!) * size) / 2 + 5;
