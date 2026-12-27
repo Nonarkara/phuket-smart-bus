@@ -359,6 +359,16 @@ Owner's decision, 2026-12-24 ("Build all six"). Each belongs to a place and uses
 - **Simulator, road safety (`/governor`)**: one salmon mark for each person killed, in the district and not at the spot, with the dates and the source. What a bus could change is by estimate, with its working below.
 - **The driver's screen (`/driver`)** has no masthead: the next stop, the minutes, the road ahead spaced by its minutes. On the simulator's red, because its bus is simulated. Its own larger type values. It always says the bus is simulated, and shows no lateness and no passenger count.
 
+## The walk to the bus
+
+Asked for by Non on 2026-12-27: City Hub's view of Phuket, brought to this site. It is `/study/walk` in Trips, and one sheet on the USDOT site's Phuket tab. Waiting for the owner's yes.
+
+- **City Hub's measuring, this site's drawing.** Nothing of the hub's frame, colours or typeface comes with it.
+- **Every building is on the island**: yellow is near a stop, pale is farther away. No district is coloured in, because the empty hills would look like people without a bus.
+- **Round one stop the light fades with the walk**, bright at the stop and dark gold at ten minutes. The round picture has north up, with the surveyed coast and not the island's own.
+- **A building is a roof and not a rider.** The page never turns buildings into demand, and it does not recommend a stop: that question belongs to the simulator.
+- **What the count leaves out stands on the page**: hills, crossings, and the buses that have no stop list.
+
 ## The arrival page
 
 Owner's request, 2026-12-24. `bus.nonarkara.org/` is for somebody whose plane has just landed: is the bus the better way to where I sleep? The rider's island below is now the board for a rider at a stop, one link away (`/stops`).

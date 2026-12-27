@@ -9,7 +9,7 @@ import { addDays, archiveSide, daysText, waitText, WINDOW_DAYS, windowEnding, ty
 import { serviceDate } from "../../engine/busDay";
 import { bangkokDate } from "../../engine/liveOps";
 import { appPath, researchPath } from "../../lib/paths";
-import { SeaFrame } from "./SeaFrame";
+import { SeaFrame, TripsNav } from "./SeaFrame";
 import "./study.css";
 
 const LINES = [
@@ -106,10 +106,7 @@ export function Study() {
       <div className="sea__seg" role="group" aria-label="Line">
         {LINES.map((l) => <button key={l.id} type="button" aria-pressed={l.id === lineId} onClick={() => setLineId(l.id)}>{l.name}</button>)}
       </div>
-      <nav className="sea__seg" aria-label="How long">
-        <a href={appPath("/research")}>One day</a>
-        <a href={appPath("/study")} aria-current="page">Four weeks</a>
-      </nav>
+      <TripsNav current="weeks" />
     </>
   );
 
