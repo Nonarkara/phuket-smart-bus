@@ -24,7 +24,7 @@ describe("which recorded days a plan stands on", () => {
     const rows = recordedDaysOf([...mondays, day("2026-12-21", 3), day("2026-11-09", 7), day("2026-12-28", 12)], 1, "2026-12-28");
     const byDate = Object.fromEntries(rows.map((r) => [r.date, r]));
     expect(byDate["2026-12-21"]!.used).toBe(false);
-    expect(byDate["2026-12-21"]!.why).toMatch(/too few complete trips/);
+    expect(byDate["2026-12-21"]!.why).toMatch(/too few departures/);
     expect(byDate["2026-11-09"]!.used).toBe(false);
     expect(byDate["2026-11-09"]!.why).toMatch(/thinly/);
     expect(7 / 12).toBeLessThan(THIN_DAY_SHARE);

@@ -21,6 +21,7 @@ import { SeaFrame, type Room } from "./SeaFrame";
 import "@fontsource/kanit/thai-500.css";
 import "./opsim.css";
 
+const dateOf = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const about = (n: number) => n0(n >= 10_000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10);
 const m0 = (n: number) => (Math.abs(n) < 9.5e6 ? (Math.abs(n) / 1e6).toFixed(1) : n0(Math.abs(n) / 1e6));
@@ -453,8 +454,8 @@ function RealBuses() {
     ["Buses moving on a usual day", "43", "Measured"],
     ["Kilometres driven, 1 to 24 December", "148,900", "Measured"],
     ["Service minutes recorded on a usual day", "100%", "Measured"],
-    ["Airport trips seen finished a day, each way", `${CURVE.today.southbound} and ${CURVE.today.northbound}`, "Measured"],
-    ["Airport trips published a day, each way", `${CURVE.published.southbound} and ${CURVE.published.northbound}`, "Published"],
+    ["Buses seen leaving the airport a day, and reaching it", `${CURVE.today.southbound} and ${CURVE.today.northbound}`, "Measured"],
+    ["The same, by the timetable", `${CURVE.published.southbound} and ${CURVE.published.northbound}`, "Published"],
     ["Riders a day that more buses on today’s line could win", `about ${about(more)}`, "Modelled"],
     ["Riders carried", "unknown", "No counter"],
   ];
@@ -462,7 +463,7 @@ function RealBuses() {
     <section>
       <h2>What the real buses already show</h2>
       <div className="sea__scroll"><table className="sea__table oe-gains"><tbody>{rows.map(([a, b, how]) => <tr key={a}><th scope="row">{a}</th><td className="is-num">{b}</td><td className={how === "Measured" || how === "Published" ? "is-quiet" : "os-guess"}>{how}</td></tr>)}</tbody></table></div>
-      <p className="os-prose is-quiet">From the trackers of the operator’s own buses, on all its lines. The airport trips are a middling day of {CURVE.record.days} between 10 November and 23 December 2026. A trip whose tracker goes quiet is not seen, so at least that many ran. <a href={appPath("/research")}>Every recorded trip</a></p>
+      <p className="os-prose is-quiet">From the trackers of the operator’s own buses, on all its lines. The airport trips are a middling day of {CURVE.record.days} between {dateOf(CURVE.record.from!)} and {dateOf(CURVE.record.to!)}. A bus whose tracker is silent is not seen, so at least that many ran. <a href={appPath("/research")}>Every recorded trip</a></p>
     </section>
   );
 }

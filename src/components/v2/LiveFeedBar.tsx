@@ -12,12 +12,11 @@ type Props = {
   observedSinceMin: number | null;
   countersOnline: boolean;
   serviceBasis: string;
-  onOpenDevices: () => void;
 };
 
 /** Replaces the replay timebar in LIVE: no scrubber, no speeds — the clock is
  *  the real one. Says plainly where the numbers come from and how fresh they are. */
-export function LiveFeedBar({ status, detail, feedAgeSec, busesReporting, observedSinceMin, countersOnline, serviceBasis, onOpenDevices }: Props) {
+export function LiveFeedBar({ status, detail, feedAgeSec, busesReporting, observedSinceMin, countersOnline, serviceBasis }: Props) {
   const headline =
     status === "live" ? `${busesReporting} bus${busesReporting === 1 ? "" : "es"} reporting`
       : status === "quiet" ? "Tracker connected · no bus reporting now"
@@ -31,20 +30,11 @@ export function LiveFeedBar({ status, detail, feedAgeSec, busesReporting, observ
       {feedAgeSec !== null && <span className="v2-livebar__meta">feed {feedAgeSec}s old</span>}
       {observedSinceMin !== null && <span className="v2-livebar__meta">observed since {hhmm(observedSinceMin)}</span>}
       {status === "offline" && detail && <span className="v2-livebar__meta v2-livebar__meta--warn">{detail}</span>}
-      {/* The basis and the action that belongs with it are ONE thing. As two
-          loose children of the strip they were placed independently: the
-          basis took a whole line by itself — 624px of prose in a 342px
-          strip on a phone — and the DEVICES action was pushed onto a line
-          of its own below it. Grouped, they wrap as one unit and the
-          basis gives way instead of the line. */}
       <span className="v2-livebar__foot">
         <span className="v2-livebar__basis">
           Fleet &amp; positions: GPS · Service: {serviceBasis} · Demand, queues &amp; dispatch: model · Riders:{" "}
           {countersOnline ? "only where a bus counts them" : "not measured, no counter reports"}
         </span>
-        <button type="button" className="v2-timebar__speed" onClick={onOpenDevices} title="Direct GPS device ingest console">
-          Devices
-        </button>
       </span>
     </div>
   );

@@ -4751,89 +4751,9 @@ a { color: var(--amber-text); }
    Three questions, three answers, all above the fold: how much did we lose
    today (the headline), what do I do about it now (the equation), which bus
    is it (the fleet table). The hour-by-hour analysis is one scroll below. */
-.v2-equation-block {
-  flex-shrink: 0;
-  background: var(--ax-panel);
-  border-bottom: 1px solid var(--ax-line);
-}
-.v2-equation-block .v2-decision-rail__head { padding: 8px 18px 6px; }
-.v2-decision-rail {
-  min-height: 0;
-  overflow-y: auto;
-  background: var(--ax-panel);
-  color: var(--ax-ink);
-  /* Flex column: the hour-plan section (flex:1, below) absorbs whatever
-     vertical space the equation/chart/footer don't use, so the footer
-     always sits flush at the bottom instead of floating above a blank
-     gap when the grid row is taller than the fixed-height sections. */
-  display: flex;
-  flex-direction: column;
-}
-.v2-decision-rail__head,
-.v2-equation,
-.v2-decision-rail > .v2-balance,
-.v2-decision-rail__source { flex-shrink: 0; }
-.v2-decision-rail__head,
-.v2-decision-rail__source { padding: 18px; border-bottom: 1px solid var(--ax-line); }
-.v2-decision-rail__head > span,
-.v2-decision-rail__source > strong,
-.v2-hour-plan > header span {
-
-  font-size: var(--t-micro);
-  font-weight: 800;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--ax-ink-3);
-}
-.v2-decision-rail__head h2 { margin: 8px 0; font-size: var(--t-figure); line-height: 1.05; letter-spacing: -.035em; }
-.v2-decision-rail__head p,
-.v2-decision-rail__source p { margin: 0; color: var(--ax-ink-2); font-size: var(--t-micro); line-height: 1.5; }
-.v2-equation { border-bottom: 1px solid var(--ax-line); }
-.v2-equation__term { padding: 14px 18px; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
-.v2-equation__term--demand { border-left: 4px solid #d97706; }
-.v2-equation__term--supply { border-left: 4px solid #168aad; }
-.v2-equation__term--gap { border-left: 4px solid var(--ax-accent); }
-.v2-equation__term--gap.is-short { border-left-color: var(--ax-neg); background: rgba(190, 48, 35, .055); }
-.v2--operations .v2-equation__term--gap strong { font-size: var(--t-display); }
 .v2-service__note { margin-top: 6px; font-size: var(--t-micro); color: var(--ax-ink-3); }
 .v2-service__note summary { cursor: pointer; font-weight: 600; }
 .v2-fleet__more { padding: 8px 10px; border-top: 1px solid var(--ax-line); display: flex; justify-content: flex-start; }
-.v2-equation__step { grid-column: 1; font: 800 var(--t-micro)/1.2 var(--font-body); letter-spacing: .12em; text-transform: uppercase; color: var(--ax-ink-3); }
-.v2-equation__term strong { grid-column: 2; grid-row: 1 / span 2; font-size: var(--t-display); line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
-.v2-equation__term p { margin: 2px 0 0; font-size: var(--t-micro); line-height: 1.35; font-weight: 700; }
-.v2-equation__term small { grid-column: 1 / -1; color: var(--ax-ink-3); font-size: var(--t-micro); }
-.v2-equation__operator { display: block; height: 0; position: relative; z-index: 1; left: 18px; top: -5px; font: 800 var(--t-lead)/1 var(--font-body); color: var(--ax-ink-3); }
-.v2-hour-plan {
-  border-bottom: 1px solid var(--ax-line);
-  /* Grows to fill whatever the equation/chart/footer leave behind (see
-     .v2-decision-rail above); its own row list scrolls internally so a
-     short remainder (few hours left in the day) never overflows and a
-     tall one (most of the day still ahead) never leaves dead space. */
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  /* Header + legend + exactly one row, so on a tight viewport the section
-     never collapses to "just a label" — there's always at least one hour
-     visible as a cue to scroll for the rest. */
-  min-height: 90px;
-}
-.v2-hour-plan > header,
-.v2-hour-plan__legend { flex-shrink: 0; }
-.v2-hour-plan__rows { flex: 1; overflow-y: auto; min-height: 0; }
-.v2-hour-plan > header { padding: 14px 18px 10px; display: flex; align-items: baseline; justify-content: space-between; }
-.v2-hour-plan > header small { color: var(--ax-ink-3); font-size: var(--t-micro); }
-.v2-hour-plan__legend,
-.v2-hour-plan .v2-hour-plan__row { display: grid; grid-template-columns: 1fr .8fr .7fr .65fr; align-items: center; text-align: right; }
-.v2-hour-plan__legend { padding: 0 18px 6px; color: var(--ax-ink-3); font: 700 var(--t-micro)/1 var(--font-body); text-transform: uppercase; }
-.v2-hour-plan__legend span:first-child,
-.v2-hour-plan .v2-hour-plan__row strong { text-align: left; }
-.v2-hour-plan .v2-hour-plan__row { width: 100%; min-height: 40px; padding: 0 18px; border: 0; border-top: 1px solid var(--ax-line); background: transparent; color: var(--ax-ink-2);  font-size: var(--t-micro); }
-.v2-hour-plan button.v2-hour-plan__row { cursor: pointer; }
-.v2-hour-plan button.v2-hour-plan__row:hover,
-.v2-hour-plan .v2-hour-plan__row.is-now { background: var(--ax-paper); color: var(--ax-ink); }
-.v2-hour-plan .v2-hour-plan__row.is-now strong::after { content: " NOW"; color: var(--ax-accent); font-size: var(--t-micro); }
-.v2-hour-plan .v2-hour-plan__row b { color: var(--ax-accent); }
-.v2-hour-plan .v2-hour-plan__row.is-short b { color: var(--ax-neg); }
 
 /* Panel internal section rows (common spacing) */
 .v2 .v2-panel__section {
@@ -7321,11 +7241,6 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
    whatever the source order. */
 
 .v2--operations .v2-flight-row--next { background: rgba(70, 185, 134, 0.08); }
-.v2--operations .v2-decision-rail__head > span,
-.v2--operations .v2-decision-rail__source > strong,
-.v2--operations .v2-hour-plan > header span,
-.v2--operations .v2-hour-plan > header small,
-.v2--operations .v2-hour-plan__legend,
 .v2--operations .v2-flights__hourlabel,
 .v2--operations .v2-flights__pax,
 .v2--operations .v2-flights__capture,
@@ -7339,7 +7254,6 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-fleet__problem-pill {
   font-size: var(--t-micro);
 }
-.v2--operations .v2-hour-plan .v2-hour-plan__row,
 .v2--operations .v2-fleet__driver-name,
 .v2--operations .v2-fleet__route-dir,
 .v2--operations .v2-fleet__load-num,
@@ -7944,9 +7858,6 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
     --t-micro:   15px;
   }
 
-  .v2--operations .v2-decision-rail__head > span,
-  .v2--operations .v2-decision-rail__source > strong,
-  .v2--operations .v2-hour-plan > header span,
   .v2--operations .v2-fleet__row--header,
   .v2--operations .v2-fleet__plate,
   .v2--operations .v2-fleet__route-tag,
@@ -7957,8 +7868,6 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
     font-size: var(--t-label);
   }
 
-  .v2--operations .v2-hour-plan > header small,
-  .v2--operations .v2-hour-plan__legend,
   .v2--operations .v2-map__legend,
   .v2--operations .v2-flights__hourlabel,
   .v2--operations .v2-flights__pax,
@@ -7967,7 +7876,6 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
     font-size: 13px;
   }
 
-  .v2--operations .v2-hour-plan .v2-hour-plan__row,
   .v2--operations .v2-fleet__row,
   .v2--operations .v2-fleet__driver-name,
   .v2--operations .v2-fleet__route-dir,
@@ -7975,8 +7883,6 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
   .v2--operations .v2-fleet__eta {
     font-size: 15px;
   }
-
-  .v2--operations .v2-hour-plan .v2-hour-plan__row { min-height: 44px; }
   .v2--operations .v2-fleet__row { min-height: 44px; }
 }
 
@@ -8060,299 +7966,12 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
   background: rgba(255, 255, 255, 0.08);
 }
 
-.v2-telemetry-body {
-  padding: 24px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.v2-telemetry-hud {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-.v2-telemetry-hud__stat {
-  background: var(--ax-panel);
-  border: 1px solid var(--ax-line);
-  border-radius: 0;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.v2-telemetry-hud__stat span {
-  font-size: var(--t-micro);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ax-ink-3);
-}
-.v2-telemetry-hud__stat strong {
-  font-size: var(--t-lead);
-  font-weight: 800;
-
-  color: var(--ax-ink);
-}
-.v2-telemetry-hud__stat small {
-  font-size: var(--t-micro);
-  color: var(--ax-ink-2);
-}
-
 .text-gain { color: var(--gain, #16a574) !important; }
 .text-accent { color: var(--ax-accent, #38bdf8) !important; }
 .text-warn { color: var(--amber, #f5a623) !important; }
 .text-ink { color: var(--ax-ink, #ffffff) !important; }
-
-.v2-telemetry-hud--finance {
-  margin-top: 12px;
-  grid-template-columns: repeat(3, 1fr);
-}
-
-.v2-telemetry-section {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.v2-telemetry-section h3 {
-  margin: 0;
-  font-size: var(--t-micro);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ax-ink);
-}
-.v2-telemetry-section__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.v2-telemetry-sub {
-  display: block;
-  margin-top: 4px;
-  font-size: var(--t-micro);
-  color: var(--ax-ink-3);
-  max-width: 520px;
-}
-.v2-telemetry-export-btns {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.v2-telemetry-hud__stat--span2 {
-  grid-column: span 2;
-}
-.v2-btn--sm {
-  padding: 6px 10px;
-  font-size: var(--t-micro);
-}
-
-.v2-telemetry-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.v2-telemetry-mode-btns {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
 /* The production stand-in for the dev-only test-data buttons. It says what
    the numbers are and where they come from, and nothing else. */
-.v2-telemetry-note {
-  margin: 0;
-  max-width: 62ch;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--ax-ink-2);
-}
-.v2-telemetry-note code {
-  font-family: var(--font-code);
-  font-size: 12px;
-}
-.v2-btn-mode {
-  padding: 8px 14px;
-  font-size: var(--t-micro);
-  font-weight: 700;
-  border-radius: 0;
-  border: 1px solid var(--ax-line-2);
-  background: var(--ax-panel);
-  color: var(--ax-ink-2);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-.v2-btn-mode:hover {
-  color: var(--ax-ink);
-  border-color: var(--ax-ink-3);
-}
-.v2-btn-mode.is-active {
-  background: var(--ax-accent);
-  color: #0a0e14;
-  border-color: var(--ax-accent);
-}
-
-.v2-telemetry-sim-btns {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.v2-btn {
-  padding: 8px 14px;
-  font-size: var(--t-micro);
-  font-weight: 700;
-  border-radius: 0;
-  cursor: pointer;
-  border: none;
-  transition: all 0.15s ease;
-}
-.v2-btn--primary {
-  background: var(--ax-accent);
-  color: #0a0e14;
-}
-.v2-btn--primary:hover {
-  filter: brightness(1.1);
-}
-.v2-btn--warn {
-  background: var(--ax-warn, #e0a243);
-  color: #0a0e14;
-}
-.v2-btn--ghost {
-  background: transparent;
-  color: var(--ax-ink);
-  border: 1px solid var(--ax-line-2);
-}
-.v2-btn--ghost:hover {
-  background: rgba(255, 255, 255, 0.06);
-}
-
-.v2-form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.v2-form-group label {
-  font-size: var(--t-micro);
-  color: var(--ax-ink-2);
-}
-.v2-form-input-row {
-  display: flex;
-  gap: 8px;
-}
-.v2-form-input-row input {
-  flex: 1;
-  background: var(--ax-panel);
-  border: 1px solid var(--ax-line-2);
-  border-radius: 0;
-  padding: 8px 12px;
-  font-size: var(--t-micro);
-  color: var(--ax-ink);
-
-}
-.v2-telemetry-docs {
-  background: var(--ax-panel);
-  border: 1px solid var(--ax-line);
-  border-radius: 0;
-  padding: 10px 14px;
-  font-size: var(--t-micro);
-  color: var(--ax-ink-2);
-}
-.v2-telemetry-docs p { margin: 0 0 6px; }
-.v2-telemetry-docs code {
-  display: block;
-  background: var(--ax-paper);
-  padding: 6px 10px;
-  border-radius: 0;
-  color: var(--ax-accent);
-
-  font-size: var(--t-micro);
-}
-
-.v2-telemetry-table-wrap {
-  border: 1px solid var(--ax-line);
-  border-radius: 0;
-  overflow: hidden;
-  max-height: 280px;
-  overflow-y: auto;
-}
-
-.v2-telemetry-source-filter {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.v2-telemetry-empty {
-  text-align: center;
-  padding: 24px 12px !important;
-  color: var(--ax-ink-3);
-  font-style: italic;
-}
-.v2-btn-link {
-  background: transparent;
-  border: 0;
-  padding: 0;
-  margin-left: 4px;
-  font: inherit;
-  color: var(--ax-accent);
-  cursor: pointer;
-  text-decoration: underline;
-}
-.v2-telemetry-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--t-micro);
-  text-align: left;
-}
-.v2-telemetry-table th {
-  background: var(--ax-panel);
-  padding: 8px 12px;
-  font-size: var(--t-micro);
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ax-ink-3);
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  border-bottom: 1px solid var(--ax-line);
-}
-.v2-telemetry-table td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--ax-line);
-  color: var(--ax-ink-2);
-}
-.v2-telemetry-table tr.is-live-gps td {
-  background: rgba(70, 185, 134, 0.05);
-}
-.v2-telemetry-tag {
-  display: inline-block;
-  font-size: var(--t-micro);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 0;
-}
-.v2-telemetry-tag--live {
-  background: rgba(70, 185, 134, 0.18);
-  color: var(--ax-accent);
-}
-.v2-telemetry-tag--sim {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--ax-ink-3);
-}
-.v2-freshness-pill {
-  font-size: var(--t-micro);
-  font-weight: 700;
-  text-transform: uppercase;
-  padding: 2px 5px;
-  border-radius: 0;
-}
-.v2-freshness-pill.is-fresh { color: var(--ax-accent); }
-.v2-freshness-pill.is-stale { color: var(--ax-warn, #e0a243); }
 
 /* ── MARITIME & SEA STATE STYLES ─────────────────────────────────────────── */
 .v2-marine-flag-dot {
@@ -8526,143 +8145,9 @@ html .fc-map img.leaflet-tile { mix-blend-mode: normal; }
 .v2--operations .v2-flights__callout-empty { font-size: var(--t-label); }
 
 /* ── Decision rail (bottom-left) ─────────────────────────────────────────── */
-.v2--operations .v2-decision-rail__head h2 { font-size: var(--t-figure); }
-.v2--operations .v2-decision-rail__head p,
-.v2--operations .v2-decision-rail__source p { font-size: var(--t-label); }
-.v2--operations .v2-equation__step { font-size: var(--t-micro); }
-.v2--operations .v2-equation__term strong { font-size: var(--t-display); }
-.v2--operations .v2-equation__term p { font-size: var(--t-body); }
-.v2--operations .v2-equation__term small { font-size: var(--t-micro); }
-.v2--operations .v2-equation__operator { font-size: var(--t-lead); }
-.v2--operations .v2-hour-plan > header small { font-size: var(--t-micro); }
-.v2--operations .v2-hour-plan__legend { font-size: var(--t-micro); }
-.v2--operations .v2-hour-plan .v2-hour-plan__row { font-size: var(--t-body); min-height: 42px; }
-.v2--operations .v2-hour-plan .v2-hour-plan__row.is-now strong::after { font-size: var(--t-micro); }
 
 /* ── Demand-vs-supply balance chart ──────────────────────────────────────── */
-.v2-balance {
-  border-bottom: 1px solid var(--ax-line);
-  padding: 14px 18px 12px;
-  background: var(--ax-panel);
-}
-.v2-balance__head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-.v2-balance__eyebrow {
-  display: block;
-
-  font-size: var(--t-micro);
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ax-ink-3);
-}
-.v2-balance__title { margin: 4px 0 0; font-size: var(--t-lead); font-weight: 700; letter-spacing: -0.01em; color: var(--ax-ink); line-height: 1.2; }
-.v2-balance__legend { display: flex; gap: 12px;  font-size: var(--t-micro); color: var(--ax-ink-2); white-space: nowrap; }
-.v2-balance__legend span { display: inline-flex; align-items: center; gap: 6px; }
-.v2-balance__legend i,
-.v2-balance__foot i { width: 12px; height: 12px; display: inline-block; }
-.v2-balance__legend i.is-in { background: var(--ax-warn); }
-.v2-balance__legend i.is-out { background: var(--ax-warn); opacity: 0.45; }
-.v2-balance__plot { position: relative; display: flex; flex-direction: column; gap: 4px; }
-.v2-balance__axis {
-
-  font-size: var(--t-micro);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.v2-balance__axis--up { color: var(--ax-warn); }
-.v2-balance__axis--down { color: #8fb0d8; }
-.v2-balance__cols {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(24, minmax(0, 1fr));
-  gap: 2px;
-}
-.v2-balance__col {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  padding: 0;
-  margin: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-
-  min-width: 0;
-}
-button.v2-balance__col { cursor: pointer; }
-button.v2-balance__col:hover .v2-balance__up,
-button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255, 0.06); }
-.v2-balance__col.is-now .v2-balance__up,
-.v2-balance__col.is-now .v2-balance__down { background: rgba(70, 185, 134, 0.12); }
-.v2-balance__col.is-now .v2-balance__hour { color: var(--ax-accent); font-weight: 800; }
-.v2-balance__up,
-.v2-balance__down {
-  display: flex;
-  gap: 1px;
-  align-items: flex-end;
-  --half: 72px;
-  background: rgba(255, 255, 255, 0.025);
-}
-.v2-balance__up { border-bottom: 2px solid var(--ax-line-2); }
-.v2-balance__down { align-items: flex-start; }
-.v2-balance__up i,
-.v2-balance__down i { flex: 1; display: block; min-height: 0; }
-.v2-balance__up i.is-in { background: var(--ax-warn); }
-.v2-balance__up i.is-out { background: var(--ax-warn); opacity: 0.45; }
-.v2-balance__down i.is-in { background: #8fb0d8; }
-.v2-balance__down i.is-out { background: #8fb0d8; opacity: 0.45; }
-.v2-balance__hour {
-  margin-top: 6px;
-  font-size: var(--t-micro);
-  color: var(--ax-ink-3);
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  line-height: 1;
-}
-.v2-balance__verdict {
-  margin-top: 3px;
-  font-size: var(--t-micro);
-  font-weight: 800;
-  text-align: center;
-  line-height: 1;
-  color: var(--ax-ink-3);
-  font-variant-numeric: tabular-nums;
-}
-.v2-balance__col.is-short .v2-balance__verdict { color: var(--ax-warn); }
-.v2-balance__col.is-light .v2-balance__verdict { color: #8fb0d8; }
-.v2-balance__now {
-  position: absolute;
-  top: 0;
-  bottom: 30px;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--ax-accent);
-  box-shadow: 0 0 6px var(--ax-accent);
-  pointer-events: none;
-}
-.v2-balance__foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid var(--ax-line);
-
-  font-size: var(--t-micro);
-  color: var(--ax-ink-2);
-  font-variant-numeric: tabular-nums;
-}
-.v2-balance__foot strong { color: var(--ax-ink); font-weight: 800; }
-.v2-balance__foot .is-short strong { color: var(--ax-warn); }
-.v2-balance__foot .is-light strong { color: #8fb0d8; }
 /* Light editorial surfaces (Insights) keep the same chart, softer tints */
-.v2:not(.v2--operations) .v2-balance__down i.is-in,
-.v2:not(.v2--operations) .v2-balance__down i.is-out { background: #4f7cb5; }
-.v2:not(.v2--operations) .v2-balance__axis--down,
-.v2:not(.v2--operations) .v2-balance__col.is-light .v2-balance__verdict,
-.v2:not(.v2--operations) .v2-balance__foot .is-light strong { color: #3d67a0; }
 
 /* ── Hero cards over the map: waiting · collected · could have · rolling ─── */
 .v2--operations .v2-map__hero { grid-template-columns: repeat(4, 1fr); }
@@ -8874,41 +8359,8 @@ button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255,
 .v2--operations .v2-flights__callout-clock { font-size: var(--t-title); }
 
 /* Decision rail: compact header, the equation reads left-to-right on one row */
-.v2--operations .v2-decision-rail__head { padding: 12px 18px 10px; }
-.v2--operations .v2-decision-rail__head h2 { font-size: var(--t-title); margin: 4px 0 0; }
-.v2--operations .v2-decision-rail__head p { display: none; }
-.v2--operations .v2-equation {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: start;
-  gap: 0;
-}
-.v2--operations .v2-equation__term {
-  padding: 10px 14px 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  border-left-width: 3px;
-  min-width: 0;
-}
-.v2--operations .v2-equation__term strong { font-size: var(--t-display); line-height: 1; margin: 2px 0 4px; }
-.v2--operations .v2-equation__term p { font-size: var(--t-micro); line-height: 1.3; }
-.v2--operations .v2-equation__term small { font-size: var(--t-micro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.v2--operations .v2-equation__operator {
-  position: static;
-  height: auto;
-  display: flex;
-  align-items: start;
-  margin-top: calc(var(--t-micro) + 10px);
-  padding: 0 4px;
-  font-size: var(--t-title);
-}
 
 /* Balance chart bars: 56px each side at the reference size */
-.v2--operations .v2-balance { padding: 12px 18px 10px; }
-.v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { --half: 56px; }
-.v2--operations .v2-balance__title { font-size: var(--t-body); }
 
 /* Map column: hero cards sit in flow (not floating over the conditions
    strip); map stage and fleet table share the remainder 3:2. */
@@ -8960,26 +8412,6 @@ button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255,
 .v2--operations .v2-flights__callout-empty { padding: 4px 0; }
 
 /* Decision rail: equation then the balance chart, both visible */
-.v2--operations .v2-decision-rail__head { padding: 10px 18px 8px; }
-.v2--operations .v2-equation__term { padding: 8px 12px 8px 10px; }
-.v2--operations .v2-equation__term strong { font-size: var(--t-display); margin: 1px 0 3px; }
-.v2--operations .v2-balance { padding: 10px 18px 8px; }
-.v2--operations .v2-balance__head { margin-bottom: 6px; align-items: center; }
-.v2--operations .v2-balance__title { display: none; }
-.v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { --half: 46px; }
-.v2--operations .v2-balance__axis { font-size: var(--t-micro); }
-.v2--operations .v2-balance__foot {
-  margin-top: 6px;
-  padding-top: 6px;
-  font-size: var(--t-micro);
-  /* Two figures side by side, each wrapping inside its own column. As a
-     flex row the second one fell to a line of its own. */
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 12px;
-}
-.v2--operations .v2-balance__legend { font-size: var(--t-micro); }
 
 /* Map column: give the geography the larger share. The fleet table's own
    height is decided in the rail, where it now lives. */
@@ -8993,15 +8425,6 @@ button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255,
 .v2--operations .v2-flights__title { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .v2--operations .v2-flights__legend { flex-shrink: 0; gap: 8px; }
 .v2--operations .v2-flights__legend-item { font-size: var(--t-micro); }
-
-.v2--operations .v2-decision-rail__head { padding: 8px 18px 6px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.v2--operations .v2-decision-rail__head h2 { font-size: var(--t-lead); margin: 0; }
-.v2--operations .v2-equation__term small { display: none; }
-.v2--operations .v2-equation__term { padding: 7px 12px 7px 10px; }
-.v2--operations .v2-equation__term strong { font-size: var(--t-hero); }
-.v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { --half: 42px; }
-.v2--operations .v2-balance__hour { margin-top: 4px; }
 
 /* Fleet head on two lines, not five */
 .v2--operations .v2-fleet__head { align-items: center; gap: 10px; }
@@ -9021,24 +8444,9 @@ button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255,
 .v2--operations .v2-flights__lede { grid-column: 1 / -1; grid-row: 2; }
 
 /* Balance chart: axis labels live in the legend row; bars 38px a side */
-.v2--operations .v2-balance__axis { display: none; }
-.v2-balance__legend-axis { font-weight: 800; }
-.v2-balance__legend-axis.is-short { color: var(--ax-warn); }
-.v2-balance__legend-axis.is-light { color: #8fb0d8; }
-.v2:not(.v2--operations) .v2-balance__legend-axis.is-light { color: #3d67a0; }
 /* Two by two, not a wrapping row. Four legend keys at the rail's width
    came within a hair of fitting on one line and wrapped three-and-one, so
    the last key sat alone under the others. A grid decides the break. */
-.v2--operations .v2-balance__legend {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 10px;
-}
-.v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { --half: 38px; }
-.v2--operations .v2-balance { padding: 8px 18px 8px; }
-.v2--operations .v2-balance__foot { margin-top: 5px; padding-top: 5px; }
-.v2--operations .v2-decision-rail__head { padding: 6px 18px 4px; }
 
 /* Fleet head: one line; chips never wrap; map : fleet = 2.4 : 2 */
 .v2--operations .v2-fleet__chips { flex-wrap: nowrap; flex-shrink: 0; }
@@ -9049,14 +8457,6 @@ button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255,
 /* ── Cockpit fit, fifth pass: no overlaps, no wraps ─────────────────────── */
 .v2--operations .v2-flights__head { grid-template-columns: max-content minmax(0, 1fr); }
 .v2--operations .v2-flights__legend { justify-content: flex-end; flex-wrap: wrap; min-width: 0; }
-.v2--operations .v2-balance__legend { flex-wrap: nowrap; gap: 10px; white-space: nowrap; }
-.v2--operations .v2-balance__legend span { gap: 4px; }
-.v2--operations .v2-balance__legend i { width: 10px; height: 10px; }
-.v2--operations .v2-balance__eyebrow { white-space: nowrap; }
-.v2--operations .v2-balance__head { gap: 8px; flex-wrap: nowrap; }
-.v2--operations .v2-balance__hour { font-size: var(--t-micro); }
-.v2--operations .v2-balance__verdict { font-size: var(--t-micro); letter-spacing: -0.02em; }
-.v2--operations .v2-balance__foot { white-space: nowrap; gap: 8px; }
 .v2--operations .v2-fleet__eyebrow,
 .v2--operations .v2-fleet__title { white-space: nowrap; flex-shrink: 0; }
 
@@ -9065,22 +8465,12 @@ button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255,
 .v2--operations .v2-flights__legend { flex-wrap: nowrap; gap: 8px; white-space: nowrap; }
 .v2--operations .v2-flights__legend-item { font-size: var(--t-micro); gap: 3px; }
 .v2--operations .v2-flights__swatch { width: 9px; height: 9px; }
-.v2--operations .v2-decision-rail__head h2 { display: none; }
-.v2--operations .v2-balance__head { flex-direction: column; align-items: flex-start; gap: 3px; margin-bottom: 5px; }
-.v2--operations .v2-balance__legend { font-size: var(--t-micro); gap: 9px; }
-.v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { --half: 36px; }
-.v2--operations .v2-balance__foot { font-size: var(--t-micro); }
 
 /* ── Cockpit fit, seventh pass: legends get their own line ──────────────── */
 .v2--operations .v2-flights__head { grid-template-columns: minmax(0, 1fr); }
 .v2--operations .v2-flights__eyebrow { grid-column: 1; grid-row: 1; }
 .v2--operations .v2-flights__lede { grid-column: 1; grid-row: 2; }
 .v2--operations .v2-flights__legend { grid-column: 1; grid-row: 3; justify-content: flex-start; }
-.v2--operations .v2-balance__legend { flex-wrap: wrap; row-gap: 2px; }
-.v2--operations .v2-balance__up,
-.v2--operations .v2-balance__down { --half: 40px; }
-.v2--operations .v2-balance__verdict { font-size: var(--t-micro); }
 
 /* ── LIVE ⇄ SIMULATION ───────────────────────────────────────────────────────
    One switch in the header slot the old telemetry pill held; in LIVE the
@@ -9127,50 +8517,9 @@ button.v2-balance__col:hover .v2-balance__down { background: rgba(255, 255, 255,
 .v2 .v2-livebar__foot .v2-livebar__basis { margin-left: 0; flex: 0 1 auto; min-width: 0; }
 .v2 .v2-livebar__foot .v2-timebar__speed { flex: 0 0 auto; }
 
-.v2-fleet--live .v2-fleet__list:focus-visible {
-  outline: 2px solid var(--ax-warn);
-  outline-offset: -2px;
-}
-
 /* Live fleet records fit the rail. Let the destination and the reading
    labels wrap at word boundaries instead of setting a floor on the list. */
-.v2-fleet__live-record {
-  padding: 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  font-size: var(--t-label);
-}
-.v2-fleet__live-record.is-silent { opacity: 0.45; }
-.v2-fleet__live-identity {
-  display: grid;
-  grid-template-columns: minmax(0, 70px) minmax(0, 1fr);
-  align-items: baseline;
-  gap: 8px;
-}
 .v2-fleet__plate-live { color: var(--ax-ink); overflow-wrap: anywhere; }
-.v2-fleet__live-route {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 6px;
-}
-.v2-fleet__live-route .v2-fleet__route-dir {
-  flex: 0 1 auto;
-  white-space: normal;
-  overflow: visible;
-  overflow-wrap: anywhere;
-}
-.v2-fleet__live-readings {
-  /* Five readings, three and two: wrapped freely, the last one stood alone. */
-  display: grid;
-  grid-template-columns: repeat(3, minmax(max-content, 1fr));
-  gap: 2px 8px;
-  margin: 3px 0 0;
-  font-size: var(--t-micro);
-  font-variant-numeric: tabular-nums;
-}
-.v2-fleet__live-readings > div { display: flex; gap: 3px; white-space: nowrap; }
-.v2-fleet__live-readings dt { color: var(--ax-ink-3); }
-.v2-fleet__live-readings dd { margin: 0; color: var(--ax-ink); }
 
 /* Fallback for the five-column simulation table outside the wall. Live
    records use their own layout. */

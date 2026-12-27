@@ -3,13 +3,27 @@
  * /api/research/period returns. Every sentence is a count or a percentile of
  * recorded trips; nothing here is modelled.
  *
- * Caveat the UI must carry: a "departure" is the start of a trip we recorded end
- * to end. A bus whose tracker went quiet mid-trip leaves no trip, so a long gap
- * can be a missing bus or a missing signal — both worth a look.
+ * Running times come from trips recorded end to end. Waits come from departures,
+ * which are known as soon as a bus is clear of the terminal. A bus whose tracker
+ * was silent at the terminal leaves neither, so a long gap can be a missing bus
+ * or a missing signal — both worth a look.
  */
 
 export type SlimTrip = { plate: string; dir: string; departMs: number; arriveMs: number; minutes: number };
-export type SlimDay = { date: string; lines: { routeId: string; trips: SlimTrip[] }[] };
+export type SlimLine = {
+  routeId: string;
+  trips: SlimTrip[];
+  /** Every recorded departure from each end, whether or not the tracker followed the bus to the other. Absent on a loop and on an old answer. */
+  left?: { fwd: number[]; rev: number[] };
+  /** Airport line: every bus that came into the airport, [left, arrived], the ones that start at Kata included. */
+  reached?: [departMs: number, arriveMs: number][];
+};
+export type SlimDay = { date: string; lines: SlimLine[] };
+
+/** When buses left, epoch ms in order: the recorded departures, or the trips where a line has no departures. */
+export const leavings = (line: Pick<SlimLine, "trips" | "left"> | undefined, dir: string): number[] =>
+  (dir === "fwd" || dir === "rev" ? line?.left?.[dir] : undefined)
+  ?? (line?.trips ?? []).filter((t) => t.dir === dir).map((t) => t.departMs).sort((a, b) => a - b);
 export type LineNames = {
   from: string; to: string; loop: boolean;
   /** The line's published running time, pooled over both directions. */
@@ -74,7 +88,8 @@ const leaving = (names: LineNames, dir: string) => (dir === "lap" ? "On the loop
 
 export function lineInsight(days: SlimDay[], routeId: string, names: LineNames): LineInsight | null {
   const perDay = days
-    .map((d) => ({ date: d.date, trips: d.lines.find((l) => l.routeId === routeId)?.trips ?? [] }))
+    .map((d) => ({ date: d.date, line: d.lines.find((l) => l.routeId === routeId) }))
+    .map((d) => ({ ...d, trips: d.line?.trips ?? [] }))
     .filter((d) => d.trips.length > 0);
   if (perDay.length === 0) return null;
   const all = perDay.flatMap((d) => d.trips.map((t) => ({ ...t, date: d.date })));
@@ -109,7 +124,7 @@ export function lineInsight(days: SlimDay[], routeId: string, names: LineNames):
   for (const dir of dirs) {
     const count = new Map<number, Set<string>>();
     const firsts: number[] = [], lasts: number[] = [];
-    const depsByDay = perDay.map((d) => ({ date: d.date, deps: d.trips.filter((t) => t.dir === dir).map((t) => minuteOfDay(t.departMs, d.date)).sort((a, b) => a - b) }));
+    const depsByDay = perDay.map((d) => ({ date: d.date, deps: leavings(d.line, dir).map((ms) => minuteOfDay(ms, d.date)) }));
     const usualGap = quantile(depsByDay.flatMap(({ deps }) => deps.slice(1).map((m, i) => m - deps[i]!)), 0.5) ?? 0;
     const threshold = longGapThreshold(usualGap);
     for (const { date, deps } of depsByDay) {

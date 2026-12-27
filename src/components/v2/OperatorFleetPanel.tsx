@@ -71,21 +71,21 @@ export function OperatorFleetPanel({ rows, waitingAtCurb, nextDepartureMin = nul
             <Counter value={headerCount} /> buses in service
             {issueCount > 0 && (
               <span className="v2-fleet__problem-flag" title={`${issueCount} bus${issueCount === 1 ? "" : "es"} need attention`}>
-                {issueCount} FLAG{issueCount === 1 ? "" : "S"}
+                {issueCount} to look at
               </span>
             )}
           </strong>
           <span className="v2-fleet__sub">
             {nextDepartureMin != null
               ? `Next departure ${nextDepartureMin} min · `
-              : waitingAtCurb > 0 ? `${waitingAtCurb} waiting at curb · ` : "Curb queue clear · "}
-            click a driver for today's record
+              : waitingAtCurb > 0 ? `${waitingAtCurb} waiting at the airport · ` : "Nobody waiting at the airport · "}
+            pick a driver for the day’s record
           </span>
         </div>
         <div className="v2-fleet__tools">
-        {problemCounts.STUCK > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--stuck">{problemCounts.STUCK} STUCK</span>}
-        {problemCounts.RUNNING_EMPTY > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--empty">{problemCounts.RUNNING_EMPTY} EMPTY + WAIT</span>}
-        {problemCounts.IDLE_QUEUED > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--hub">{problemCounts.IDLE_QUEUED} EMPTY AT HUB</span>}
+        {problemCounts.STUCK > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--stuck">{problemCounts.STUCK} stuck</span>}
+        {problemCounts.RUNNING_EMPTY > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--empty">{problemCounts.RUNNING_EMPTY} empty, riders waiting</span>}
+        {problemCounts.IDLE_QUEUED > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--hub">{problemCounts.IDLE_QUEUED} empty at the airport</span>}
         {problemCounts.FULL > 0 && <span className="v2-fleet__problem-pill v2-fleet__problem-pill--full">{problemCounts.FULL} full</span>}
         <div className="v2-fleet__chips" role="toolbar" aria-label="Filter fleet">
           {(["all", "issues", "moving", "idle"] as Filter[]).map((f) => (
@@ -96,7 +96,7 @@ export function OperatorFleetPanel({ rows, waitingAtCurb, nextDepartureMin = nul
               onClick={() => setFilter(f)}
               aria-pressed={filter === f}
             >
-              {f === "all" ? `All ${headerCount}` : f === "issues" ? `Issues ${issueCount}` : f === "moving" ? `Moving ${rows.filter((r) => r.status === "MOVING").length}` : `Idle ${rows.filter((r) => r.status !== "MOVING").length}`}
+              {f === "all" ? `All ${headerCount}` : f === "issues" ? `To look at ${issueCount}` : f === "moving" ? `Moving ${rows.filter((r) => r.status === "MOVING").length}` : `Standing ${rows.filter((r) => r.status !== "MOVING").length}`}
             </button>
           ))}
         </div>
@@ -109,7 +109,7 @@ export function OperatorFleetPanel({ rows, waitingAtCurb, nextDepartureMin = nul
           <span>Route</span>
           <span>Load</span>
           <span>Status</span>
-          <span>ETA</span>
+          <span className="v2-fleet__eta">Arrives in</span>
         </div>
         {(showAll ? filtered : filtered.slice(0, 8)).map((row) => (
           <FleetRow
@@ -163,14 +163,14 @@ function FleetRow({
         : row.loadPct > 0
           ? "v2-fleet__bar--low"
           : "v2-fleet__bar--empty";
-  const eta = row.etaMin == null ? "—" : row.etaMin < 0 ? `+${-row.etaMin}` : `${row.etaMin}m`;
+  const eta = row.etaMin == null ? "—" : row.etaMin < 0 ? `${-row.etaMin} min late` : `${row.etaMin} min`;
   const dir = row.direction || "—";
   const routeShort = row.routeId === "rawai-airport"
-    ? "Airport→"
+    ? "Airport line"
     : row.routeId === "patong-old-bus-station"
-      ? "Patong→"
+      ? "Patong line"
       : row.routeId === "dragon-line"
-        ? "Dragon"
+        ? "Dragon line"
         : row.routeId;
   const plateShort = row.plate.replace(" ภูเก็ต", "");
 
@@ -197,7 +197,7 @@ function FleetRow({
       </span>
       <span className="v2-fleet__route">
         <span className="v2-fleet__route-tag">{routeShort}</span>
-        <span className="v2-fleet__route-dir">{dir.replace("Bus to ", "→ ")}</span>
+        <span className="v2-fleet__route-dir">{dir.replace("Bus to ", "to ")}</span>
         {row.tripProgressPct != null && (
           <span className="v2-fleet__route-progress" aria-label="position on route" title={`${row.tripProgressPct}% through trip`}>
             <span className="v2-fleet__route-progress-fill" style={{ width: `${row.tripProgressPct}%` }} />

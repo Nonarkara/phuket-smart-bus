@@ -122,32 +122,95 @@ export type SlimTripRecord = {
 };
 
 /**
- * The day's trips, with the line they ran on, and nothing else.
+ * The day's trips, with the line they ran on, when buses left, and nothing else.
  *
  * A full research day carries the time–distance trace of every bus — 144 kB
- * for one day. The trips alone are about 8 kB. The pace and the cross-day
- * views read only the trips, so the small projection is what gets cached and
- * what gets read: 33 days of it is ~250 kB against 4.7 MB.
+ * for one day. This is about 10 kB, so it is what gets cached and read.
+ *
+ * `left` and `reached` exist because a trip is only written when the tracker
+ * followed the bus from one end to the other. Counting trips as departures lost
+ * a quarter of them (29 Nov to 26 Dec 2026: a median 21 trips a day from the
+ * airport, 29 departures) and turned a 64-minute longest wait into 123.
  */
 export type CachedSlimDay = {
   date: string;
-  lines: { routeId: string; loop: boolean; lengthM: number; trips: SlimTripRecord[] }[];
+  lines: {
+    routeId: string;
+    loop: boolean;
+    lengthM: number;
+    trips: SlimTripRecord[];
+    left?: Left;
+    reached?: Reached;
+  }[];
+};
+/** Every recorded departure from each end, epoch ms, in order. */
+export type Left = { fwd: number[]; rev: number[] };
+/** Airport line: every bus that came into the airport, [left where it turned, arrived]. Includes the ones that start at Kata. */
+export type Reached = [departMs: number, arriveMs: number][];
+
+/** What slimDay reads: a whole research day, or a slim one already. */
+type AnyDay = {
+  date: string;
+  lines: (Omit<CachedSlimDay["lines"][number], "left" | "reached"> & {
+    left?: Left;
+    reached?: Reached;
+    departures?: { dir: string; departMs: number }[];
+    buses?: { points: [number, number][] }[];
+  })[];
 };
 
-export function slimDay(day: CachedSlimDay): CachedSlimDay {
+const AIRPORT_ROUTE = "rawai-airport";
+const AT_AIRPORT_KM = 1;
+/** Closer than this it was a depot run or a turn-back, not a service from the beaches. Kata Palm is 46 km out. */
+const CAME_FROM_KM = 20;
+/** Fixes off the drawn road (Patong) are left out of the trace, so a hole this long is still one journey. */
+const SAME_JOURNEY_MIN = 45;
+
+/** Buses coming into the airport, read from their traces: minute of the service date, km from the airport. */
+export function reachedAirport(date: string, buses: { points: [number, number][] }[]): Reached {
+  const midnight = Date.parse(`${date}T00:00:00+07:00`);
+  const ms = (min: number) => Math.round(midnight + min * 60_000);
+  const out: Reached = [];
+  for (const { points } of buses) {
+    let far = 0, leftAt = 0, last = -Infinity;
+    for (const [min, km] of points) {
+      if (min - last > SAME_JOURNEY_MIN) far = 0;
+      last = min;
+      if (km <= AT_AIRPORT_KM) {
+        if (far >= CAME_FROM_KM) out.push([ms(leftAt), ms(min)]);
+        far = 0;
+      } else {
+        // The last moment at the far end: a bus stands there before it sets off.
+        if (km >= far - 0.5) leftAt = min;
+        far = Math.max(far, km);
+      }
+    }
+  }
+  return out.sort((a, b) => a[1] - b[1]);
+}
+
+export function slimDay(day: AnyDay): CachedSlimDay {
   return {
     date: day.date,
-    lines: day.lines.map((l) => ({
-      routeId: l.routeId,
-      loop: l.loop,
-      lengthM: l.lengthM,
-      trips: l.trips.map((t) => ({
-        plate: t.plate,
-        dir: t.dir,
-        departMs: t.departMs,
-        arriveMs: t.arriveMs,
-        minutes: t.minutes,
-      })),
-    })),
+    lines: day.lines.map((l) => {
+      const leaving = (dir: "fwd" | "rev") =>
+        [...new Set([...l.departures!, ...l.trips].filter((d) => d.dir === dir).map((d) => d.departMs))].sort((a, b) => a - b);
+      const left = l.left ?? (l.departures && !l.loop ? { fwd: leaving("fwd"), rev: leaving("rev") } : undefined);
+      const reached = l.reached ?? (l.buses && l.routeId === AIRPORT_ROUTE ? reachedAirport(day.date, l.buses) : undefined);
+      return {
+        routeId: l.routeId,
+        loop: l.loop,
+        lengthM: l.lengthM,
+        trips: l.trips.map((t) => ({
+          plate: t.plate,
+          dir: t.dir,
+          departMs: t.departMs,
+          arriveMs: t.arriveMs,
+          minutes: t.minutes,
+        })),
+        ...(left && { left }),
+        ...(reached && { reached }),
+      };
+    }),
   };
 }

@@ -7,6 +7,7 @@ import { appPath } from "../../lib/paths";
 import { ASSUMED, DIESEL, LINE_BUSES, newBus, SEATS, TRIP_KM, tripCost, TRIPS_PER_BUS, TRIPS_PER_DAY, type SeatUse, type TripCost, ROUND_TRIP_BAHT } from "../../engine/tripCost";
 import { ROADS, Terrain } from "../passenger/IslandMap";
 import { matrixOf, toKm, toPage, type View } from "../passenger/view";
+import { AIRPORT_LINE } from "../../engine/dayLines";
 import { LAND, SOUTH_KM } from "./NowDrawing";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "./tripEarns.css";
@@ -69,15 +70,28 @@ function Key({ trip }: { trip: TripCost }) {
   );
 }
 
-/** The road the trip drives, north on the left on every screen: it is a strip. */
-function Road({ w, h }: { w: number; h: number }) {
+/** The road the trip drives, yellow as far as the fares pay for it. North is on the left on every screen: it is a strip. */
+function Road({ w, h, riders, paidKm }: { w: number; h: number; riders: number; paidKm: number }) {
   const k = Math.min(w / (SOUTH_KM + 3), h / 8.4);
   const view: View = { turned: true, k, ox: (w - SOUTH_KM * k) / 2, oy: h / 2 + 2.9 * k };
   const m = matrixOf(view);
+  const { poly, cum } = AIRPORT_LINE;
+  const whole = paidKm >= TRIP_KM;
+  const metres = Math.min(1, paidKm / TRIP_KM) * cum.at(-1)!;
+  const until = whole ? poly.length : cum.findIndex((c) => c > metres);
+  const paid = poly.slice(0, until).map((p) => toPage(view, toKm(p[0]!, p[1]!)));
+  const end = paid.at(-1);
+  const back = Math.min(TRIP_KM, paidKm - TRIP_KM);
+  const who = `${riders} ${riders === 1 ? "rider pays" : "riders pay"}`;
+  const says = whole ? `${who} for the whole road${back >= 1 ? `, and ${Math.floor(back)} km of the way back` : ""}` : paidKm >= 1 ? `${who} for ${Math.floor(paidKm)} of the ${Math.round(TRIP_KM)} km` : "Nobody pays for the road";
+  const lines = w < 700 && whole ? says.split(/(?<=,) /) : [says];
   return (
-    <svg className="sd te-road" width={w} height={h} role="img" aria-label={`The airport road on the island, ${Math.round(TRIP_KM)} km from the airport to Rawai.`}>
+    <svg className="sd te-road" width={w} height={h} role="img" aria-label={`The airport road on the island. By estimate, ${says}.`}>
       <Terrain matrix={m} land={LAND} />
-      <g transform={m}><path d={ROADS.get("rawai-airport")} className="sd-road is-casing" /><path d={ROADS.get("rawai-airport")} className="sd-road" /></g>
+      <g transform={m}><path d={ROADS.get("rawai-airport")} className="sd-road is-casing" /><path d={ROADS.get("rawai-airport")} className={`sd-road ${whole ? "is-paid" : "is-short"}`} /></g>
+      {!whole && paid.length > 1 && <path className="te-paid" d={`M${paid.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join("L")}`} />}
+      {!whole && end && <circle className="te-until" cx={end.x} cy={end.y} r="7" />}
+      {lines.map((line, i) => <text key={i} className="sd-place te-says" x={w < 700 ? 20 : 28} y={h - 18 - 22 * (lines.length - 1 - i)}>{line}</text>)}
       {PLACES.map(([name, lat, lng]) => {
         const p = toPage(view, toKm(lat, lng));
         return <g key={name}><circle className="sd-stop" cx={p.x} cy={p.y} r="5" /><text className="sd-place" textAnchor="middle" x={Math.max(38, Math.min(w - 34, p.x))} y={name === "Patong" ? p.y + 28 : p.y - 14}>{name}</text></g>;
@@ -101,6 +115,7 @@ function Page({ w, h, tall }: Room) {
   const [fare, setFare] = useState(100);
   const trip = tripCost({ riders, diesel, fare });
   const bus = newBus(trip, fare);
+  const paidKm = (riders * fare) / trip.perKm;
   const gutter = tall ? 20 : 28;
   const inner = w - gutter * 2;
   const full = trip.breakEven > SEATS;
@@ -131,13 +146,13 @@ function Page({ w, h, tall }: Room) {
           {words}
           {sliders}
           <div className="te-pair"><Seats trip={trip} w={190} h={420} tall /><Key trip={trip} /></div>
-          <Road w={w} h={170} />
+          <Road w={w} h={190} riders={riders} paidKm={paidKm} />
         </div>
       ) : (
         <div className="te-top" style={{ minHeight: h - 58 }}>
           <div className="te-row">{words}<div><Seats trip={trip} w={inner - 330} h={busH} tall={false} /><Key trip={trip} /></div></div>
           {sliders}
-          <Road w={w} h={Math.min(460, Math.max(200, h - 58 - busH - 190))} />
+          <Road w={w} h={Math.min(460, Math.max(200, h - 58 - busH - 190))} riders={riders} paidKm={paidKm} />
         </div>
       )}
       <div className="sea__body">

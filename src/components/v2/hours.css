@@ -1,0 +1,84 @@
+/* Riders and seats by hour. Colours are the drawing's: yellow from the airport,
+   white to it, salmon for what is missed. */
+.hd-all { display: grid; gap: 18px; }
+.v2.now .hd-say { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 48px; }
+.hd-say > strong { margin-right: -32px; }
+.hd-figure { font: 500 var(--t-hero)/1.1 var(--font-display); color: var(--warn); }
+.hd-say b, .hd-more b { font-weight: 600; }
+.hd-box { min-width: 0; }
+.hd { display: block; overflow: visible; }
+.hd text { fill: var(--paper); font: 400 var(--t-micro)/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.hd .hd-side { font-weight: 600; font-size: var(--t-body); }
+.hd .hd-n { fill: var(--warn); }
+.hd .hd-hour.is-now { font-weight: 600; fill: #fff; }
+.hd rect.is-fwd, .hd-key .is-fwd { fill: var(--bus); background: var(--bus); }
+.hd rect.is-rev, .hd-key .is-rev { fill: var(--paper); background: var(--paper); }
+.hd rect.is-short, .hd-key .is-short { fill: var(--warn); background: var(--warn); }
+.hd-seats { fill: none; stroke: var(--line); stroke-width: 2.5; }
+.hd-none { stroke: var(--quiet); stroke-width: 2; stroke-dasharray: 1 6; stroke-linecap: round; }
+.hd-now { stroke: var(--bus); stroke-width: 2; }
+.hd .is-later { opacity: .45; }
+.hd-hit { fill: transparent; cursor: pointer; }
+.hd-hit:is(:hover, :focus-visible) { fill: var(--paper); fill-opacity: .12; outline: 0; }
+.hd-key { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: var(--t-label); color: var(--quiet); }
+.hd-key span { display: inline-flex; align-items: center; gap: 8px; }
+.hd-key i { width: 14px; height: 14px; }
+.hd-key i.is-seats { height: 0; border-top: 2.5px solid var(--line); }
+.v2.now .hd-foot .nb-basis { margin-bottom: 16px; }
+.hd-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px 48px; align-items: start; }
+.hd-more p { max-width: 65ch; margin-top: 12px; }
+.hd-more summary { cursor: pointer; }
+.hd-scroll { overflow-x: auto; }
+.hd-more table { width: 100%; border-collapse: collapse; }
+.hd-more :is(td, th) { padding: 6px 10px 6px 0; text-align: right; font-weight: 400; border-bottom: 1px solid color-mix(in srgb, var(--line) 17%, transparent); }
+.hd-more thead th { font-weight: 600; }
+.hd-more :is(th:first-child, td:first-child) { text-align: left; }
+@media (max-width: 899px) { .v2.now .hd-foot .nb-basis { margin-bottom: 16px; }
+.hd-foot { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 719px) {
+  .v2.now .hd-say { flex-direction: column; gap: 12px; }
+  .hd-say > strong { margin: 0 0 -10px; }
+}
+
+/* Every bus: a table of the ones that are sending, one line for each that is not. */
+.lf { display: grid; gap: 14px; }
+.lf h3 { margin: 14px 0 6px; font: 600 var(--t-lead)/1.3 var(--font-body); }
+.lf b { font-weight: 600; }
+.lf-sum { font-size: var(--t-lead); }
+.lf-scroll { overflow-x: auto; }
+.lf table { width: 100%; border-collapse: collapse; }
+.lf :is(td, th) { padding: 0 20px 0 0; height: 44px; text-align: left; font-weight: 400; white-space: nowrap; border-bottom: 1px solid color-mix(in srgb, var(--line) 17%, transparent); }
+.lf thead th { color: var(--quiet); }
+.lf .is-num { text-align: right; }
+.lf :is(td, th):last-child { padding-right: 0; }
+.lf a { display: inline-flex; align-items: center; min-height: 44px; color: var(--paper); font-weight: 600; text-underline-offset: .22em; text-decoration-thickness: 1px; }
+.lf ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); margin: 0; padding: 0; list-style: none; }
+.lf li a { margin-right: 6px; }
+
+/* The day's flights in the drawing's own colours: yellow comes to the island, white leaves it. */
+.v2.now .v2-flights__hours { width: 100%; }
+.v2.now .v2-flights__col { flex: 1 1 0; border-color: color-mix(in srgb, var(--line) 17%, transparent); }
+.v2.now .v2-flights__col.is-current { background: none; }
+.v2.now .v2-flights__col.is-current .v2-flights__hourlabel { color: #fff; }
+.v2.now .v2-flights__col.is-peak .v2-flights__hourlabel::after { content: none; }
+.v2.now :is(.v2-flights__bar--arr, .v2-flights__swatch--arr) { background: var(--bus); opacity: 1; }
+.v2.now :is(.v2-flights__bar--dep, .v2-flights__swatch--dep) { background: var(--paper); opacity: .8; }
+.v2.now :is(.v2-flights__bar--capture, .v2-flights__swatch--capture) { background: var(--warn); }
+.v2.now :is(.v2-flights__captureval, .v2-flights__capture, .v2-flights__callout-capture) { color: var(--warn); }
+.v2.now .v2-flights__callout-type { background: none; border: 0; color: var(--quiet); padding: 0; }
+.v2.now .v2-flights__cursor { background: var(--bus); }
+.v2.now .v2-flights__cursor-label { display: none; }
+@media (min-width: 1020px) { .v2.now .v2-flights__jump { display: none; } }
+
+/* The older panels speak in the drawing's colours too: yellow is the bus, salmon wants a look. */
+.v2.now { --ax-accent: var(--paper); --ax-warn: var(--warn); --ax-neg: var(--warn); --ax-info: var(--line); --amber: var(--warn); --gain: var(--paper); --loss: var(--warn); }
+.v2.now .now-evidence__tile .v2-fleet :is(.v2-fleet__status, .v2-fleet__problem-pill, .v2-fleet__problem-flag, .v2-fleet__chip) { border: 0; background: none; }
+.v2.now .now-evidence__tile .v2-fleet__status { color: var(--paper); padding: 0; text-align: left; justify-self: start; }
+.v2.now .now-evidence__tile :is(.v2-fleet__problem-pill, .v2-fleet__problem-flag) { color: var(--warn); padding: 0; }
+.v2.now .now-evidence__tile .v2-fleet__chip { color: var(--paper); font-size: var(--t-body); }
+.v2.now .now-evidence__tile .v2-fleet__chip.is-active { font-weight: 600; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
+.v2.now .now-evidence__tile .v2-fleet__chip:hover { text-decoration: underline; text-underline-offset: 9px; }
+.v2.now .now-evidence__tile .v2-fleet__bar .v2-fleet__bar-fill { background: var(--bus); }
+.v2.now .now-evidence__tile .v2-fleet__bar--full .v2-fleet__bar-fill { background: var(--warn); }
+.v2.now .now-evidence__tile .v2-fleet__route-progress-fill { background: var(--paper); }
+.v2.now .now-evidence__tile .v2-fleet__eta { text-align: right; justify-self: end; }

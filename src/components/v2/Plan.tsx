@@ -333,7 +333,7 @@ function Details({ d, word, rows, source, left }: { d: PlanSummary; word: string
             <summary>The {rows.length} recorded {word}s</summary>
             <table>
               <thead>
-                <tr><th scope="col">Date</th><th scope="col">Trips, down and up</th><th scope="col">Counted</th></tr>
+                <tr><th scope="col">Date</th><th scope="col">Buses that left, and that came in</th><th scope="col">Counted</th></tr>
               </thead>
               <tbody>
                 {rows.map((r) => (
@@ -353,7 +353,7 @@ function Details({ d, word, rows, source, left }: { d: PlanSummary; word: string
         <h2 className="plan__h">Modelled: what it assumes</h2>
         {(source === "as-ran" || d.busesLow) && (
           <p className="plan__note plan__note--lead">
-            {source === "as-ran" ? "Only trips recorded in full count, so a lost trip shows as missed riders." : ""}{source === "as-ran" && left > 0 ? ` ${left} recorded ${word}${left === 1 ? " is" : "s are"} left out (see the list under the timetable).` : ""}
+            {source === "as-ran" ? "Only recorded departures count, so a bus whose tracker was silent shows as missed riders." : ""}{source === "as-ran" && left > 0 ? ` ${left} recorded ${word}${left === 1 ? " is" : "s are"} left out (see the list under the timetable).` : ""}
             {d.busesLow ? ` A bus is added only if half the modelled riders would still pay ฿${n0(ROUND_TRIP_BAHT)} for each round trip it drives: ${d.n > 1 ? `usually ${n0(d.busesLow.typical)} added shift${n0(d.busesLow.typical) === "1" ? "" : "s"}, between ${d.busesLow.min} and ${d.busesLow.max} across the recorded days` : `${d.recommendedBuses} added shift${d.recommendedBuses === 1 ? "" : "s"}`}.` : ""}
           </p>
         )}

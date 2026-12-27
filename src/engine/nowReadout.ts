@@ -82,6 +82,18 @@ export function airportVerdict(service: AirportService | null, status: RecordSta
   return { headline, note: null, rhythms };
 }
 
+export type Wait = { fromMin: number; toMin: number; min: number };
+
+/** The longest gap between two buses that left one end, among the departures the record holds. Null until two have left. */
+export function longestWait(departed: readonly number[]): Wait | null {
+  let best: Wait | null = null;
+  for (let i = 1; i < departed.length; i++) {
+    const min = Math.round(departed[i]! - departed[i - 1]!);
+    if (!best || min > best.min) best = { fromMin: departed[i - 1]!, toMin: departed[i]!, min };
+  }
+  return best;
+}
+
 export type UnseenDepartures = {
   /** Null = the record cannot say. */
   total: number | null;

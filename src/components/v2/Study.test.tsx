@@ -3,10 +3,10 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { vi } from "vitest";
 import { addDays, WINDOW_DAYS } from "../../engine/archive";
-import { bangkokDate } from "../../engine/liveOps";
+import { serviceDate } from "../../engine/busDay";
 import { Study } from "./Study";
 
-const yesterday = addDays(bangkokDate(Date.now()), -1);
+const yesterday = addDays(serviceDate(Date.now()), -1);
 
 const ledger = (date: string, countersReporting = 0, totalPaxServed: number | null = null) => ({
   date, missing: false, future: false,
@@ -37,7 +37,16 @@ function answer(days: unknown[], period: unknown[] | null = [], pending: string[
 }
 
 describe("Study", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
+
+  it("leaves out a day whose service is still running after midnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-27T01:53:00+07:00"));
+    answer([], [trips("2026-12-25")]);
+    render(<Study />);
+    expect(await screen.findByText(/to Fri 25 Dec/)).toBeInTheDocument();
+    expect(screen.queryByText("Sat 26 Dec")).toBeNull();
+  });
 
   it("says riders are not counted when every counter read zero", async () => {
     answer([ledger(yesterday)]);

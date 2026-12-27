@@ -18,7 +18,7 @@
  * WHAT IT READS
  *   The small per-day projection of the record (a day's trips and the line
  *   they ran on — about 6 kB), which both this endpoint and
- *   /api/research/period write. A full research day carries every bus's
+ *   /api/research/period read through shared/slimDays.ts. A full research day carries every bus's
  *   time–distance trace: 144 kB for one day, and 4.7 MB for the 33 days the
  *   pace is built from. The projection is the same trips without the traces.
  *
@@ -36,9 +36,9 @@
  *     pending: []             // days not in the record yet
  *   }
  */
-import { analyzeDay, serviceDayWindow } from "../../../shared/research";
-import { finishedServiceDates, JSON_HEADERS, readFixes, RESEARCH_FIRST_DAY, RESEARCH_RULES as RULES, serviceDateOf, toResearchFix, type D1Read } from "../../../shared/researchStore";
-import { buildPace, countTrips, paceToJson, slimDay, type CachedSlimDay, type PaceDay } from "../../../shared/pace";
+import { finishedServiceDates, JSON_HEADERS, RESEARCH_FIRST_DAY, RESEARCH_RULES as RULES, serviceDateOf, type D1Read } from "../../../shared/researchStore";
+import { buildPace, countTrips, paceToJson } from "../../../shared/pace";
+import { readSlimDays } from "../../../shared/slimDays";
 
 type Env = {
   FIXES?: D1Read;
@@ -46,23 +46,8 @@ type Env = {
 };
 
 const MAX_DAYS = 45;
-const COMPUTE_PER_REQUEST = 2;
 /** The pace is a historical measure: it is rebuilt once a service day. */
 const CACHE_KEY = (serviceDate: string) => `research:pace:${RULES}:${serviceDate}`;
-/** The small per-day projection both this endpoint and period.ts read. */
-const SLIM_KEY = (date: string) => `research:slim:${RULES}:${date}`;
-
-/** The day's trips, read from a cache entry of either shape. */
-function dayFromCache(raw: string): CachedSlimDay | null {
-  try {
-    const day = JSON.parse(raw) as CachedSlimDay;
-    if (!day || !Array.isArray(day.lines)) return null;
-    if (!day.lines.every((l) => typeof l.routeId === "string" && typeof l.lengthM === "number" && Array.isArray(l.trips))) return null;
-    return { date: day.date, lines: day.lines };
-  } catch {
-    return null;
-  }
-}
 
 export async function onRequestGet(context: { request: Request; env: Env }): Promise<Response> {
   const { env } = context;
@@ -82,35 +67,7 @@ export async function onRequestGet(context: { request: Request; env: Env }): Pro
 
   const dates = finishedServiceDates(today, RESEARCH_FIRST_DAY, MAX_DAYS);
 
-  // The small projections first, all at once: thirty-three parallel reads of
-  // six kilobytes beat thirty-three sequential reads of a hundred and forty.
-  const slimHits = await Promise.all(dates.map((date) => env.GPS_HISTORY!.get(SLIM_KEY(date))));
-  const days: PaceDay[] = [];
-  const pending: string[] = [];
-  let computed = 0;
-
-  for (let i = 0; i < dates.length; i++) {
-    const date = dates[i]!;
-    const slim = slimHits[i] ? dayFromCache(slimHits[i]!) : null;
-    if (slim) { days.push(slim); continue; }
-    const full = await env.GPS_HISTORY.get(`research:${RULES}:${date}`);
-    const fromFull = full ? dayFromCache(full) : null;
-    if (fromFull) {
-      days.push(fromFull);
-      await env.GPS_HISTORY.put(SLIM_KEY(date), JSON.stringify(fromFull));
-      continue;
-    }
-    const window = serviceDayWindow(date);
-    if (!window || computed >= COMPUTE_PER_REQUEST) { pending.push(date); continue; }
-    const rows = await readFixes(env.FIXES, window);
-    computed++;
-    if (rows.length === 0) continue; // the collector was down that day: no record, not a zero day
-    const analysed = analyzeDay(date, rows.map(toResearchFix));
-    await env.GPS_HISTORY.put(`research:${RULES}:${date}`, JSON.stringify({ ok: true, rules: RULES, finished: true, ...analysed }));
-    const projection = slimDay(analysed);
-    await env.GPS_HISTORY.put(SLIM_KEY(date), JSON.stringify(projection));
-    days.push(projection);
-  }
+  const { days, pending } = await readSlimDays({ FIXES: env.FIXES, GPS_HISTORY: env.GPS_HISTORY }, dates, now);
 
   const pace = buildPace(days);
   const body = JSON.stringify({

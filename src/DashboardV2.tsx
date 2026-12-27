@@ -48,17 +48,15 @@ import { scrubToHour } from "./components/v2/scrubToHour";
 import { AlsoHere, Evidence, LiveBusCard, LiveTotals, NowScreen, type NowLive } from "./components/v2/NowScreen";
 import { V2LiveMap, type V2MapHandle } from "./components/v2/V2LiveMap";
 import { SimulationControls } from "./components/v2/SimulationControls";
-import { OperatingEquation, HourAnalysis } from "./components/v2/DemandSupplyGapRail";
+import { HoursDrawing } from "./components/v2/HoursDrawing";
 import { FlightTimeline } from "./components/v2/FlightTimeline";
 import { OperatorFleetPanel } from "./components/v2/OperatorFleetPanel";
 import { ToolkitPanel } from "./components/v2/ToolkitPanel";
 import { PhuketConditionsStrip } from "./components/v2/PhuketConditionsStrip";
 import { BusPlanPanel } from "./components/v2/BusPlanPanel";
-import { TelemetryStatusModal } from "./components/v2/TelemetryStatusModal";
 import { DayReportModal } from "./components/v2/DayReportModal";
 import { LiveFleetPanel } from "./components/v2/LiveFleetPanel";
-import { missedToday } from "./engine/missedToday";
-import { MissedByHour } from "./components/v2/MissedByHour";
+import { missedForServiceDay } from "./engine/missedToday";
 import { LiveFeedBar } from "./components/v2/LiveFeedBar";
 import { LiveServiceBlock } from "./components/v2/LiveServiceBlock";
 import { appPath, researchPath } from "./lib/paths";
@@ -227,7 +225,6 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const [isTelemetryModalOpen, setIsTelemetryModalOpen] = useState(false);
 
   // The tracker and the day's record are polled for as long as the real day is
   // open. The simulator asks neither. The week archive is /api/collect/tick (a
@@ -282,12 +279,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
   const serviceBasis = recordDate
     ? recordLabel
     : service.status === "idle" ? "reading tracker record" : "tracker record unavailable";
-  const supplyBasis = source === "live"
-    ? getLiveAirportSupply()
-      ? recordStatus === "live" ? "recorded departures + still due" : `last recorded departures · ${recordDate}`
-      : "published timetable · live record unavailable"
-    : undefined;
-  // The same three cases, in the words of the missed-riders estimate.
+  // What the seats are, in the words of the missed-riders estimate.
   const missedAgainst = !getLiveAirportSupply() ? "the timetable" : recordStatus === "live" ? "the buses recorded" : "the last buses recorded";
   // The current browser window may have an observed zero. A browser that
   // has not observed any service yet has no number, not a zero-trip day.
@@ -454,12 +446,10 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
       observedSinceMin={liveSummary.observedSinceMin}
       countersOnline={liveSummary.paxOnBoardNow !== null}
       serviceBasis={serviceBasis}
-      onOpenDevices={() => setIsTelemetryModalOpen(true)}
     />
   );
   const modals = (
     <>
-      <TelemetryStatusModal isOpen={isTelemetryModalOpen} onClose={() => setIsTelemetryModalOpen(false)} />
       <DayReportModal isOpen={isReportOpen} simDay={simDay} onClose={() => setIsReportOpen(false)} onReplay={handleStartDaySweep} />
     </>
   );
@@ -467,7 +457,6 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
   if (viewMode === "operations") {
     const isLive = source === "live";
     const tracked = isLive && liveAvailable && live.status === "live";
-    const missedSoFar = isLive ? missedToday(state.simMinutes).total : 0;
     const nowLive: NowLive | null = isLive ? {
       feed: live.status,
       summary: liveSummary,
@@ -477,13 +466,12 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
       tripBasis,
       km: observedKm,
       kmBasis,
-      // Until 03:00 the page still shows yesterday's service, and the model has started a new day.
-      missed: missedSoFar > 0 ? { riders: missedSoFar, against: missedAgainst } : null,
+      missed: missedForServiceDay(currentServiceDate, missedAgainst),
     } : null;
     const sources = (
-      <Evidence id="sources" title="Where these numbers come from">
+      <Evidence id="sources" title="Where these numbers come from" size={isLive ? "half" : "wide"}>
         {isLive ? feedBar : <p>The buses follow the recorded service or the published timetable along the real roads. Riders, boardings and fares are modelled from the flight schedule. No bus here is a real one: <a href={appPath("/ops")}>those are on Live buses</a>.</p>}
-        {isLive && <AlsoHere onDevices={() => setIsTelemetryModalOpen(true)} />}
+        {isLive && <AlsoHere />}
       </Evidence>
     );
     // Counted from the frame the map painted, so the key and the map agree.
@@ -561,14 +549,13 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
               <LiveTotals live={nowLive} />
             </Evidence>
           )}
-          <Evidence id="seats-by-hour" title={isLive ? "Riders missed, hour by hour" : "Seats by hour"} size="tall" modelled>
+          <Evidence id="seats-by-hour" title={isLive ? "Riders missed, hour by hour" : "Seats by hour"} size="wide" modelled>
+            <HoursDrawing rows={hourlyBalance} simMinutes={state.simMinutes} live={isLive} against={isLive ? missedAgainst : ranOn ? "the departures recorded" : "the timetable"} onHour={isLive ? undefined : scrubToHour}>
             <p className="nb-basis">{flightGapNote()}</p>
-            {isLive && <MissedByHour simMinutes={state.simMinutes} against={missedAgainst} />}
-            <OperatingEquation rows={hourlyBalance} simMinutes={state.simMinutes} flights={dailyFlights} supplyBasis={supplyBasis} />
-            <HourAnalysis rows={hourlyBalance} simMinutes={state.simMinutes} onHour={isLive ? undefined : scrubToHour} />
-            {isLive && <p className="now-also"><a className="now-button" href={appPath("/opsim/day")}>Try to carry them in the simulator</a></p>}
+            <p className="now-also"><a className="now-button" href={appPath("/opsim/day")}>{isLive ? "Try to carry them in the simulator" : "Which buses would carry them"}</a></p>
+            </HoursDrawing>
           </Evidence>
-          <Evidence id="flights" title="Flights today" modelled>
+          <Evidence id="flights" title={isLive ? "A typical day’s flights" : "The day’s flights"} size="wide" modelled>
             <FlightTimeline flights={dailyFlights} simMinutes={state.simMinutes} />
           </Evidence>
           {isLive && (
@@ -576,12 +563,13 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
               <PhuketConditionsStrip />
             </Evidence>
           )}
-          {sources}
+          {isLive && sources}
           <Evidence id="every-bus" title={isLive ? "Every bus" : "Every simulated bus"} size="wide" modelled={!isLive}>
             {isLive
               ? <LiveFleetPanel key="fleet-live" summary={liveSummary} status={live.status} detail={live.detail} />
               : <OperatorFleetPanel key="fleet-sim" rows={operatorRows} waitingAtCurb={state.paxAtAirport} nextDepartureMin={state.nextDeparture} />}
           </Evidence>
+          {!isLive && sources}
         </NowScreen>
         {modals}
       </div>

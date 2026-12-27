@@ -1,22 +1,24 @@
 /**
- * The usual day, per line, direction and weekday — from recorded trips only.
+ * The usual day, per line, direction and weekday — from the record only.
  *
  * Read by the monitor ("today against usual") and by the /plan planner as the
  * starting timetable "as the buses ran it". Built from the small per-day trip
  * projection, never from fixes.
  *
- * WHAT IT COUNTS: recorded COMPLETE trips, placed by the minute they left their
- * origin terminal. A trip whose tracker went quiet leaves no trip, so every
- * figure here can undercount service; the response says so in `basis`.
+ * WHAT IT COUNTS: recorded departures, the same count the monitor sets against
+ * it (complete trips on a loop, which has no departures). Running times come
+ * from complete trips. A tracker silent at the terminal leaves no departure, so
+ * every figure here can undercount service; the response says so in `basis`.
  *
  * A figure with fewer than MIN_DAYS days behind it is null, not a number.
  */
 import { serviceDayWindow, serviceMinute } from "./research.js";
+import { leavings, type SlimTrip } from "./insights.js";
 import { quantile, usualGapByHour, median } from "./serviceQuality.js";
 import type { CachedSlimDay } from "./pace.js";
 
 export const MIN_DAYS = 3;
-export const BASELINE_BASIS = "recorded complete trips";
+export const BASELINE_BASIS = "recorded departures; running times from complete trips";
 
 export type BaselineHour = {
   hour: number;
@@ -56,9 +58,12 @@ export function buildBaseline(allDays: readonly CachedSlimDay[], dow: number): B
       for (const d of days) {
         const start = serviceDayWindow(d.date)?.[0];
         if (start === undefined) continue;
-        const trips = d.lines.filter((l) => l.routeId === routeId).flatMap((l) => l.trips).filter((t) => t.dir === dir);
-        if (trips.length === 0) continue;
-        perDay.push({ minutes: trips.map((t) => t.minutes), departMin: trips.map((t) => serviceMinute(t.departMs, start)).sort((a, b) => a - b) });
+        const line = d.lines.find((l) => l.routeId === routeId);
+        if (!line) continue;
+        const trips = line.trips.filter((t) => t.dir === dir);
+        const left = leavings({ trips: line.trips as SlimTrip[], left: line.left }, dir);
+        if (left.length === 0) continue;
+        perDay.push({ minutes: trips.map((t) => t.minutes), departMin: left.map((ms) => serviceMinute(ms, start)) });
       }
       const n = perDay.length;
       const mins = perDay.flatMap((p) => p.minutes);
@@ -78,7 +83,7 @@ export function buildBaseline(allDays: readonly CachedSlimDay[], dow: number): B
       }
       dirs[dir] = {
         days: n,
-        runMin: n >= MIN_DAYS ? { median: Math.round(quantile(mins, 0.5)!), p85: Math.round(quantile(mins, 0.85)!), trips: mins.length } : null,
+        runMin: n >= MIN_DAYS && mins.length > 0 ? { median: Math.round(quantile(mins, 0.5)!), p85: Math.round(quantile(mins, 0.85)!), trips: mins.length } : null,
         hours,
       };
     }

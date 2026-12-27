@@ -63,6 +63,7 @@
 .nd-grid { stroke: var(--line); stroke-opacity: .17; }
 .nd-lead { stroke: var(--paper); stroke-opacity: .65; }
 .nd-unread { fill: var(--now-tile); }
+.nd-wait { fill: var(--warn); }
 .nd-now { stroke: var(--paper); stroke-width: 2; }
 .nd-stop { fill: var(--sea); stroke: var(--paper); stroke-width: 2; }
 .nd text { fill: var(--paper); font-family: var(--font-body); paint-order: stroke; stroke: var(--sea); stroke-width: 6px; stroke-linejoin: round; }
@@ -254,35 +255,25 @@
 .now-evidence { padding: 40px 28px 48px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 56px 48px; }
 .now-evidence__tile { min-width: 0; display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 20px; }
 .now-evidence__tile.is-wide { grid-column: 1 / -1; }
-/* Late in the day fewer hours are left to list, so the hour chart takes the height they give up. */
-.v2.now .now-evidence__tile.is-tall :is(.v2-decision-rail, .v2-balance--rail, .v2-balance__plot) { flex: 1 0 auto; display: flex; flex-direction: column; }
-.v2.now .now-evidence__tile.is-tall .v2-balance__cols { flex: 1 0 auto; }
-.v2.now .now-evidence__tile.is-tall :is(.v2-balance__up, .v2-balance__down) { flex: var(--share) 0 calc(80px * var(--share)); }
-.now-evidence__tile.is-tall { grid-row: span 3; }
 .now-evidence__tile > h2 { font: 500 var(--t-hero)/1.15 var(--font-display); padding-top: 4px; }
 /* The panels below were drawn for the old rail. In the tray they lose their
    own frames, tracked capitals and coloured side rules: the tile groups them,
    and each state is already written in words. */
 .v2.now .now-evidence__tile * { text-transform: none; letter-spacing: 0; }
-.v2.now .now-evidence__tile :is(.v2-service, .v2-equation-block, .v2-decision-rail, .v2-fleet, .v2-conditions, .v2-flights, .v2-balance, .v2-hour-plan) { border: 0; background: none; max-height: none; height: auto; overflow: visible; margin: 0; }
-.v2.now .now-evidence__tile .v2-equation__term { border-left: 0; }
+.v2.now .now-evidence__tile :is(.v2-service, .v2-fleet, .v2-conditions, .v2-flights) { border: 0; background: none; max-height: none; height: auto; overflow: visible; margin: 0; }
 .v2.now .now-evidence__tile :is(p, figcaption) a { color: var(--paper); }
 .v2.now .now-evidence__tile :is(.v2-fleet__eyebrow, .v2-flights__eyebrow, .v2-service__head > span:first-child) { display: none; }
-.v2.now .now-evidence__tile :is(.v2-service, .v2-fleet, .v2-flights, .v2-decision-rail, .v2-balance, .v2-hour-plan), .v2.now .now-evidence__tile :is(.v2-service, .v2-fleet, .v2-flights, .v2-decision-rail, .v2-equation-block, .v2-hour-plan) > * { padding-left: 0; padding-right: 0; }
+.v2.now .now-evidence__tile :is(.v2-service, .v2-fleet, .v2-flights), .v2.now .now-evidence__tile :is(.v2-service, .v2-fleet, .v2-flights) > * { padding-left: 0; padding-right: 0; }
 .v2.now .now-evidence__tile .v2-flights__callout-item { border: 0; padding: 6px 0; background: none; flex-wrap: wrap; white-space: normal; min-width: 0; }
 .v2.now .now-evidence__tile .v2-conditions { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px 20px; padding: 0; }
 .v2.now .now-evidence__tile .v2-conditions > * { border: 0; background: none; padding: 0; min-height: 0; }
 .v2.now .now-evidence__tile .v2-conditions :is(.v2-conditions__item--flood-wide, .v2-conditions__alerts) { grid-column: 1 / -1; }
 .v2.now .now-evidence__tile .v2-fleet__route-tag { padding: 0; border: 0; background: none; color: var(--ax-ink-2); }
-.v2.now .now-evidence__tile .v2-fleet--live .v2-fleet__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 0 24px; padding: 0; }
-.v2.now .now-evidence__tile .v2-fleet__live-record { padding-left: 0; padding-right: 0; }
-.v2.now .now-evidence__tile .v2-fleet__live-record.is-silent { opacity: .75; }
 .v2.now .now-evidence__tile .v2-livebar__basis { white-space: normal; overflow: visible; max-width: 65ch; }
 .v2.now .now-evidence__tile .v2-livebar__foot { flex-wrap: wrap; gap: 10px; margin: 0; }
-.v2.now .now-evidence__tile :is(.v2-hour-plan .v2-hour-plan__row, .v2-fleet__chip, .v2-flights__jump, summary) { min-height: 44px; }
+.v2.now .now-evidence__tile :is(.v2-fleet__chip, .v2-flights__jump, summary) { min-height: 44px; }
 .v2.now .now-evidence__tile summary { display: list-item; align-content: center; }
 .v2.now .now-evidence__tile .v2-flights__jump { width: auto; padding: 0 12px; }
-.v2.now .now-evidence__tile .v2-balance__foot { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 .v2.now .now-evidence__tile .v2-flights__callout-list { min-width: 0; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); }
 .v2.now .now-evidence__tile .v2-livebar__basis { display: inline; }
 .v2.now .now-evidence__tile .v2-service { max-width: 720px; }
@@ -353,19 +344,10 @@
   .v2.now .now-evidence__tile .v2-fleet__row { min-width: 0; grid-template-columns: minmax(0, 1fr) auto 52px; gap: 6px 10px; padding: 10px 0; }
   .v2.now .now-evidence__tile .v2-fleet__row > :nth-child(2) { order: 4; }
   .v2.now .now-evidence__tile .v2-fleet__row > :nth-child(3) { order: 5; grid-column: 2 / -1; min-width: 120px; }
-  .now-evidence .now-evidence__tile.is-tall { grid-row: auto; }
-  .v2.now .now-evidence__tile .v2-balance__verdict { display: none; }
   .now-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v2.now .is-tall .v2-timebar__more-panel { inset: 50px 0 auto 0; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .v2.now { scroll-behavior: auto; } }
-.now-missed { margin: 0 0 32px; }
-.now-missed figcaption { max-width: 65ch; }
-.now-missed ol { margin: 14px 0 0; padding: 0; list-style: none; max-width: 640px; }
-.now-missed li { display: grid; grid-template-columns: 52px minmax(0, 1fr) 40px; align-items: center; gap: 10px; min-height: 24px; font-variant-numeric: tabular-nums; }
-.now-missed i { height: 10px; background: var(--warn); }
-.now-missed em { grid-column: 2 / -1; font-style: normal; color: var(--quiet); }
-.now-missed b { text-align: right; font-weight: 600; }
 .nb-basis { max-width: 65ch; margin: 0 0 16px; color: var(--now-quiet, inherit); }
 
 /* Phone: the radar line is a third row of controls. Lift the stack clear of Leaflet's attribution strip,
@@ -378,3 +360,4 @@
 }
 
 @media (max-width: 359px) { .nb.is-tall .nb-mast { grid-template-columns: auto 1fr; } .v2.now .nb-date { order: 4; justify-self: start; } }
+@media (max-width: 519px) { .v2.now .now-evidence__tile .v2-flights__legend { flex-direction: column; align-items: flex-start; gap: 4px; } }

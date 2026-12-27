@@ -63,3 +63,19 @@
   .is-sim.is-tall .now-nav, .plan__top.is-tall .now-nav, .v2.now.is-sim .now-nav--head { gap: 0 2px; }
   .is-sim.is-tall .now-nav a:not(.now-nav__door), .plan__top.is-tall .now-nav a:not(.now-nav__door), .v2.now.is-sim .now-nav a:not(.now-nav__door) { padding: 0 4px; }
 }
+
+/* On a phone the real day's places stand at the thumb, on every page, as they do on Now. */
+@media (max-width: 719px) {
+  .sea.is-tall:not(.is-sim) .now-nav { position: fixed; inset: auto 0 0; z-index: 40; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 0; background: #0f3340; padding-bottom: env(safe-area-inset-bottom); }
+  .sea.is-tall:not(.is-sim) .now-nav a { justify-content: center; min-height: 52px; padding: 0; }
+  .sea.is-tall:not(.is-sim) .now-nav a.now-nav__door:not([aria-current]) { margin: 0; padding: 0; }
+  .sea.is-tall:not(.is-sim) .sea__zoom { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+}
+/* Eight places, the door and the clock share one line from 1000px. */
+@media (min-width: 1000px) and (max-width: 1099px) {
+  .v2.now.is-sim .nb-mast { gap: 8px; padding: 0 20px 0 28px; }
+  .v2.now.is-sim .now-nav { gap: 0; }
+  .v2.now.is-sim .now-nav a:not(.now-nav__door) { padding: 0 5px; font-size: var(--t-micro); }
+  .v2.now.is-sim .now-nav a.now-nav__door:not([aria-current]) { margin-left: 4px; padding: 0 10px; font-size: var(--t-micro); }
+  .v2.now.is-sim .nb-clock { font-size: var(--t-title); }
+}

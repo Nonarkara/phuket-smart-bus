@@ -2,7 +2,7 @@
  * Several weeks of one line, a row a day: when each recorded bus left each end
  * and how long the next one was in coming. Counts and medians only.
  */
-import { hhmm, longGapThreshold, quantile, type SlimDay } from "@shared/insights";
+import { hhmm, leavings, longGapThreshold, quantile, type SlimDay } from "@shared/insights";
 
 export type Way = "fwd" | "rev" | "lap";
 export type ArchiveRow = { date: string; left: number[]; longest: number | null };
@@ -32,8 +32,7 @@ const minuteOf = (ms: number, date: string) => (ms - Date.parse(`${date}T00:00:0
 export function archiveSide(days: readonly SlimDay[], dates: readonly string[], routeId: string, way: Way): ArchiveSide {
   const byDate = new Map(days.map((d) => [d.date, d]));
   const rows = dates.map((date): ArchiveRow => {
-    const trips = byDate.get(date)?.lines.find((l) => l.routeId === routeId)?.trips ?? [];
-    const left = trips.filter((t) => t.dir === way).map((t) => minuteOf(t.departMs, date)).sort((a, b) => a - b);
+    const left = leavings(byDate.get(date)?.lines.find((l) => l.routeId === routeId), way).map((ms) => minuteOf(ms, date));
     const longest = left.length >= MIN_DEPARTURES ? Math.max(...left.slice(1).map((m, i) => m - left[i]!)) : null;
     return { date, left, longest };
   });

@@ -14,7 +14,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { readFileSync, writeFileSync } from "node:fs";
-import type { SlimDay } from "@shared/insights";
+import { leavings, type SlimDay } from "@shared/insights";
 import { dayCurve, type DayCurve, type DaySupply } from "../src/engine/fleetCurve";
 import { partitionDutyChains, TURNAROUND_MIN } from "../src/engine/demandSupplyEngine";
 import { getPublishedAirportDepartures, getPublishedAirportboundTrips } from "../src/engine/fleetSimulator";
@@ -76,7 +76,8 @@ for (let dow = 0; dow < 7; dow++) {
 }
 used.sort();
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[xs.length >> 1]!;
-const line = days.filter((d) => used.includes(d.date)).map((d) => d.lines.find((l) => l.routeId === "rawai-airport")!.trips);
+const airport = days.filter((d) => used.includes(d.date)).map((d) => d.lines.find((l) => l.routeId === "rawai-airport")!);
+const line = airport.map((l) => l.trips);
 /** Trips under way at the same moment, each with its 20-minute turnaround. */
 const mostAtOnce = (trips: (typeof line)[number]) => {
   const steps = trips.flatMap((t) => [[t.departMs, 1], [t.arriveMs + TURNAROUND_MIN * 60_000, -1]] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -88,14 +89,14 @@ const typical = (c: DayCurve[]) => ({ riders: round(mean(c.map((x) => x.riders))
 const out = {
   built: today,
   record: { from: used[0], to: used.at(-1), days: used.length },
-  /** On a middling recorded day: the most buses driving or turning round at once, the different buses that finished a trip, and the trips they finished. */
-  today: { atOnce: median(line.map(mostAtOnce)), buses: median(line.map((t) => new Set(t.map((x) => x.plate)).size)), southbound: median(line.map((t) => t.filter((x) => x.dir === "fwd").length)), northbound: median(line.map((t) => t.filter((x) => x.dir === "rev").length)) },
+  /** On a middling recorded day: the most buses driving or turning round at once, the different buses that finished a trip, the buses that left the airport, and the buses that came in to it. */
+  today: { atOnce: median(line.map(mostAtOnce)), buses: median(line.map((t) => new Set(t.map((x) => x.plate)).size)), southbound: median(airport.map((l) => leavings(l, "fwd").length)), northbound: median(airport.map((l) => (l.reached ?? l.trips.filter((x) => x.dir === "rev")).length)) },
   /** The published timetable: the buses it needs on the road, and its departures. */
   published: { buses: partitionDutyChains(timetable.southbound).length, southbound: timetable.southbound.length, northbound: timetable.northbound.length },
   /** Passengers a day, both ways, in the flights the demand model runs on. */
   modelPassengersPerDay: Math.round(passengers),
   scales: SCALES,
-  /** The service the buses are added to: trips the trackers saw finished (a floor), and the published timetable run in full. */
+  /** The service the buses are added to: the departures the trackers recorded (a floor), and the published timetable run in full. */
   curves: { recorded: weeks.recorded.map(typical), timetable: weeks.timetable.map(typical) },
 };
 if (FILLED) {

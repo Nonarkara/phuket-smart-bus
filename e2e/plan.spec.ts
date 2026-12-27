@@ -25,7 +25,7 @@ test("plan answers the three questions and labels riders as modelled", async ({ 
   await expect(page.getByText(/Typical of 5 recorded Mondays/i)).toBeVisible();
   await expect(page.getByText(/1 recorded Monday is left out/i)).toBeVisible();
   await expect(page.getByText(/modelled.*half to double/i).first()).toBeVisible();
-  await expect(page.getByText(/Only trips recorded in full count/i)).toBeVisible();
+  await expect(page.getByText(/Only recorded departures count/i)).toBeVisible();
   await page.getByText("Hour-by-hour figures").click();
   await expect(page.getByRole("row", { name: /^14:00/ })).toBeVisible();
   await page.getByText("Hour-by-hour figures").click();

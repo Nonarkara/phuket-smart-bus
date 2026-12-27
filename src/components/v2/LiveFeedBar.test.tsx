@@ -14,7 +14,6 @@ describe("LiveFeedBar", () => {
         observedSinceMin={480}
         countersOnline={false}
         serviceBasis="today’s tracker record"
-        onOpenDevices={() => {}}
       />
     );
 
@@ -38,7 +37,6 @@ describe("LiveFeedBar", () => {
         observedSinceMin={480}
         countersOnline={true}
         serviceBasis="tracker record unavailable"
-        onOpenDevices={() => {}}
       />
     );
     expect(screen.getByText(/Riders: only where a bus counts them/i)).toBeInTheDocument();

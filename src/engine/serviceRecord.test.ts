@@ -3,6 +3,7 @@ import { serviceDayWindow, type LineDay, type ResearchDay } from "../../shared/r
 import { PUBLISHED_DEPARTURES, serviceExtras, shortRunsOf, unrecordedOf } from "../../shared/serviceRecord";
 import { buildBaseline, dowOfDate } from "../../shared/baseline";
 import { RESEARCH_RULES, type D1Read } from "../../shared/researchStore";
+import { slimKey } from "../../shared/slimDays";
 import { onRequestGet as getBaseline } from "../../functions/api/research/baseline";
 import type { CachedSlimDay } from "../../shared/pace";
 
@@ -96,7 +97,7 @@ describe("baseline", () => {
     expect(fwd.runMin).toEqual({ median: 130, p85: 130, trips: 9 });
     expect(fwd.hours.find((h) => h.hour === 9)).toEqual({ hour: 9, days: 3, perDay: 1, gapMin: 60 });
     expect(fwd.hours.find((h) => h.hour === 10)).toMatchObject({ perDay: 1, gapMin: 90 });
-    expect(three.basis).toBe("recorded complete trips");
+    expect(three.basis).toMatch(/^recorded departures/);
   });
 
   it("ignores other weekdays", () => {
@@ -116,7 +117,7 @@ describe("baseline endpoint", () => {
     // Every Tuesday since the record began, seeded.
     for (let d = new Date("2026-10-06T12:00:00Z"); d < new Date("2026-12-12T00:00:00Z"); d = new Date(d.getTime() + 7 * 86_400_000)) {
       const date = d.toISOString().slice(0, 10);
-      store.set(`research:slim:${RESEARCH_RULES}:${date}`, JSON.stringify(slim(date, [540, 600, 660, 720, 780, 840])));
+      store.set(slimKey(date), JSON.stringify(slim(date, [540, 600, 660, 720, 780, 840])));
     }
     const kv = {
       get: vi.fn(async (k: string) => store.get(k) ?? null),
