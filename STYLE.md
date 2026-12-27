@@ -371,6 +371,16 @@ Asked for by Non on 2026-12-27: City Hub's view of Phuket, brought to this site.
 - **A building is a roof and not a rider.** The page never turns buildings into demand, and it does not recommend a stop: that question belongs to the simulator.
 - **What the count leaves out stands on the page**: hills, crossings, and the buses that have no stop list.
 
+## The road
+
+Built 2026-12-27 for Non's request for another round of data analytics. `/study/road` in Trips: how long the airport bus really takes, hour by hour, and where the minutes go. Waiting for the owner's yes.
+
+- **One sentence first**: the usual ride in the slowest three hours, beside the printed one. Then one graph, a bar for each hour. A newcomer needs no trick to read it.
+- **Yellow is the printed time and the stop the reader picked.** Salmon is longer than printed and, on the island, a stretch where the usual bus loses 15 minutes or more. The threshold keeps one stretch as the thing to see.
+- **"Usual" is the middle bus and "one in ten" the slowest tenth.** No average, and no percentile by its number.
+- **A stop is left when the bus is 150 m beyond it.** Counted at the stop itself, buses that wait at Bangla looked early; they are not.
+- **It says that the road got slower, not why.** No cause is claimed.
+
 ## The arrival page
 
 Owner's request, 2026-12-24. `bus.nonarkara.org/` is for somebody whose plane has just landed: is the bus the better way to where I sleep? The rider's island below is now the board for a rider at a stop, one link away (`/stops`).

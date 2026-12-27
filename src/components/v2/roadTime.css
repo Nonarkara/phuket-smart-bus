@@ -1,0 +1,48 @@
+/* Time on the road: the airport road with its slow stretches, and the ride by the hour. */
+.rt-slow { fill: none; stroke: var(--warn); stroke-width: 8px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sd .rt-lost { font-size: var(--t-title); font-weight: 600; fill: var(--warn); }
+.sd .rt-from { fill: var(--bus); stroke: var(--sea); }
+.sd .rt-on text { fill: var(--bus); font-weight: 600; }
+.rt-key { padding: 6px var(--gutter) 0; font-size: var(--t-label); color: var(--quiet); }
+
+.rt-ride { display: flex; justify-content: space-between; gap: 40px; padding: 18px var(--gutter) 0; }
+.rt-words { flex: none; width: 440px; }
+.rt-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-bottom: 14px; font-size: var(--t-lead); }
+.rt-pick select { min-height: 44px; padding: 0 4px; font-weight: 600; color: var(--bus); border-bottom: 2px solid var(--quiet); }
+.rt-pick option { color: #07262e; background: #fff; }
+.rt .rt-words .sea__figure { font-size: var(--t-hero); line-height: 1; letter-spacing: -0.02em; margin-bottom: 8px; }
+.rt-lead { font-size: var(--t-lead); margin-bottom: 8px; text-wrap: balance; }
+
+.rt-hours { min-width: 0; }
+.rt-hour { cursor: pointer; }
+.rt-mid { fill: #76aea2; }
+.rt-tail { fill: #76aea2; fill-opacity: 0.3; }
+.rt-over { fill: var(--warn); }
+.rt-hour:hover .rt-tail { fill-opacity: 0.5; }
+.rt-then { stroke: #fff; stroke-width: 2.5; }
+.rt-printed { stroke: var(--bus); stroke-width: 2.5; stroke-dasharray: 7 5; }
+.rt-base { stroke: var(--quiet); stroke-opacity: 0.6; }
+.sd .rt-num { font-size: var(--t-micro); stroke-width: 4px; }
+.sd .is-on .rt-num { font-weight: 600; fill: #fff; text-decoration: underline; }
+.rt-legend { display: flex; flex-wrap: wrap; gap: 2px 22px; margin-top: 6px; font-size: var(--t-label); color: var(--quiet); }
+.rt-legend li { display: flex; align-items: center; gap: 8px; }
+.rt-legend i { width: 14px; height: 14px; }
+.rt-legend .is-mid { background: #76aea2; }
+.rt-legend .is-over { background: var(--warn); }
+.rt-legend .is-tail { background: rgba(118, 174, 162, 0.3); }
+.rt-legend .is-printed { height: 0; width: 22px; border-top: 2.5px dashed var(--bus); }
+.rt-legend .is-then { height: 0; border-top: 2.5px solid #fff; }
+
+.rt-prose { max-width: 62ch; }
+.rt-note { margin-top: 10px; }
+.rt-lines { margin-top: 12px; }
+.rt-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.rt-line.is-now { stroke: var(--warn); stroke-width: 4; }
+.rt-line.is-then { stroke: #fff; }
+.sd .rt-num.is-now { fill: var(--warn); font-weight: 600; }
+
+.rt.is-tall .rt-ride { flex-direction: column; gap: 20px; }
+.rt.is-tall .rt-words { width: auto; }
+.rt.is-tall .rt-legend { display: grid; grid-template-columns: auto auto; justify-content: start; }
+.rt.is-tall .rt-legend .is-over, .rt.is-tall .rt-legend .is-mid, .rt.is-tall .rt-legend .is-tail { flex: none; }
+.rt.is-tall .rt-legend li:last-child { grid-column: 1 / -1; }

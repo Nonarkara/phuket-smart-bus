@@ -47,6 +47,7 @@ const ToolkitHub = lazy(() => import("./components/toolkit/ToolkitHub"));
 const FleetDetail = lazy(() => import("./components/v2/FleetDetail").then((m) => ({ default: m.FleetDetail })));
 const FleetConsole = lazy(() => import("./components/v2/FleetConsole").then((m) => ({ default: m.FleetConsole })));
 const Study = lazy(() => import("./components/v2/Study").then((m) => ({ default: m.Study })));
+const RoadTime = lazy(() => import("./components/v2/RoadTime").then((m) => ({ default: m.RoadTime })));
 const Walk = lazy(() => import("./components/v2/Walk").then((m) => ({ default: m.Walk })));
 const Research = lazy(() => import("./components/v2/Research").then((m) => ({ default: m.Research })));
 const Opsim = lazy(() => import("./components/v2/Opsim").then((m) => ({ default: m.Opsim })));
@@ -261,6 +262,11 @@ export default function App() {
   // /study/walk — who can walk to a stop. Before /study, whose prefix it shares.
   if (pathname.startsWith("/study/walk")) {
     return <Suspense fallback={<RouteLoading />}><Walk /></Suspense>;
+  }
+
+  // /study/road — how long the airport bus really takes, and where the minutes go. Same prefix.
+  if (pathname.startsWith("/study/road")) {
+    return <Suspense fallback={<RouteLoading />}><RoadTime /></Suspense>;
   }
 
   // /study — patient, consistent, true daily + weekly + monthly view of the
