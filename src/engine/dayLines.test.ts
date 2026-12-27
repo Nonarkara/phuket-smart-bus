@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AIRPORT_LINE, getReplayRuns, runsOf } from "./dayLines";
+import { AIRPORT_LINE, getReplayDepartures, runsOf } from "./dayLines";
 
 type Day = Parameters<typeof runsOf>[0];
 const START = Date.parse("2026-12-22T20:00:00Z"); // 03:00 in Bangkok, minute 180 of the service day
@@ -37,18 +37,12 @@ describe("runsOf", () => {
   });
 });
 
-describe("getReplayRuns", () => {
-  it("runs reach the terminal they are going to, both ways", () => {
-    const runs = getReplayRuns();
-    for (const dir of ["fwd", "rev"] as const) {
-      const mine = runs.filter((r) => r.dir === dir);
-      expect(mine.length).toBeGreaterThan(10);
-      for (const run of mine) {
-        const last = run.seen.at(-1)!.at(-1)!;
-        const short = dir === "fwd" ? AIRPORT_LINE.lengthM - last[1] : last[1];
-        // Sampled every three minutes, so the last sample can be that far back.
-        expect(short, `${run.key} stops ${Math.round(short)} m short`).toBeLessThan(2500);
-      }
-    }
+describe("getReplayDepartures", () => {
+  it("counts the timetable's buses from each end, without the five that start at Kata Palm", () => {
+    const { airport, rawai } = getReplayDepartures();
+    expect(airport).toHaveLength(30);
+    expect(rawai).toHaveLength(23);
+    expect(airport[0]).toBe(8 * 60 + 15);
+    expect(rawai[0]).toBe(6 * 60 + 45);
   });
 });

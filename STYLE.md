@@ -329,15 +329,17 @@ Owner's request, 2026-12-25: a clean cut between `/ops` and `/opsim`, two clear 
 
 Owner's decision, 2026-12-23, replacing the bento tiles on **Now** (`/ops`). The screen answers one question: how long since a bus left each end of the airport road, and where were the long waits today?
 
-- **One drawing, no tiles.** The upper half is the island with the airport road and the buses. The lower half is today's runs along the same road. A place on the map and the same place in the runs share one line of the page, so a wide gap between two lines is a long wait at that place.
-- **Wide, north is on the left and time runs down from now. Tall, north is up and time runs left from now.** Wide needs 960px of width, 600px of height and a page wider than it is tall. A narrow chart holds the last four hours.
-- **The words stand at the end of the road they are about**: the airport's at the airport's end, Rawai's at Rawai's. The figure there is the largest thing on the page.
-- **Yellow is the way to Rawai** and the figure at the airport's end. The way back is white. A picked bus is yellow too, and nothing else but the slider. Colours: sea `#0a2630`, words `#eaf5f2`, yellow `#ffdf2b`, a long wait `#ff9d7a`, land from `#17424a` to `#76aea2` by height. Dark, because the wall runs all day in a room.
-- **When the day is over, the figure at each end is that end's longest wait today**, in salmon, with its two times; the same wait is a salmon mark on the edge of the runs. During the day it stands with the day's count, and a wait still running counts as soon as it is the longest.
+- **The island above, the waits below** (redrawn 2026-12-27; the owner on the old one: "I don't know how to read this graph"). Until then the lower half was every run as a line along the road, with time running down from now. Fifty lines crossed at a flat angle and the reader had to know the trick. That drawing lives on Trips, one link away; do not bring it back to Now.
+- **One row for each end, time from left to right, the whole service day.** A mark is a bus that left. A block is the wait until the next one, as wide and as tall as the wait is long, with its minutes on it. Both rows share one clock and one scale.
+- **Salmon is a wait over 60 minutes**; the longest carries "min" and is the sentence over the rows. The other blocks are the land's green. The block still growing at "now" is paler. Where half an hour is too narrow for a figure, only the long waits carry one.
+- **A hollow mark is a bus on the timetable**: before now it was not seen leaving, after now it is still due. A long wait full of hollow marks may be a silent tracker, and the reader can see that.
+- **The words stand at the left of their own row**, and the same place always answers the same question. When the day is over it says "Finished" and when the last bus left; it is not swapped for the longest wait.
+- **Yellow is the airport's row** and its figure, white is Rawai's. A picked bus is yellow too. Colours: sea `#0a2630`, words `#eaf5f2`, yellow `#ffdf2b`, a long wait `#ff9d7a`, land from `#17424a` to `#76aea2` by height. Dark, because the wall runs all day in a room.
+- **North is on the left at every width.** On a phone the island is a band across the page and each end's words stand over its row.
 - **Riders and seats by the hour are one drawing** (`HoursDrawing.tsx`), not an equation, a chart and a table that say it three times.
 - **On a phone the four places stand at the bottom edge**, on Now, Buses and Trips alike.
-- **A line is made of positions a bus sent.** Where the bus was not seen on this road (a silent tracker, or another street, as in Patong) the line is dotted. When the lines cannot be read again, the time since the last good read is a blank band and the caption says so. On `/opsim/replay` the lines come from the same simulated buses the drawing shows.
-- **Unknown is a word, never 0.** With no tracker answering there is no count of buses. With no record there are no lines and no minutes.
+- **When the record stops answering**, the time since its last good read is a blank band and the sentence says so. On `/opsim/replay` the rows are the simulated day's departures.
+- **Unknown is a word, never 0.** With no tracker answering there is no count of buses. With no record there are no rows and no minutes.
 - **A modelled figure says "by estimate" beside it**, and the page links to its working. Below the first screen a striped panel is modelled and a plain one is measured.
 - **The key counts only the buses on the drawing.** The town and the east coast lie beyond its edge, so the street map's button names how many more there are. The street map opens full screen, with its own layers and base maps.
 - **One family, Kanit**, as on the rider's page.
