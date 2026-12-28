@@ -83,7 +83,7 @@ describe("Study", () => {
     expect(new Set(links.map((a) => a.getAttribute("href"))).size).toBe(WINDOW_DAYS);
     expect(links.at(-1)!.getAttribute("href")).toContain(`date=${yesterday}&line=rawai-airport`);
     expect(screen.getByText("150")).toBeInTheDocument();
-    expect(screen.getByText("over an hour on every one of the 3 days")).toBeInTheDocument();
+    expect(screen.getByText("longer than an hour on every one of the 3 days")).toBeInTheDocument();
   });
 
   it("offers another try when the record of trips does not answer", async () => {

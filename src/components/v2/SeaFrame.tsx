@@ -16,11 +16,13 @@ import "./sea.css";
 
 export type Room = { w: number; h: number; tall: boolean };
 
-export function SeaFrame({ place, title, controls, className, children }: {
+export function SeaFrame({ place, title, controls, picks, className, children }: {
   place: Place;
   /** The page's name, for a reader who hears the page. */
   title: string;
   controls?: ReactNode;
+  /** What the reader may pick on this page. A row of its own, so the menus keep their place. */
+  picks?: ReactNode;
   className?: string;
   children: (room: Room) => ReactNode;
 }) {
@@ -44,6 +46,7 @@ export function SeaFrame({ place, title, controls, className, children }: {
           <MainNav current={place} />
           {controls && <div className="sea__controls">{controls}</div>}
         </header>
+        {picks && <div className="sea__picks">{picks}</div>}
         <main>
           <h1 className="sea__sr">{title}</h1>
           {children(room)}
@@ -53,10 +56,10 @@ export function SeaFrame({ place, title, controls, className, children }: {
   );
 }
 
-/** The four pages of Trips. */
-const TRIPS = [["day", "One day", "/research"], ["weeks", "Four weeks", "/study"], ["road", "The road", "/study/road"], ["walk", "The walk", "/study/walk"]] as const;
+/** The pages of Research. */
+const TRIPS = [["findings", "Findings", "/research"], ["day", "One day", "/research/day"], ["weeks", "Four weeks", "/study"], ["road", "Road", "/study/road"], ["walk", "Walk", "/study/walk"]] as const;
 export const TripsNav = ({ current }: { current: (typeof TRIPS)[number][0] }) => (
-  <nav className="sea__seg" aria-label="Pages of Trips">
+  <nav className="sea__seg" aria-label="Pages of Research">
     {TRIPS.map(([id, label, href]) => <a key={id} href={appPath(href)} aria-current={id === current ? "page" : undefined}>{label}</a>)}
   </nav>
 );

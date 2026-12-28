@@ -72,10 +72,9 @@
 .pd-figure .pd-small { font-size: var(--t-label); }
 .pd-figure .pd-cap { font-size: var(--t-lead); font-weight: 500; }
 
-.pd-run { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.pd-run.is-fwd { stroke: var(--bus); stroke-width: 1.4px; stroke-opacity: 0.85; }
-.pd-run.is-rev { stroke: var(--paper); stroke-width: 1.4px; stroke-opacity: 0.7; }
-.pd-run.is-added { stroke-width: 3.6px; stroke-opacity: 1; }
+.pd-bus rect { fill: var(--paper); fill-opacity: 0.55; }
+.pd-bus.is-added rect { fill: var(--bus); fill-opacity: 1; }
+.pd-bus path { stroke: var(--sea); stroke-width: 2; }
 .pd-carried { fill: var(--bus); }
 .pd-left { fill: var(--warn); }
 .pd-note .pd-lead-note { font-size: var(--t-body); font-weight: 600; fill: var(--warn); stroke: var(--sea); stroke-width: 6px; paint-order: stroke; }
@@ -86,9 +85,7 @@
 .plan__swatch { display: inline-block; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px; flex: none; }
 .plan__swatch--carried { background: var(--bus); }
 .plan__swatch--left { background: var(--warn); }
-.plan__swatch--fwd, .plan__swatch--rev { width: 18px; height: 3px; vertical-align: 4px; }
-.plan__swatch--fwd { background: var(--bus); }
-.plan__swatch--rev { background: var(--paper); }
+.plan__swatch--today { background: var(--paper); opacity: 0.55; }
 
 /* The three answers under the drawing. */
 .plan__answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 36px; border-top: 1px solid var(--line); }

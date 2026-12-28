@@ -1,5 +1,5 @@
 /* Trips, four weeks (/study). The frame, the tables and the marks are in sea.css. */
-.ar-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 28px; padding: 0 var(--gutter); min-height: 44px; font-size: var(--t-lead); }
+.ar-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; flex: 1; gap: 0 28px; margin-left: 10px; min-height: 44px; font-size: var(--t-lead); }
 .ar-when button { min-height: 44px; padding: 0 0 0 20px; text-decoration: underline; text-underline-offset: 0.22em; }
 .ar-when button:first-child { padding-left: 0; }
 .ar-when button:disabled { opacity: 0.4; cursor: default; text-decoration: none; }

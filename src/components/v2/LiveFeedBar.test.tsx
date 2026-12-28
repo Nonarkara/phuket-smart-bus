@@ -17,14 +17,14 @@ describe("LiveFeedBar", () => {
       />
     );
 
-    expect(screen.getByText(/8 buses reporting/i)).toBeInTheDocument();
+    expect(screen.getByText(/8 buses sending/i)).toBeInTheDocument();
     // The basis line names where each number comes from. The record is the
     // day's service — measured, not observed by this tab; demand and riders
     // are still the model, and the bar says so.
-    expect(screen.getByText(/Fleet & positions: GPS/i)).toBeInTheDocument();
-    expect(screen.getByText(/Service: today’s tracker record/i)).toBeInTheDocument();
-    expect(screen.getByText(/Demand, queues & dispatch: model/i)).toBeInTheDocument();
-    expect(screen.getByText(/Riders: not measured, no counter reports/i)).toBeInTheDocument();
+    expect(screen.getByText(/Where the buses are: their own GPS/i)).toBeInTheDocument();
+    expect(screen.getByText(/Trips: today’s tracker record/i)).toBeInTheDocument();
+    expect(screen.getByText(/Riders missed: an estimate from the flights/i)).toBeInTheDocument();
+    expect(screen.getByText(/Riders on board: no counter/i)).toBeInTheDocument();
   });
 
   it("says when a counter does report", () => {
@@ -39,7 +39,7 @@ describe("LiveFeedBar", () => {
         serviceBasis="tracker record unavailable"
       />
     );
-    expect(screen.getByText(/Riders: only where a bus counts them/i)).toBeInTheDocument();
-    expect(screen.getByText(/Service: tracker record unavailable/i)).toBeInTheDocument();
+    expect(screen.getByText(/Riders on board: counted on some buses/i)).toBeInTheDocument();
+    expect(screen.getByText(/Trips: tracker record unavailable/i)).toBeInTheDocument();
   });
 });

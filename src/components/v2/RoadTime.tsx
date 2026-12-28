@@ -74,7 +74,7 @@ export function RoadTime() {
             </details>
             <footer className="sea__foot">
               <p>Everything here was recorded. No rider was counted.</p>
-              <a href={appPath("/research")}>One day at a time</a>
+              <a href={appPath("/research")}>All findings</a>
             </footer>
           </div>
         </>
@@ -218,8 +218,8 @@ function Jam({ way, from, to, title, width }: { way: Way; from: string; to: stri
   );
 }
 
-function JamLines({ leg, width }: { leg: Leg; width: number }) {
-  const H = 190, BASE = H - 26, R = 92, hours = leg.hours.filter((h) => h.now);
+export function JamLines({ leg, width, height: H = 190 }: { leg: Leg; width: number; height?: number }) {
+  const BASE = H - 26, R = 92, hours = leg.hours.filter((h) => h.now);
   const h0 = hours[0]!.hour, h1 = hours.at(-1)!.hour, top = Math.max(...hours.map((h) => h.now!.mid));
   const x = (h: number) => 12 + ((h - h0) / (h1 - h0)) * (width - R - 12), y = (m: number) => BASE - (m / top) * (BASE - 24);
   const path = (key: "now" | "then") => hours.filter((h) => h[key]).map((h, i) => `${i ? "L" : "M"}${x(h.hour).toFixed(1)} ${y(h[key]!.mid).toFixed(1)}`).join("");
@@ -250,8 +250,11 @@ function Waits() {
   );
 }
 
+/** Stops where at least a quarter of the buses left before the printed time, the worst first. */
+export const early = () => (["rev", "fwd"] as const).flatMap((way) => PUNCTUAL.ways[way].stops.slice(0, -1).filter((s) => s.gone >= 0.25 && s.come >= 5).map((s) => ({ way, ...s }))).sort((a, b) => b.gone - a.gone);
+
 function Early() {
-  const rows = (["rev", "fwd"] as const).flatMap((way) => PUNCTUAL.ways[way].stops.slice(0, -1).filter((s) => s.gone >= 0.25 && s.come >= 5).map((s) => ({ way, ...s }))).sort((a, b) => b.gone - a.gone);
+  const rows = early();
   return (
     <section>
       <h2>Stops where the bus often leaves before its printed time</h2>

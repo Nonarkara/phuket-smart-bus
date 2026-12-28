@@ -1,5 +1,5 @@
 /* Trips (/research). The frame, the land and the marks are in sea.css. */
-.rs-day { display: flex; align-items: center; }
+.rs-day { display: flex; align-items: center; margin-left: 10px; }
 .rs-day button { min-width: 44px; min-height: 44px; font-size: var(--t-title); line-height: 1; }
 .rs-day button:disabled { opacity: 0.35; cursor: default; }
 .rs-day input { min-height: 44px; padding-left: 0; color-scheme: dark; }
@@ -28,9 +28,15 @@
 .td-run path.is-silent { stroke-width: 1.7px; stroke-dasharray: 1 6; }
 .td-run path.td-hit { stroke: transparent; stroke-width: 14px; }
 .td.has-focus .td-run:not(.is-picked) { opacity: 0.22; }
+.td.has-example .td-run { opacity: 0.5; }
+.td-example { cursor: pointer; }
+.td-example path { fill: none; stroke: var(--bus); stroke-width: 6; stroke-linejoin: round; stroke-linecap: round; }
+.td-example circle { fill: var(--sea); stroke: var(--bus); stroke-width: 3; }
+.sd .td-example text { font-size: var(--t-lead); font-weight: 600; fill: var(--bus); }
 .td-run.is-picked path:not(.td-hit, .is-silent) { stroke-width: 4.5px; stroke-opacity: 1; }
 .rs.is-tall .td-run path:not(.td-hit, .is-silent) { stroke-width: 1.6px; }
 .rs-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 28px; padding: 6px var(--gutter) 0; font-size: var(--t-label); color: var(--quiet); }
+.rs.is-wide .rs-caption > p { flex: 1; }
 .rs-caption .is-bus { color: var(--bus); }
 .rs-trace-filter { display: flex; align-items: center; gap: 10px; color: var(--paper); }
 .rs-trace-filter select { min-height: 44px; border-bottom: 1px solid var(--quiet); background: var(--sea); }
@@ -38,7 +44,8 @@
 /* The working under it: two columns of plain groups */
 .rs-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 52px 56px; padding: 52px var(--gutter) 40px; font-size: 16px; align-items: start; }
 .rs.is-tall .rs-body { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 32px; }
-.rs-body > :is(.sea__foot, details) { grid-column: 1 / -1; margin-top: 0; }
+.rs-waits { display: grid; gap: 14px; }
+.rs-body > :is(.sea__foot, details, .is-wide) { grid-column: 1 / -1; margin-top: 0; }
 .rs-body h2 { font-size: var(--t-title); font-weight: 500; line-height: 1.2; color: #fff; margin-bottom: 12px; }
 .rs-body ul:not(.rs-trip-key) { display: grid; gap: 8px; max-width: 68ch; }
 .rs-period, .rs-card, .rs-short { min-width: 0; }
@@ -68,8 +75,6 @@
 .rs-trip-key small { display: block; color: var(--quiet); font-size: var(--t-micro); }
 .rs-axis-label { font-size: var(--t-micro); color: var(--quiet); }
 .rs-axis-label--time { text-align: center; }
-.rs-bar { fill: var(--paper); fill-opacity: 0.72; }
-.rs-bar--bunched { fill: var(--warn); fill-opacity: 1; }
 
 .rs-table { width: 100%; border-collapse: collapse; font-size: var(--t-label); }
 .rs-table th { text-align: left; vertical-align: bottom; padding: 8px 12px 8px 0; color: var(--quiet); font-weight: 400; border-bottom: 1px solid var(--quiet); }

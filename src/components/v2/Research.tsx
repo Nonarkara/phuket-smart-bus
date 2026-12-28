@@ -4,7 +4,8 @@ import { AIRPORT_PUBLISHED, publishedRunningByDir } from "../../engine/published
 import type { Departure } from "@shared/research";
 import { appPath, researchPath } from "../../lib/paths";
 import { SeaFrame, TripsNav } from "./SeaFrame";
-import { TripsDrawing, type Wait } from "./TripsDrawing";
+import { clock, exampleOf, TripsDrawing, type Wait } from "./TripsDrawing";
+import { LONG_WAIT, WaitsDrawing } from "./WaitsDrawing";
 import { dirLabel, lineInsight, type SlimDay } from "@shared/insights";
 import "./research.css";
 
@@ -46,8 +47,6 @@ type DayResponse = {
 const BKK_OFFSET_MS = 7 * 3_600_000;
 /** Published PKSB end-to-end running time (timetable effective 16 Jan 2026). Only the Airport line is published. */
 const TIMETABLE_MIN: Record<string, number> = { "rawai-airport": AIRPORT_PUBLISHED.line };
-/** The running time 85% of real trips made — the usual schedule-setting rule. */
-const PLAN_PCTL = 0.85;
 
 const serviceDateNow = () => new Date(Date.now() + BKK_OFFSET_MS - 3 * 3_600_000).toISOString().slice(0, 10);
 /** The archive opens a day here with ?date=. A day that is not one, or has not come yet, opens today. */
@@ -130,7 +129,7 @@ function findings(line: LineDay, date: string): string[] {
     const f = t.filter((x) => x.dir === "fwd").map((x) => x.minutes), r = t.filter((x) => x.dir === "rev").map((x) => x.minutes);
     if (f.length >= 3 && r.length >= 3) {
       const [mf, mr] = [quantile(f, 0.5)!, quantile(r, 0.5)!];
-      if (Math.abs(mf - mr) >= 5) out.push(`Going to ${mf > mr ? line.to : line.from} is the slow way: about ${dur(Math.max(mf, mr))}, against ${dur(Math.min(mf, mr))} the other way.`);
+      if (Math.abs(mf - mr) >= 5) out.push(`The way to ${nameOf(mf > mr ? line.to : line.from)} is the slow one: about ${dur(Math.max(mf, mr))}, against ${dur(Math.min(mf, mr))} the other way.`);
     }
   }
   const byHour = new Map<number, number[]>();
@@ -147,8 +146,8 @@ function findings(line: LineDay, date: string): string[] {
     const { gaps, usual, bunched } = departures(line, d, date);
     if (usual === null || gaps.length < 3) continue;
     const worst = gaps.reduce((a, b) => (b.gap > a.gap ? b : a));
-    const where = d === "lap" ? "On the loop" : `Leaving ${d === "fwd" ? line.from : line.to}`;
-    out.push(`${where}, a bus left about every ${Math.round(usual)} min; the longest wait was ${Math.round(worst.gap)} min, until ${hhmm(worst.at)}.${bunched ? ` ${bunched} ${bunched === 1 ? "time" : "times"} a bus left right behind another.` : ""}`);
+    const where = d === "lap" ? "On the loop" : `From ${nameOf(d === "fwd" ? line.from : line.to)}`;
+    out.push(`${where}, a bus left about every ${Math.round(usual)} min; the longest wait was ${Math.round(worst.gap)} min, until ${hhmm(worst.at)}.${bunched ? ` ${bunched === 1 ? "Once" : `${bunched} times`} a bus left right behind another.` : ""}`);
   }
   return out;
 }
@@ -215,46 +214,19 @@ function TripTimes({ line, date }: { line: LineDay; date: string }) {
   );
 }
 
-// ── chart: how long people waited ──────────────────────────────────────────
-function Waits({ line, date }: { line: LineDay; date: string }) {
-  const { ref, w, em } = useBox(300);
-  const rows = dirsOf(line).map((d) => ({ d, ...departures(line, d, date) }));
-  const maxGap = Math.max(30, ...rows.flatMap((r) => r.gaps.map((g) => g.gap)));
-  const rowH = 7 * em, L = 0.5 * em, R = 0.5 * em, top = 1.6 * em;
-  const x0 = 5 * 60, x1 = 25 * 60;
-  const sx = (m: number) => L + ((m - x0) / (x1 - x0)) * (w - L - R);
-  const H = rows.length * (rowH + top) + 2 * em;
-  const barW = Math.max(3, 0.45 * em);
+// ── how long people waited, as blocks on a clock (the drawing of Now) ──────
+function Waits({ line, date, width }: { line: LineDay; date: string; width: number }) {
+  const rows = dirsOf(line).map((dir) => ({ dir, ...departures(line, dir, date) })).filter((r) => r.deps.length > 1);
+  const all = rows.flatMap((r) => r.deps);
+  if (all.length === 0) return null;
+  const from = Math.floor(Math.min(...all) / 60) * 60, to = Math.ceil(Math.max(...all) / 60) * 60;
+  const scale = Math.max(90, ...rows.flatMap((r) => r.gaps.map((g) => g.gap)));
   return (
-    <div ref={ref} className="rs-scroll" tabIndex={0} role="region" aria-label="Departure interval plot">
-      <svg className="rs-chart" width={w} height={H} viewBox={`0 0 ${w} ${H}`} role="img" aria-label="Minutes between departures">
-        {rows.map((r, ri) => {
-          const base = ri * (rowH + top) + top + rowH;
-          const sh = (g: number) => (g / maxGap) * rowH;
-          return (
-            <g key={r.d}>
-              <text x={L} y={base - rowH - 0.5 * em} className="rs-axis rs-axis--strong">
-                {r.d === "lap" ? "Round the loop" : `Leaving ${r.d === "fwd" ? line.from : line.to}`}
-                {r.usual !== null ? ` — usually ${Math.round(r.usual)} min between buses` : ""}
-              </text>
-              <line x1={L} x2={w - R} y1={base} y2={base} className="rs-grid" />
-              {r.usual !== null && <line x1={L} x2={w - R} y1={base - sh(r.usual)} y2={base - sh(r.usual)} className="rs-timetable" />}
-              {r.gaps.map((g, i) => {
-                const bunched = r.usual !== null && g.gap < r.usual / 3;
-                return (
-                  <rect key={i} x={sx(g.at) - barW / 2} y={base - sh(g.gap)} width={barW} height={Math.max(1, sh(g.gap))}
-                    className={bunched ? "rs-bar rs-bar--bunched" : "rs-bar"}>
-                    <title>{`Bus at ${hhmm(g.at)} came ${Math.round(g.gap)} min after the one before${bunched ? " — bunched" : ""}`}</title>
-                  </rect>
-                );
-              })}
-            </g>
-          );
-        })}
-        {[6, 9, 12, 15, 18, 21, 24].map((h) => (
-          <text key={h} x={sx(h * 60)} y={H - 0.4 * em} textAnchor="middle" className="rs-axis">{hhmm(h * 60)}</text>
-        ))}
-      </svg>
+    <div className="rs-waits">
+      {rows.map((r) => (
+        <WaitsDrawing key={r.dir} title={r.dir === "lap" ? "Round the loop" : `From ${nameOf(r.dir === "fwd" ? line.from : line.to)}`} way={r.dir === "rev" ? "rev" : "fwd"}
+          day={{ departed: r.deps, unseen: [], due: [], waiting: false }} width={width} height={170} from={from} to={to} now={null} scale={scale} upTo={null} />
+      ))}
     </div>
   );
 }
@@ -311,6 +283,7 @@ export function Research() {
   };
   const step = (days: number) => change(new Date(Date.parse(`${date}T12:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10));
   const isToday = date === serviceDateNow();
+  const example = useMemo(() => (line ? exampleOf(line, date) : null), [line, date]);
   const longest = useMemo<(Wait & { usual: number; last: number })[]>(() => (line ? dirsOf(line).flatMap((dir) => {
     const { gaps, usual, deps } = departures(line, dir, date);
     if (usual === null || gaps.length < 3) return [];
@@ -318,7 +291,7 @@ export function Research() {
     return [{ dir, from: worst.at - worst.gap, to: worst.at, usual, last: deps.length }];
   }) : []), [line, date]);
 
-  const controls = (
+  const picks = (
     <>
       {data && data.lines.length > 0 && (
         <div className="sea__seg" role="group" aria-label="Line">
@@ -332,15 +305,14 @@ export function Research() {
         <button type="button" onClick={() => step(-1)} aria-label="The day before">‹</button>
         <button type="button" onClick={() => step(1)} disabled={isToday} aria-label="The day after">›</button>
       </div>
-      <TripsNav current="day" />
     </>
   );
 
   return (
-    <SeaFrame place="trips" title={`Trips: how the buses ran on ${longDate(date)}`} className="rs" controls={controls}>
+    <SeaFrame place="trips" title={`Research: how the buses ran on ${longDate(date)}`} className="rs" controls={<TripsNav current="day" />} picks={picks}>
       {(room) => {
         const words = room.tall ? 0 : 258;
-        const h = room.tall ? 520 : Math.max(520, room.h - 58 - 66);
+        const h = room.tall ? 520 : Math.max(520, room.h - 58 - 44 - 52);
         const ends = longest.map((g) => (
           <EndWords key={g.dir} at={g.dir === "lap" ? "on the loop" : g.dir === "fwd" ? `from ${END_NAME[line!.from] ?? line!.from}` : `from ${END_NAME[line!.to] ?? line!.to}`} wait={g} />
         ));
@@ -353,8 +325,8 @@ export function Research() {
                 <button type="button" onClick={() => { setRecord(null); setRetry((attempt) => attempt + 1); }}>Try again</button>
               </div>
             )}
-            {data && data.fixes === 0 && <p className="rs-record-state">No tracker fixes are available for this service day.</p>}
-            {data && data.fixes > 0 && !line && <p className="rs-record-state">This record contains fixes that could not be assigned to a line.</p>}
+            {data && data.fixes === 0 && <p className="rs-record-state">No position was recorded on this day.</p>}
+            {data && data.fixes > 0 && !line && <p className="rs-record-state">Positions were recorded on this day, but none that belongs to a line.</p>}
 
         {line && data && data.fixes > 0 && (
           <>
@@ -366,11 +338,12 @@ export function Research() {
               {line.trips.length + (line.departures?.length ?? 0) === 0
                 ? <p className="rs-record-state">No {word} on this line was recorded {isToday ? "yet today" : "that day"}.</p>
                 : <TripsDrawing line={line} date={date} w={room.w} h={h} words={words} tall={room.tall} focus={focus} onFocus={(p) => setFocus((f) => (f === p ? null : p))}
-                    waits={longest} nowMin={isToday ? bkkMin(Date.now(), date) : null} label={`Every bus on ${line.name}, ${longDate(date)}`} />}
+                    waits={longest} example={example} nowMin={isToday ? bkkMin(Date.now(), date) : null} label={`Every bus on ${line.name}, ${longDate(date)}`} />}
             </section>
             <div className="rs-caption">
               <p>
-                Each line is one bus. {line.loop ? "" : <><b className="is-bus">Yellow</b> goes to {line.to}, white to {line.from}. </>}A steep line is a fast bus, a wide gap is a long wait, dots are a silent tracker.
+                {example && !focus ? <>Read <b className="is-bus">the thick line</b>: this bus left {nameOf(example.at[0]!.name)} at {clock(example.at[0]!.min)}{example.at.length > 2 && <>, was in Patong at {clock(example.at[1]!.min)}</>} and reached {nameOf(example.at.at(-1)!.name)} at {clock(example.at.at(-1)!.min)}. </> : <>Each line is one bus. </>}
+                {line.loop ? "" : <><b className="is-bus">Yellow</b> goes to {nameOf(line.to)}, white to {nameOf(line.from)}. </>}Lines far apart are a long wait. Dots: a silent tracker.
                 {!data.finished && <span role="status"> Still recording.</span>}
               </p>
               {line.buses.length > 0 && (
@@ -384,6 +357,11 @@ export function Research() {
             </div>
 
             <div className="rs-body">
+            <section className="is-wide">
+              <h2>How long people waited between two buses</h2>
+              <p className="rs-hint">Each block is a wait: bigger is longer. Salmon is over {LONG_WAIT} minutes. The marks under it are the buses that left.</p>
+              <Waits line={line} date={date} width={room.w - (room.tall ? 40 : 56)} />
+            </section>
             <section className="rs-short" aria-label="In short">
               <h2>{longDate(date)}, in short</h2>
               <ul>{said.map((item, index) => <li key={index}>{item}</li>)}</ul>
@@ -395,7 +373,7 @@ export function Research() {
                   <h2>How long each {word} took</h2>
                   <TripTimes line={line} date={date} />
                   <details className="rs-trip-data">
-                    <summary>Read the {word} data ({line.trips.length})</summary>
+                    <summary>Every {word} as a table ({line.trips.length})</summary>
                     <table className="rs-table rs-table--trips">
                       <caption className="sr-only">Recorded {word}s on {line.name}, {longDate(date)}. Times are in Bangkok time.</caption>
                       <thead><tr><th scope="col">Bus</th><th scope="col">Way</th><th scope="col">Left</th><th scope="col">Arrived</th><th scope="col" className="rs-num">Took</th></tr></thead>
@@ -408,22 +386,11 @@ export function Research() {
                   </details>
                 </section>
 
-                <section className="rs-card">
-                  <h2>Time between recorded departures</h2>
-                  <p className="rs-hint">Each bar shows the minutes since the previous recorded departure. Amber marks buses that left close together. The dashed line shows the median gap.</p>
-                  <Waits line={line} date={date} />
-                </section>
-
-                <section className="rs-card">
-                  <h2>What the timetable should say</h2>
-                  <p className="rs-hint">For each hour a bus leaves: how long it usually took, and the time to plan for — the time 85% of real {word}s made. One day is a sample; a month makes a timetable.</p>
-                  <PlanTable line={line} date={date} />
-                </section>
               </>
             )}
 
             <details className="rs-more">
-              <summary>Minutes from the terminal to each stop</summary>
+              <summary>How many minutes to each stop</summary>
               <StopProfile line={line} date={date} />
             </details>
             <WeekView key={`${date}:${line.routeId}`} routeId={line.routeId} name={line.name} loop={line.loop} date={date} />
@@ -441,7 +408,7 @@ export function Research() {
             </details>
             <footer className="sea__foot">
               <p>Only complete trips are timed. A bus whose tracker goes silent on the way leaves no trip.</p>
-              <a href={appPath("/study")}>Four weeks at a time</a>
+              <a href={appPath("/research")}>All findings</a>
             </footer>
             </div>
           </>
@@ -454,6 +421,7 @@ export function Research() {
 }
 
 const END_NAME: Record<string, string> = { Airport: "the airport" };
+const nameOf = (end: string) => END_NAME[end] ?? end;
 const SHORT_NAME: Record<string, string> = { "rawai-airport": "Airport line", "patong-old-bus-station": "Patong line", "dragon-line": "Dragon line" };
 
 /** The longest wait at one end of the line, in the largest type on the page. */
@@ -488,12 +456,12 @@ function PeriodView({ routeId, name, from, to, loop }: { routeId: string; name: 
   const cell = (dir: string, hour: number) => ins.byHour.find((h) => h.dir === dir && h.hour === hour);
   return (
     <section className="rs-period" aria-label={`What ${ins.days} days of GPS show`}>
-      <h2>What {ins.days} days of GPS show — {name}</h2>
+      <h2>What {ins.days} days together show</h2>
       <ul>{ins.sentences.map((x, i) => <li key={i}>{x}</li>)}</ul>
       <details className="rs-period__plan">
-        <summary>A timetable these buses can keep — running time by the hour they leave</summary>
+        <summary>A timetable these buses can keep, hour by hour</summary>
         <p className="rs-hint">
-          Pooled over {ins.days} days ({ins.trips} {word}s). "Usually" is the median; "plan for" is the time 85% of real {word}s made.
+          Pooled over {ins.days} days ({ins.trips} {word}s). “Usually” is the middle {word}. “Plan for” is a time that 85 {word}s in 100 kept.
           Hours with fewer than 3 {word}s are left out.
         </p>
         <div className="rs-scroll">
@@ -574,37 +542,6 @@ function WeekView({ routeId, name, loop, date }: { routeId: string; name: string
         </table>
       </div>
     </section>
-  );
-}
-
-function PlanTable({ line, date }: { line: LineDay; date: string }) {
-  const dirs = dirsOf(line);
-  const hours = Array.from({ length: 21 }, (_, i) => i + 4);
-  const cell = (d: Trip["dir"], h: number) => line.trips.filter((t) => t.dir === d && Math.floor(bkkMin(t.departMs, date) / 60) === h).map((t) => t.minutes);
-  return (
-    <div className="rs-scroll">
-      <table className="rs-table">
-        <thead>
-          <tr><th>Leaving at</th>{dirs.map((d) => <th key={d} colSpan={2} className="rs-num">{dirName(line, d)}</th>)}</tr>
-          <tr><th />{dirs.flatMap((d) => [<th key={`${d}u`} className="rs-num">usually took</th>, <th key={`${d}p`} className="rs-num">plan for</th>])}</tr>
-        </thead>
-        <tbody>
-          {hours.map((h) => {
-            const cells = dirs.map((d) => cell(d, h));
-            if (cells.every((c) => c.length === 0)) return null;
-            return (
-              <tr key={h}>
-                <td>{hhmm(h * 60)}</td>
-                {cells.flatMap((c, i) => [
-                  <td key={`${i}u`} className="rs-num">{c.length ? `${dur(quantile(c, 0.5))}${c.length > 1 ? ` (${c.length})` : ""}` : "—"}</td>,
-                  <td key={`${i}p`} className="rs-num"><strong>{c.length >= 3 ? dur(quantile(c, PLAN_PCTL)) : c.length ? <span className="rs-few">needs 3+</span> : "—"}</strong></td>,
-                ])}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
   );
 }
 

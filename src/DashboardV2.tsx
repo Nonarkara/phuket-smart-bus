@@ -526,7 +526,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
           }
         >
           {nowLive && (
-            <Evidence id="airport-record" title="Airport line, plan against record" size="wide">
+            <Evidence id="airport-record" title="The airport line today, against its timetable" size="wide">
               <LiveServiceBlock service={nowLive.service} status={nowLive.record} error={service.error} />
               <LiveTotals live={nowLive} />
             </Evidence>

@@ -578,7 +578,7 @@ function Beyond({ plan, added, chosen }: { plan: Plan; added: number; chosen: Ca
         </table>
       </div>
       <p className="os-prose is-quiet">
-        For a green or sustainability-linked loan the proof already exists for one half: every trip is recorded from the buses’ own trackers, on <a href={appPath("/research")}>Trips</a>. Riders carried still need counters. Taxi drivers lose the fares that riders save, and this page does not weigh that.
+        For a green or sustainability-linked loan the proof already exists for one half: every trip is recorded from the buses’ own trackers, on <a href={appPath("/research")}>Research</a>. Riders carried still need counters. Taxi drivers lose the fares that riders save, and this page does not weigh that.
       </p>
     </section>
   );

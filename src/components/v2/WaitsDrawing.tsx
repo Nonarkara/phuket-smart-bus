@@ -6,6 +6,7 @@
  */
 import type { ReactNode } from "react";
 import { ems } from "../passenger/view";
+import "./waits.css";
 
 export type EndDay = {
   /** Minutes of the service day, in order. */
@@ -48,7 +49,8 @@ export function WaitsDrawing({ title, way, day, width, height, from, to, now, sc
   /** The hours drawn, in minutes of the service day; the same for both ends. */
   from: number;
   to: number;
-  now: number;
+  /** The minute it is now; null for a day that is over. */
+  now: number | null;
   /** The wait that fills the height; the same for both ends. */
   scale: number;
   /** The record is known up to this minute; null = up to now. */
@@ -60,11 +62,11 @@ export function WaitsDrawing({ title, way, day, width, height, from, to, now, sc
   const full = base - TITLE - LABEL;
   const pace = width / (to - from);
   const x = (m: number) => (m - from) * pace;
-  const known = upTo ?? now;
+  const known = upTo ?? now ?? Infinity;
   const left = day.departed.filter((m) => m <= known);
   const last = left.at(-1);
   const waits = left.slice(1).map((m, i) => ({ from: left[i]!, to: m, running: false }));
-  if (day.waiting && upTo === null && last !== undefined && now - last >= 1) waits.push({ from: last, to: now, running: true });
+  if (day.waiting && upTo === null && now !== null && last !== undefined && now - last >= 1) waits.push({ from: last, to: now, running: true });
   const longest = Math.max(0, ...waits.map((g) => g.to - g.from));
   const size = markSize(width, from, to);
   // Ordinary waits are about half an hour. Where that is too narrow for its figure, only the long waits carry one.
@@ -72,7 +74,7 @@ export function WaitsDrawing({ title, way, day, width, height, from, to, now, sc
   const every = pace * 60 >= 30 ? 1 : pace * 60 >= 15 ? 2 : 3;
   const hours: number[] = [];
   for (let m = Math.ceil(from / 60) * 60; m <= to; m += 60) if ((m / 60) % every === 0) hours.push(m);
-  const nowX = x(Math.min(now, to));
+  const nowX = now === null ? null : x(Math.min(now, to));
   const label = note ? `${title}: no waits to show` : `${title}: ${left.length} buses left${longest ? `, longest wait ${Math.round(longest)} minutes` : ""}`;
 
   return (
@@ -81,7 +83,7 @@ export function WaitsDrawing({ title, way, day, width, height, from, to, now, sc
       {hours.map((m) => (
         <g key={m}>
           <path className="wd-grid" d={`M${x(m)} ${TITLE + 6}V${base}`} />
-          {Math.abs(x(m) - nowX) > 34 && (
+          {(nowX === null || Math.abs(x(m) - nowX) > 34) && (
             <text className="wd-hour" x={x(m)} y={height - 6} textAnchor={x(m) < 10 ? "start" : x(m) > width - 10 ? "end" : "middle"}>{String((m / 60) % 24).padStart(2, "0")}</text>
           )}
         </g>
@@ -112,12 +114,12 @@ export function WaitsDrawing({ title, way, day, width, height, from, to, now, sc
             {upTo === null && day.due.map((m) => <BusMark key={`d${m}`} x={x(m)} size={size} hollow />)}
             {left.map((m, i) => <BusMark key={`${m} ${i}`} x={x(m)} size={size} />)}
           </g>
-          {upTo !== null && <rect className="wd-unread" x={x(upTo)} y={TITLE + 6} width={Math.max(0, nowX - x(upTo))} height={base - TITLE - 6} />}
+          {upTo !== null && nowX !== null && <rect className="wd-unread" x={x(upTo)} y={TITLE + 6} width={Math.max(0, nowX - x(upTo))} height={base - TITLE - 6} />}
         </>
       )}
       <path className="wd-base" d={`M0 ${base}H${width}`} />
-      <path className="wd-now" d={`M${nowX} ${TITLE + 6}V${base + 18}`} />
-      <text className="wd-hour is-now" x={Math.max(14, Math.min(width - 14, nowX))} y={height - 6} textAnchor="middle">now</text>
+      {nowX !== null && <path className="wd-now" d={`M${nowX} ${TITLE + 6}V${base + 18}`} />}
+      {nowX !== null && <text className="wd-hour is-now" x={Math.max(14, Math.min(width - 14, nowX))} y={height - 6} textAnchor="middle">now</text>}
       {note && <foreignObject x="0" y={TITLE + 14} width={width} height={Math.max(0, base - TITLE - 14)}>{note}</foreignObject>}
     </svg>
   );
