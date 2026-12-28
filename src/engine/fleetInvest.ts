@@ -323,6 +323,35 @@ export function profitOf(i: Inputs, c: Case): Profit {
   return { sofar, month, roundTrips: month === null ? null : (roundTripsPerYear * month) / 12, roundTripsPerYear };
 }
 
+/** What one more bus changes over the years a bus lasts. */
+export type OneMore = {
+  /** 1 is the first bus added. */
+  n: number;
+  riders: number;
+  /** Its share of the price, after any grant. */
+  price: number;
+  /** The price, driving it, interest and tax. */
+  spent: number;
+  back: number;
+  /** Back less spent. The rows add up to the ten-year chart. */
+  left: number;
+};
+/** Each added bus on its own: everything spent and earned with it, less the same without it. */
+export function oneMore(i: Inputs, cases: Case[]): OneMore[] {
+  const ends = cases.map((c) => profitOf(i, c).sofar.at(-1)!);
+  return cases.slice(1).map((c, k) => {
+    const [without, end] = [ends[k]!, ends[k + 1]!];
+    const spent = end.total - without.total;
+    const back = end.fares - without.fares;
+    return { n: c.added, riders: c.ridersPerDay - cases[k]!.ridersPerDay, price: end.spent.purchase - without.spent.purchase, spent, back, left: back - spent };
+  });
+}
+/** Add buses until the next one would bring back less than it costs. */
+export const stopAt = (rows: OneMore[]) => {
+  const first = rows.findIndex((r) => r.left < 0);
+  return first < 0 ? rows.length : first;
+};
+
 // ── the lender's side ─────────────────────────────────────────────────────
 
 export type LenderId = "small" | "big" | "development";
