@@ -218,8 +218,8 @@ export function PlanWide({ d, width, height, mode, label }: { d: PlanSummary; wi
     <svg className="pd" width={width} height={bottom + 14} role="img" aria-label={label} style={{ overflow: wall ? "hidden" : "visible" }}>
       <Island view={view} width={width} height={bandH} clipLeft={wall ? undefined : air.x - 18} />
 
-      <Figure x={wall ? 44 : 20} y={figTop} anchor="start" n={d.endTotals.in.missed.central} band={d.endTotals.in.missed} caption="riders missed|at the airport" tone="yellow" big={big} />
-      <Figure x={width - (wall ? 44 : 20)} y={figTop} anchor="end" n={d.endTotals.out.missed.central} band={d.endTotals.out.missed} caption="riders who cannot|reach the airport" tone="paper" big={big} />
+      <Figure x={wall ? 44 : 20} y={figTop} anchor="start" n={d.endTotals.in.missed.central} band={d.endTotals.in.missed} caption="riders missed|leaving the airport" tone="yellow" big={big} />
+      <Figure x={width - (wall ? 44 : 20)} y={figTop} anchor="end" n={d.endTotals.out.missed.central} band={d.endTotals.out.missed} caption="riders missed|going to the airport" tone="paper" big={big} />
 
       {places.map((p) => (
         <g key={p.name}>
@@ -239,8 +239,8 @@ export function PlanWide({ d, width, height, mode, label }: { d: PlanSummary; wi
 
       {note && (
         <g className="pd-note" transform={`translate(${air.x + 28} ${y(1.2 * 60)})`}>
-          <text className="pd-lead-note">{wrap(note.first, noteW, 17).map((l, i) => <tspan key={l} x="0" dy={i ? 21 : 0}>{l}</tspan>)}</text>
-          <text className="pd-body" y={wrap(note.first, noteW, 17).length * 21 + 2}>{wrap(note.second, noteW, 17).map((l, i) => <tspan key={l} x="0" dy={i ? 21 : 0}>{l}</tspan>)}</text>
+          <text className="pd-lead-note">{wrap(note.first, noteW, 17).map((l, i) => <tspan key={l} x="0" dy={i ? 21 : 0}>{`${l} `}</tspan>)}</text>
+          <text className="pd-body" y={wrap(note.first, noteW, 17).length * 21 + 2}>{wrap(note.second, noteW, 17).map((l, i) => <tspan key={l} x="0" dy={i ? 21 : 0}>{`${l} `}</tspan>)}</text>
         </g>
       )}
 
@@ -291,8 +291,8 @@ export function TallChart({ d, width, label }: { d: PlanSummary; width: number; 
   const y = (m: number) => top + (m / 60) * rh;
   return (
     <svg className="pd" width={width} height={bottom + 8} role="img" aria-label={label}>
-      <Figure x={0} y={8} anchor="start" n={d.endTotals.in.missed.central} band={d.endTotals.in.missed} caption="riders missed at the airport" tone="yellow" big={big} tall />
-      <Figure x={0} y={8 + figH + 14} anchor="start" n={d.endTotals.out.missed.central} band={d.endTotals.out.missed} caption="riders who cannot reach the airport" tone="paper" big={big} tall />
+      <Figure x={0} y={8} anchor="start" n={d.endTotals.in.missed.central} band={d.endTotals.in.missed} caption="riders missed leaving the airport" tone="yellow" big={big} tall />
+      <Figure x={0} y={8 + figH + 14} anchor="start" n={d.endTotals.out.missed.central} band={d.endTotals.out.missed} caption="riders missed going to the airport" tone="paper" big={big} tall />
       <text className="pd-place" x={0} y={headY + 8}>Hour by hour</text>
       <text className="pd-small is-dim" x={cx - 24} y={top - 8} textAnchor="end">airport</text>
       <text className="pd-small is-dim" x={cx + 24} y={top - 8} textAnchor="start">Rawai</text>

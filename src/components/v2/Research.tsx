@@ -358,8 +358,8 @@ export function Research() {
 
             <div className="rs-body">
             <section className="is-wide">
-              <h2>How long people waited between two buses</h2>
-              <p className="rs-hint">Each block is a wait: bigger is longer. Salmon is over {LONG_WAIT} minutes. The marks under it are the buses that left.</p>
+              <h2>The time between two buses</h2>
+              <p className="rs-hint">Each block is the time from one bus to the next, the longest anybody waited for it: bigger is longer. Salmon is over {LONG_WAIT} minutes. The marks under it are the buses that left.</p>
               <Waits line={line} date={date} width={room.w - (room.tall ? 40 : 56)} />
             </section>
             <section className="rs-short" aria-label="In short">
@@ -432,7 +432,7 @@ function EndWords({ at, wait }: { at: string; wait: Wait & { usual: number } }) 
       <p><b>min was the longest wait</b></p>
       <p><b>{at}</b></p>
       <p>{hhmm(wait.from)} to {hhmm(wait.to)}</p>
-      <p className="is-quiet">usually {Math.round(wait.usual)} min</p>
+      <p className="is-quiet">a bus left about every {Math.round(wait.usual)} min</p>
     </div>
   );
 }

@@ -359,6 +359,7 @@ Asked for by Non on 2026-12-28: "Make sure the research section is rich and acce
 - **What nobody knows yet stands on the page**, before the method, and so does the data to take away.
 - **The figures of the wait come from the last four weeks and change each day**; the road's come from a named, fixed count. A finding that did not load says so and the others stand.
 - **Only recorded figures.** Estimates of riders and money belong to the simulator.
+- **Every drawing says what it draws in one line above it.** A "wait" is what a rider waits; the time from one bus to the next says so.
 - **An empty place in the grid of departures is "not seen"**, never "did not run".
 
 ## The pages behind the places
@@ -482,7 +483,8 @@ Asked for by the owner on 2026-12-24, and again the same evening: the layout of 
 
 - **Laid out like Now**: the island above, the graph under it, one yellow figure at each end. At the airport's end the fleet, at Rawai's end the money left after the buses' ten years.
 - **Red, like the ฿100 note that is the fare**, so nobody takes it for Now: ground `#450f20`, words `#fff0e8`, savings and CO₂ `#8fe0c0`, a warning `#ffa877`. Yellow keeps its job: the bus, its fares and the figure that matters. Declared on `.is-sim`, shared by every page of the simulator.
-- **The first screen answers "what does one more bus cost, and what comes back?"** (Non, 2026-12-28; waiting for the owner's yes). One sentence with both figures, then a pair for each added bus: everything spent on it beside everything its riders pay, over the years it lasts, with what is left on top. Pairs not chosen are outlines; a loss is salmon. The figures at each end are the fleet and what all the added buses leave.
+- **The first screen answers "what does one more bus cost, and what comes back?"** (Non, 2026-12-28; live with the owner's yes). One sentence with both figures, then a pair for each added bus: everything spent on it beside everything its riders pay, over the years it lasts, with what is left on top. Pairs not chosen are outlines; a loss is salmon. The figures at each end are the fleet and what all the added buses leave.
+- **The sentence says over how many years**, equal pairs say why they are equal, and the result with half the riders stands in full words under the total. On a phone the pairs come first and the slider directly under them.
 - **"Find the right number" shows the computer working**: it adds buses one by one, tries the one that would lose money and steps back. It runs only when pressed, and goes straight to the answer for a reader who asked for less motion.
 - **The hours are really searched, in the reader's browser** (`addBuses`), on one modelled Thursday. Each tick is a departure tried, brighter for more people picked up; salmon is people at the airport no bus carries; the outline is before any bus was added. Hours without a flight list say "No flight data".
 - **What is left is worked out from the figures as printed**, so a reader's own sum agrees.

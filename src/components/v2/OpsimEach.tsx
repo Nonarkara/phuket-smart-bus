@@ -17,7 +17,7 @@ import { COST_INK } from "./OpsimMoney";
 /** Million baht to one decimal, with its sign. */
 export const gain = (n: number) => { const v = Math.round(n / 1e5) / 10; return `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`; };
 
-const tenth = (n: number) => Math.round(n / 1e5) * 1e5;
+export const tenth = (n: number) => Math.round(n / 1e5) * 1e5;
 /** What is left, worked out from the two figures as they are printed, so a reader's own sum agrees. */
 export const leftOf = (r: { back: number; spent: number }) => tenth(r.back) - tenth(r.spent);
 

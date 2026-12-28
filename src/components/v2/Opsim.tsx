@@ -19,7 +19,8 @@ import { AIRPORT_PUBLISHED } from "../../engine/publishedRunning";
 import { hhmm } from "@shared/insights";
 import { appPath } from "../../lib/paths";
 import { BusColumns, RoadBand } from "./OpsimDrawing";
-import { gain, leftOf, MoneyPairs, SearchDay, searchTo } from "./OpsimEach";
+import { gain, leftOf, MoneyPairs, SearchDay, searchTo, tenth } from "./OpsimEach";
+import { ROUND_TRIPS_PER_BUS } from "../../engine/fleetCurve";
 import { COST_INK, COST_NAMES, MoneyChart } from "./OpsimMoney";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "@fontsource/kanit/thai-500.css";
@@ -203,15 +204,17 @@ function Page({ w, h, tall }: Room) {
       <p className="is-quiet">by estimate</p>
     </div>
   );
+  const picker = <BusPicker added={added} onChange={pick} />;
+  const find = <button type="button" className="os-play" onClick={playing ? halt : play}>{playing ? "Stop" : "Find the right number"}</button>;
   const start = (
     <section className="os-end" aria-label="The buses">
       <span className="sea__figure">{FLEET_TODAY + added}</span>
       <p><b>buses on the airport line</b></p>
       <p className="is-quiet">{added ? `${added} more than today’s ${FLEET_TODAY}` : "what today’s timetable needs"}</p>
-      <BusPicker added={added} onChange={pick} />
+      {!tall && picker}
       {added > 0 && <p><b>{million(chosen.capital)}</b> to buy them</p>}
       {added > 0 && <p className="is-quiet">loan {million(chosen.loan)}, own money {million(chosen.ownMoney)}{chosen.grant > 0 && `, grant ${million(chosen.grant)} never paid back`}</p>}
-      <button type="button" className="os-play" onClick={playing ? halt : play}>{playing ? "Stop" : "Find the right number"}</button>
+      {!tall && find}
     </section>
   );
   const finish = (
@@ -224,7 +227,7 @@ function Page({ w, h, tall }: Room) {
       </div>
     </section>
   );
-  const each = (cw: number, pairs: number, day: number) => (
+  const money = (cw: number, pairs: number) => (
     <div className="os-each">
       <Sum rows={rows} added={added} stop={stop} i={slow} playing={playing} />
       <MoneyPairs rows={rows} added={added} years={slow.busYears} width={cw} height={pairs} onPick={pick} />
@@ -234,8 +237,12 @@ function Page({ w, h, tall }: Room) {
         <span><i style={{ background: COST_INK.repairs }} />running, interest, tax</span>
         <span><i />fares</span>
       </p>
+    </div>
+  );
+  const hours = (cw: number, day: number) => (
+    <div className="os-each">
       <h2 className="os-how">How the computer picks its hours</h2>
-      <p>{tries(steps)}</p>
+      <p>{tries(steps, slow.power)}</p>
       <SearchDay steps={steps} width={cw} height={day} />
       <p className="os-key"><span><i className="is-missed" />people at the airport no bus carries, by the hour, on a modelled Thursday</span><span><i className="is-was" />before any bus is added</span></p>
     </div>
@@ -246,9 +253,11 @@ function Page({ w, h, tall }: Room) {
     <>
       {tall ? (
         <div className="os-top is-tall">
-          {start}
-          {each(inner, 250, 150)}
+          {money(inner, 220)}
+          <section className="os-end" aria-label="How many buses">{picker}{find}</section>
           {finish}
+          {start}
+          {hours(inner, 150)}
           {chair}
           <div className="os-road-of">{road(w, 170, 48, 48, 12)}</div>
           <div className="os-pair">{riders(from, "from the airport")}{riders(chosen.ridersPerDay - from, "to the airport")}</div>
@@ -262,7 +271,7 @@ function Page({ w, h, tall }: Room) {
           </div>
           <div className="os-row" style={{ gridTemplateColumns: `${side - 28}px minmax(0, 1fr) ${side - 28}px`, columnGap: 36 }}>
             {start}
-            {each(w - gutter * 2 - (side - 28) * 2 - 72, Math.round(Math.max(200, Math.min(300, h - 58 - bandH - 366))), 138)}
+            <div className="os-mid">{money(w - gutter * 2 - (side - 28) * 2 - 72, Math.round(Math.max(170, Math.min(300, h - 58 - bandH - 416))))}{hours(w - gutter * 2 - (side - 28) * 2 - 72, 138)}</div>
             {finish}
           </div>
           {chair}
@@ -315,13 +324,18 @@ function Sum({ rows, added, stop, i, playing }: { rows: OneMore[]; added: number
   const now = rows[Math.max(0, added - 1)]!;
   const next = rows[added];
   const left = leftOf(now);
+  // The first buses are often alike. Say why, or the equal columns look like a mistake.
+  const alike = rows.findIndex((r) => Math.abs(r.riders - rows[0]!.riders) > 0.5);
+  const full = rows[0]!.riders / SEATS_OF[i.power];
+  const whole = alike > 1 && added > 1 && added <= alike && Math.abs(full - Math.round(full)) < 0.03 && full >= 1;
   return (
     <div className="os-sum" aria-live={playing ? "off" : "polite"}>
-      <h2>The {now.n === 1 ? "first" : nth(now.n)} added bus {added ? "costs" : "would cost"} <b>{million(now.spent)}</b> and {added ? "brings" : "bring"} back <b className="is-money">{now.back < 5e4 ? "nothing" : million(now.back)}</b>.</h2>
+      <h2>Over {i.busYears} years, the {now.n === 1 ? "first" : nth(now.n)} added bus {added ? "costs" : "would cost"} <b>{million(now.spent)}</b> and {added ? "brings" : "bring"} back <b className="is-money">{now.back < 5e4 ? "nothing" : million(now.back)}</b>.</h2>
       <p>
         {i.rampMonths === 0 && <>About {Math.round(now.riders)} more riders a day × ฿{i.fare} × {i.daysPerYear} days × {i.busYears} years. </>}
         {added > 0 && (left === 0 ? <b>It just breaks even. </b> : <b className={left < 0 ? "is-warn" : undefined}>{million(Math.abs(left))} {left < 0 ? "lost" : "left over"}. </b>)}
         {added > 0 && next && added === stop && leftOf(next) < 0 && <>The next would lose {million(-leftOf(next))}.</>}
+        {whole && <> The first {alike} come out alike because each would fill {Math.round(full)} of its {2 * ROUND_TRIPS_PER_BUS} trips a day.</>}
         {added > stop && <>{stop ? `The ${stop === 1 ? "first" : nth(stop)} was the last to pay its way.` : "Not even the first pays its way."}</>}
       </p>
     </div>
@@ -329,13 +343,17 @@ function Sum({ rows, added, stop, i, playing }: { rows: OneMore[]; added: number
 }
 
 /** What the search did for the last bus, in one sentence. */
-function tries(steps: ReturnType<typeof searchTo>): string {
+function tries(steps: ReturnType<typeof searchTo>, power: Inputs["power"]): string {
   const now = steps.at(-1)!;
   if (!now.bus) return "Add a bus and it tries every quarter of an hour of the day.";
   if (!now.own.length) return "No free time is left for another bus.";
-  const most = Math.round(Math.max(...now.tried.map((t) => t.gain)));
+  const most = Math.max(...now.tried.map((t) => t.gain));
   const [first, second] = now.own.map(hhmm);
-  return `Bus ${now.bus}: ${now.tried.length} times of day tried. Leaving at ${first} picks up the most, about ${most} people there and back.${second ? ` Its second trip leaves at ${second}.` : ""}`;
+  // The search fills 25-seat buses. The bus on this page may hold fewer.
+  const seats = SEATS_OF[power] / SEATS_OF.diesel;
+  const one = Math.round(most * seats);
+  const both = Math.round((now.riders - steps.at(-2)!.riders) * seats);
+  return `Bus ${now.bus}: ${now.tried.length} times of day tried. Leaving at ${first} picks up the most, about ${one} people there and back.${second ? both - one < 1 ? ` For a second trip nobody is left.` : ` A second trip at ${second} adds about ${both - one}.` : ""}`;
 }
 
 /** The same buses at half and at double the modelled riders, because riders are the least certain thing here. */
@@ -343,9 +361,10 @@ function ReturnRange({ i, added }: { i: Inputs; added: number }) {
   const [half, double] = useMemo(() => [0.5, 2].map((demand) => {
     const at = { ...i, demand };
     const end = profitOf(at, planOf(at).cases[added]!).sofar.at(-1)!;
-    return gain(end.fares - end.total);
+    return tenth(end.fares - end.total);
   }), [i, added]);
-  return <p className="is-quiet">With half the riders: {half}. With double: {double}.</p>;
+  const words = (n: number) => (n === 0 ? "it breaks even" : <b className={n < 0 ? "is-warn" : undefined}>{million(Math.abs(n))} {n < 0 ? "lost" : "left"}</b>);
+  return <p className="os-if">With half the modelled riders: {words(half)}. With twice as many: {words(double)}.</p>;
 }
 
 /** The figure at the far end: what all the added buses leave, once everything is paid. */
@@ -462,7 +481,7 @@ function EachBus({ plan, added, width, onPick }: { plan: Plan; added: number; wi
         <span className="is-quiet">A year, by estimate:</span>
         <span><i className="is-fares" />fares its riders pay</span>
         <span><i className="is-gain" />what riders save on taxis, and the CO₂</span>
-        <span><i className="is-cost" />what one bus costs with this lender, ฿{(plan.yearlyCost / 1e6).toFixed(1)} million</span>
+        <span><i className="is-cost" />what one bus must earn with this lender, ฿{(plan.yearlyCost / 1e6).toFixed(1)} million, the owner’s {plan.inputs.ownerPct}% included</span>
       </p>
       <Range i={plan.inputs} />
     </section>

@@ -20,6 +20,7 @@
 .fi-words p:not(.fi-ask) { max-width: 58ch; margin-bottom: 10px; }
 .fi .is-bus { color: var(--bus); }
 .fi-drawing { min-width: 0; }
+.fi-note { margin-bottom: 12px; font-size: var(--t-label); color: var(--quiet); }
 
 .fi-bars rect { fill: var(--paper); }
 .fi-bars .is-fwd rect { fill: var(--bus); }

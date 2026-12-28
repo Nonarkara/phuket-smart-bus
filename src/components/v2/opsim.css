@@ -49,7 +49,10 @@
 .sea.is-wide .os-sum { min-height: 54px; }
 .os-sum .is-money { color: var(--bus); }
 .os-sum p { padding-top: 4px; }
-.os-how { font-size: var(--t-lead); margin-top: 14px; }
+.os-how { font-size: var(--t-lead); }
+.os-sum h2 { text-wrap: balance; }
+.os-mid { display: grid; gap: 16px; min-width: 0; }
+.os-if { padding-top: 6px; }
 .os-each .os-key { padding: 0; }
 .os-pair-of rect { stroke-width: 0; }
 .os-back { fill: var(--bus); stroke: var(--bus); }
@@ -156,6 +159,7 @@
 
 .sea.is-tall .os-top { display: grid; gap: 20px; padding-top: 14px; }
 .sea.is-tall .os-top > :is(.os-end, .os-each, .os-pair) { margin: 0 var(--gutter); }
+.sea.is-tall .os-each .os-key { gap: 2px 16px; }
 .sea.is-tall .os-pair { display: flex; justify-content: space-between; gap: 16px; }
 .sea.is-tall .os-pair .os-riders ~ .os-riders { text-align: right; }
 .sea.is-tall .os-end .sea__figure:not(.is-word) { font-size: 84px; }
