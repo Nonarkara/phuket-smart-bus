@@ -53,8 +53,8 @@ export function SeaFrame({ place, title, controls, className, children }: {
   );
 }
 
-/** The three pages of Trips. */
-const TRIPS = [["day", "One day", "/research"], ["weeks", "Four weeks", "/study"], ["walk", "The walk to the bus", "/study/walk"]] as const;
+/** The four pages of Trips. */
+const TRIPS = [["day", "One day", "/research"], ["weeks", "Four weeks", "/study"], ["road", "The road", "/study/road"], ["walk", "The walk", "/study/walk"]] as const;
 export const TripsNav = ({ current }: { current: (typeof TRIPS)[number][0] }) => (
   <nav className="sea__seg" aria-label="Pages of Trips">
     {TRIPS.map(([id, label, href]) => <a key={id} href={appPath(href)} aria-current={id === current ? "page" : undefined}>{label}</a>)}
