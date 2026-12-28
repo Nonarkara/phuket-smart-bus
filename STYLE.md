@@ -353,7 +353,7 @@ Owner's decision, 2026-12-23, replacing the bento tiles on **Now** (`/ops`). The
 
 ## The research section
 
-Asked for by Non on 2026-12-28: "Make sure the research section is rich and accessible." `/research` is its front page; One day, Four weeks, Road and Walk stand behind it. Waiting for the owner's yes.
+Asked for by Non on 2026-12-28: "Make sure the research section is rich and accessible." `/research` is its front page; One day, Four weeks, Road and Walk stand behind it. Live with the owner's yes.
 
 - **Findings first, in plain words, each under its own place on the road.** Then each finding again as a rider's question, its answer, its drawing and a link to the page behind it.
 - **What nobody knows yet stands on the page**, before the method, and so does the data to take away.
