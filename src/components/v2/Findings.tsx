@@ -105,9 +105,9 @@ export function Findings() {
               <SeenFinding record={record} width={wide} />
               <Finding id="road" ask="Where does the time go?" says={`One stretch of 5 km takes ${JAM.clear} minutes when it is clear, and ${JAM_AT.now!.mid} at ${clockHour(JAM_HOUR)}.`}
                 more={{ href: "/study/road", text: "The ride from your stop, hour by hour" }} width={wide}
-                drawing={<JamLines leg={JAM} width={wide} height={260} />}>
+                drawing={<><p className="fi-note">Minutes to drive the 5 km, by the hour</p><JamLines leg={JAM} width={wide} height={260} /></>}>
                 <p>It lies between Surin Beach and Cherngtalay, on the way to the airport. One bus in ten needs {JAM_AT.now!.late} minutes or more there. In {monthName(PUNCTUAL.then)} it was {JAM_AT.then!.mid} minutes at the same hour.</p>
-                <p id="f-stand">The bus then makes it worse: in the late afternoon it stands about {PUNCTUAL.bangla.slow.mid} minutes in Patong for its printed time, and drives into the traffic after that.</p>
+                <p id="f-stand">The timetable adds to it: in the late afternoon the bus first stands about {PUNCTUAL.bangla.slow.mid} minutes in Patong for its printed time, and then drives into this traffic.</p>
               </Finding>
               <Finding id="early" ask="Can the bus leave without me?" says={`Yes. At Kata Palm ${Math.round(KATA.gone * 10)} buses in 10 to the airport leave before the printed time.`}
                 more={{ href: "/study/road", text: "Every stop’s printed and real times" }} width={wide} drawing={<EarlyBars />}>
@@ -239,7 +239,7 @@ function SeenFinding({ record, width }: { record: Record_; width: number }) {
   const least = record.seen.reduce((a, d) => (d.seen < a.seen ? d : a));
   return (
     <Finding id="seen" ask={ask} says={`${Math.round((hit / of) * 100)}% of the printed departures from the airport were seen leaving.`} more={more} width={width}
-      drawing={<SeenGrid record={record} width={width} />}>
+      drawing={<><p className="fi-note">A row for each day, a column for each printed time. <b className="is-bus">Yellow</b>: a bus was seen leaving. <b className="is-warn">Outline</b>: none was seen.</p><SeenGrid record={record} width={width} /></>}>
       <p>{n0(hit)} of {n0(of)} in {record.judged} days, each within {SEEN_WITHIN} minutes of its printed time. The one most often missing is {hhmm(least.at)}: seen on {least.seen} of {record.judged} days.</p>
       <p>An empty place is not proof that no bus came. A bus whose tracker was silent as it left looks the same.</p>
     </Finding>
@@ -304,7 +304,7 @@ const Made = ({ trips }: { trips: number | null }) => (
       <li><b>A bus says where it is,</b> about once a minute. We keep each position once, and never move or fill one in.</li>
       <li><b>Each position is laid on the road.</b> Two positions close to one line, and far from the others, tell us which line the bus is on.</li>
       <li><b>Positions become trips.</b> A bus that leaves one end and arrives at the other has made one. {trips !== null && `${n0(trips)} trips on three lines were followed from end to end in the last 45 days.`}</li>
-      <li><b>Trips are counted, and the middle one is quoted.</b> Half were quicker and half slower, so one bad day does not decide the answer.</li>
+      <li><b>The middle trip is quoted.</b> Half were quicker and half slower, so one bad day does not decide the answer. Only the wait is an average, because a long gap catches more people.</li>
     </ol>
   </section>
 );

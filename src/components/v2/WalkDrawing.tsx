@@ -45,13 +45,16 @@ export function WalkLand({ view, w, h, minutes, picked, onPick, land = LAND, chi
     el.width = Math.round(w * sharp);
     el.height = Math.round(h * sharp);
     ctx.scale(sharp, sharp);
-    const side = Math.max(1.25, (WALK.cellM / 1000) * view.k * 0.92);
+    const cell = (WALK.cellM / 1000) * view.k * 0.92;
+    const side = Math.max(1.25, cell);
+    // On a phone the squares are drawn larger than their ground and pile up, so the far ones get fainter to stay grey.
+    const thin = Math.min(1, cell / side) ** 1.5;
     for (const near of [false, true]) {
       ctx.fillStyle = near ? LIT : DARK;
       for (const s of squares) {
         if (s.min <= minutes !== near) continue;
         const p = toPage(view, { x: s.x + WALK.cellM / 2000, y: s.y + WALK.cellM / 2000 });
-        ctx.globalAlpha = near ? Math.min(1, 0.62 + s.n / 16) : Math.min(0.85, 0.2 + s.n / 16);
+        ctx.globalAlpha = near ? Math.min(1, 0.62 + s.n / 16) : Math.min(0.85, 0.2 + s.n / 16) * thin;
         ctx.fillRect(p.x - side / 2, p.y - side / 2, side, side);
       }
     }
@@ -73,7 +76,7 @@ export function WalkLand({ view, w, h, minutes, picked, onPick, land = LAND, chi
       <svg width={w} height={h} role="img" onClick={pick}
         aria-label={`Phuket with every building on it. ${WALK.within[minutes]!.toLocaleString("en")} of ${WALK.buildings.toLocaleString("en")} are within ${minutes} minutes’ walk of a Smart Bus stop.`}>
         <g transform={matrix}>{[...ROADS].map(([id, d]) => <path key={id} d={d} className="wk-road" />)}</g>
-        {dots.map((d) => <circle key={d.s.id} className="wk-dot" cx={d.x} cy={d.y} r="3" />)}
+        {dots.map((d) => <circle key={d.s.id} className="wk-dot" cx={d.x} cy={d.y} r={w < 500 ? 2 : 3} />)}
         {children}
         {on && <g className="wk-on">
           <circle cx={on.x} cy={on.y} r="7" />

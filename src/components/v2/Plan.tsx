@@ -252,8 +252,8 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
       <div className="plan__answer">
         <h2 className="plan__q">What fixes it at the airport</h2>
         <p className="plan__note">
-          {none ? "No added bus is sure to pay for itself, so this day adds none. It is on-demand work: about" : `The added buses carry about ${n0(about(carriedIn))} of them. The rest is on-demand work: about`} {n0(Math.round(sum("in")))} trips
-          of {BUS_CAPACITY} seats, mostly {spansOf(trips("in"))}.
+          {none ? "No added bus is sure to pay for itself, so this day adds none. The riders missed could fill about" : `The added buses carry about ${n0(about(carriedIn))} of them. The rest could fill about`} {n0(Math.round(sum("in")))} on-demand
+          buses of {BUS_CAPACITY} seats, mostly {spansOf(trips("in"))}. In the other hours too few are left to fill one.
         </p>
       </div>
       <div className="plan__answer">
@@ -266,7 +266,7 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
             : "The data cannot settle how many buses to add: even at half the modelled riders every bus the timetable has room for would still pay. "}
           {none ? `Average wait ${min(before.fwd.averageWaitMin)} min, longest gap ${min(before.fwd.longestGapMin)} min.` : `Average wait ${change(before.fwd.averageWaitMin, after.fwd.averageWaitMin)}, longest gap ${change(before.fwd.longestGapMin, after.fwd.longestGapMin)}.`}
           {oneWay < ROUND_TRIP_BAHT ? ` A full bus one way earns ฿${n0(oneWay)} and the round trip costs about ฿${n0(ROUND_TRIP_BAHT)}, so a bus that comes back empty does not pay.` : ""}
-          {none ? "" : " This counts the driving only. “Add buses” counts buying them too."}
+          {none ? "" : " A bus is added here only if half the modelled riders would pay for its driving. “Add buses” starts from all of them, over a whole year, and counts buying the bus, so its number is not this one."}
           {source === "published" ? " On the published timetable, not on recorded days." : ""}
         </p>
       </div>
@@ -276,7 +276,7 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
           {early.missed >= 25
             ? `About ${n0(about(early.missed))} set off before ${hh(early.cut)}:00 and no bus lands at the airport before about ${early.arrival}${none ? "" : `, so the added buses carry ${early.carried < 10 ? "none" : `only about ${n0(about(early.carried))}`}`}. `
             : `The first bus lands at the airport at about ${early.arrival}. `}
-          The rest is about {n0(Math.round(sum("out", early.cut)))} on-demand trips, mostly {spansOf(trips("out", early.cut))}.
+          The rest could fill about {n0(Math.round(sum("out", early.cut)))} on-demand buses, mostly {spansOf(trips("out", early.cut))}.
         </p>
       </div>
     </section>

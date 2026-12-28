@@ -1,7 +1,7 @@
 import { ROUND_TRIP_BAHT } from "./tripCost";
 import { describe, expect, it } from "vitest";
 import type { SlimDay } from "@shared/insights";
-import { recordedDaysOf, summarise, THIN_DAY_SHARE, planOne } from "./planBasis";
+import { recordedDaysOf, summarise, THIN_DAY_SHARE, planOne, typicalAfter } from "./planBasis";
 import { setMeasuredAirportSupply } from "./fleetSimulator";
 
 const day = (date: string, n: number): SlimDay => {
@@ -52,5 +52,11 @@ describe("the typical result and its spread", () => {
     setMeasuredAirportSupply({});
     expect(s.n).toBe(1);
     expect(s.missedCentral.min).toBe(s.missedCentral.max);
+  });
+  it("adds to the typical day what the plan adds to a day, not the difference of two medians", () => {
+    const tier = (n: number) => ({ fwd: { departures: n, gapsMin: [], averageWaitMin: 20, longestGapMin: null }, rev: { departures: n, gapsMin: [], averageWaitMin: 20, longestGapMin: null }, busesRequired: 11 });
+    const s = typicalAfter([[24, 28], [29, 30], [30, 34]].map(([a, b]) => ({ before: tier(a!), after: tier(b!) })));
+    expect(s.fwd.departures).toBe(33);
+    expect(s.fwd.longestGapMin).toBeNull();
   });
 });
