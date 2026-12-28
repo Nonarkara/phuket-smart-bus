@@ -369,4 +369,9 @@
 @media (max-width: 359px) { .nb.is-tall .nb-mast { grid-template-columns: auto 1fr; } .v2.now .nb-date { order: 4; justify-self: start; } }
 @media (max-width: 519px) { .v2.now .now-evidence__tile .v2-flights__legend { flex-direction: column; align-items: flex-start; gap: 4px; } .nb.is-wide .nb-end { padding-top: 8px; } .v2.now .nb.is-wide .nb-end p + p { margin-top: 0; } }
 @media (max-height: 699px) { .nb.is-wide .nb-corner { bottom: 10px; gap: 4px; } .nb.is-wide .nb-end { padding-top: 8px; } .v2.now .nb.is-wide .nb-end p + p { margin-top: 0; } }
-.nb.is-tall .nb-done, .v2.now .nb.is-tall .nb-done .nb-sum { flex-wrap: wrap; }
+.nb.is-tall .nb-done { flex-wrap: wrap; }
+/* On a phone the word stands under its figure, four as two rows of two and five as three and two, so no figure is left alone however wide it grows. */
+.v2.now .nb.is-tall .nb-done .nb-sum { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px 24px; flex: 1 0 100%; }
+/* Four figures: two to a row. */
+.v2.now .nb.is-tall .nb-done .nb-sum:has(> div:last-child:nth-child(4)) { grid-template-columns: repeat(2, auto); }
+.nb.is-tall .nb-done .nb-sum div { flex-direction: column; gap: 0; }
