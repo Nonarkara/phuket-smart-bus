@@ -40,7 +40,42 @@
 .sd .os-partbaht { font-weight: 600; fill: #fff; }
 .sd .is-fares :is(.os-partname, .os-partbaht) { fill: var(--bus); font-weight: 600; }
 .sd .is-fares .os-leader { stroke: var(--bus); }
-.os-empty { display: grid; place-content: center; font-size: var(--t-lead); color: var(--quiet); }
+
+.sea__figure.is-long { font-size: var(--t-hero); line-height: 1; }
+.os-each { min-width: 0; }
+.sea .os-play { min-height: 44px; margin-top: 14px; padding: 0 16px; font-size: var(--t-body); font-weight: 600; background: var(--bus); color: var(--sea); }
+.sea .os-play:hover { background: #fff; }
+.os-sum h2, .os-how { font-size: var(--t-title); font-weight: 500; line-height: 1.2; color: #fff; }
+.sea.is-wide .os-sum { min-height: 54px; }
+.os-sum .is-money { color: var(--bus); }
+.os-sum p { padding-top: 4px; }
+.os-how { font-size: var(--t-lead); margin-top: 14px; }
+.os-each .os-key { padding: 0; }
+.os-pair-of rect { stroke-width: 0; }
+.os-back { fill: var(--bus); stroke: var(--bus); }
+.os-bus:not(.is-on) .os-pair-of rect { fill-opacity: 0.12; stroke-width: 1.2; }
+.os-bus:not(.is-on):hover .os-pair-of rect { fill-opacity: 0.45; }
+.sd .os-left { font-size: var(--t-body); font-weight: 500; stroke-width: 0; fill: var(--quiet); }
+.sd .is-on .os-left { fill: #fff; font-weight: 600; }
+.sd .is-on .os-left.is-short { fill: var(--warn); }
+.os-was { fill: none; stroke: var(--warn); stroke-opacity: 0.55; }
+.os-missed { fill: var(--warn); transform-box: fill-box; transform-origin: 50% 100%; }
+.os-tries path { stroke: #fff; stroke-width: 2; }
+.os-sent { fill: var(--bus); }
+.os-own path:first-child { stroke: var(--bus); stroke-width: 2; }
+.sd .os-own text { font-size: var(--t-body); font-weight: 600; fill: var(--bus); }
+@media (prefers-reduced-motion: no-preference) {
+  .os-pair-of rect { transition: fill-opacity 0.35s; }
+  .os-missed { transition: transform 0.6s 0.5s; }
+  .os-tries { animation: os-try 0.55s steps(16) both; }
+  .os-own { animation: os-drop 0.4s 0.4s both; }
+  .os-bus.is-last .os-pair-of { transform-box: fill-box; transform-origin: 50% 100%; animation: os-grow 0.5s 0.6s both; }
+  .os-bus.is-last .os-left { animation: os-show 0.2s 1s both; }
+}
+@keyframes os-try { from { clip-path: inset(-20px 100% -20px 0); } to { clip-path: inset(-20px 0 -20px 0); } }
+@keyframes os-drop { from { transform: translateY(-14px); opacity: 0; } }
+@keyframes os-grow { from { transform: scaleY(0); } }
+@keyframes os-show { from { opacity: 0; } }
 
 .os-chair { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 48px; align-items: start; margin: 14px var(--gutter) 0; padding-top: 10px; border-top: 1px solid var(--hair); }
 .sea.is-wide .os-chair.is-narrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -88,7 +123,7 @@
 .os .os-markname { font-size: var(--t-body); font-weight: 600; fill: #fff; }
 .os-key { display: flex; flex-wrap: wrap; gap: 4px 28px; padding-top: 6px; font-size: var(--t-label); }
 .os-key span { display: inline-flex; align-items: center; gap: 8px; }
-.os-key i { width: 18px; height: 12px; background: var(--bus); }
+.os-key i { flex: none; width: 18px; height: 12px; background: var(--bus); }
 .os-key i.is-gain { background: var(--line); }
 .os-key i.is-cost { height: 2.5px; background: #fff; }
 
@@ -120,8 +155,7 @@
 .os .os-entry input { width: 7.4em; min-height: 44px; padding: 0 8px; font-size: var(--t-body); text-align: right; background: #5d2233; border-bottom: 1.5px solid var(--quiet); }
 
 .sea.is-tall .os-top { display: grid; gap: 20px; padding-top: 14px; }
-.sea.is-tall .os-top > :is(.os-ends, .os-chart, .os-pair) { margin: 0 var(--gutter); }
-.sea.is-tall .os-ends { display: grid; gap: 26px; }
+.sea.is-tall .os-top > :is(.os-end, .os-each, .os-pair) { margin: 0 var(--gutter); }
 .sea.is-tall .os-pair { display: flex; justify-content: space-between; gap: 16px; }
 .sea.is-tall .os-pair .os-riders ~ .os-riders { text-align: right; }
 .sea.is-tall .os-end .sea__figure:not(.is-word) { font-size: 84px; }
@@ -151,6 +185,7 @@
 .sd .oe-nowname { font-size: var(--t-lead); font-weight: 600; fill: #fff; }
 .oe-time { display: block; height: 44px; accent-color: var(--bus); cursor: pointer; }
 .os-key i.is-missed { background: var(--warn); }
+.os-key i.is-was { background: none; border: 1px solid var(--warn); }
 .os-key i.is-busy { background: #c97d80; }
 .sea.is-tall .oe-levers { margin: 0 var(--gutter); }
 .sea.is-tall .oe-levers .os-choice { gap: 6px; }

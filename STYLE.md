@@ -470,12 +470,16 @@ Owner's decision, 2026-12-24 ("Let's build it"), replacing the page of figures a
 
 Asked for by the owner on 2026-12-24, and again the same evening: the layout of Now in other colours, any number of buses, income against each cost, the month the buses turn a profit, and a game three lenders can play. Live with the owner's yes.
 
-- **Laid out like Now**: the island above, the graph under it, one yellow figure at each end. At the airport's end the fleet, at Rawai's end the years until the added buses make a profit.
+- **Laid out like Now**: the island above, the graph under it, one yellow figure at each end. At the airport's end the fleet, at Rawai's end the money left after the buses' ten years.
 - **Red, like the ฿100 note that is the fare**, so nobody takes it for Now: ground `#450f20`, words `#fff0e8`, savings and CO₂ `#8fe0c0`, a warning `#ffa877`. Yellow keeps its job: the bus, its fares and the figure that matters. Declared on `.is-sim`, shared by every page of the simulator.
-- **One graph of money**: costs stacked by kind on the price of the buses, fares as one yellow line that starts at nothing. Where the line comes out on top is the month of profit.
+- **The first screen answers "what does one more bus cost, and what comes back?"** (Non, 2026-12-28; waiting for the owner's yes). One sentence with both figures, then a pair for each added bus: everything spent on it beside everything its riders pay, over the years it lasts, with what is left on top. Pairs not chosen are outlines; a loss is salmon. The figures at each end are the fleet and what all the added buses leave.
+- **"Find the right number" shows the computer working**: it adds buses one by one, tries the one that would lose money and steps back. It runs only when pressed, and goes straight to the answer for a reader who asked for less motion.
+- **The hours are really searched, in the reader's browser** (`addBuses`), on one modelled Thursday. Each tick is a departure tried, brighter for more people picked up; salmon is people at the airport no bus carries; the outline is before any bus was added. Hours without a flight list say "No flight data".
+- **What is left is worked out from the figures as printed**, so a reader's own sum agrees.
+- **The ten years added up stand below**: costs stacked by kind on the price of the buses, fares as one yellow line that starts at nothing. Where the line comes out on top is the month of profit.
 - **Three lenders' chairs**: small bank, big bank, development bank. Types with typical terms, never offers, no bank's logo. A bank keeps score by interest earned, a development bank by its share of riders' savings and CO₂. "Deal" or "No deal" is a word with its reason, and a deal that leaves the owner poor says so.
 - **Two questions, never one score.** The two banks' figures never contain savings or CO₂.
-- **Riders are a range on the first screen**: the years to profit at half and at double stand under the figure.
+- **Riders are a range on the first screen**: what is left at half and at double stands under the figure.
 - **Every assumption is on the page, open to change, with its source and date, or the word "Assumed" in yellow.** The input grounds are the page's only filled shapes.
 
 ## The driver's seat (`/opsim/drive`)
