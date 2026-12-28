@@ -15,7 +15,7 @@
 import { MainNav, systemHome, systemName } from "./MainNav";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setMeasuredAirportSupply } from "../../engine/fleetSimulator";
-import { CAPTURE_SCALES, type Band } from "../../engine/planner";
+import { type Band } from "../../engine/planner";
 import { about, earlyMorning, PlanWide, TallChart, TallIsland } from "./PlanDrawing";
 import { MIN_DAYS, planOne, recordedDaysOf, summarise, type PlanSummary } from "../../engine/planBasis";
 import { ASSUMED, ROUND_TRIP_BAHT } from "../../engine/tripCost";
@@ -121,7 +121,7 @@ export function Plan() {
   const mode = design >= 1300 ? "wall" : design >= 900 ? "mid" : "tall";
   const gutter = mode === "tall" ? 20 : 40;
   const drawW = Math.floor(design - gutter * 2);
-  const aria = `A typical ${word}: the airport road on the island, the day's buses as lines, and the riders missed at each end by the hour. Modelled.`;
+  const aria = `A typical ${word}: the airport road on the island, a bus for each departure in its hour, and the riders missed at each end by the hour. Modelled.`;
 
   const brand = <a className="plan__brand" href={systemHome("day")}>{systemName("day")}</a>;
   const nav = <MainNav current="day" className="plan__nav" />;
@@ -357,7 +357,7 @@ function Details({ d, word, rows, source, left }: { d: PlanSummary; word: string
         )}
         <p className="plan__note plan__note--lead">
           The passenger counters read zero, so riders are modelled from flights and capture rates. The range runs from
-          ×{CAPTURE_SCALES.low} to ×{CAPTURE_SCALES.high} of those rates. A bus is judged by whether its extra riders pay for the round trips it drives.
+          half to double those rates. A bus is judged by whether its extra riders pay for the round trips it drives.
         </p>
         <dl>
           <dt>Capture rate</dt><dd>3–7% of arriving and departing passengers, by where they fly from.</dd>
