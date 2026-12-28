@@ -49,6 +49,7 @@ const FleetConsole = lazy(() => import("./components/v2/FleetConsole").then((m) 
 const Study = lazy(() => import("./components/v2/Study").then((m) => ({ default: m.Study })));
 const RoadTime = lazy(() => import("./components/v2/RoadTime").then((m) => ({ default: m.RoadTime })));
 const Walk = lazy(() => import("./components/v2/Walk").then((m) => ({ default: m.Walk })));
+const Findings = lazy(() => import("./components/v2/Findings").then((m) => ({ default: m.Findings })));
 const Research = lazy(() => import("./components/v2/Research").then((m) => ({ default: m.Research })));
 const Opsim = lazy(() => import("./components/v2/Opsim").then((m) => ({ default: m.Opsim })));
 const OpsimCase = lazy(() => import("./components/v2/OpsimCase").then((m) => ({ default: m.OpsimCase })));
@@ -277,10 +278,15 @@ export default function App() {
     return <Suspense fallback={<RouteLoading />}><Study /></Suspense>;
   }
 
-  // /research — real trips from the permanent fix record: time–distance
+  // /research/day — real trips from the permanent fix record: time–distance
   // diagram, trip times, headways, stop-to-stop minutes, schedule running times.
-  if (pathname.startsWith("/research")) {
+  if (pathname.startsWith("/research/day")) {
     return <Suspense fallback={<RouteLoading />}><Research /></Suspense>;
+  }
+
+  // /research — what the record says, in plain words: the front page of Research.
+  if (pathname.startsWith("/research")) {
+    return <Suspense fallback={<RouteLoading />}><Findings /></Suspense>;
   }
 
   // /opsim — add buses, see the money. Before /ops, whose prefix it shares.

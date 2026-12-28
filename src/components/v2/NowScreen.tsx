@@ -177,7 +177,7 @@ function LiveFacts({ live }: { live: NowLive }) {
     <>
       <p>
         <a href="#every-bus">
-          {tracked ? `${summary.busesReporting} of ${summary.rows.length} buses heard` : feed === "connecting" ? "Connecting to the trackers" : "Bus trackers are not answering"}
+          {tracked ? `${summary.busesReporting} of ${summary.rows.length} buses sending` : feed === "connecting" ? "Connecting to the trackers" : "Bus trackers are not answering"}
         </a>
       </p>
       <p className="nb-quiet">
@@ -374,7 +374,7 @@ export function NowScreen({ width, height, dateLabel, clock, minute: clockMinute
   const under = (
     <>
       {live && saving && <p className="nb-warn">{saving}</p>}
-      {live && <p className="nb-hour"><a href={appPath("/research")}>Every trip, place by place</a></p>}
+      {live && <p className="nb-hour"><a href={appPath("/research/day")}>Every trip, place by place</a></p>}
       {live && <HourLine hour={hour} />}
       {replay && <div className="nb-done"><ReplayRiders replay={replay} /></div>}
       {replay && <div className="nb-done"><ReplayDone replay={replay} /></div>}
@@ -437,9 +437,9 @@ export function LiveTotals({ live }: { live: NowLive }) {
   const riders = live.summary.ridersCounted;
   const rows: [string, string, string][] = [
     ["Trips", live.trips?.toLocaleString() ?? "—", live.tripBasis],
-    ["Km", live.km?.toLocaleString() ?? "—", live.kmBasis],
-    ["Riders", riders > 0 ? riders.toLocaleString() : "—", riders > 0 ? "counted" : "not measured"],
-    ["Fares", riders > 0 ? `฿${(riders * FARE_THB).toLocaleString()}` : "—", riders > 0 ? "counted riders × ฿100" : "unknown until counters report"],
+    ["Kilometres", live.km?.toLocaleString() ?? "—", live.kmBasis],
+    ["Riders", riders > 0 ? riders.toLocaleString() : "—", riders > 0 ? "counted" : "no counter"],
+    ["Fares", riders > 0 ? `฿${(riders * FARE_THB).toLocaleString()}` : "—", riders > 0 ? "counted riders × ฿100" : "unknown while riders are"],
   ];
   return (
     <dl className="now-totals">
@@ -476,9 +476,9 @@ export function LiveBusCard({ row, pinned, onClose }: { row: LiveVehicleRow | nu
 export function AlsoHere() {
   return (
     <nav className="now-also" aria-label="More screens">
-      <a className="now-button" href={appPath("/study")}>Weekly archive</a>
-      <a className="now-button" href={appPath("/toolkit")}>Research toolkit</a>
-      <a className="now-button" href={`${appPath("/fleet/raw")}?view=table`}>Every tracker reading</a>
+      <a className="now-button" href={appPath("/research")}>What the record shows</a>
+      <a className="now-button" href={appPath("/toolkit")}>The research site</a>
+      <a className="now-button" href={`${appPath("/fleet/raw")}?view=table`}>All that the trackers send</a>
     </nav>
   );
 }

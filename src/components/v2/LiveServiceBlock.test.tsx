@@ -38,20 +38,20 @@ const service: AirportService = {
 describe("LiveServiceBlock", () => {
   it("puts the plan and the record side by side, without adding them up", () => {
     const { container } = render(<LiveServiceBlock service={service} status="live" error={null} />);
-    expect(screen.getByText("Airport → Rawai")).toBeInTheDocument();
-    expect(screen.getByText("Rawai → Airport")).toBeInTheDocument();
+    expect(screen.getByText("To Rawai")).toBeInTheDocument();
+    expect(screen.getByText("To the airport")).toBeInTheDocument();
 
     const ran = [...container.querySelectorAll(".v2-service__ran")].map((el) => el.textContent?.trim());
-    expect(ran).toEqual(["2 departed", "2 departed"]);
+    expect(ran).toEqual(["2 left", "2 left"]);
 
     const trips = [...container.querySelectorAll(".v2-service__trip")].map((el) => el.textContent?.trim());
-    expect(trips[0]).toBe("128 min plan 130");
-    expect(trips[1]).toBe("125 min plan 130");
+    expect(trips[0]).toBe("2 h 8 min a trip, timetable 2 h 10 min");
+    expect(trips[1]).toBe("2 h 5 min a trip, timetable 2 h 10 min");
 
     // The header carries the day's totals, not a difference between them:
     // "21 of 40" would read as a verdict on what ran.
     expect(container.querySelector(".v2-service__head-meta")?.textContent).toBe(
-      "4 departed · 4 arrived · 2 still due · plan 6 a day",
+      "4 buses left, 4 have arrived, 2 still due. The timetable has 6 a day.",
     );
   });
 
@@ -68,8 +68,8 @@ describe("LiveServiceBlock", () => {
 
   it("shows the last known figures with their tracker source and service date", () => {
     render(<LiveServiceBlock service={service} status="offline" error="503" />);
-    expect(screen.getByText("Last tracker record · airport line")).toBeInTheDocument();
-    expect(screen.getByText(/2026-10-28 · 4 departed/)).toBeInTheDocument();
+    expect(screen.getByText("The last record we have")).toBeInTheDocument();
+    expect(screen.getByText(/2026-10-28: 4 buses left/)).toBeInTheDocument();
     expect(screen.queryByText(/still due/)).toBeNull();
   });
 
@@ -90,10 +90,10 @@ describe("LiveServiceBlock", () => {
       shortRuns: [{ plate: "10-1204", departMin: 573, maxKm: 45 }],
     };
     const { container } = render(<LiveServiceBlock service={withMonitor} status="live" error={null} />);
-    expect(container.querySelector(".v2-service__gap")?.textContent).toBe("80 min since last · usual 45 · long2 so far, usual 4");
+    expect(container.querySelector(".v2-service__gap")?.textContent).toBe("80 min since the last bus, usually 45: longusually 4 by now");
     expect(container.querySelector(".v2-service__gap .is-long")).not.toBeNull();
-    expect(container.querySelector(".v2-service__unrecorded")?.textContent).toBe("No departure recorded for 1 published departure · 1 run stopped short of Rawai");
-    expect(screen.getByText(/1 published departure has no departure recorded: 08:15/)).toBeInTheDocument();
+    expect(container.querySelector(".v2-service__unrecorded")?.textContent).toBe("1 printed departure not seen, 1 run stopped short of Rawai");
+    expect(screen.getByText(/1 printed departure was not seen: 08:15/)).toBeInTheDocument();
     expect(screen.queryByText(/did not run/i)).toBeNull();
   });
 

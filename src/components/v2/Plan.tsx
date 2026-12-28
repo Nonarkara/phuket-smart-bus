@@ -208,12 +208,10 @@ export function Plan() {
 function Key({ wide }: { wide: boolean }) {
   return (
     <p className="plan__key">
-      <span className="plan__keyitem"><span className="plan__swatch plan__swatch--carried" />carried once the added buses run</span>
-      <span className="plan__keyitem"><span className="plan__swatch plan__swatch--left" />still missed</span>
-            {wide && <span className="plan__keyitem"><span className="plan__swatch plan__swatch--fwd" />bus to Rawai</span>}
-      {wide && <span className="plan__keyitem"><span className="plan__swatch plan__swatch--rev" />bus to the airport</span>}
-      {wide && <span className="plan__keyitem">thin: runs today · thick: added</span>}
-      <span className="plan__keyitem">bars are the hour riders would set off</span>
+      {wide && <span className="plan__keyitem"><span className="plan__swatch plan__swatch--today" />a bus that leaves today</span>}
+      <span className="plan__keyitem"><span className="plan__swatch plan__swatch--carried" />{wide ? "an added bus, and the riders it picks up" : "riders the added buses pick up"}</span>
+      <span className="plan__keyitem"><span className="plan__swatch plan__swatch--left" />riders still missed</span>
+      <span className="plan__keyitem">Each row is one hour{wide && ": buses inside, riders outside"}. Riders stand at the hour they would set off.</span>
     </p>
   );
 }

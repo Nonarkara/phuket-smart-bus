@@ -52,7 +52,23 @@ function pathsOf(line: LineDay, date: string): Path[] {
   });
 }
 
-export function TripsDrawing({ line, date, w, h, words, tall, focus, onFocus, waits, nowMin, label }: {
+export type Example = { plate: string; run: Path; at: { name: string; min: number; along: number }[] };
+/** One bus to read the drawing by: a whole trip from the first end, never silent, leaving nearest to 10:00. */
+export function exampleOf(line: LineDay, date: string): Example | null {
+  if (line.loop) return null;
+  const whole = pathsOf(line, date).filter((p) => p.dir === "fwd" && p.silent.length === 0 && p.seen.length === 1)
+    .map((run) => ({ run, points: run.seen[0]! }))
+    .filter(({ points }) => points[0]![1] < 1500 && points[points.length - 1]![1] > line.lengthM - 1500);
+  if (whole.length === 0) return null;
+  const { run, points } = whole.reduce((a, b) => (Math.abs(b.points[0]![0] - 600) < Math.abs(a.points[0]![0] - 600) ? b : a));
+  const first = points[0]!, last = points[points.length - 1]!;
+  const patong = line.routeId === AIRPORT_LINE.routeId ? AIRPORT_LINE.stops.find((s) => s.name.trim() === "Patong PEA")!.alongM : null;
+  const middle = patong === null ? undefined : points.find((p) => p[1] >= patong);
+  return { plate: run.plate, run, at: [{ name: line.from, min: first[0], along: first[1] }, ...(middle ? [{ name: "Patong", min: middle[0], along: middle[1] }] : []), { name: line.to, min: last[0], along: last[1] }] };
+}
+export const clock = (min: number) => { const m = Math.round(min); return `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`; };
+
+export function TripsDrawing({ line, date, w, h, words, tall, focus, onFocus, waits, nowMin, label, example }: {
   line: LineDay;
   date: string;
   w: number;
@@ -66,6 +82,8 @@ export function TripsDrawing({ line, date, w, h, words, tall, focus, onFocus, wa
   /** Today only: the minute it is now. */
   nowMin: number | null;
   label: string;
+  /** The bus the reader is shown first, with its times written on it. Gone once the reader picks a bus. */
+  example: Example | null;
 }) {
   const airport = line.routeId === AIRPORT_LINE.routeId;
   const paths = useMemo(() => pathsOf(line, date), [line, date]);
@@ -113,7 +131,7 @@ export function TripsDrawing({ line, date, w, h, words, tall, focus, onFocus, wa
   const nearEdge = nowMin !== null && sx(nowMin) + 40 > w;
 
   return (
-    <svg className={`sd td${focus ? " has-focus" : ""}`} width={w} height={h} role="group" aria-label={label}>
+    <svg className={`sd td${focus ? " has-focus" : example ? " has-example" : ""}`} width={w} height={h} role="group" aria-label={label}>
       {island && (
         <>
           <defs><clipPath id="td-land"><rect x="0" y="0" width={roadRight} height={h} /></clipPath></defs>
@@ -151,6 +169,17 @@ export function TripsDrawing({ line, date, w, h, words, tall, focus, onFocus, wa
           <path className="td-hit" d={p.seen.map(d).join("")} />
         </g>
       ))}
+      {!focus && example && (
+        <g className="td-example" onClick={() => onFocus(example.plate)}>
+          <path d={example.run.seen.map(d).join("")} />
+          {example.at.map((p, i) => (
+            <g key={p.name}>
+              <circle cx={sx(p.min)} cy={sy(p.along)} r="6" />
+              <text x={sx(p.min) + 12} y={sy(p.along) + (i === 0 ? 20 : i === example.at.length - 1 ? -8 : 6)}>{clock(p.min)}</text>
+            </g>
+          ))}
+        </g>
+      )}
       {nowMin !== null && nowMin > x0 && <><path className="td-now" d={`M${sx(nowMin)} ${TOP - 6}V${bottom}`} /><text className="td-hour is-now" x={sx(nowMin) + (nearEdge ? -7 : 7)} y={TOP + 6} textAnchor={nearEdge ? "end" : "start"}>now</text></>}
     </svg>
   );

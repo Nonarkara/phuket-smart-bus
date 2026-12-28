@@ -319,7 +319,7 @@ These read as hits but are not. Each is recorded so a reviewer can test the reas
 
 Owner's request, 2026-12-25: a clean cut between `/ops` and `/opsim`, two clear functions, equally strong. Live with the owner's yes.
 
-- **`/ops` answers: what is happening, and what did we miss today?** Its places are Now, Buses and Trips. Its buses are real. Its ground is night sea `#0a2630` and its name is Phuket Smart Bus.
+- **`/ops` answers: what is happening, and what did we miss today?** Its places are Now, Buses and Research. Its buses are real. Its ground is night sea `#0a2630` and its name is Phuket Smart Bus.
 - **`/opsim` answers: what if we changed it, and who would pay?** Its places are Add buses, The case, Run a day, Hour by hour, One trip, Road safety and Driver's seat. Its ground is the red of the ฿100 note, `#450f20`, and its name is Smart Bus Simulator.
 - **A fact has one home.** Missed riders so far today: `/ops`. How many buses to add, what they cost and who lends: `/opsim`. `/ops` never recommends a bus; it links to the simulator.
 - **One door each way**, the last link of the menu, painted in the colour of the room it opens on.
@@ -343,13 +343,23 @@ Owner's decision, 2026-12-23, replacing the bento tiles on **Now** (`/ops`). The
 - **A modelled figure says "by estimate" beside it**, and the page links to its working. Below the first screen a striped panel is modelled and a plain one is measured.
 - **The key counts only the buses on the drawing.** The town and the east coast lie beyond its edge, so the street map's button names how many more there are. The street map opens full screen, with its own layers and base maps.
 - **One family, Kanit**, as on the rider's page.
-- **Three places: Now, Buses, Trips**, one masthead, one set of colours. The simulated day has the same drawing in the simulator's red ("Two systems").
+- **Three places: Now, Buses, Research**, one masthead, one set of colours. The simulated day has the same drawing in the simulator's red ("Two systems").
 - **The live screen carries one modelled figure**, the riders missed so far today, rounded and "by estimate". It is smaller than the minutes at the two ends.
 - **Buses (`/fleet`)** is the whole island with every bus on it, then the count, then the buses of each line in the order they stand along the road. A picked bus is yellow on the land and in the list.
-- **Trips (`/research`)** is one recorded day: the road on the island at the left, the places level with their road, and time to the right. Salmon is the longest wait at that end, as a figure and on the edge of the drawing. Each trip is judged against the published time for its own direction, never one figure for both.
+- **One day (`/research/day`)** is one recorded day: the road on the island at the left, the places level with their road, and time to the right. **One bus is drawn thick and yellow with its times on it, and the caption tells its story**, so a newcomer learns to read the rest from it. The waits stand under it as the blocks of Now. Each trip is judged against the published time for its own direction, never one figure for both.
 - Both use `SeaFrame.tsx` and `sea.css`. A new console page starts from those two files.
 - **A button says what it does** in plain words, 44px or taller. Words that link go to their own evidence below.
 - **The 60% map rule** is met by the drawing as a whole: it is the full first screen on a wide page.
+
+## The research section
+
+Asked for by Non on 2026-12-28: "Make sure the research section is rich and accessible." `/research` is its front page; One day, Four weeks, Road and Walk stand behind it. Waiting for the owner's yes.
+
+- **Findings first, in plain words, each under its own place on the road.** Then each finding again as a rider's question, its answer, its drawing and a link to the page behind it.
+- **What nobody knows yet stands on the page**, before the method, and so does the data to take away.
+- **The figures of the wait come from the last four weeks and change each day**; the road's come from a named, fixed count. A finding that did not load says so and the others stand.
+- **Only recorded figures.** Estimates of riders and money belong to the simulator.
+- **An empty place in the grid of departures is "not seen"**, never "did not run".
 
 ## The pages behind the places
 
@@ -460,10 +470,10 @@ Owner's decision, 2026-12-24: one bus ticket ("learn from boarding passes"). Own
 Owner's decision, 2026-12-24 ("Let's build it"), replacing the page of figures and bars. `/opsim/day` is a relative of Now and the rider's page, not of a report.
 
 - **One family, Kanit**, as on Now and the rider's page, scoped to `.plan`. Eight tokens declared on `.plan`.
-- **The airport road lies across the island, north on the left, and the day runs down the page under it.** Between the two ends the day's buses are straight lines (yellow to Rawai, white to the airport; thin = runs today, thick = added). At each end the riders nobody carried hang outward from the road they wait at, hour by hour: yellow is what the added buses carry, salmon what is still missed, a hairline the half-to-double range.
+- **The airport road lies across the island, north on the left, and the day runs down the page under it.** Each row is an hour. Inside, a bus for each departure stands at the end it leaves from: pale runs today, yellow is added. Until 2026-12-28 they were lines crossing between the ends, which a newcomer could not read. At each end the riders nobody carried hang outward from the road they wait at, hour by hour: yellow is what the added buses carry, salmon what is still missed, a hairline the half-to-double range.
 - **The figure at each end is the largest thing on the page**, rounded ("about 1,700") with its range under it. Every rider figure says it is modelled.
 - **The Rawai bars are booked at the hour a rider would have to set off by road** (the check-in deadline less an hour), not at the flight's hour. The page says so.
-- **The drawing scales, it does not stretch.** It is laid out at up to 1600 design pixels and enlarged with `zoom` beyond that, as the wall does, so a 2560-wide window shows the same page larger. Hour names are drawn last, with a halo, so no line or bar runs over them. Below 900 design pixels the island is a band and the hours are a butterfly down the middle; the lines are left out.
+- **The drawing scales, it does not stretch.** It is laid out at up to 1600 design pixels and enlarged with `zoom` beyond that, as the wall does, so a 2560-wide window shows the same page larger. Hour names are drawn last, with a halo, so no line or bar runs over them. Below 900 design pixels the island is a band and the hours are a butterfly down the middle; the buses are left out.
 - **"+N buses" counts vehicles** (the timetable's buses before and after), never added round trips. The round-trip count is in the working underneath.
 
 ## The fleet simulator (`/opsim`)

@@ -54,7 +54,7 @@ const dayText = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString
 const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 const isWeekend = (iso: string) => [0, 6].includes(new Date(`${iso}T12:00:00Z`).getUTCDay());
 const bkkTime = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" });
-const dayHref = (date: string, line: Line) => `${appPath("/research")}?date=${date}&line=${line.id}`;
+const dayHref = (date: string, line: Line) => `${appPath("/research/day")}?date=${date}&line=${line.id}`;
 
 async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { signal: AbortSignal.timeout(45_000) });
@@ -101,27 +101,26 @@ export function Study() {
   const inWindow = ledgers.state === "ready" ? ledgers.value.filter((d) => dates.includes(d.date)) : [];
   const todays = ledgers.state === "ready" ? ledgers.value.find((d) => d.date === today) : undefined;
 
-  const controls = (
+  const picks = (
     <>
       <div className="sea__seg" role="group" aria-label="Line">
         {LINES.map((l) => <button key={l.id} type="button" aria-pressed={l.id === lineId} onClick={() => setLineId(l.id)}>{l.name}</button>)}
       </div>
-      <TripsNav current="weeks" />
+      <div className="ar-when">
+        <span>{dayText(dates[0]!)} to {dayText(through)}</span>
+        <div>
+          <button type="button" disabled={trips.state !== "ready" || dates[0]! <= oldest} onClick={() => setThrough(addDays(through, -7))}>A week earlier</button>
+          <button type="button" disabled={through >= latest} onClick={() => setThrough(addDays(through, 7) > latest ? latest : addDays(through, 7))}>A week later</button>
+        </div>
+      </div>
     </>
   );
 
   return (
-    <SeaFrame place="trips" title={`Trips: four weeks on the ${line.name}`} className="ar" controls={controls}>
+    <SeaFrame place="trips" title={`Research: four weeks on the ${line.name}`} className="ar" controls={<TripsNav current="weeks" />} picks={picks}>
       {(room) => (
         <>
           <section aria-label={`Four weeks on the ${line.name}`}>
-            <div className="ar-when">
-              <p>{dayText(dates[0]!)} to {dayText(through)}</p>
-              <div>
-                <button type="button" disabled={trips.state !== "ready" || dates[0]! <= oldest} onClick={() => setThrough(addDays(through, -7))}>A week earlier</button>
-                <button type="button" disabled={through >= latest} onClick={() => setThrough(addDays(through, 7) > latest ? latest : addDays(through, 7))}>A week later</button>
-              </div>
-            </div>
             {trips.state === "loading" && <p className="sea__state" role="status">Reading four weeks of trips…</p>}
             {trips.state === "failed" && (
               <p className="sea__state is-warn" role="status">The record of trips did not answer. <button type="button" onClick={() => setAttempt((a) => a + 1)}>Try again</button></p>
@@ -143,7 +142,7 @@ export function Study() {
             </details>
             <footer className="sea__foot">
               <p>Everything here was recorded. Estimates of riders and money are in the <a href={appPath("/opsim")}>Simulator</a>.</p>
-              <a href={`${appPath("/research")}`}>One day at a time</a>
+              <a href={appPath("/research")}>All findings</a>
             </footer>
           </div>
         </>
@@ -191,8 +190,8 @@ function Words({ side, from }: { side: ArchiveSide; from: string }) {
     <div className="ar-say">
       <p className="sea__figure">{Math.round(side.typicalLongest)}</p>
       <div>
-        <p><b>min is the typical longest wait of the day {from}</b></p>
-        <p className="is-quiet">over {span(side.longWaitMin)} {daysText(side.withLongWait, side.judged)}</p>
+        <p><b>min was the longest wait on a usual day {from}</b></p>
+        <p className="is-quiet">longer than {span(side.longWaitMin)} {daysText(side.withLongWait, side.judged)}</p>
       </div>
     </div>
   );

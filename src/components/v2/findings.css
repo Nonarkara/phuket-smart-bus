@@ -1,0 +1,59 @@
+/* The front page of Research. Each finding stands under its own place on the road. */
+.fi-head { padding: 10px var(--gutter) 6px; }
+.fi-head h2 { font-size: var(--t-figure); font-weight: 600; line-height: 1.2; color: #fff; text-wrap: balance; }
+.fi .fi-head p { max-width: none; margin-top: 4px; font-size: var(--t-lead); color: var(--quiet); }
+.fi-dot { fill: var(--bus); stroke: var(--sea); stroke-width: 3; }
+.fi-dot.is-warn { fill: var(--warn); }
+
+.fi-pins { display: grid; margin: 0; padding: 0 var(--gutter); list-style: none; }
+.fi-pins a { display: block; padding: 2px 0 12px; text-decoration: none; font-size: var(--t-lead); line-height: 1.32; }
+.fi-place { display: block; font-size: var(--t-label); color: var(--quiet); }
+.fi-pins strong { display: block; margin: 6px 0 8px; font-size: var(--t-hero); font-weight: 500; line-height: 1; letter-spacing: -0.02em; color: var(--bus); white-space: nowrap; }
+.fi-pins small { font-size: var(--t-title); letter-spacing: 0; }
+.fi-pins .is-long strong { color: var(--warn); }
+.fi-pins a:hover > span:last-child { text-decoration: underline; text-underline-offset: 0.22em; }
+
+.fi-list { padding: 20px var(--gutter) 0; }
+.fi-row { display: grid; grid-template-columns: minmax(0, 1fr) 58%; gap: 0 48px; align-items: start; padding: 44px 0; border-top: 1px solid var(--hair); scroll-margin-top: 0; }
+.fi-ask { font-size: var(--t-lead); color: var(--bus); }
+.fi-row h2 { margin: 4px 0 14px; font-size: var(--t-figure); font-weight: 500; line-height: 1.18; color: #fff; text-wrap: balance; }
+.fi-words p:not(.fi-ask) { max-width: 58ch; margin-bottom: 10px; }
+.fi .is-bus { color: var(--bus); }
+.fi-drawing { min-width: 0; }
+
+.fi-bars rect { fill: var(--paper); }
+.fi-bars .is-fwd rect { fill: var(--bus); }
+.fi-bars .is-long rect { fill: var(--warn); }
+.sd.fi-bars text, .sd.fi-seen text { font-size: var(--t-micro); stroke-width: 3px; }
+.sd.fi-bars .fi-cap { font-size: var(--t-label); fill: var(--quiet); }
+.sd .fi-hour { fill: var(--quiet); }
+.fi-seen .is-seen { fill: var(--bus); }
+.fi-seen .is-not { fill: none; stroke: var(--warn); stroke-width: 1.4; }
+
+.fi-early { display: grid; gap: 14px; }
+.fi-early li { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; }
+.fi-early__bar { grid-column: 1 / -1; grid-row: 2; height: 16px; background: var(--hair); }
+.fi-early__bar i { display: block; height: 100%; background: var(--warn); }
+
+.fi-end { border-top: 1px solid var(--hair); margin: 0 var(--gutter); padding-left: 0; padding-right: 0; }
+.fi-points { display: grid; gap: 12px; }
+.fi-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.fi-steps li { position: relative; padding-left: 40px; counter-increment: step; }
+.fi-steps li::before { content: counter(step); position: absolute; left: 0; top: -4px; font-size: var(--t-title); font-weight: 600; color: var(--bus); }
+.fi-take { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 40px; }
+.fi-take a { display: flex; align-items: center; min-height: 44px; font-weight: 600; }
+.fi-take span { color: var(--quiet); }
+
+/* On a phone the numbers on the road are the numbers in the list. */
+.fi-pin circle { fill: var(--sea); stroke: var(--paper); stroke-width: 2; }
+.sd .fi-pin text { font-size: var(--t-label); font-weight: 600; stroke: none; }
+.fi.is-tall .fi-pins { gap: 4px; padding-top: 8px; }
+.fi.is-tall .fi-pins a { display: grid; grid-template-columns: 26px 92px minmax(0, 1fr); gap: 0 10px; align-items: start; padding: 8px 0; font-size: var(--t-body); }
+.fi.is-tall .fi-pins i { grid-row: 1 / 3; font-style: normal; font-weight: 600; font-size: var(--t-lead); }
+.fi.is-tall .fi-pins strong { grid-column: 2; grid-row: 1 / 3; margin: 0; font-size: var(--t-figure); }
+.fi.is-tall .fi-pins small { font-size: var(--t-label); }
+.fi.is-tall .fi-place { grid-column: 3; }
+.fi.is-tall .fi-pins a > span:last-child { grid-column: 3; }
+.fi.is-tall .fi-row { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 32px 0; }
+.fi.is-tall .fi-take { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1240px) { .fi-take { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

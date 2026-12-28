@@ -11,7 +11,7 @@ export type Place = OpsPlace | SimPlace;
 const OPS: [OpsPlace, string, string][] = [
   ["now", "Now", "/ops"],
   ["buses", "Buses", "/fleet"],
-  ["trips", "Trips", "/research"],
+  ["trips", "Research", "/research"],
 ];
 const SIM: [SimPlace, string, string][] = [
   ["fleet", "Add buses", "/opsim"],

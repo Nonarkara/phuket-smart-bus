@@ -17,15 +17,15 @@ export function hhmm(min: number): string {
 export function gapText(dir: DirectionService): string | null {
   const g = dir.gapNow;
   if (!g) return null;
-  const usual = g.usualMin === null ? "" : ` · usual ${Math.round(g.usualMin)}`;
-  return `${g.sinceMin} min since last${usual}${g.long ? " · long" : ""}`;
+  const usual = g.usualMin === null ? "" : `, usually ${Math.round(g.usualMin)}`;
+  return `${g.sinceMin} min since the last bus${usual}${g.long ? ": long" : ""}`;
 }
 
 /** "9 so far, usual 11". Null without a baseline of three days. Days behind it are in `title`. */
 export function vsUsualText(dir: DirectionService): string | null {
   const v = dir.vsUsual;
   if (!v) return null;
-  return `${v.recorded} so far, usual ${Math.round(v.usual)}`;
+  return `usually ${Math.round(v.usual)} by now`;
 }
 
 /** "2 published departures have no departure recorded: 09:00, 10:30". Null when none, or when the record cannot say. */
@@ -34,17 +34,17 @@ export function unrecordedText(dir: DirectionService, limit = 4): string | null 
   if (!u || u.length === 0) return null;
   const shown = u.slice(0, limit).map(hhmm).join(", ");
   const more = u.length > limit ? ` and ${u.length - limit} more` : "";
-  return `${u.length} published ${u.length === 1 ? "departure has" : "departures have"} no departure recorded: ${shown}${more}`;
+  return `${u.length} printed ${u.length === 1 ? "departure was" : "departures were"} not seen: ${shown}${more}`;
 }
 
 /** One line for the wall: how many published departures have no departure recorded, and how many short runs. Null when there is nothing to say. */
 export function absenceSummary(service: AirportService): string | null {
   const n = (service.southbound.unrecordedMin?.length ?? 0) + (service.northbound.unrecordedMin?.length ?? 0);
   const parts: string[] = [];
-  if (n > 0) parts.push(`No departure recorded for ${n} published ${n === 1 ? "departure" : "departures"}`);
+  if (n > 0) parts.push(`${n} printed ${n === 1 ? "departure" : "departures"} not seen`);
   const s = service.shortRuns.length;
   if (s > 0) parts.push(`${s} ${s === 1 ? "run" : "runs"} stopped short of Rawai`);
-  return parts.length ? parts.join(" · ") : null;
+  return parts.length ? parts.join(", ") : null;
 }
 
 /** What is known about passenger counters today. Riders stay unknown until one has counted. */
