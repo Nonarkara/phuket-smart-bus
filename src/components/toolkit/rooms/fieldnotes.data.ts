@@ -362,7 +362,7 @@ export const REFERENCES: Reference[] = [
     kind: "money",
     text: "Thailand — Act on Private Participation in State Undertaking B.E. 2562 (2019)",
     meta: "Thai PPP framework.",
-    href: "https://www.pppthailand.go.th/"
+    href: "https://ppp.sepo.go.th/"
   },
   {
     kind: "money",
@@ -380,7 +380,7 @@ export const REFERENCES: Reference[] = [
     kind: "money",
     text: "LSTA — Green Loan Principles (GLP), 2023",
     meta: "Electric buses explicitly eligible.",
-    href: "https://www.lsta.org/content/guidance-on-green-loan-principles-glp/"
+    href: "https://web.archive.org/web/20260831124413/https://www.lsta.org/content/guidance-on-green-loan-principles-glp/"
   },
   {
     kind: "money",

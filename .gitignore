@@ -11,6 +11,9 @@ test-results
 data/*.sqlite3
 data/*.sqlite3-shm
 data/*.sqlite3-wal
+# The Studio server's own database and logs (scripts/studio/start.sh)
+studio-data/
+studio-logs/
 .vercel
 
 # Local Claude Code state (worktrees, lock files, transcripts)

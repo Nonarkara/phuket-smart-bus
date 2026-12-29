@@ -137,7 +137,7 @@ let failures = 0;
 
 // ── PASS 3 · render: the token resolves where the rule applies ───────────────
 if (RENDER) {
-  const ROUTES = ["/v2?view=toolkit", "/ops", "/fleet/raw", "/fleet", "/study", "/toolkit", "/roi", "/governor", "/research", "/info", "/more", "/stops", "/ride", "/compare", "/pass", "/driver", "/"];
+  const ROUTES = ["/ops", "/fleet/raw", "/fleet", "/study", "/toolkit", "/roi", "/governor", "/research", "/info", "/more", "/stops", "/ride", "/compare", "/pass", "/driver", "/"];
   const b = await chromium.launch();
   const c = await b.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
   const p = await c.newPage();

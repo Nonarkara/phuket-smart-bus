@@ -11,7 +11,7 @@
  *       banner boxes" complaint)
  *     · the font size distribution (the "everything is the same size" one)
  *
- *   node scripts/design/measure.mjs "/v2?view=toolkit" --base https://depa-usdot.nonarkara.org --out /tmp/x.png
+ *   node scripts/design/measure.mjs "/toolkit" --base https://depa-usdot.nonarkara.org --out /tmp/x.png
  */
 import { chromium } from "playwright";
 

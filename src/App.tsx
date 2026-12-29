@@ -40,7 +40,7 @@ import { DemoCaption, buildTuesdayDemoClock } from "./components/DemoCaption";
 import "./components/passenger/PassengerApp.css";
 import { setClockOverride } from "./engine/fleetSimulator";
 import { haversineDistanceMeters } from "./lib/geo";
-import { appPath, isToolkitHost, routePath } from "./lib/paths";
+import { appPath, isToolkitFrontDoor, routePath } from "./lib/paths";
 
 const DashboardV2 = lazy(() => import("./DashboardV2"));
 const ToolkitHub = lazy(() => import("./components/toolkit/ToolkitHub"));
@@ -59,6 +59,7 @@ const RoadSafety = lazy(() => import("./components/v2/RoadSafety").then((m) => (
 const DriverTablet = lazy(() => import("./components/v2/DriverTablet").then((m) => ({ default: m.DriverTablet })));
 const TripEarns = lazy(() => import("./components/v2/TripEarns").then((m) => ({ default: m.TripEarns })));
 const Arrive = lazy(() => import("./components/passenger/Arrive"));
+const NotFound = lazy(() => import("./components/passenger/NotFound"));
 const PassengerApp = lazy(() =>
   import("./components/passenger/PassengerApp").then((module) => ({ default: module.PassengerApp }))
 );
@@ -318,28 +319,28 @@ export default function App() {
   // desktop portal with the live corridor beside it. The old isMobile gate
   // predated that desktop portal and silently routed laptop visitors into the
   // legacy /tourist shell instead.
+  // A preview address (*.pages.dev) shows what the bus domain will show.
   const host = typeof window === "undefined" ? "" : window.location.hostname;
-  const isFrontDoor = pathname === "/" || pathname === "";
+  const isToolkitDomain = isToolkitFrontDoor(host);
+  const isBusHost = host.startsWith("bus.") || (host.endsWith("phuket-smart-bus.pages.dev") && !isToolkitDomain);
+  const isFrontDoor = pathname === "/" || pathname === "" || pathname === "/index.html";
   // Five of the six old rider links (/stops /info /more /pass /ride) open the
-  // board for a rider at a stop, at the part each one names. On this host they used to open the
+  // board for a rider at a stop, at the part each one names, on every host. They used to open the
   // legacy shell: a 440px column on a black desktop page, five of the six on
   // the same stops screen, showing simulated buses as "Healthy live service"
   // with seat counts no tracker sends.
   const riderEntry = (["stops", "info", "more", "pass", "ride"] as const)
     .find((name) => pathname === `/${name}` || pathname.startsWith(`/${name}/`));
   // The front door is for somebody who has just landed; /compare asked the same question.
-  if ((isFrontDoor || pathname.startsWith("/compare")) && host.startsWith("bus.")) {
+  if ((isFrontDoor && isBusHost) || pathname.startsWith("/compare")) {
     return <Suspense fallback={<RouteLoading />}><Arrive /></Suspense>;
   }
-  if (riderEntry && host.startsWith("bus.")) {
+  if (riderEntry) {
     return <Suspense fallback={<RouteLoading />}><PassengerApp entry={riderEntry} /></Suspense>;
   }
 
   // The same bundle serves two front doors. The preview branch no longer
   // needs its own fork of App; the browser's hostname selects the product.
-  const isToolkitDomain = isToolkitHost(host)
-    || host === "depa-usdot-nonarkara-org.phuket-smart-bus.pages.dev"
-    || host === "depa-usdot.localhost";
   if ((isFrontDoor && isToolkitDomain) || pathname === "/toolkit" || pathname.startsWith("/toolkit/")) {
     return <Suspense fallback={<RouteLoading />}><ToolkitHub /></Suspense>;
   }
@@ -352,6 +353,13 @@ export default function App() {
   // Full-screen ops dashboard — DashboardV2 with Axiom styling
   if (isOps) {
     return <Suspense fallback={<RouteLoading />}><DashboardV2 source="live" /></Suspense>;
+  }
+
+  // The old rider shell runs on simulated buses, so only /tourist opens it, and
+  // "/" on a host with no front page of its own. Until 2026-12-27 every
+  // misspelled address landed there and showed them unlabelled.
+  if (!isFrontDoor && !/^\/tourist(\/|$)/.test(pathname)) {
+    return <Suspense fallback={<RouteLoading />}><NotFound /></Suspense>;
   }
 
   // Mobile: render tourist app directly

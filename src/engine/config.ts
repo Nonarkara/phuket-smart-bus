@@ -178,7 +178,7 @@ export const ROUTE_DEFINITIONS: Record<
     defaultStopName: "Chalong Pier",
     timetableSource: {
       label: text("Chalong Pier schedule", "ตารางเรือท่าเรือฉลอง"),
-      url: "https://www.phuketferry.com/chalong-pier.html",
+      url: "https://www.phuketferry.com/",
       updatedAt: "2025-03-01",
       notes: text("Resort boat and tour speedboat departures.", "เรือรีสอร์ทและสปีดโบททัวร์")
     }

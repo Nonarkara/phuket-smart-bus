@@ -64,9 +64,8 @@ try {
     }
     dbPath = path.join(dataDir, "pksb.sqlite3");
   }
-  db = new Database(dbPath);
+  db = new Database(dbPath, { timeout: 30_000 });
   db.pragma("journal_mode = WAL");
-  db.pragma("busy_timeout = 3000");
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS vehicle_snapshots (
@@ -190,7 +189,13 @@ try {
     CREATE INDEX IF NOT EXISTS idx_demand_requests_time
       ON demand_requests(requested_at);
   `);
+  // Patient while opening; brief once running, because waiting stops everything else.
+  db.pragma("busy_timeout = 3000");
 } catch (error) {
+  // On the Studio the database is always there, at worst locked for a moment by
+  // the other program. Stop, and the starter tries again; carrying on without it
+  // left the worker unheard until somebody restarted it.
+  if (process.env.REQUIRE_DATABASE === "1") throw error;
   dbUnavailableReason = (error as Error).message;
   console.warn(
     "[db] SQLite unavailable (serverless environment) — running without persistence:",
