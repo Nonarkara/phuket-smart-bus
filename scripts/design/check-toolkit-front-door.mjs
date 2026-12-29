@@ -22,7 +22,7 @@ try {
       if (viewport.width === 390) {
         // An earlier release served the toolkit and tracker correctly while
         // its research requests went around the canonical gate and hit 403.
-        const research = new URL("/research", url);
+        const research = new URL("/research/day", url);
         const recordPath = "/api/research/day";
         const date = "2026-12-10";
         await page.goto(research.href, { waitUntil: "domcontentloaded", timeout: 25000 });

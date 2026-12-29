@@ -70,7 +70,7 @@ const BUILTIN_SURFACES = [
     label: "four weeks of trips",
     probes: [
       [".sea__brand", "header"],
-      [".ar-when > *", "body"],
+      [".ar-words > *", "body"],
       [".sea__more > summary", "evidence"],
       [".sea__foot > *", "foot"],
     ],
