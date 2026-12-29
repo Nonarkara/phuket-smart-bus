@@ -16,6 +16,24 @@ test.beforeEach(async ({ page }) => {
 const open = (page: Page, path: string) =>
   page.goto(path, { waitUntil: "commit" });
 
+/** The replay hour card is honest: an estimate, or no estimate when that hour has no flight data. */
+async function expectReplayHourHonesty(page: Page) {
+  const money = page.locator(".nb-end").nth(0);
+  const hour = page.locator(".nb-end").nth(1);
+  await expect(money).toContainText("in fares missed so far, by estimate");
+  await expect(hour).toBeVisible();
+  const text = (await hour.innerText()).replace(/\s+/g, " ");
+  const claimsEstimate = /\bby estimate\b/.test(text);
+  const saysNoEstimate = /\bno estimate\b/.test(text);
+  const noFlightData = /no flight data/i.test(text) || /\bNo data\b/.test(text);
+  expect(claimsEstimate || saysNoEstimate, `hour card shows neither "by estimate" nor "no estimate": ${text}`).toBe(true);
+  expect(claimsEstimate && saysNoEstimate, `hour card shows both estimate labels: ${text}`).toBe(false);
+  if (noFlightData) {
+    expect(saysNoEstimate, `hour card has no flight data but claims an estimate: ${text}`).toBe(true);
+    expect(claimsEstimate, `hour card has no flight data but claims an estimate: ${text}`).toBe(false);
+  }
+}
+
 test("rider front door labels modelled figures honestly", async ({ page }) => {
   await open(page, "/more");
 
@@ -165,6 +183,8 @@ test("mocked shell updates copy when switching language", async ({ page }) => {
 
 test("the real day and the simulated day are two systems with one door between them", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  // Replay opens on Bangkok now. 17:30 is an arrivals hole, so this hour must say "no estimate".
+  await page.clock.setFixedTime(new Date("2026-12-29T10:30:00Z")); // 17:30 Bangkok
   await open(page, "/ops");
   const places = page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link");
   await expect(places).toHaveText(["Now", "Buses", "Research", "Simulator"]);
@@ -180,7 +200,9 @@ test("the real day and the simulated day are two systems with one door between t
   await places.filter({ hasText: "Run a day" }).click();
   await expect(page).toHaveURL(/\/opsim\/replay$/);
   await expect(page.locator(".v2[data-source=sim]")).toHaveCount(1);
-  await expect(page.locator(".nb-end")).toContainText(["in fares missed so far, by estimate", "by estimate"]);
+  await expect(page.locator(".v2-timebar__label")).toHaveText("17:30");
+  await expectReplayHourHonesty(page);
+  await expect(page.locator(".nb-end").nth(1)).toContainText("no estimate");
   await places.filter({ hasText: "Live buses" }).click();
   await expect(page).toHaveURL(/\/ops$/);
 });
