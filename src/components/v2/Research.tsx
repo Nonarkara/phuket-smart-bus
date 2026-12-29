@@ -1,5 +1,5 @@
 /** Research archive for recorded service days, backed by /api/research/day. */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AIRPORT_PUBLISHED, publishedRunningByDir } from "../../engine/publishedRunning";
 import type { Departure } from "@shared/research";
 import { appPath, researchPath } from "../../lib/paths";
@@ -49,6 +49,7 @@ const BKK_OFFSET_MS = 7 * 3_600_000;
 const TIMETABLE_MIN: Record<string, number> = { "rawai-airport": AIRPORT_PUBLISHED.line };
 
 const serviceDateNow = () => new Date(Date.now() + BKK_OFFSET_MS - 3 * 3_600_000).toISOString().slice(0, 10);
+const dayBefore = (iso: string) => new Date(Date.parse(`${iso}T12:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 /** The archive opens a day here with ?date=. A day that is not one, or has not come yet, opens today. */
 function dayInAddress(): string | null {
   const date = new URLSearchParams(window.location.search).get("date") ?? "";
@@ -238,6 +239,9 @@ export function Research() {
   const [retry, setRetry] = useState(0);
   const [routeId, setRouteId] = useState(() => new URLSearchParams(window.location.search).get("line") ?? "rawai-airport");
   const [focus, setFocus] = useState<string | null>(null);
+  // Before the day's first trip is recorded a visitor who asked for no day gets yesterday, not an empty page.
+  const choosesDay = useRef(dayInAddress() === null);
+  const [early, setEarly] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -255,6 +259,15 @@ export function Research() {
         if (!res.ok || !body.ok) throw new Error(body.error ?? `The record did not answer (code ${res.status}).`);
         if (body.date !== date || !Array.isArray(body.lines)) throw new Error("The archive returned a different or incomplete record.");
         if (controller.signal.aborted) return;
+        if (choosesDay.current) {
+          choosesDay.current = false;
+          const shown = body.lines.find((l) => l.routeId === routeId) ?? body.lines[0];
+          if (!body.finished && !shown?.trips.length) {
+            setEarly(true);
+            setDate(dayBefore(date));
+            return;
+          }
+        }
         setRecord({ date, data: body });
         if (!body.finished) refresh = setTimeout(load, 60_000);
       } catch (error) {
@@ -277,6 +290,8 @@ export function Research() {
 
   const change = (next: string) => {
     if (!next || next === date) return;
+    choosesDay.current = false;
+    setEarly(false);
     setRecord(null);
     setFocus(null);
     setDate(next);
@@ -325,6 +340,7 @@ export function Research() {
                 <button type="button" onClick={() => { setRecord(null); setRetry((attempt) => attempt + 1); }}>Try again</button>
               </div>
             )}
+            {early && <p className="rs-record-state" role="status">No trip is recorded yet today, so this is yesterday.</p>}
             {data && data.fixes === 0 && <p className="rs-record-state">No position was recorded on this day.</p>}
             {data && data.fixes > 0 && !line && <p className="rs-record-state">Positions were recorded on this day, but none that belongs to a line.</p>}
 

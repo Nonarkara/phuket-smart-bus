@@ -125,6 +125,30 @@ test("research clears old trips immediately and recovers a failed service day", 
   await expect(trips).toHaveCount(0);
 });
 
+test("one day opens on yesterday until today has a trip", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-10-13T05:00:00+07:00"));
+  await page.route("**/api/research/day?date=*", async (route) => {
+    const date = new URL(route.request().url()).searchParams.get("date")!;
+    const today = date === "2026-10-13", departMs = Date.parse(`${date}T08:00:00+07:00`);
+    await route.fulfill({ json: {
+      ok: true, date, finished: !today, computedAt: new Date(departMs).toISOString(), fixes: 5, unassigned: [], lines: [{
+        routeId: "rawai-airport", name: "Airport ↔ Rawai", from: "Airport", to: "Rawai", loop: false, lengthM: 50000,
+        stops: [{ name: "Airport", nameTh: "สนามบิน", alongM: 0 }, { name: "Rawai", nameTh: "ราไวย์", alongM: 50000 }],
+        buses: today ? [] : [{ plate: "1001", feed: "test", points: [[480, 0], [481, 1]] }],
+        trips: today ? [] : [{ plate: "1001", dir: "fwd", departMs, arriveMs: departMs + 4_800_000, minutes: 80, avgKph: 30, stopMin: [0, 80] }],
+      }],
+    } });
+  });
+  await open(page, "/research/day");
+  const input = page.getByLabel("Day", { exact: true }), note = page.getByText("so this is yesterday");
+  await expect(input).toHaveValue("2026-10-12");
+  await expect(note).toBeVisible();
+  await page.getByRole("button", { name: "The day after" }).click();
+  await expect(input).toHaveValue("2026-10-13");
+  await expect(note).toHaveCount(0);
+  await expect(page.getByText("No trip on this line was recorded yet today.")).toBeVisible();
+});
+
 test("legacy tourist shell keeps the map and info flow intact", async ({ page }) => {
   await open(page, "/tourist");
 
