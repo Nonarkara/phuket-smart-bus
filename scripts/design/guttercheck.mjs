@@ -70,7 +70,11 @@ const BUILTIN_SURFACES = [
     label: "four weeks of trips",
     probes: [
       [".sea__brand", "header"],
-      [".ar-when > *", "body"],
+      // The date range sits in the picks row, to the right of the line
+      // buttons. It is a control cluster on that row, not the body: at
+      // 1440 its left edge is ~402px while every stacked band starts at
+      // the 28px gutter. The body is the wait figures under that row.
+      [".ar-say", "body"],
       [".sea__more > summary", "evidence"],
       [".sea__foot > *", "foot"],
     ],
