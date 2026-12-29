@@ -10,8 +10,9 @@ describe("retiredTarget", () => {
     ["/plan", "", "/opsim"],
     ["/v2", "?view=toolkit", "/toolkit"],
     ["/v2/", "?view=toolkit", "/toolkit"],
+    ["/research", "?date=2026-12-01&line=dragon-line", "/research/day?date=2026-12-01&line=dragon-line"],
   ])("sends %s%s to %s", (path, search, to) => expect(retiredTarget(path, search)).toBe(to));
 
-  it.each([["/ops", ""], ["/ops", "?source=live"], ["/opsim/replay", "?demo=2"], ["/v2", ""]])(
+  it.each([["/ops", ""], ["/ops", "?source=live"], ["/research", ""], ["/research/day", "?date=2026-12-01"], ["/opsim/replay", "?demo=2"], ["/v2", ""]])(
     "leaves %s%s where it is", (path, search) => expect(retiredTarget(path, search)).toBeNull());
 });

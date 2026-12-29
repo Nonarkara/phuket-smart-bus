@@ -3,15 +3,18 @@ import type { LiveFeedStatus, LiveOpsSummary, LiveVehicleRow } from "../../engin
 import type { AirportService } from "../../engine/liveService";
 import { FARE_THB } from "../../engine/demandSupplyEngine";
 import type { HourlyBalance } from "../../engine/v2OpsPanel";
-import { airportVerdict, longestWait, flightGapIn, flightGapShort, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
-import type { BusRun } from "../../engine/dayLines";
+import { airportVerdict, dayWait, flightGapIn, flightGapShort, hourAdvice, unseenDepartures, type RecordStatus } from "../../engine/nowReadout";
+import { toServiceFrame } from "../../engine/liveService";
+import { PUBLISHED_DEPARTURES } from "@shared/serviceRecord";
 import { usePhuketWeather } from "../../engine/weatherFeed";
 import { recordNotice, useRecordHealth } from "../../engine/collectorHealthFeed";
+import { bangkokServiceDate } from "../../engine/time";
 import { floodReading } from "../../../shared/weather";
 import { appPath } from "../../lib/paths";
 import { ROUTE_SHORT, seen } from "./LiveFleetPanel";
 import { MainNav, systemName } from "./MainNav";
-import { isDrawn, NowDrawing, tallLayout, wideLayout, type DrawnBus, type DrawnWait } from "./NowDrawing";
+import { isDrawn, NowDrawing, roadLayout, type DrawnBus } from "./NowDrawing";
+import { BusMark, LONG_WAIT, markSize, WaitsDrawing, type EndDay } from "./WaitsDrawing";
 import { toKm, toPage } from "../passenger/view";
 import { BusShape } from "../passenger/IslandMap";
 import { Sheet } from "../passenger/Sheet";
@@ -37,6 +40,7 @@ export type NowLive = {
   /** Modelled riders nobody carried so far, and which buses they were weighed against. Null before the day has any. */
   missed: { riders: number; against: string } | null;
 };
+type LiveNow = NowLive & { minute: number };
 
 /** The replay's opening values. The heartbeat writes the refs every frame after that. */
 export type NowReplay = {
@@ -54,12 +58,8 @@ type Props = {
   clock: ReactNode;
   /** Minute of the service day. */
   minute: number;
-  /** The day's runs; null while there are none to show. */
-  runs: readonly BusRun[] | null;
-  /** The last try to read them got no answer. */
-  runsFailed?: boolean;
-  /** Minute of the last good read, when that is no longer recent. */
-  runsUpTo?: number | null;
+  /** The simulated day's departures from each end; null on the real day, which reads the record. */
+  replayLeft: { airport: number[]; rawai: number[] } | null;
   buses: readonly DrawnBus[];
   focusedId: string | null;
   onBus: (id: string) => void;
@@ -100,7 +100,7 @@ function HourLine({ hour }: { hour: HourlyBalance | undefined }) {
   );
 }
 
-function LiveEnd({ live, side }: { live: NowLive; side: "southbound" | "northbound" }) {
+function LiveEnd({ live, side }: { live: LiveNow; side: "southbound" | "northbound" }) {
   const from = side === "southbound" ? "from the airport" : "from Rawai";
   const verdict = airportVerdict(live.service, live.record);
   const rhythm = verdict.rhythms.find((r) => r.key === side);
@@ -108,55 +108,52 @@ function LiveEnd({ live, side }: { live: NowLive; side: "southbound" | "northbou
     return (
       <>
         <strong className="nb-figure is-word is-unknown">Unknown</strong>
-        <p>when a bus last left <b>{from}</b></p>
+        <div><p>when a bus last left <b>{from}</b></p></div>
       </>
     );
   }
-  // With the last bus gone, the day's own figure is the useful one.
-  const wait = rhythm.figure === "Done" ? longestWait(live.service[side].departed) : null;
-  if (wait) {
-    return (
-      <>
-        <strong className="nb-figure is-long">{wait.min}</strong>
-        <p>min was the longest wait today <b>{from}</b></p>
-        <p className="nb-quiet">{clockOf(wait.fromMin)} to {clockOf(wait.toMin)}</p>
-        <p className="nb-quiet">No more buses due</p>
-      </>
-    );
-  }
+  const dir = live.service[side];
+  const last = dir.departed.at(-1);
+  const due = dueFrom(side, live.minute).length;
+  const unseen = unseenDepartures(live.service, live.record).rows.find((r) => r.side === side);
+  const missing = unseen ? unseen.times.length + unseen.more : 0;
   return (
     <>
-      <strong className={`nb-figure ${/^\d+$/.test(rhythm.figure) ? "" : "is-word"} ${rhythm.long ? "is-long" : ""}`}>{rhythm.figure}</strong>
-      <p>{rhythm.detail} <b>{from}</b></p>
-      {rhythm.usual && <p className={rhythm.long ? "nb-warn" : "nb-quiet"}>{rhythm.usual}</p>}
+      {rhythm.figure === "Done"
+        ? <strong className="nb-figure is-word">Finished</strong>
+        : <strong className={`nb-figure ${/^\d+$/.test(rhythm.figure) ? "" : "is-word"} ${rhythm.long ? "is-long" : ""}`}>{rhythm.figure}</strong>}
+      <div>
+        {rhythm.figure === "Done"
+          ? <p>{last === undefined ? "no bus seen leaving " : `the last bus left at ${clockOf(last)} `}<b>{from}</b></p>
+          : <p>{rhythm.detail} <b>{from}</b></p>}
+        {rhythm.usual && <p className={rhythm.long ? "nb-warn" : "nb-quiet"}>{rhythm.usual}</p>}
+        <p className="nb-quiet">{dir.departed.length} left today{due > 0 && `, ${due} still due`}</p>
+        {missing > 0 && <p className="nb-quiet"><a href="#airport-record">{missing} not seen leaving</a></p>}
+      </div>
     </>
   );
 }
 
-/** What the day's record holds for one end of the line. Nothing without a record. */
-function LiveEndDay({ live, side }: { live: NowLive; side: "southbound" | "northbound" }) {
-  if (!live.service || live.record !== "live") return null;
-  const unseen = unseenDepartures(live.service, live.record).rows.find((r) => r.side === side);
-  const dir = live.service[side];
-  const wait = dir.nextPublishedMin === null ? null : longestWait(dir.departed);
-  return (
-    <>
-      {wait && (
-        <>
-          <p>Longest wait today</p>
-          <p><b className="nb-warn">{wait.min} min</b>, {clockOf(wait.fromMin)} to {clockOf(wait.toMin)}</p>
-        </>
-      )}
-      <p><b>{dir.departed.length} left today</b></p>
-      {dir.stillDue > 0 && <p className="nb-quiet">{dir.stillDue} still due</p>}
-      {unseen && (
-        <>
-          <p><a href="#airport-record">Not seen leaving</a></p>
-          <p className="nb-warn"><b>{unseen.times.join(", ")}</b>{unseen.more > 0 && ` and ${unseen.more} more`}</p>
-        </>
-      )}
-    </>
-  );
+/** Timetable departures from this end that are still ahead. Runs that start at Kata Palm are not buses from Rawai. */
+const dueFrom = (side: "southbound" | "northbound", minute: number) =>
+  PUBLISHED_DEPARTURES[side === "southbound" ? "fwd" : "rev"].map(toServiceFrame).filter((m) => m > minute);
+
+/** The day at one end of the road, as the record holds it. */
+function liveEnd(live: NowLive, side: "southbound" | "northbound", minute: number): EndDay {
+  const dir = live.service![side];
+  return { departed: dir.departed, unseen: dir.unrecordedMin ?? [], due: dueFrom(side, minute), waiting: dir.gapNow !== null };
+}
+
+/** The day's worst wait at either end, in one sentence. */
+function waitHeadline(live: NowLive): string {
+  const [a, b] = (["southbound", "northbound"] as const).map((side) => ({ side, wait: dayWait(live.service![side]) }));
+  const worst = !b!.wait || (a!.wait && a!.wait.min >= b!.wait.min) ? a! : b!;
+  if (!worst.wait) return "How long between two buses today";
+  const { min, fromMin, toMin, running } = worst.wait;
+  const at = worst.side === "southbound" ? "the airport" : "Rawai";
+  return running
+    ? `No bus has left ${at} for ${min} minutes, the longest wait today`
+    : `The longest wait today was ${min} minutes at ${at}, ${clockOf(fromMin)} to ${clockOf(toMin)}`;
 }
 
 /** Riders nobody carried so far today. GPS cannot see them, so this is the model's day run against the buses recorded. */
@@ -180,7 +177,7 @@ function LiveFacts({ live }: { live: NowLive }) {
     <>
       <p>
         <a href="#every-bus">
-          {tracked ? `${summary.busesReporting} of ${summary.rows.length} buses heard` : feed === "connecting" ? "Connecting to the trackers" : "Bus trackers are not answering"}
+          {tracked ? `${summary.busesReporting} of ${summary.rows.length} buses sending` : feed === "connecting" ? "Connecting to the trackers" : "Bus trackers are not answering"}
         </a>
       </p>
       <p className="nb-quiet">
@@ -196,8 +193,10 @@ function ReplayMissed({ replay }: { replay: NowReplay }) {
   return (
     <>
       <strong className="nb-figure is-money" ref={replay.refs.missed}>{replay.opening.missed}</strong>
-      <p>in fares missed so far, <b><a href="#seats-by-hour">by estimate</a></b></p>
-      <p className="nb-quiet"><a href="#seats-by-hour">{flightGapShort()}</a></p>
+      <div>
+        <p>in fares missed so far, <b><a href="#seats-by-hour">by estimate</a></b></p>
+        <p className="nb-quiet"><a href="#seats-by-hour">{flightGapShort()}</a></p>
+      </div>
     </>
   );
 }
@@ -210,6 +209,7 @@ function ReplayHour({ hour }: { hour: HourlyBalance | undefined }) {
   return (
     <>
       <strong className={`nb-figure ${n > 0 && !noEstimate ? "" : "is-word"}`}>{noEstimate ? "No data" : n > 0 ? n : "Enough"}</strong>
+      <div>
       <p>
         {noEstimate
           ? `no flight data for ${gap} this hour, `
@@ -217,6 +217,7 @@ function ReplayHour({ hour }: { hour: HourlyBalance | undefined }) {
         <b>{noEstimate ? "no estimate" : "by estimate"}</b>
       </p>
       <p className="nb-working"><a href="#seats-by-hour">{people(hour.busEligiblePax + hour.outEligiblePax)} riders for {people(hour.busSeats + hour.outSeats)} seats</a></p>
+      </div>
     </>
   );
 }
@@ -253,8 +254,14 @@ function ReplayDone({ replay }: { replay: NowReplay }) {
 }
 
 const MAST = 58;
-const NO_RUNS: readonly BusRun[] = [];
-const NO_WAITS: readonly DrawnWait[] = [];
+/** The sentence over the waits and how to read them. */
+const HEAD = 76;
+const serviceMinuteOf = (iso: string) => { const t = new Date(Date.parse(iso) + 7 * 3_600_000); return toServiceFrame(t.getUTCHours() * 60 + t.getUTCMinutes()); };
+/** The replayed day up to its own clock. */
+const replayEnd = (left: readonly number[], minute: number): EndDay => {
+  const departed = left.filter((m) => m <= minute);
+  return { departed, unseen: [], due: left.filter((m) => m > minute), waiting: departed.length > 0 && departed.length < left.length };
+};
 const clockOf = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(Math.floor(m) % 60).padStart(2, "0")}`;
 
 /** The picked bus's card. It takes the keyboard, and gives it back to the bus when it closes. */
@@ -269,33 +276,24 @@ function BusCard({ at, children }: { at: { x: number; y: number }; children: Rea
 }
 
 /**
- * NOW: one drawing. The airport road lies on the island, and the day's runs
- * lie beside it on the same scale, so the reader sees where the buses are and
- * where the long waits were. The words stand in the sea at the end of the road
- * they are about. The evidence sits below the first screen.
+ * NOW: the airport road on the island with the buses on it, and under it the
+ * day at each end of that road: a mark for each bus that left and a block for
+ * each wait. The evidence sits below the first screen.
  */
-export function NowScreen({ width, height, dateLabel, clock, minute, runs, runsFailed, runsUpTo, buses, focusedId, onBus, onBackground, busCard, streetMap, hour, live, replay, replayControls, children }: Props) {
-  const wide = width >= 960 && width / height >= 1.15 && height >= (live ? 600 : 640);
+export function NowScreen({ width, height, dateLabel, clock, minute: clockMinute, replayLeft, buses, focusedId, onBus, onBackground, busCard, streetMap, hour, live, replay, replayControls, children }: Props) {
+  // The real clock runs in whole minutes, so the block still growing and the figure beside it agree.
+  const minute = live ? Math.floor(clockMinute) : clockMinute;
+  const wide = width >= 960 && width / height >= 1.15 && height >= (live ? 650 : 680);
   const phone = width < 720;
   const [street, setStreet] = useState(false);
-  const foot = replay ? 104 : width < 1280 ? 66 : 46;
-  // A tall page gives the drawing what the masthead, the figures and the foot leave.
-  const drawingHeight = wide ? height : Math.max(420, Math.min(height - (phone ? 300 : 262) - (replay ? (phone ? 150 : 60) : live?.missed ? 58 : 0), width * 1.5));
-  const layout = useMemo(() => (wide ? wideLayout(width, height, MAST, foot) : tallLayout(width, drawingHeight)), [wide, width, height, foot, drawingHeight]);
+  const edge = phone ? 16 : wide ? 28 : 20;
+  const foot = replay ? 112 : 40;
+  const wordsWidth = wide ? (width < 1200 ? 268 : 320) : 0;
+  const rowHeight = wide ? Math.round(Math.max(height < 700 ? 136 : 150, Math.min(260, (height - MAST - foot) * 0.25 - 22))) : phone ? 150 : 190;
+  const drawingHeight = wide ? height - foot - HEAD - rowHeight * 2 : Math.round(Math.max(140, Math.min(width * 0.2 + 82, height * 0.36)));
+  const layout = useMemo(() => roadLayout(width, wide ? MAST : 0, drawingHeight, wide ? (width < 1200 ? 206 : 238) : phone ? 22 : 44), [wide, phone, width, drawingHeight]);
   const place = live ? "now" : "replay";
   const verdict = live ? airportVerdict(live.service, live.record) : null;
-  // Said only where there are no lines to read. Lines and a note never share the space.
-  const noLines = live && (runs === null
-    ? verdict!.rhythms.length === 0 ? [verdict!.headline, verdict!.note] : [runsFailed ? "Today’s lines are not answering" : "Today’s lines are loading", null]
-    : runs.length === 0 ? ["No airport bus has run yet today", null] : null);
-  const { chart } = layout;
-  // The longest wait at each end, marked where it happened.
-  const waits = live?.service && live.record === "live"
-    ? (["southbound", "northbound"] as const).flatMap((side) => {
-      const wait = longestWait(live.service![side].departed);
-      return wait ? [{ end: side === "southbound" ? "airport" as const : "rawai" as const, ...wait }] : [];
-    })
-    : NO_WAITS;
   const shown = buses.filter((b) => isDrawn(layout, b));
   const beyond = buses.length - shown.length;
   // With no bus heard, how many move or stand is unknown, not zero.
@@ -306,9 +304,9 @@ export function NowScreen({ width, height, dateLabel, clock, minute, runs, runsF
 
   const drawing = (
     <NowDrawing
-      width={width} height={drawingHeight} layout={layout} now={minute} runs={runs ?? NO_RUNS} upTo={runsUpTo ?? null} buses={buses} nameSize={phone ? 14 : wide ? 18 : 16}
-      focusedId={focusedId} onBus={onBus} waits={waits}
-      label={live ? "The airport road on the island with the buses heard now, and today’s runs along it" : "The airport road on the island with the replayed buses, and the day’s runs along it"}
+      width={width} height={drawingHeight} layout={layout} buses={buses} nameSize={phone ? 14 : wide ? 18 : 16}
+      focusedId={focusedId} onBus={onBus}
+      label={live ? "The airport road on the island with the buses heard now" : "The airport road on the island with the replayed buses"}
     />
   );
   // Placed where the bus was when it was picked, so the card does not run away from the hand.
@@ -316,30 +314,71 @@ export function NowScreen({ width, height, dateLabel, clock, minute, runs, runsF
     const bus = buses.find((b) => b.id === focusedId);
     if (!bus || !isDrawn(layout, bus)) return null;
     const p = toPage(layout.view, toKm(bus.lat, bus.lng));
-    return { x: Math.max(12, Math.min(p.x - 150, width - 332)), y: Math.min(p.y + 20, drawingHeight - 210) };
+    return { x: Math.max(12, Math.min(p.x - 150, width - 332)), y: p.y + 20 };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusedId, layout, width, drawingHeight]);
+  }, [focusedId, layout, width]);
   const card = busCard && cardAt && !street && <BusCard key={focusedId} at={cardAt}>{busCard}</BusCard>;
-  const note = noLines && (
-    <div className="nb-note" role="status" style={{ left: chart.left + 16, top: chart.top + 24, width: chart.right - chart.left - 32 }}>
-      <strong>{noLines[0]}</strong>{noLines[1] && <span>{noLines[1]}</span>}
+
+  // The day at each end. A record of another day is not today's, so nothing is drawn from it.
+  const today = live?.service && live.service.date === bangkokServiceDate(Date.now()) ? live : null;
+  const ends: [EndDay, EndDay] | null = live
+    ? today && [liveEnd(today, "southbound", minute), liveEnd(today, "northbound", minute)]
+    : [replayEnd(replayLeft!.airport, minute), replayEnd(replayLeft!.rawai, minute)];
+  const upTo = today && live!.record !== "live" ? serviceMinuteOf(today.service!.computedAt) : null;
+  const all = ends?.flatMap((e) => [...e.departed, ...e.unseen, ...e.due]) ?? [];
+  const from = Math.floor(Math.min(360, minute - 60, ...all) / 60) * 60;
+  const to = Math.ceil(Math.max(1440, minute, ...all) / 60) * 60;
+  const chartWidth = width - edge * 2 - wordsWidth;
+  const scale = Math.max(90, ...(ends ?? []).flatMap((e) => {
+    const waits = e.departed.slice(1).map((m, i) => m - e.departed[i]!);
+    return e.waiting && e.departed.length > 0 ? [...waits, minute - e.departed.at(-1)!] : waits;
+  }));
+  const nobody = ends !== null && ends.every((e) => e.departed.length === 0);
+  const headline = !ends ? verdict!.headline : upTo !== null
+    ? `The record is read up to ${clockOf(upTo)}. What left since then is not known.`
+    : nobody ? "No airport bus has left yet today"
+      : live ? waitHeadline(live) : "The wait between two buses, through the simulated day";
+  const mark = markSize(chartWidth, from, to);
+  const sign = (hollow: boolean, way: string) => <svg className={`wd is-${way}`} width="16" height="18" aria-hidden="true"><BusMark x={8} size={mark} hollow={hollow} /></svg>;
+  const saving = recordNotice(useRecordHealth());
+  const how = (
+    <div className="nb-how">
+      <h2 className={live && upTo !== null ? "nb-warn" : undefined} role="status">{headline}</h2>
+      {ends ? (
+        <p>
+          <span>Each block is the wait between two buses: bigger is longer.</span>
+          <span><i className="nb-swatch" />over {LONG_WAIT} min</span>
+          <span>{sign(false, "fwd")}{sign(false, "rev")}bus left</span>
+          {live && <span>{sign(true, "rev")}timetabled, not seen or still due</span>}
+        </p>
+      ) : verdict!.note && <p>{verdict!.note}</p>}
     </div>
   );
-  const start = live ? <LiveEnd live={live} side="southbound" /> : <ReplayMissed replay={replay!} />;
-  const end = live ? <LiveEnd live={live} side="northbound" /> : <ReplayHour hour={hour} />;
-  const startDay = live ? <LiveEndDay live={live} side="southbound" /> : <ReplayRiders replay={replay!} />;
-  const endDay = live ? <LiveEndDay live={live} side="northbound" /> : <ReplayDone replay={replay!} />;
-  const hourLine = live && <HourLine hour={hour} />;
+  const row = (i: 0 | 1, words: ReactNode) => (
+    // Distinct keys: the replay cells are written per frame, so React must never reuse those nodes for the live words.
+    <section key={live ? `live-${i}` : `sim-${i}`} className={`nb-row ${i === 0 ? "is-airport" : "is-rawai"}`}>
+      <div className="nb-end">{words}</div>
+      {ends && <WaitsDrawing title={i === 0 ? "From the airport" : "From Rawai"} way={i === 0 ? "fwd" : "rev"} day={ends[i]} width={chartWidth} height={rowHeight - (wide ? 12 : 0)} from={from} to={to} now={minute} scale={scale} upTo={upTo} />}
+    </section>
+  );
+  const liveNow = live && { ...live, minute };
+  const rows = (
+    <div className="nb-rows" style={wide ? { height: HEAD + rowHeight * 2 } : undefined}>
+      {how}
+      {row(0, liveNow ? <LiveEnd live={liveNow} side="southbound" /> : <ReplayMissed replay={replay!} />)}
+      {row(1, liveNow ? <LiveEnd live={liveNow} side="northbound" /> : <ReplayHour hour={hour} />)}
+    </div>
+  );
   const facts = live ? <LiveFacts live={live} /> : <><p className="nb-day">{dateLabel}</p><p><a href="#every-bus">{replay!.busesOut} buses out</a></p></>;
   const missed = live?.missed && <MissedToday missed={live.missed} />;
-  const saving = recordNotice(useRecordHealth());
-  const caption = (
-    <p className="nb-caption">
-      {live && saving && <><span className="nb-warn">{saving}</span>{" "}</>}
-      {runs && runsUpTo != null
-        ? <span className="nb-warn">Lines read up to {clockOf(runsUpTo)}. What ran since then is not known.</span>
-        : <>Each line is one bus: <b className="is-fwd">yellow</b> to Rawai, white to the airport. {waits.length > 0 ? <><span className="nb-warn">Salmon</span> is the day’s longest wait.</> : "A wide gap is a long wait."}{live && " Dots: not seen."}</>}
-    </p>
+  const under = (
+    <>
+      {live && saving && <p className="nb-warn">{saving}</p>}
+      {live && <p className="nb-hour"><a href={appPath("/research/day")}>Every trip, place by place</a></p>}
+      {live && <HourLine hour={hour} />}
+      {replay && <div className="nb-done"><ReplayRiders replay={replay} /></div>}
+      {replay && <div className="nb-done"><ReplayDone replay={replay} /></div>}
+    </>
   );
 
   return (
@@ -354,44 +393,24 @@ export function NowScreen({ width, height, dateLabel, clock, minute, runs, runsF
 
       {wide ? (
         <main className="nb-first" style={{ height }} onClick={onBackground}>
-          {drawing}{note}
-          <div className="nb-corner is-left" style={{ bottom: height - chart.top + 22 }}>
-            {key}
-            {streetLink}
+          <div className="nb-drawing" style={{ height: drawingHeight }}>
+            {drawing}
+            <div className="nb-corner is-left">{key}{streetLink}</div>
+            <div className="nb-corner is-right">{missed}{facts}</div>
+            {card}
           </div>
-          <div className="nb-corner is-right" style={{ bottom: height - chart.top + 22 }}>{missed}{facts}</div>
-          {/* Distinct keys: the replay cells are written per frame, so React
-              must never reuse those nodes for the live words. */}
-          <section key={live ? "live-a" : "sim-a"} className="nb-end is-left" style={{ top: chart.top - 12, bottom: height - chart.bottom, width: chart.left - 62 }}>
-            {start}
-            <div className="nb-end__foot">{startDay}</div>
-          </section>
-          <section key={live ? "live-b" : "sim-b"} className="nb-end is-right" style={{ top: chart.top - 12, bottom: height - chart.bottom, width: width - chart.right - 48 }}>
-            {end}
-            {live && <div className="nb-end__foot">{endDay}</div>}
-          </section>
-          <div className="nb-foot" style={{ left: chart.left, right: 28, top: chart.bottom + 6 }}>
-            {caption}{hourLine}{replay && <div className="nb-done">{endDay}</div>}
-          </div>
+          {rows}
+          <div className="nb-foot">{under}</div>
           {replayControls && <div className="nb-controls">{replayControls}</div>}
-          {card}
         </main>
       ) : (
         <main className="nb-first" onClick={onBackground}>
-          <div className="nb-ends">
-            <section key={live ? "live-a" : "sim-a"} className="nb-end is-left">{start}</section>
-            <section key={live ? "live-b" : "sim-b"} className="nb-end is-right">{end}</section>
-          </div>
           {missed}
           {replayControls && <div className="nb-controls">{replayControls}</div>}
-          <div className="nb-drawing" style={{ height: drawingHeight }}>{drawing}{note}{card}</div>
+          <div className="nb-drawing" style={{ height: drawingHeight }}>{drawing}{card}</div>
+          {rows}
           <div className="nb-under">
-            <div className="nb-days">
-              <section key={live ? "live-c" : "sim-c"} aria-label={live ? "From the airport today" : "Riders so far"}>{startDay}</section>
-              <section key={live ? "live-d" : "sim-d"} aria-label={live ? "From Rawai today" : "Service so far"}>{endDay}</section>
-            </div>
-            {caption}
-            {hourLine}
+            {under}
             <div className="nb-facts">{key}{streetLink}{facts}</div>
           </div>
         </main>
@@ -418,9 +437,9 @@ export function LiveTotals({ live }: { live: NowLive }) {
   const riders = live.summary.ridersCounted;
   const rows: [string, string, string][] = [
     ["Trips", live.trips?.toLocaleString() ?? "—", live.tripBasis],
-    ["Km", live.km?.toLocaleString() ?? "—", live.kmBasis],
-    ["Riders", riders > 0 ? riders.toLocaleString() : "—", riders > 0 ? "counted" : "not measured"],
-    ["Fares", riders > 0 ? `฿${(riders * FARE_THB).toLocaleString()}` : "—", riders > 0 ? "counted riders × ฿100" : "unknown until counters report"],
+    ["Kilometres", live.km?.toLocaleString() ?? "—", live.kmBasis],
+    ["Riders", riders > 0 ? riders.toLocaleString() : "—", riders > 0 ? "counted" : "no counter"],
+    ["Fares", riders > 0 ? `฿${(riders * FARE_THB).toLocaleString()}` : "—", riders > 0 ? "counted riders × ฿100" : "unknown while riders are"],
   ];
   return (
     <dl className="now-totals">
@@ -457,9 +476,9 @@ export function LiveBusCard({ row, pinned, onClose }: { row: LiveVehicleRow | nu
 export function AlsoHere() {
   return (
     <nav className="now-also" aria-label="More screens">
-      <a className="now-button" href={appPath("/study")}>Weekly archive</a>
-      <a className="now-button" href={appPath("/toolkit")}>Research toolkit</a>
-      <a className="now-button" href={`${appPath("/fleet/raw")}?view=table`}>Every tracker reading</a>
+      <a className="now-button" href={appPath("/research")}>What the record shows</a>
+      <a className="now-button" href={appPath("/toolkit")}>The research site</a>
+      <a className="now-button" href={`${appPath("/fleet/raw")}?view=table`}>All that the trackers send</a>
     </nav>
   );
 }

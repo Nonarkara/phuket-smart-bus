@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestDeal, co2Saved, CURVE, curveAt, curveFor, dealOf, DEFAULTS, demandScale, fareNeeded, financeOf, LENDERS, loanBook, MAX_ADDED, pays, planOf, profitOf, rateOfReturn, ridersToPay, runningCost, scoreOf, supportNeeded, type FleetCurve } from "./fleetInvest";
+import { bestDeal, co2Saved, CURVE, curveAt, curveFor, dealOf, DEFAULTS, demandScale, fareNeeded, financeOf, LENDERS, loanBook, MAX_ADDED, oneMore, pays, planOf, profitOf, rateOfReturn, ridersToPay, runningCost, scoreOf, stopAt, supportNeeded, type FleetCurve } from "./fleetInvest";
 import { tripCost } from "./tripCost";
 
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
@@ -14,6 +14,17 @@ const curveOf = (perBus: number[]): FleetCurve => {
 };
 
 describe("fleetInvest", () => {
+  it("splits the ten years into one row a bus, and stops before the first that loses", () => {
+    const plan = planOf(DEFAULTS, curveOf([90, 90, 90, 20, 5]));
+    const rows = oneMore(DEFAULTS, plan.cases);
+    const end = profitOf(DEFAULTS, plan.cases[4]!).sofar.at(-1)!;
+    expect(sum(rows.slice(0, 4).map((r) => r.spent))).toBeCloseTo(end.total, 2);
+    expect(sum(rows.slice(0, 4).map((r) => r.back))).toBeCloseTo(end.fares, 2);
+    expect(rows[2]!.left).toBeGreaterThan(0);
+    expect(rows[3]!.left).toBeLessThan(0);
+    expect(stopAt(rows)).toBe(3);
+    expect(stopAt(oneMore(DEFAULTS, planOf(DEFAULTS, curveOf([5, 90])).cases))).toBe(0);
+  });
   it("repays the loan to nothing in the loan's years, and every baht of fares is somewhere", () => {
     const c = financeOf(DEFAULTS, 3, 260);
     expect(c.loan + c.ownMoney).toBeCloseTo(c.capital, 6);

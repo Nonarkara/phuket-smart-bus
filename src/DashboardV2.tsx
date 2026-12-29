@@ -32,7 +32,7 @@ import type { SlimDay } from "@shared/insights";
 import { bangkokDow, getLiveFeedState, getLiveMapVehicles, startLiveFeed, subscribeLiveFeed } from "./engine/liveOps";
 import { getLiveAirportSupply } from "./engine/fleetSimulator";
 import { getLiveServiceState, startLiveService, subscribeLiveService, toServiceFrame } from "./engine/liveService";
-import { getReplayRuns, loadTodayRuns, type BusRun } from "./engine/dayLines";
+import { getReplayDepartures } from "./engine/dayLines";
 import { bangkokServiceDate, getBangkokNowFractionalMinutes } from "./engine/time";
 import {
   buildFlightHourBuckets,
@@ -249,21 +249,6 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
     const refresh = () => setService(getLiveServiceState());
     const unsubscribe = subscribeLiveService(refresh);
     return () => { stop(); unsubscribe(); };
-  }, [source]);
-  // Today's runs along the airport road, from the same record. An answer that
-  // fails keeps the last lines of the same day; a new day starts without any.
-  const [today, setToday] = useState<{ date: string; runs: BusRun[] | null; readAt: number; failed: boolean } | null>(null);
-  useEffect(() => {
-    if (source !== "live") return;
-    let alive = true;
-    const read = async () => {
-      const date = bangkokServiceDate(Date.now());
-      const runs = await loadTodayRuns();
-      if (alive) setToday((had) => (runs ? { date, runs, readAt: Date.now(), failed: false } : had?.date === date ? { ...had, failed: true } : { date, runs: null, readAt: 0, failed: true }));
-    };
-    void read();
-    const timer = setInterval(read, 120_000);
-    return () => { alive = false; clearInterval(timer); };
   }, [source]);
   const liveAvailable = live.summary.busesReporting > 0 && live.feedAgeSec !== null && live.feedAgeSec < 120;
   const liveSummary = live.summary;
@@ -489,10 +474,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
             : ranOn ? <>{recordedDate}<i>, recorded departures</i></> : <>Typical {DAY_NAMES[simDay]}<i>, timetable</i></>}
           clock={<span ref={clockRef}>{initFrame.clock}</span>}
           minute={isLive ? toServiceFrame(state.simMinutes) : state.simMinutes}
-          runs={isLive ? (today?.date === currentServiceDate ? today.runs : null) : getReplayRuns()}
-          runsFailed={isLive && today?.date === currentServiceDate && today.failed}
-          runsUpTo={isLive && today?.date === currentServiceDate && today.runs && Date.now() - today.readAt > 6 * 60_000
-            ? toServiceFrame(state.simMinutes) - (Date.now() - today.readAt) / 60_000 : null}
+          replayLeft={isLive ? null : getReplayDepartures()}
           buses={drawn}
           focusedId={focus.id}
           onBus={(id) => handleFocusVehicle(id, true)}
@@ -544,7 +526,7 @@ export default function DashboardV2({ source }: { source: OpsSource }) {
           }
         >
           {nowLive && (
-            <Evidence id="airport-record" title="Airport line, plan against record" size="wide">
+            <Evidence id="airport-record" title="The airport line today, against its timetable" size="wide">
               <LiveServiceBlock service={nowLive.service} status={nowLive.record} error={service.error} />
               <LiveTotals live={nowLive} />
             </Evidence>

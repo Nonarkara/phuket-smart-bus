@@ -38,8 +38,9 @@ export function measuredSupplyFor(day: SlimDay): MeasuredAirportSupply | null {
     .map(([from, to]) => ({ originDepMin: minuteOf(from, day.date), airportArriveMin: minuteOf(to, day.date) }))
     .filter((t) => inDay(t.originDepMin) && inDay(t.airportArriveMin))
     .sort((a, b) => a.originDepMin - b.originDepMin);
+  const fromRawai = leavings(line, "rev").map((ms) => minuteOf(ms, day.date)).filter(inDay);
   if (southbound.length < MIN_TRIPS || northbound.length < MIN_TRIPS) return null;
-  return { date: day.date, southbound, northbound, medianTripMin: quantile(trips.map((t) => t.minutes), 0.5) };
+  return { date: day.date, southbound, northbound, fromRawai, medianTripMin: quantile(trips.map((t) => t.minutes), 0.5) };
 }
 
 /** Latest usable recorded day per weekday (0 = SUN). Weekdays with none stay on the timetable. */

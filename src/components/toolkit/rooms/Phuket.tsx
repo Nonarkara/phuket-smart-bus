@@ -1,10 +1,12 @@
 /** Phuket: what a visitor pays, who runs what, who has to agree, and the island they all share. */
 import { useState } from "react";
 import { rideMinutes } from "../ticket/trip";
-import { LAND, Choose, Sheet, useWidth, type Source } from "../ticket/parts";
+import { BUS, LAND, Choose, Sheet, useWidth, type Source } from "../ticket/parts";
 import { ROADS, Terrain } from "../../passenger/IslandMap";
 import { matrixOf, toKm, toPage, type View } from "../../passenger/view";
 import { LINES } from "../../v2/fleetRows";
+import { WalkLand } from "../../v2/WalkDrawing";
+import { oneIn, shareWithin, WALK, WALKS, without, type Minutes } from "../../../engine/walk";
 
 const PATONG = 9;
 const RIDES: { id: string; name: string; note: string; low: number; high: number }[] = [
@@ -106,6 +108,44 @@ function Runners() {
           ))}
         </tbody>
       </table>
+    </Sheet>
+  );
+}
+
+/* ── The walk to a stop ───────────────────────────────────────────────── */
+
+const EAST_KM = -14.9;
+const WEST_KM = 0.9;
+const NAMES: [name: string, lat: number, lng: number, beside: number][] = [["Airport", 8.1085, 98.3067, 14], ["Rawai", 7.7747, 98.3215, 26], ["Old Town", 7.8835, 98.3905, -34]];
+/** City Hub's walking map, taken at every stop: the same drawing as /study/walk on the bus site. */
+function WalkToStop() {
+  const [minutes, setMinutes] = useState<Minutes>(10);
+  const [picked, pick] = useState("bangla-patong");
+  const [el, w] = useWidth<HTMLDivElement>();
+  const tall = w > 0 && w < 700;
+  const k = tall ? w / (WEST_KM - EAST_KM) : w / 39.6;
+  const view: View = tall ? { turned: false, k, ox: w + EAST_KM * k, oy: 1.4 * k } : { turned: true, k, ox: 1.2 * k, oy: -EAST_KM * k };
+  const h = Math.round(tall ? 39.6 * k : (WEST_KM - EAST_KM) * k);
+  const share = shareWithin(WALK, minutes), none = without(minutes);
+  const says = oneIn(share);
+  return (
+    <Sheet id="walk" title={`${says[0]!.toUpperCase()}${says.slice(1)} on Phuket is within ${minutes} minutes’ walk of a Smart Bus stop.`} from={[
+      ["City Hub", "https://hub.nonarkara.org", "The measuring: 80 metres a minute along the streets from each stop"],
+      [`Overture Maps, ${WALK.release}`, "https://overturemaps.org", `Streets and buildings, with © OpenStreetMap contributors. ${WALK.tracedPct}% of the outlines were traced by a machine from satellite images`],
+      ["The operator’s stop map", "https://phuketsmartbus.com", `${WALK.stops.length} places on three lines. Other buses have no stop list to measure`],
+    ]} stub={<>
+      <h3>What it leaves out</h3>
+      <p>Hills, waiting to cross, and paths nobody has mapped. A building is a roof and not a rider, so this does not say how many people would come.</p>
+      <p><a className="tkt-link" href={`${BUS}study/walk`}>See the ground round each stop</a></p>
+    </>}>
+      <Choose legend="Length of the walk, in minutes" value={minutes} set={setMinutes} options={WALKS.map((m) => [m, String(m)] as const)} />
+      <div className="tkt-island is-still" ref={el} style={{ height: w ? h : undefined }}>
+        {w > 0 && <WalkLand view={view} w={w} h={h} minutes={minutes} picked={picked} onPick={pick} land={LAND}>
+          {NAMES.map(([name, lat, lng, dx]) => { const p = toPage(view, toKm(lat, lng)); return <text key={name} x={p.x + (tall ? dx : 0)} y={p.y + (tall ? 6 : 30)} textAnchor={!tall ? "middle" : dx < 0 ? "end" : "start"}>{name}</text>; })}
+        </WalkLand>}
+      </div>
+      <p className="tkt-key">Every building on the island. Yellow is near a stop, white is farther away. {tall ? "North is up." : "North is on the left."}</p>
+      {none.length > 0 && <p className="tkt-lead">{none.map((d) => d.name).join(", ")}: {none.reduce((s, d) => s + d.buildings, 0).toLocaleString("en")} buildings, and not one is that near.</p>}
     </Sheet>
   );
 }
@@ -217,5 +257,5 @@ const Then = () => (
 );
 
 export function Phuket() {
-  return <><Fares /><Runners /><Permission /><Airport /><Rain /><Roads /><Then /></>;
+  return <><Fares /><Runners /><WalkToStop /><Permission /><Airport /><Rain /><Roads /><Then /></>;
 }

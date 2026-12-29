@@ -18,8 +18,8 @@ type Props = {
  *  the real one. Says plainly where the numbers come from and how fresh they are. */
 export function LiveFeedBar({ status, detail, feedAgeSec, busesReporting, observedSinceMin, countersOnline, serviceBasis }: Props) {
   const headline =
-    status === "live" ? `${busesReporting} bus${busesReporting === 1 ? "" : "es"} reporting`
-      : status === "quiet" ? "Tracker connected · no bus reporting now"
+    status === "live" ? `${busesReporting} bus${busesReporting === 1 ? "" : "es"} sending`
+      : status === "quiet" ? "Tracker connected, no bus sending now"
         : status === "connecting" ? "Connecting to the Phuket Smart Bus tracker…"
           : "Tracker unreachable";
 
@@ -27,13 +27,12 @@ export function LiveFeedBar({ status, detail, feedAgeSec, busesReporting, observ
     <div className={`v2-timebar v2-livebar v2-livebar--${status}`} role="status">
       <span className="v2-livebar__dot" aria-hidden="true" />
       <strong className="v2-livebar__headline">{headline}</strong>
-      {feedAgeSec !== null && <span className="v2-livebar__meta">feed {feedAgeSec}s old</span>}
+      {feedAgeSec !== null && <span className="v2-livebar__meta">last answer {feedAgeSec} s ago</span>}
       {observedSinceMin !== null && <span className="v2-livebar__meta">observed since {hhmm(observedSinceMin)}</span>}
       {status === "offline" && detail && <span className="v2-livebar__meta v2-livebar__meta--warn">{detail}</span>}
       <span className="v2-livebar__foot">
         <span className="v2-livebar__basis">
-          Fleet &amp; positions: GPS · Service: {serviceBasis} · Demand, queues &amp; dispatch: model · Riders:{" "}
-          {countersOnline ? "only where a bus counts them" : "not measured, no counter reports"}
+          Where the buses are: their own GPS. Trips: {serviceBasis}. Riders missed: an estimate from the flights. Riders on board: {countersOnline ? "counted on some buses" : "no counter"}.
         </span>
       </span>
     </div>

@@ -5,7 +5,8 @@ import { createRef, type ComponentProps } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { LiveOpsSummary } from "../../engine/liveOps";
 import { getHourlyBalance, type HourlyBalance } from "../../engine/v2OpsPanel";
-import type { BusRun } from "../../engine/dayLines";
+import type { AirportService } from "../../engine/liveService";
+import { bangkokServiceDate } from "../../engine/time";
 import type { DrawnBus } from "./NowDrawing";
 import { LiveTotals, NowScreen, type NowLive, type NowReplay } from "./NowScreen";
 
@@ -22,12 +23,21 @@ const replay = {
   busesOut: 3,
 } as unknown as NowReplay;
 
+const LEFT = { airport: [495, 540, 700, 780], rawai: [405, 465, 800] };
+/** Today's record: two waits at the airport, one of them long, and one bus from Rawai. */
+const service = (over: Partial<AirportService> = {}) => ({
+  date: bangkokServiceDate(Date.now()), computedAt: new Date().toISOString(), shortRuns: [],
+  southbound: { departed: [495, 540, 665], unrecordedMin: [600, 630], nextPublishedMin: 750, stillDue: 9, gapNow: { sinceMin: 55, lastMin: 665, usualMin: 30, long: false } },
+  northbound: { departed: [690], unrecordedMin: [], nextPublishedMin: 750, stillDue: 9, gapNow: { sinceMin: 30, lastMin: 690, usualMin: null, long: false } },
+  ...over,
+}) as unknown as AirportService;
+
 /** A page as the live screen or the replay gets it; `size` picks the wide or the tall drawing. */
-function show({ hour = rows[12], live = null, size = [1440, 900], buses = [], runs = null, onBus = () => {}, more = {} }: {
-  hour?: HourlyBalance; live?: NowLive | null; size?: [number, number]; buses?: DrawnBus[]; runs?: BusRun[] | null; onBus?: (id: string) => void; more?: Partial<ComponentProps<typeof NowScreen>>;
+function show({ hour = rows[12], live = null, size = [1440, 900], buses = [], onBus = () => {}, more = {} }: {
+  hour?: HourlyBalance; live?: NowLive | null; size?: [number, number]; buses?: DrawnBus[]; onBus?: (id: string) => void; more?: Partial<ComponentProps<typeof NowScreen>>;
 } = {}) {
   return render(
-    <NowScreen width={size[0]} height={size[1]} dateLabel="Tue" clock="12:00" minute={720} runs={runs} buses={buses}
+    <NowScreen width={size[0]} height={size[1]} dateLabel="Tue" clock="12:00" minute={720} replayLeft={live ? null : LEFT} buses={buses}
       focusedId={null} onBus={onBus} onBackground={() => {}} busCard={null} streetMap={null} hour={hour}
       live={live} replay={live ? null : replay} replayControls={null} {...more}>{null}</NowScreen>
   );
@@ -42,14 +52,14 @@ describe("NowScreen", () => {
     expect(rows.some((row) => row.busesToAdd > 0)).toBe(true);
     for (const row of rows) {
       const { container, unmount } = show({ hour: row, live: silent });
-      const text = container.querySelector(".nb-hour a")!.textContent!;
+      const text = container.querySelector(".nb-hour:last-of-type a")!.textContent!;
       const gap = flightGapIn(row.hour);
       if (gap && row.busesToAdd === 0) expect(text).toBe(`No flight data for ${gap} this hour, so no estimate`);
       else if (row.busesToAdd > 0) expect(text).toMatch(new RegExp(`^This hour is ${row.busesToAdd} trips? short`));
       else expect(text).toBe("Enough seats this hour, by estimate");
       unmount();
       const day = show({ hour: row });
-      expect(day.container.querySelector(".nb-end.is-right .nb-figure")!.textContent).toBe(row.busesToAdd > 0 ? String(row.busesToAdd) : gap ? "No data" : "Enough");
+      expect(day.container.querySelector(".is-rawai .nb-figure")!.textContent).toBe(row.busesToAdd > 0 ? String(row.busesToAdd) : gap ? "No data" : "Enough");
       day.unmount();
     }
   });
@@ -76,7 +86,7 @@ describe("NowScreen", () => {
     const { container } = show();
     for (const end of container.querySelectorAll(".nb-end")) expect(end.textContent).toContain("by estimate");
     cleanup();
-    expect(show({ live: silent }).container.querySelector(".nb-hour")!.textContent).toContain("by estimate");
+    expect(show({ live: silent }).container.querySelector(".nb-hour:last-of-type")!.textContent).toContain("by estimate");
   });
 
   it("counts only the buses on the drawing, and names the rest", () => {
@@ -88,22 +98,42 @@ describe("NowScreen", () => {
     expect(picked).toEqual(["live-10-1196"]);
   });
 
-  it("says when the lines are late or missing, and never writes over them", () => {
-    const heard = { ...silent, record: "live" } as NowLive;
-    const run: BusRun = { key: "a", plate: "10-1196", dir: "fwd", seen: [[[600, 0], [640, 20000]]], silent: [] };
-    const note = (c: HTMLElement) => c.querySelector(".nb-note")?.textContent;
-    expect(note(show({ live: silent, runs: [run], more: { runsFailed: true, runsUpTo: 680 } }).container)).toBeUndefined();
-    expect(screen.getByText("Lines read up to 11:20. What ran since then is not known.")).toBeTruthy();
+  it("draws every wait at both ends, marks the long one and says it in words", () => {
+    const heard = { ...silent, service: service(), record: "live" } as NowLive;
+    const { container } = show({ live: heard });
+    const waits = (end: string, only = "") => [...container.querySelectorAll(`.${end} .wd-wait${only} title`)].map((t) => t.textContent);
+    expect(waits("is-airport")).toEqual(["45 min without a bus", "125 min without a bus", "55 min without a bus"]);
+    expect(waits("is-airport", ".is-long")).toEqual(["125 min without a bus"]);
+    expect(waits("is-rawai", ".is-running")).toEqual(["30 min without a bus"]);
+    expect(container.querySelector(".nb-how h2")!.textContent).toBe("The longest wait today was 125 minutes at the airport, 09:00 to 11:05");
+    expect(container.querySelector(".is-airport .nb-end")!.textContent).toContain("2 not seen leaving");
+  });
+
+  it("says when the record is late or missing, and never draws another day as today", () => {
+    const readAt = service({ computedAt: `${new Date().toISOString().slice(0, 10)}T04:20:00.000Z` }); // 11:20 in Bangkok
+    const late = show({ live: { ...silent, service: readAt, record: "offline" } }).container;
+    expect(late.querySelector(".nb-how h2")!.textContent).toBe("The record is read up to 11:20. What left since then is not known.");
+    expect(late.querySelectorAll(".is-running")).toHaveLength(0);
+    expect(late.querySelectorAll(".wd-unread")).toHaveLength(2);
     cleanup();
-    expect(note(show({ live: heard, runs: [] }).container)).toBe("No airport bus has run yet today");
+    const old = show({ live: { ...silent, service: service({ date: "2020-01-01" }), record: "offline" } }).container;
+    expect(old.querySelector(".nb-how")!.textContent).toContain("The last record we hold is from 2020-01-01.");
+    expect(old.querySelector(".nb-row .wd")).toBeNull();
     cleanup();
-    expect(note(show({ live: silent }).container)).toContain("Today’s bus record is not answering");
+    const none = { departed: [], unrecordedMin: [], nextPublishedMin: 750, stillDue: 9, gapNow: null } as unknown as AirportService["southbound"];
+    expect(show({ live: { ...silent, service: service({ southbound: none, northbound: none }), record: "live" } }).container.querySelector(".nb-how h2")!.textContent).toBe("No airport bus has left yet today");
+  });
+
+  it("shows only the simulated buses that have left by the replay's own clock", () => {
+    const { container } = show();
+    expect(container.querySelectorAll(".is-airport .wd-wait title")).toHaveLength(3); // two done, one running
+    expect(container.querySelectorAll(".is-airport .nb-how, .is-airport .wd-mark.is-hollow")).toHaveLength(1);
   });
 
   it("closes the bus card with Escape and gives the keyboard back to the bus", () => {
     let closed = 0;
     const page = (focusedId: string | null) => (
-      <NowScreen width={1440} height={900} dateLabel="" clock="" minute={720} runs={null} buses={[bus()]} focusedId={focusedId}
+      <NowScreen width={1440} height={900} dateLabel="" clock="" minute={720} replayLeft={LEFT} buses={[bus()]} focusedId={focusedId}
         onBus={() => {}} onBackground={() => { closed += 1; }} busCard={focusedId && <p>card</p>} streetMap={null} hour={rows[12]} live={null} replay={replay} replayControls={null}>{null}</NowScreen>
     );
     const { container, rerender } = render(page(null));

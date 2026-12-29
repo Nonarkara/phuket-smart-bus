@@ -463,7 +463,7 @@ function RealBuses() {
     <section>
       <h2>What the real buses already show</h2>
       <div className="sea__scroll"><table className="sea__table oe-gains"><tbody>{rows.map(([a, b, how]) => <tr key={a}><th scope="row">{a}</th><td className="is-num">{b}</td><td className={how === "Measured" || how === "Published" ? "is-quiet" : "os-guess"}>{how}</td></tr>)}</tbody></table></div>
-      <p className="os-prose is-quiet">From the trackers of the operator’s own buses, on all its lines. The airport trips are a middling day of {CURVE.record.days} between {dateOf(CURVE.record.from!)} and {dateOf(CURVE.record.to!)}. A bus whose tracker is silent is not seen, so at least that many ran. <a href={appPath("/research")}>Every recorded trip</a></p>
+      <p className="os-prose is-quiet">From the trackers of the operator’s own buses, on all its lines. The airport trips are a middling day of {CURVE.record.days} between {dateOf(CURVE.record.from!)} and {dateOf(CURVE.record.to!)}. A bus whose tracker is silent is not seen, so at least that many ran. <a href={appPath("/research/day")}>Every recorded trip</a></p>
     </section>
   );
 }

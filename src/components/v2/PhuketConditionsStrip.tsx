@@ -37,7 +37,7 @@ export function PhuketConditionsStrip() {
     <div className="v2-conditions" role="region" aria-label="Phuket conditions">
       {/* 1. Weather & Road Friction */}
       <div className="v2-conditions__item">
-        <span className="v2-conditions__label">Weather &amp; Roads · model</span>
+        <span className="v2-conditions__label">Weather, by estimate</span>
         <strong className="v2-conditions__value">
           {env.tempC.toFixed(0)}°C · {env.conditionLabel}
         </strong>
@@ -48,7 +48,7 @@ export function PhuketConditionsStrip() {
 
       {/* 2. Sea State & Pier Departure Feasibility */}
       <div className={`v2-conditions__item v2-conditions__item--marine-${maritimeTone}`}>
-        <span className="v2-conditions__label">Sea State · model</span>
+        <span className="v2-conditions__label">Sea, by estimate</span>
         <strong className="v2-conditions__value">
           <span className={`v2-marine-flag-dot is-${maritimeTone}`} />
           {seaLabel}
@@ -60,14 +60,14 @@ export function PhuketConditionsStrip() {
 
       {/* 3. Air Quality */}
       <div className={`v2-conditions__item v2-conditions__item--aqi-${aqiTone}`}>
-        <span className="v2-conditions__label">Air · AirDash</span>
+        <span className="v2-conditions__label">Air, by estimate</span>
         <strong className="v2-conditions__value">AQI {env.aqi}</strong>
-        <span className="v2-conditions__detail">PM2.5 {env.pm25} µg/m³ · seasonal model</span>
+        <span className="v2-conditions__detail">PM2.5 {env.pm25} µg/m³, usual for the season</span>
       </div>
 
       {/* 4. Flood — real FloodDash reading. Never the rain model: unavailable says so. */}
       <div className={`v2-conditions__item v2-conditions__item--flood-wide v2-conditions__item--flood-${reading.state === "current" ? flood!.band : "unknown"}`}>
-        <span className="v2-conditions__label">Flood · FloodDash · measured</span>
+        <span className="v2-conditions__label">Flood, measured</span>
         <strong className="v2-conditions__value">
           {reading.state === "current"
             ? `${reading.headline}${flood!.score !== null ? ` · score ${flood!.score}` : ""}`
@@ -95,7 +95,7 @@ export function PhuketConditionsStrip() {
       </div>
 
       <div className={`v2-conditions__alerts ${maritimeTone === "red" ? "is-red-alert" : ""}`}>
-        <div><span className="v2-conditions__alert-tag">Modelled sea and weather:</span> Confirm sea conditions and departure restrictions with the operator.</div>
+        <div><span className="v2-conditions__alert-tag">The sea and weather here are estimates.</span> Confirm sea conditions and departure restrictions with the operator.</div>
         {wx.driverAlerts.map((alert) => <div key={alert}>{alert}</div>)}
       </div>
     </div>

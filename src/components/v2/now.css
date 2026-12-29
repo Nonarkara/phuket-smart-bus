@@ -1,8 +1,8 @@
-/* NOW: one drawing of the airport road and the day's runs along it.
+/* NOW: the airport road on the island, and the day's waits at each end of it.
    Rules: STYLE.md, "The Now drawing". The sea is the ground for every word;
    there are no tiles on the first screen. */
 .v2.now {
-  --t-display: 104px;  /* minutes since a bus left */
+  --t-display: 84px;   /* minutes since a bus left */
   --t-hero:    36px;   /* a figure in words, or in baht */
   --t-figure:  30px;   /* the clock */
   --t-title:   24px;
@@ -60,20 +60,10 @@
 .nd-road { fill: none; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .nd-road.is-casing { stroke: var(--sea); stroke-width: 9px; }
 .nd-road.is-other { stroke-width: 2.2px; stroke-opacity: .5; }
-.nd-grid { stroke: var(--line); stroke-opacity: .17; }
 .nd-lead { stroke: var(--paper); stroke-opacity: .65; }
-.nd-unread { fill: var(--now-tile); }
-.nd-wait { fill: var(--warn); }
-.nd-now { stroke: var(--paper); stroke-width: 2; }
 .nd-stop { fill: var(--sea); stroke: var(--paper); stroke-width: 2; }
 .nd text { fill: var(--paper); font-family: var(--font-body); paint-order: stroke; stroke: var(--sea); stroke-width: 6px; stroke-linejoin: round; }
 .nd-place { font-weight: 500; }
-.nd-hour { font-size: var(--t-micro); }
-.nd-hour.is-now { font-weight: 600; }
-.nd-run path { fill: none; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.nd-run.is-rev path { stroke: var(--paper); stroke-opacity: .72; stroke-width: 2.1px; }
-.nd-run.is-fwd path { stroke: var(--bus); stroke-width: 2.8px; }
-.nd-run path.is-silent { stroke-width: 1.8px; stroke-dasharray: 1 6; }
 .nd-bus { cursor: pointer; }
 .nd-hit { fill: transparent; }
 .nd .pi-body { fill: #fff; stroke: var(--sea); stroke-width: 1.6; }
@@ -88,6 +78,19 @@
   .is-replay .nd-bus { transition: transform .26s linear; }
 }
 
+/* The waits: a mark for each bus, a block for each wait ------------------- */
+.nb-rows { position: relative; }
+.nb.is-wide .nb-rows { padding: 0 28px; }
+.nb-how { box-sizing: border-box; }
+.nb.is-wide .nb-how { height: 76px; padding-top: 6px; }
+.nb-how h2 { font: 500 var(--t-title)/1.2 var(--font-display); color: #fff; text-wrap: balance; }
+.v2.now .nb-how h2.nb-warn { color: var(--warn); }
+.v2.now .nb-how p { display: flex; flex-wrap: wrap; gap: 2px 22px; margin-top: 4px; font-size: var(--t-label); color: var(--quiet); }
+.nb-how span { display: inline-flex; align-items: center; gap: 6px; }
+.nb-swatch { width: 16px; height: 14px; background: var(--warn); }
+.nb.is-wide .nb-row { display: flex; justify-content: space-between; padding-bottom: 12px; }
+.nb-how .wd { flex: none; }
+
 /* Words in the sea --------------------------------------------------------- */
 .nb-first a, .nb-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
 .nb-first a:hover, .nb-link:hover { text-decoration-thickness: 2.5px; }
@@ -97,7 +100,7 @@
 .nb-quiet { color: var(--quiet); }
 .nb-warn { color: var(--warn); }
 .nb b { font-weight: 600; }
-.nb-corner { position: absolute; display: grid; gap: 9px; }
+.nb-corner { position: absolute; bottom: 16px; display: grid; gap: 9px; }
 .nb-corner.is-left { left: 28px; justify-items: start; }
 .nb-corner.is-right { right: 28px; text-align: right; }
 .v2.now .nb-missed { display: grid; max-width: 216px; font-size: var(--t-lead); line-height: 1.25; text-shadow: 0 0 10px var(--sea), 0 0 10px var(--sea), 0 0 4px var(--sea); }
@@ -112,33 +115,23 @@
 .nb-key .pi-glass { fill: none; stroke: var(--sea); stroke-width: 2.4; }
 .nb-key .pi-square { fill: none; stroke: #fff; stroke-width: 1.8; }
 
-.nb-end { display: flex; flex-direction: column; font-size: var(--t-lead); line-height: 1.28; }
-.nb.is-wide .nb-end { position: absolute; }
-.nb.is-wide .nb-end.is-left { left: 28px; }
-.nb.is-wide .nb-end.is-right { right: 28px; text-align: right; align-items: flex-end; }
-.nb-figure { display: block; font: 500 var(--t-display)/.86 var(--font-display); letter-spacing: -.035em; margin: 6px 0 14px -5px; color: #fff; }
-.is-live .nb-end.is-left .nb-figure:not(.is-unknown, .is-long) { color: var(--bus); }
-.nb-end.is-right .nb-figure { margin: 6px -2px 14px 0; }
+.nb-end { display: flex; gap: 14px; align-items: flex-start; font-size: var(--t-body); line-height: 1.3; }
+.nb.is-wide .nb-end { width: 304px; padding-top: 22px; }
+.nb-figure { display: block; font: 500 var(--t-display)/.86 var(--font-display); letter-spacing: -.035em; margin: 2px 0 0 -4px; color: #fff; }
+.is-live .is-airport .nb-figure:not(.is-unknown) { color: var(--bus); }
 .nb .nb-end .nb-figure.is-long { color: var(--warn); }
+.nb-end:has(> :is(.is-word, .is-money)) { flex-direction: column; gap: 6px; }
 .nb .nb-figure:is(.is-word, .is-money) { font-size: var(--t-hero); line-height: 1; letter-spacing: -.01em; margin-left: 0; margin-right: 0; }
 .v2.now .nb-end p + p { margin-top: 3px; }
 .nb-end p b { white-space: nowrap; }
-.nb-end__foot { margin-top: auto; font-size: var(--t-body); }
-.v2.now .nb-end__foot p + p { margin-top: 0; }
 .v2.now .nb-sum { display: grid; gap: 1px 8px; font-size: var(--t-body); }
 .nb-sum div { display: flex; gap: 7px; align-items: baseline; }
-.nb.is-wide .nb-end.is-right .nb-sum div { justify-content: flex-end; }
 .nb-sum dd { font-weight: 600; font-size: var(--t-lead); color: #fff; }
 
-.nb.is-wide .nb-foot { position: absolute; display: flex; justify-content: space-between; align-items: baseline; gap: 24px; font-size: var(--t-label); }
-.nb.is-wide .nb-caption { flex: none; }
-.nb-caption { color: var(--quiet); }
-.nb-caption .is-fwd { color: var(--bus); }
-.nb.is-wide .nb-hour { text-align: right; }
+.nb.is-wide .nb-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 2px 24px; padding: 6px 28px 0; font-size: var(--t-label); }
+.nb.is-wide .nb-foot > .nb-hour:last-child { text-align: right; }
 .nb-hour a { font-weight: 600; }
 .nb-hour a + span { color: var(--quiet); margin-left: .5em; }
-.nb-note { position: absolute; display: grid; gap: 4px; }
-.nb-note strong { font: 500 var(--t-title)/1.2 var(--font-display); }
 .nb-card { position: absolute; z-index: 5; outline: 0; }
 .nb-done, .v2.now .nb-done .nb-sum { display: flex; gap: 6px 14px; align-items: baseline; white-space: nowrap; }
 .v2.now .nb-done :is(p, dd, dt) { font-size: var(--t-label); }
@@ -159,26 +152,21 @@
 
 /* Tall: north is up, and time runs to the left ------------------------------ */
 .nb.is-tall .nb-mast { padding: 0 20px; gap: 16px; }
-.nb.is-tall .nb-ends { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 10px 20px 14px; }
-.nb.is-tall .nb-end { font-size: var(--t-body); }
-.nb.is-tall .nb-figure:not(.is-word, .is-money) { font-size: calc(var(--t-display) * .73); }
-.nb.is-tall.is-replay .nb-end .nb-figure { font-size: var(--t-hero); line-height: 1; margin-left: 0; letter-spacing: -.01em; }
+.nb.is-tall .nb-rows { display: grid; gap: 18px; padding: 10px 20px 0; }
+.nb.is-tall .nb-row { display: grid; gap: 10px; }
+.nb.is-tall .nb-figure:not(.is-word, .is-money) { font-size: calc(var(--t-display) * .8); }
 .nb.is-tall .nb-controls { padding: 0 20px 8px; }
 .nb-drawing { position: relative; overflow: hidden; }
 .nb-under { display: grid; gap: 14px; padding: 12px 20px 20px; }
-.nb-days { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.nb-under .nb-caption { max-width: 60ch; }
 /* One column: the words change with the buses, and a row that wraps strands one of them. */
 .nb-facts { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .nb-facts :is(a, .nb-link) { display: inline-flex; align-items: center; min-height: 44px; }
 .nb-facts .nb-key { grid-auto-flow: column; gap: 18px; }
 
 
-/* The end's name keeps its own line, so the two ends break the same way. */
-.nb.is-wide.is-live .nb-end > p > b { display: block; }
 .nb.is-wide.is-replay .nb-foot { flex-direction: column; align-items: flex-start; gap: 0; }
 @media (max-width: 1200px) { .nb-date i { display: none; } .nb.is-wide .nb-figure:is(.is-word, .is-money) { font-size: var(--t-figure); } }
-@media (max-width: 1100px) { .nb.is-wide .nb-end__foot .nb-warn { max-width: 112px; } .nb.is-wide .nb-end__foot .nb-warn b { white-space: normal; } .nb.is-wide .nb-end:last-of-type .nb-warn { margin-left: auto; } .nb.is-wide .nb-end > p { font-size: var(--t-body); } }
+@media (max-width: 1199px) { .nb.is-wide .nb-end { width: 256px; font-size: var(--t-label); } .nb.is-wide .nb-figure:not(.is-word, .is-money) { font-size: calc(var(--t-display) * .8); } }
 .v2.now .nb-card :is(.v2-plan__kicker, dt) { color: var(--quiet); }
 .v2.now .nb-card .v2-plan__close { font-size: var(--t-title); }
 @media (max-width: 1360px) { .nb.is-wide .nb-hour a + span { display: none; } }
@@ -310,8 +298,6 @@
 }
 @media (max-width: 1279px) {
   .nb.is-wide .nb-mast { gap: 14px; }
-  .nb.is-wide .nb-foot { flex-direction: column; align-items: flex-start; gap: 2px; }
-  .nb.is-wide .nb-hour { text-align: left; }
 }
 @media (max-width: 899px) { .nb.is-tall .nb-mast { gap: 8px; } .nb.is-tall .now-nav a { padding: 0 8px; } }
 @media (min-width: 720px) and (max-width: 899px) { .nb-date { display: none; } .nb-clock { margin-left: auto; } }
@@ -322,8 +308,8 @@
   .nb.is-tall .nb-mast { display: grid; grid-template-columns: auto 1fr auto; align-items: center; height: auto; padding: 8px 16px 0; gap: 0 12px; }
   .nb-mast h1 { font-size: var(--t-lead); }
   .now-nav--head { display: none; }
-  .v2.now .nb.is-tall :is(.nb-ends, .nb-under, .nb-missed) { padding-left: 16px; padding-right: 16px; }
-  .nb.is-tall .nb-figure:not(.is-word, .is-money) { font-size: calc(var(--t-display) * .615); }
+  .v2.now .nb.is-tall :is(.nb-rows, .nb-under, .nb-missed) { padding-left: 16px; padding-right: 16px; }
+  .nb.is-tall .nb-figure:not(.is-word, .is-money) { font-size: calc(var(--t-display) * .72); }
   .nb.is-tall.is-live .nb-figure.is-word { font-size: var(--t-figure); }
   .now-evidence__tile.is-modelled { padding: 16px; margin: -16px; }
   .now-evidence { padding: 24px 16px; gap: 40px; grid-template-columns: minmax(0, 1fr); }
@@ -360,4 +346,11 @@
 }
 
 @media (max-width: 359px) { .nb.is-tall .nb-mast { grid-template-columns: auto 1fr; } .v2.now .nb-date { order: 4; justify-self: start; } }
-@media (max-width: 519px) { .v2.now .now-evidence__tile .v2-flights__legend { flex-direction: column; align-items: flex-start; gap: 4px; } }
+@media (max-width: 519px) { .v2.now .now-evidence__tile .v2-flights__legend { flex-direction: column; align-items: flex-start; gap: 4px; } .nb.is-wide .nb-end { padding-top: 8px; } .v2.now .nb.is-wide .nb-end p + p { margin-top: 0; } }
+@media (max-height: 699px) { .nb.is-wide .nb-corner { bottom: 10px; gap: 4px; } .nb.is-wide .nb-end { padding-top: 8px; } .v2.now .nb.is-wide .nb-end p + p { margin-top: 0; } }
+.nb.is-tall .nb-done { flex-wrap: wrap; }
+/* On a phone the word stands under its figure, four as two rows of two and five as three and two, so no figure is left alone however wide it grows. */
+.v2.now .nb.is-tall .nb-done .nb-sum { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px 24px; flex: 1 0 100%; }
+/* Four figures: two to a row. */
+.v2.now .nb.is-tall .nb-done .nb-sum:has(> div:last-child:nth-child(4)) { grid-template-columns: repeat(2, auto); }
+.nb.is-tall .nb-done .nb-sum div { flex-direction: column; gap: 0; }

@@ -115,7 +115,7 @@ export function FleetConsole() {
 
   const groups: { key: string; name: string; line: Line | null; rows: Row[] }[] = [
     ...LINES.map((line) => ({ key: line.routeId, name: line.loop ? "Dragon Line, Old Town loop" : `${line.from} to ${line.to}`, line, rows: rows.filter((r) => r.line === line) })),
-    { key: "town", name: "Buses that name no line", line: null, rows: rows.filter((r) => !r.line) },
+    { key: "town", name: "Line not known", line: null, rows: rows.filter((r) => !r.line) },
   ];
 
   return (
@@ -159,7 +159,7 @@ export function FleetConsole() {
           </div>
 
           <footer className="sea__foot">
-            <p>Positions come from the two public trackers behind smartbus.phuket.cloud, about one a minute for each bus. Most buses that name no line work in and around Phuket Town.</p>
+            <p>Positions come from the two public trackers behind smartbus.phuket.cloud, about one a minute for each bus. Most buses whose line is not known work in and around Phuket Town.</p>
             <a href={appPath("/fleet/raw")}>Everything the trackers send</a>
           </footer>
           {street && <Sheet title="Street map" close="Close" bleed onClose={() => setStreet(false)}><Suspense fallback={null}><FleetStreetMap rows={rows} focus={picked} onFocus={setPicked} /></Suspense></Sheet>}
@@ -186,8 +186,8 @@ function LineList({ name, line, rows, today, picked, onPick, now }: {
     <section className={`fb-line${line ? (line.routeId === "rawai-airport" ? " is-first" : "") : " is-nameless"}`}>
       <h2 className="sea__h">{name}</h2>
       <p className="is-quiet">
-        {rows.length ? `${heard.length} of ${rows.length} out` : "No bus heard yet"}{today && today.trips > 0 ? `. ${plural(today.trips, word)} today, usually ${duration(today.medianMin!)}` : ""}
-        {published && today?.medianMin ? `. The timetable says ${duration(published.fwd)} down, ${duration(published.rev)} up` : ""}
+        {rows.length ? `${heard.length} of ${rows.length} out` : "No bus out now"}{today && today.trips > 0 ? `. ${plural(today.trips, word)} today, usually ${duration(today.medianMin!)}` : ""}
+        {published && today?.medianMin ? `. The timetable says ${duration(published.fwd)} to Rawai, ${duration(published.rev)} to the airport` : ""}
       </p>
       <ul>
         {heard.map((r) => (
@@ -202,7 +202,7 @@ function LineList({ name, line, rows, today, picked, onPick, now }: {
       </ul>
       {rest.length > 0 && (
         <details>
-          <summary>{rest.length} not heard</summary>
+          <summary>{rest.length} not out</summary>
           <ul>{rest.map((r) => (
             <li key={r.bus.plate} className="fb-rest"><b>{r.bus.plate}</b><span>{placeOf(r)}, {ago(r.fixMs, now)}</span></li>
           ))}</ul>

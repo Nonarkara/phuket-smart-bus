@@ -15,7 +15,7 @@
 import { MainNav, systemHome, systemName } from "./MainNav";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { setMeasuredAirportSupply } from "../../engine/fleetSimulator";
-import { CAPTURE_SCALES, type Band } from "../../engine/planner";
+import { type Band } from "../../engine/planner";
 import { about, earlyMorning, PlanWide, TallChart, TallIsland } from "./PlanDrawing";
 import { MIN_DAYS, planOne, recordedDaysOf, summarise, type PlanSummary } from "../../engine/planBasis";
 import { ASSUMED, ROUND_TRIP_BAHT } from "../../engine/tripCost";
@@ -121,7 +121,7 @@ export function Plan() {
   const mode = design >= 1300 ? "wall" : design >= 900 ? "mid" : "tall";
   const gutter = mode === "tall" ? 20 : 40;
   const drawW = Math.floor(design - gutter * 2);
-  const aria = `A typical ${word}: the airport road on the island, the day's buses as lines, and the riders missed at each end by the hour. Modelled.`;
+  const aria = `A typical ${word}: the airport road on the island, a bus for each departure in its hour, and the riders missed at each end by the hour. Modelled.`;
 
   const brand = <a className="plan__brand" href={systemHome("day")}>{systemName("day")}</a>;
   const nav = <MainNav current="day" className="plan__nav" />;
@@ -208,12 +208,10 @@ export function Plan() {
 function Key({ wide }: { wide: boolean }) {
   return (
     <p className="plan__key">
-      <span className="plan__keyitem"><span className="plan__swatch plan__swatch--carried" />carried once the added buses run</span>
-      <span className="plan__keyitem"><span className="plan__swatch plan__swatch--left" />still missed</span>
-            {wide && <span className="plan__keyitem"><span className="plan__swatch plan__swatch--fwd" />bus to Rawai</span>}
-      {wide && <span className="plan__keyitem"><span className="plan__swatch plan__swatch--rev" />bus to the airport</span>}
-      {wide && <span className="plan__keyitem">thin: runs today · thick: added</span>}
-      <span className="plan__keyitem">bars are the hour riders would set off</span>
+      {wide && <span className="plan__keyitem"><span className="plan__swatch plan__swatch--today" />a bus that leaves today</span>}
+      <span className="plan__keyitem"><span className="plan__swatch plan__swatch--carried" />{wide ? "an added bus, and the riders it picks up" : "riders the added buses pick up"}</span>
+      <span className="plan__keyitem"><span className="plan__swatch plan__swatch--left" />riders still missed</span>
+      <span className="plan__keyitem">Each row is one hour{wide && ": buses inside, riders outside"}. Riders stand at the hour they would set off.</span>
     </p>
   );
 }
@@ -254,8 +252,8 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
       <div className="plan__answer">
         <h2 className="plan__q">What fixes it at the airport</h2>
         <p className="plan__note">
-          {none ? "No added bus is sure to pay for itself, so this day adds none. It is on-demand work: about" : `The added buses carry about ${n0(about(carriedIn))} of them. The rest is on-demand work: about`} {n0(Math.round(sum("in")))} trips
-          of {BUS_CAPACITY} seats, mostly {spansOf(trips("in"))}.
+          {none ? "No added bus is sure to pay for itself, so this day adds none. The riders missed could fill about" : `The added buses carry about ${n0(about(carriedIn))} of them. The rest could fill about`} {n0(Math.round(sum("in")))} on-demand
+          buses of {BUS_CAPACITY} seats, mostly {spansOf(trips("in"))}. In the other hours too few are left to fill one.
         </p>
       </div>
       <div className="plan__answer">
@@ -268,7 +266,7 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
             : "The data cannot settle how many buses to add: even at half the modelled riders every bus the timetable has room for would still pay. "}
           {none ? `Average wait ${min(before.fwd.averageWaitMin)} min, longest gap ${min(before.fwd.longestGapMin)} min.` : `Average wait ${change(before.fwd.averageWaitMin, after.fwd.averageWaitMin)}, longest gap ${change(before.fwd.longestGapMin, after.fwd.longestGapMin)}.`}
           {oneWay < ROUND_TRIP_BAHT ? ` A full bus one way earns ฿${n0(oneWay)} and the round trip costs about ฿${n0(ROUND_TRIP_BAHT)}, so a bus that comes back empty does not pay.` : ""}
-          {none ? "" : " This counts the driving only. “Add buses” counts buying them too."}
+          {none ? "" : " A bus is added here only if half the modelled riders would pay for its driving. “Add buses” starts from all of them, over a whole year, and counts buying the bus, so its number is not this one."}
           {source === "published" ? " On the published timetable, not on recorded days." : ""}
         </p>
       </div>
@@ -278,7 +276,7 @@ function Answers({ d, word, source }: { d: PlanSummary; word: string; source: So
           {early.missed >= 25
             ? `About ${n0(about(early.missed))} set off before ${hh(early.cut)}:00 and no bus lands at the airport before about ${early.arrival}${none ? "" : `, so the added buses carry ${early.carried < 10 ? "none" : `only about ${n0(about(early.carried))}`}`}. `
             : `The first bus lands at the airport at about ${early.arrival}. `}
-          The rest is about {n0(Math.round(sum("out", early.cut)))} on-demand trips, mostly {spansOf(trips("out", early.cut))}.
+          The rest could fill about {n0(Math.round(sum("out", early.cut)))} on-demand buses, mostly {spansOf(trips("out", early.cut))}.
         </p>
       </div>
     </section>
@@ -359,7 +357,7 @@ function Details({ d, word, rows, source, left }: { d: PlanSummary; word: string
         )}
         <p className="plan__note plan__note--lead">
           The passenger counters read zero, so riders are modelled from flights and capture rates. The range runs from
-          ×{CAPTURE_SCALES.low} to ×{CAPTURE_SCALES.high} of those rates. A bus is judged by whether its extra riders pay for the round trips it drives.
+          half to double those rates. A bus is judged by whether its extra riders pay for the round trips it drives.
         </p>
         <dl>
           <dt>Capture rate</dt><dd>3–7% of arriving and departing passengers, by where they fly from.</dd>

@@ -104,10 +104,10 @@ test("research clears old trips immediately and recovers a failed service day", 
       await route.fulfill({ status: 404, json: { ok: false } });
     }
   });
-  await open(page, "/research");
+  await open(page, "/research/day");
   const input = page.getByLabel("Day", { exact: true });
   const trips = page.locator(".rs-trip-data");
-  await trips.getByText("Read the trip data (1)").click();
+  await trips.getByText("Every trip as a table (1)").click();
   await expect(trips.getByText("1 h 20", { exact: true })).toBeVisible();
   await input.fill(second);
   await expect(page.getByRole("status").filter({ hasText: /Loading the tracker record/ })).toBeVisible();
@@ -116,7 +116,7 @@ test("research clears old trips immediately and recovers a failed service day", 
   await expect(page.getByText(/Archive temporarily unavailable/)).toBeVisible();
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("Still recording.")).toBeVisible();
-  await trips.getByText("Read the trip data (1)").click();
+  await trips.getByText("Every trip as a table (1)").click();
   await expect(trips.getByText("1 h 45", { exact: true })).toBeVisible();
   await page.getByLabel("Follow one bus").selectOption("1001");
   await expect(page.locator(".td-run.is-picked")).toHaveCount(1);
@@ -167,7 +167,7 @@ test("the real day and the simulated day are two systems with one door between t
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/ops");
   const places = page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link");
-  await expect(places).toHaveText(["Now", "Buses", "Trips", "Simulator"]);
+  await expect(places).toHaveText(["Now", "Buses", "Research", "Simulator"]);
   await expect(page.locator(".v2[data-source=live]")).toHaveCount(1);
   await expect(page.locator(".nb-first")).not.toContainText("in fares missed");
   // An hour on /ops is a fact to read. Only the simulator lets a reader act on it.
@@ -231,12 +231,15 @@ test("a simulated day gives the drawing the whole first screen without losing th
   await open(page, "/opsim/replay");
   await expect(page.locator(".nd")).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
-  expect(await page.locator(".nd").boundingBox()).toEqual({ x: 0, y: 0, width: 1440, height: 900 });
-  // Words stay clear of the runs, and nothing on the first screen is cut.
-  const chart0 = (await page.locator(".nd-now").boundingBox())!;
+  // The island and both rows of waits share the first screen.
+  expect((await page.locator(".nd").boundingBox())!.width).toBe(1440);
+  await expect(page.locator(".nb-row .wd")).toHaveCount(2);
+  for (const row of await page.locator(".nb-row").all()) await expect(row).toBeInViewport({ ratio: 1 });
+  // Words stay clear of the waits, and nothing on the first screen is cut.
+  const chart0 = (await page.locator(".nb-row .wd").first().boundingBox())!;
   for (const end of await page.locator(".nb-end").all()) {
     const b = (await end.boundingBox())!;
-    expect(b.x + b.width <= chart0.x || b.x >= chart0.x + chart0.width).toBe(true);
+    expect(b.x + b.width).toBeLessThanOrEqual(chart0.x);
     expect(await end.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(3); // the big figure overhangs its line
   }
   // A modelled panel is striped, whatever else changes.
@@ -493,15 +496,15 @@ test("an unavailable service record is not zero trips in desktop Ops", async ({ 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.route("**/api/{live-buses,research/service}*", (route) => route.abort());
   await open(page, "/ops?source=live");
-  await expect(page.locator(".v2-livebar__basis")).toContainText("Service: tracker record unavailable");
-  for (const label of ["Trips", "Km"]) {
+  await expect(page.locator(".v2-livebar__basis")).toContainText("Trips: tracker record unavailable");
+  for (const label of ["Trips", "Kilometres"]) {
     const total = page.locator(".now-totals > div").filter({ has: page.getByText(label, { exact: true }) });
     await expect(total).toContainText("no record");
     await expect(total.locator("dd").first()).toHaveText("—");
   }
-  await expect(page.locator(".nb-note")).toContainText("Today’s bus record is not answering");
+  await expect(page.locator(".nb-how")).toContainText("Today’s bus record is not answering");
   await expect(page.locator(".nb-figure")).toHaveText(["Unknown", "Unknown"]);
-  await expect(page.locator(".nb-first")).not.toContainText("Not seen leaving");
+  await expect(page.locator(".nb-first")).not.toContainText("not seen leaving");
   await expect(page.locator(".nb-first")).toContainText("Bus trackers are not answering");
 });
 
@@ -552,13 +555,13 @@ test("a new-day archive outage keeps the last tracker date and uses the timetabl
   });
   await open(page, "/ops?source=live");
   const evidence = page.locator(".v2-livebar__basis");
-  await expect(evidence).toContainText("Service: today’s tracker record");
+  await expect(evidence).toContainText("Trips: today’s tracker record");
   await page.clock.fastForward(121_000);
-  await expect(evidence).toContainText("Service: last tracker record · 2026-12-07");
+  await expect(evidence).toContainText("Trips: last tracker record · 2026-12-07");
   await expect(page.locator(".v2-service__head")).toContainText("2026-12-07");
   const trips = page.locator(".now-totals > div").filter({ has: page.getByText("Trips", { exact: true }) });
   await expect(trips).toContainText("last tracker record · 2026-12-07");
-  await expect(page.locator(".nb-note")).toContainText("The last record we hold is from 2026-12-07.");
+  await expect(page.locator(".nb-how")).toContainText("The last record we hold is from 2026-12-07.");
   await expect(page.locator("#seats-by-hour .hd-say")).toContainText("against the timetable");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(trips).toContainText("last tracker record · 2026-12-07");
@@ -716,15 +719,16 @@ test("live ops shows the gap open now and absences as no departure recorded, wit
   } }));
   await open(page, "/ops?source=live");
   const block = page.locator(".v2-service");
-  await expect(block.locator(".v2-service__gap").first()).toContainText("since last");
-  await expect(block).toContainText("No departure recorded for 2 published departures");
+  await expect(block.locator(".v2-service__gap").first()).toContainText("since the last bus");
+  await expect(block).toContainText("2 printed departures not seen");
   await expect(block).toContainText("stopped short of Rawai");
-  await block.getByText("Record note: departed vs arrived").click();
+  await block.getByText("Why left and arrived differ").click();
   await expect(block).toContainText("No counter, so riders stay unknown");
   await expect(block).not.toContainText(/did not run/i);
   await expect(page.locator(".nb-end")).toContainText(["a long wait", "from Rawai"]);
-  await expect(page.locator(".nb-end").first()).toContainText("Not seen leaving10:00, 11:00");
-  expect((await page.locator(".nd").boundingBox())!.height).toBe(900);
+  await expect(page.locator(".nb-end").first()).toContainText("2 not seen leaving");
+  await page.locator(".nb-mast").scrollIntoViewIfNeeded(); // reading the record note scrolled the page down
+  await expect(page.locator(".nb-row").last()).toBeInViewport({ ratio: 1 });
 });
 
 test("the base map defaults to street, offers satellite on request, and remembers the choice", async ({ page }) => {

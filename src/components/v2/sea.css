@@ -47,13 +47,14 @@
 .sea .now-nav a[aria-current="page"], .sea__seg :is([aria-pressed="true"], [aria-current="page"]) { font-weight: 600; color: #fff; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 9px; }
 .sea :is(.now-nav a:not([aria-current]), .sea__seg button[aria-pressed="false"], .sea__seg a:not([aria-current])):hover { color: #fff; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 9px; }
 .sea__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; margin-left: auto; font-size: var(--t-lead); }
+.sea__picks { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; margin-left: -10px; padding: 0 var(--gutter); font-size: var(--t-lead); }
 .sea__seg { display: flex; gap: 4px; }
 .sea.is-tall { --gutter: 20px; }
 .sea.is-tall .sea__mast { padding-top: 8px; }
 .sea.is-tall .sea__brand { flex: 1 0 100%; padding: 8px 0 2px; }
 .sea.is-tall .now-nav { margin-left: -10px; }
 .sea.is-tall .sea__controls { flex: 1 0 100%; flex-direction: column; align-items: flex-start; margin: 0 0 0 -10px; }
-.sea.is-tall nav.sea__seg { gap: 0; }
+.sea.is-tall nav.sea__seg { gap: 0; flex-wrap: wrap; }
 .sea.is-tall nav.sea__seg :is(a, button) { font-size: var(--t-label); padding: 0 8px 0 10px; }
 
 /* The land, the roads and the buses */
@@ -65,7 +66,7 @@
 .sd-road.is-other { stroke-opacity: 0.62; stroke-width: 2.4px; }
 .sd text { fill: var(--paper); paint-order: stroke; stroke: var(--sea); stroke-width: 6px; stroke-linejoin: round; font-family: var(--font-display); }
 .sd-place { font-size: var(--t-lead); font-weight: 500; }
-.sd-lead { stroke: var(--paper); stroke-opacity: 0.6; }
+.sd-lead { fill: none; stroke: var(--paper); stroke-opacity: 0.6; }
 .sd-stop { fill: var(--sea); stroke: var(--paper); stroke-width: 2; }
 .sd .sd-plate { font-size: var(--t-lead); font-weight: 600; fill: var(--bus); }
 .sd-bus { cursor: pointer; }

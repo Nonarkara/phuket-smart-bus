@@ -105,6 +105,19 @@ const typicalTier = (xs: TierOne[]): TierOne => {
   return { fwd: dir("fwd"), rev: dir("rev"), busesRequired: q((t) => t.busesRequired) ?? 0 };
 };
 
+/** The service after the added buses: the typical day as it is, plus the change the plan usually makes to a day. Two separate
+ * medians can come from two different days, and once said one departure was added where four were drawn. */
+export const typicalAfter = (runs: { before: TierOne; after: TierOne }[]): TierOne => {
+  const before = typicalTier(runs.map((r) => r.before));
+  const moved = (pick: (t: TierOne) => number | null) => {
+    const start = pick(before);
+    const change = runs.flatMap((r) => { const [a, b] = [pick(r.before), pick(r.after)]; return a === null || b === null ? [] : [b - a]; });
+    return start === null || !change.length ? null : start + median(change);
+  };
+  const dir = (d: "fwd" | "rev") => ({ departures: moved((t) => t[d].departures) ?? 0, gapsMin: [], averageWaitMin: moved((t) => t[d].averageWaitMin), longestGapMin: moved((t) => t[d].longestGapMin) });
+  return { fwd: dir("fwd"), rev: dir("rev"), busesRequired: moved((t) => t.busesRequired) ?? 0 };
+};
+
 const endMedian = (xs: PlanDay["endTotals"]["in"][]) => ({
   missed: bandMedian(xs.map((x) => x.missed)),
   residual: bandMedian(xs.map((x) => x.residual)),
@@ -152,7 +165,7 @@ export function summarise(dow: number, runs: { plan: PlanDay; before: TierOne; a
     })),
     busesLow,
     busesCentral: settledOf("central"),
-    ledger: { before: typicalTier(runs.map((r) => r.before)), after: typicalTier(runs.map((r) => r.after)) },
+    ledger: { before: typicalTier(runs.map((r) => r.before)), after: typicalAfter(runs) },
     recommendedBuses: busesLow ? Math.round(busesLow.typical) : Math.round(median(plans.map((p) => p.recommendedBuses))),
   };
 }

@@ -1,21 +1,26 @@
 /**
  * /opsim: add buses to the airport line, and lend the money for them. Laid out
  * like Now: the island above, the graph under it, the words at each end. The
- * reader sits in one of three lenders' chairs and sees whether the deal holds.
- * Under the first screen: one bus's costs, the three lenders side by side, the
+ * graph is each added bus on its own, what it costs beside what it brings back,
+ * and under it how the computer chose its hours. Then the reader sits in one of
+ * three lenders' chairs and sees whether the deal holds.
+ * Under that: the ten years added up, one bus's costs, the three lenders side by side, the
  * years of cash, what can go wrong, the case for the island, and every
  * assumption with its source, open to change. All money is by estimate.
  */
-import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from "react";
 import {
-  AOT_YEAR, bestDeal, co2Saved, CURVE, dealOf, DEFAULTS, fareNeeded, FLEET_TODAY, KG_PER_KWH, KG_PER_LITRE, KM_PER_BUS_DAY, LENDERS, loanBook, MAX_ADDED, pays, planOf, profitOf, riderGain, ridersToPay, runningCost, scoreOf, SEATS_OF, stressed, supportNeeded,
-  type Case, type Deal, type Inputs, type LenderId, type LoanBook, type Plan, type Profit,
+  AOT_YEAR, bestDeal, co2Saved, CURVE, dealOf, DEFAULTS, demandScale, fareNeeded, FLEET_TODAY, KG_PER_KWH, KG_PER_LITRE, KM_PER_BUS_DAY, LENDERS, loanBook, MAX_ADDED, oneMore, pays, planOf, profitOf, riderGain, ridersToPay, runningCost, scoreOf, SEATS_OF, stopAt, stressed, supportNeeded,
+  type Case, type Deal, type Inputs, type LenderId, type LoanBook, type OneMore, type Plan, type Profit,
 } from "../../engine/fleetInvest";
 import { DEMAND_SCALE } from "../../engine/demandSupplyEngine";
 import { DIESEL } from "../../engine/tripCost";
 import { AIRPORT_PUBLISHED } from "../../engine/publishedRunning";
+import { hhmm } from "@shared/insights";
 import { appPath } from "../../lib/paths";
 import { BusColumns, RoadBand } from "./OpsimDrawing";
+import { gain, leftOf, MoneyPairs, SearchDay, searchTo, tenth } from "./OpsimEach";
+import { ROUND_TRIPS_PER_BUS } from "../../engine/fleetCurve";
 import { COST_INK, COST_NAMES, MoneyChart } from "./OpsimMoney";
 import { SeaFrame, type Room } from "./SeaFrame";
 import "@fontsource/kanit/thai-500.css";
@@ -24,7 +29,7 @@ import "./opsim.css";
 const n0 = (n: number) => Math.round(n).toLocaleString("en-US");
 const about = (n: number) => n0(n >= 10_000 ? Math.round(n / 1000) * 1000 : n >= 1000 ? Math.round(n / 100) * 100 : Math.round(n / 10) * 10);
 const signed = (n: number, text: string) => (n < 0 ? `−${text}` : text);
-const million = (n: number) => signed(Math.round(n / 1e5), `฿${(Math.abs(n) / 1e6).toFixed(1)} million`);
+const million = (n: number) => signed(Math.round(n / 1e5), `฿${(Math.round(Math.abs(n) / 1e5) / 10).toFixed(1)} million`);
 const m1 = (n: number) => signed(Math.round(n / 1e4), (Math.abs(n) / 1e6).toFixed(2));
 const buses = (n: number) => `${n} ${n === 1 ? "bus" : "buses"}`;
 const dateOf = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
@@ -175,10 +180,15 @@ function Page({ w, h, tall }: Room) {
   const [added, setAdded] = useState(() => Math.max(1, planOf(DEFAULTS).best));
   const chosen = plan.cases[added]!;
   const profit = useMemo(() => profitOf(slow, chosen), [slow, chosen]);
+  const rows = useMemo(() => oneMore(slow, plan.cases), [slow, plan]);
+  const stop = stopAt(rows);
+  const { playing, play, halt } = useAdding(stop, setAdded);
+  const pick = (n: number) => { halt(); setAdded(n); };
+  const steps = useMemo(() => searchTo(Math.min(CURVE.scales.at(-1)!, demandScale(slow)), added), [slow, added]);
   const gutter = tall ? 20 : 28;
   const inner = w - gutter * 2;
   const side = w < 1200 ? 236 : 262;
-  const bandH = Math.round(Math.max(230, Math.min(330, h * 0.33)));
+  const bandH = Math.round(Math.max(230, Math.min(330, h * 0.29)));
 
   // The road shows the buses as close as this many departures can put them, over the hours the line runs.
   const trips = service(slow).southbound + 2 * added;
@@ -194,37 +204,60 @@ function Page({ w, h, tall }: Room) {
       <p className="is-quiet">by estimate</p>
     </div>
   );
+  const picker = <BusPicker added={added} onChange={pick} />;
+  const find = <button type="button" className="os-play" onClick={playing ? halt : play}>{playing ? "Stop" : "Find the right number"}</button>;
   const start = (
     <section className="os-end" aria-label="The buses">
       <span className="sea__figure">{FLEET_TODAY + added}</span>
       <p><b>buses on the airport line</b></p>
       <p className="is-quiet">{added ? `${added} more than today’s ${FLEET_TODAY}` : "what today’s timetable needs"}</p>
-      <BusPicker added={added} onChange={setAdded} />
+      {!tall && picker}
       {added > 0 && <p><b>{million(chosen.capital)}</b> to buy them</p>}
       {added > 0 && <p className="is-quiet">loan {million(chosen.loan)}, own money {million(chosen.ownMoney)}{chosen.grant > 0 && `, grant ${million(chosen.grant)} never paid back`}</p>}
+      {!tall && find}
     </section>
   );
   const finish = (
-    <section className="os-end" aria-label="When it makes a profit">
-      <ProfitEnd profit={profit} i={slow} added={added} />
-      {added > 0 && <ProfitRange i={slow} added={added} />}
+    <section className="os-end" aria-label="What comes back">
+      <Return rows={rows.slice(0, added)} profit={profit} i={slow} />
+      {added > 0 && <ReturnRange i={slow} added={added} />}
       <div className="os-levers">
-        <Slider id="os-fare" label="Fare" shown={`฿${i.fare}`} value={i.fare} min={60} max={200} step={5} onChange={(fare) => set({ fare })} />
-        <Slider id="os-riders" label="Riders" shown={ridersWord(i.demand)} value={i.demand} min={0.5} max={2} step={0.1} onChange={(d) => set({ demand: Math.round(d * 10) / 10 })} />
+        <Slider id="os-fare" label="Fare" shown={`฿${i.fare}`} value={i.fare} min={60} max={200} step={5} onChange={(fare) => { halt(); set({ fare }); }} />
+        <Slider id="os-riders" label="Riders" shown={ridersWord(i.demand)} value={i.demand} min={0.5} max={2} step={0.1} onChange={(d) => { halt(); set({ demand: Math.round(d * 10) / 10 }); }} />
       </div>
     </section>
   );
-  const chart = (cw: number, ch: number) => added
-    ? <MoneyChart profit={profit} energyName={slow.power === "electric" ? "Electricity" : "Diesel"} loanYears={chosen.loan ? Math.min(slow.loanYears, slow.busYears) : null} width={cw} height={ch} />
-    : <div className="os-empty" style={{ height: ch }}><p>Add a bus to see what it earns and what it costs.</p></div>;
-  const chair = <Chair narrow={w < 1300} seat={seat} sit={sit} i={i} set={set} chosen={chosen} plan={plan} setAdded={setAdded} />;
+  const money = (cw: number, pairs: number) => (
+    <div className="os-each">
+      <Sum rows={rows} added={added} stop={stop} i={slow} playing={playing} />
+      <MoneyPairs rows={rows} added={added} years={slow.busYears} width={cw} height={pairs} onPick={pick} />
+      <p className="os-key">
+        <span className="is-quiet">Over {slow.busYears} years, ฿ million, by estimate:</span>
+        <span><i style={{ background: COST_INK.purchase }} />buying it</span>
+        <span><i style={{ background: COST_INK.repairs }} />running, interest, tax</span>
+        <span><i />fares</span>
+      </p>
+    </div>
+  );
+  const hours = (cw: number, day: number) => (
+    <div className="os-each">
+      <h2 className="os-how">How the computer picks its hours</h2>
+      <p>{tries(steps, slow.power)}</p>
+      <SearchDay steps={steps} width={cw} height={day} />
+      <p className="os-key"><span><i className="is-missed" />people at the airport no bus carries, by the hour, on a modelled Thursday</span><span><i className="is-was" />before any bus is added</span></p>
+    </div>
+  );
+  const chair = <Chair narrow={w < 1300} seat={seat} sit={sit} i={i} set={set} chosen={chosen} plan={plan} setAdded={pick} />;
 
   return (
     <>
       {tall ? (
         <div className="os-top is-tall">
-          <div className="os-ends">{start}{finish}</div>
-          <div className="os-chart">{chart(inner, 380)}</div>
+          {money(inner, 220)}
+          <section className="os-end" aria-label="How many buses">{picker}{find}</section>
+          {finish}
+          {start}
+          {hours(inner, 150)}
           {chair}
           <div className="os-road-of">{road(w, 170, 48, 48, 12)}</div>
           <div className="os-pair">{riders(from, "from the airport")}{riders(chosen.ridersPerDay - from, "to the airport")}</div>
@@ -236,9 +269,9 @@ function Page({ w, h, tall }: Room) {
             {riders(from, "from the airport")}
             {riders(chosen.ridersPerDay - from, "to the airport")}
           </div>
-          <div className="os-row" style={{ gridTemplateColumns: `${side - 28}px minmax(0, 1fr) ${side - 28}px` }}>
+          <div className="os-row" style={{ gridTemplateColumns: `${side - 28}px minmax(0, 1fr) ${side - 28}px`, columnGap: 36 }}>
             {start}
-            <div className="os-chart">{chart(w - gutter * 2 - (side - 28) * 2 - 56, Math.round(Math.max(330, Math.min(460, h - 58 - bandH - 190))))}</div>
+            <div className="os-mid">{money(w - gutter * 2 - (side - 28) * 2 - 72, Math.round(Math.max(170, Math.min(300, h - 58 - bandH - 416))))}{hours(w - gutter * 2 - (side - 28) * 2 - 72, 138)}</div>
             {finish}
           </div>
           {chair}
@@ -246,9 +279,10 @@ function Page({ w, h, tall }: Room) {
       )}
       <Facts chosen={chosen} i={slow} />
       <div className="sea__body">
+        <TenYears plan={plan} added={added} chosen={chosen} profit={profit} width={inner} />
         <OneBus i={slow} chosen={chosen} plan={plan} />
         <Lenders i={slow} plan={plan} />
-        <EachBus plan={plan} added={added} chosen={chosen} width={inner} onPick={setAdded} />
+        <EachBus plan={plan} added={added} width={inner} onPick={pick} />
         <BankPage plan={plan} chosen={chosen} />
         <Stress i={slow} added={added} chosen={chosen} best={plan.best} />
         <Beyond plan={plan} added={added} chosen={chosen} />
@@ -260,35 +294,105 @@ function Page({ w, h, tall }: Room) {
   );
 }
 
-/** The same buses at half and at double the modelled riders, because riders are the least certain thing here. */
-function ProfitRange({ i, added }: { i: Inputs; added: number }) {
-  const [half, double] = useMemo(() => [0.5, 2].map((demand) => {
-    const at = { ...i, demand };
-    const { month } = profitOf(at, planOf(at).cases[added]!);
-    return month === null ? "never" : `${(month / 12).toFixed(1)} years`;
-  }), [i, added]);
-  return <p className="is-quiet">With half the riders: {half}. With double: {double}.</p>;
+const STEP_MS = 1700;
+/** Adds buses one at a time, tries the one that would lose money, and steps back. Straight to the answer for a reader who asked for less motion. */
+function useAdding(stop: number, setAdded: (n: number) => void) {
+  const [at, setAt] = useState<number | null>(null);
+  const halt = () => setAt(null);
+  const play = () => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setAdded(stop);
+    setAdded(0);
+    setAt(0);
+  };
+  useEffect(() => {
+    if (at === null) return;
+    const wait = Math.min(STEP_MS, 15_000 / (stop + 2));
+    const t = setTimeout(() => {
+      const over = at > stop || at === MAX_ADDED;
+      setAdded(over ? stop : at + 1);
+      setAt(over ? null : at + 1);
+    }, at > stop ? 2 * STEP_MS : at === 0 ? wait / 2 : wait);
+    return () => clearTimeout(t);
+  }, [at, stop, setAdded]);
+  return { playing: at !== null, play, halt };
 }
 
-/** The figure at the far end: how long until the fares have paid for everything. */
-function ProfitEnd({ profit, i, added }: { profit: Profit; i: Inputs; added: number }) {
-  if (!added) return <><strong className="sea__figure is-word">No bus</strong><p>added, so nothing to pay for</p></>;
-  if (profit.month === null) {
-    return (
-      <>
-        <strong className="sea__figure is-word is-warn">Never</strong>
-        <p><b>in profit</b></p>
-        <p className="is-quiet">The buses wear out after {i.busYears} years, still {million(profit.sofar.at(-1)!.total - profit.sofar.at(-1)!.fares)} short.</p>
-      </>
-    );
-  }
-  const years = profit.month / 12;
+const nth = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th")}`;
+
+/** The sum for the last bus added, and what the next one would do. */
+function Sum({ rows, added, stop, i, playing }: { rows: OneMore[]; added: number; stop: number; i: Inputs; playing: boolean }) {
+  const now = rows[Math.max(0, added - 1)]!;
+  const next = rows[added];
+  const left = leftOf(now);
+  // The first buses are often alike. Say why, or the equal columns look like a mistake.
+  const alike = rows.findIndex((r) => Math.abs(r.riders - rows[0]!.riders) > 0.5);
+  const full = rows[0]!.riders / SEATS_OF[i.power];
+  const whole = alike > 1 && added > 1 && added <= alike && Math.abs(full - Math.round(full)) < 0.03 && full >= 1;
+  return (
+    <div className="os-sum" aria-live={playing ? "off" : "polite"}>
+      <h2>Over {i.busYears} years, the {now.n === 1 ? "first" : nth(now.n)} added bus {added ? "costs" : "would cost"} <b>{million(now.spent)}</b> and {added ? "brings" : "bring"} back <b className="is-money">{now.back < 5e4 ? "nothing" : million(now.back)}</b>.</h2>
+      <p>
+        {i.rampMonths === 0 && <>About {Math.round(now.riders)} more riders a day × ฿{i.fare} × {i.daysPerYear} days × {i.busYears} years. </>}
+        {added > 0 && (left === 0 ? <b>It just breaks even. </b> : <b className={left < 0 ? "is-warn" : undefined}>{million(Math.abs(left))} {left < 0 ? "lost" : "left over"}. </b>)}
+        {added > 0 && next && added === stop && leftOf(next) < 0 && <>The next would lose {million(-leftOf(next))}.</>}
+        {whole && <> The first {alike} come out alike because each would fill {Math.round(full)} of its {2 * ROUND_TRIPS_PER_BUS} trips a day.</>}
+        {added > stop && <>{stop ? `The ${stop === 1 ? "first" : nth(stop)} was the last to pay its way.` : "Not even the first pays its way."}</>}
+      </p>
+    </div>
+  );
+}
+
+/** What the search did for the last bus, in one sentence. */
+function tries(steps: ReturnType<typeof searchTo>, power: Inputs["power"]): string {
+  const now = steps.at(-1)!;
+  if (!now.bus) return "Add a bus and it tries every quarter of an hour of the day.";
+  if (!now.own.length) return "No free time is left for another bus.";
+  const most = Math.max(...now.tried.map((t) => t.gain));
+  const [first, second] = now.own.map(hhmm);
+  // The search fills 25-seat buses. The bus on this page may hold fewer.
+  const seats = SEATS_OF[power] / SEATS_OF.diesel;
+  const one = Math.round(most * seats);
+  const both = Math.round((now.riders - steps.at(-2)!.riders) * seats);
+  return `Bus ${now.bus}: ${now.tried.length} times of day tried. Leaving at ${first} picks up the most, about ${one} people there and back.${second ? both - one < 1 ? ` For a second trip nobody is left.` : ` A second trip at ${second} adds about ${both - one}.` : ""}`;
+}
+
+/** The same buses at half and at double the modelled riders, because riders are the least certain thing here. */
+function ReturnRange({ i, added }: { i: Inputs; added: number }) {
+  const [half, double] = useMemo(() => [0.5, 2].map((demand) => {
+    const at = { ...i, demand };
+    const end = profitOf(at, planOf(at).cases[added]!).sofar.at(-1)!;
+    return tenth(end.fares - end.total);
+  }), [i, added]);
+  const words = (n: number) => (n === 0 ? "it breaks even" : <b className={n < 0 ? "is-warn" : undefined}>{million(Math.abs(n))} {n < 0 ? "lost" : "left"}</b>);
+  return <p className="os-if">With half the modelled riders: {words(half)}. With twice as many: {words(double)}.</p>;
+}
+
+/** The figure at the far end: what all the added buses leave, once everything is paid. */
+function Return({ rows, profit, i }: { rows: OneMore[]; profit: Profit; i: Inputs }) {
+  if (!rows.length) return <><strong className="sea__figure is-word">No bus</strong><p>added, so nothing spent and nothing back</p></>;
+  const end = profit.sofar.at(-1)!;
+  const left = leftOf({ back: end.fares, spent: end.total });
+  const text = Math.abs(left) >= 1e7 ? `${left < 0 ? "−" : "+"}${n0(Math.abs(left) / 1e6)}` : gain(left);
   return (
     <>
-      <strong className="sea__figure">{years.toFixed(1)}</strong>
-      <p><b>years until they make a profit,</b> by estimate</p>
-      <p className="is-quiet">month {profit.month}, after {about(profit.roundTrips!)} round trips</p>
+      <strong className={`sea__figure ${left < 0 ? "is-warn" : ""} ${text.length > 4 ? "is-long" : ""}`}>{text}</strong>
+      <p><b>million baht {left < 0 ? "lost" : "left"} after {i.busYears} years,</b> by estimate</p>
+      <p className="is-quiet">{million(end.total)} spent on {rows.length === 1 ? "it" : `all ${rows.length}`}, {million(end.fares)} back. {profit.month === null ? "Never in profit." : `In profit after ${(profit.month / 12).toFixed(1)} years.`}</p>
     </>
+  );
+}
+
+/** Everything spent and everything earned by all the added buses, year by year. */
+function TenYears({ plan, added, chosen, profit, width }: { plan: Plan; added: number; chosen: Case; profit: Profit; width: number }) {
+  if (!added) return null;
+  const i = plan.inputs;
+  return (
+    <section className="is-wide">
+      <h2>{added === 1 ? "The added bus" : `All ${added} added buses`}, year by year</h2>
+      <div className="os-say"><Verdict plan={plan} added={added} chosen={chosen} /></div>
+      <div className="os-chart"><MoneyChart profit={profit} energyName={i.power === "electric" ? "Electricity" : "Diesel"} loanYears={chosen.loan ? Math.min(i.loanYears, i.busYears) : null} width={width} height={380} /></div>
+      {profit.month !== null && <p className="is-quiet">In profit from month {profit.month}, after {about(profit.roundTrips!)} round trips.</p>}
+    </section>
   );
 }
 
@@ -366,19 +470,18 @@ function Lenders({ i, plan }: { i: Inputs; plan: Plan }) {
   );
 }
 
-function EachBus({ plan, added, chosen, width, onPick }: { plan: Plan; added: number; chosen: Case; width: number; onPick: (n: number) => void }) {
+function EachBus({ plan, added, width, onPick }: { plan: Plan; added: number; width: number; onPick: (n: number) => void }) {
   const show = Math.max(20, added);
   const seen = useMemo(() => ({ ...plan, buses: plan.buses.slice(0, show) }), [plan, show]);
   return (
     <section className="is-wide">
-      <h2>What each bus adds, one at a time</h2>
-      <div className="os-say"><Verdict plan={plan} added={added} chosen={chosen} /></div>
+      <h2>What each bus is worth to its riders and the island</h2>
       <div className="os-chart"><BusColumns plan={seen} added={added} fleetToday={FLEET_TODAY} width={width} height={320} onPick={onPick} /></div>
       <p className="os-key">
         <span className="is-quiet">A year, by estimate:</span>
         <span><i className="is-fares" />fares its riders pay</span>
         <span><i className="is-gain" />what riders save on taxis, and the CO₂</span>
-        <span><i className="is-cost" />what one bus costs with this lender, ฿{(plan.yearlyCost / 1e6).toFixed(1)} million</span>
+        <span><i className="is-cost" />what one bus must earn with this lender, ฿{(plan.yearlyCost / 1e6).toFixed(1)} million, the owner’s {plan.inputs.ownerPct}% included</span>
       </p>
       <Range i={plan.inputs} />
     </section>
@@ -494,7 +597,7 @@ function Beyond({ plan, added, chosen }: { plan: Plan; added: number; chosen: Ca
         </table>
       </div>
       <p className="os-prose is-quiet">
-        For a green or sustainability-linked loan the proof already exists for one half: every trip is recorded from the buses’ own trackers, on <a href={appPath("/research")}>Trips</a>. Riders carried still need counters. Taxi drivers lose the fares that riders save, and this page does not weigh that.
+        For a green or sustainability-linked loan the proof already exists for one half: every trip is recorded from the buses’ own trackers, on <a href={appPath("/research")}>Research</a>. Riders carried still need counters. Taxi drivers lose the fares that riders save, and this page does not weigh that.
       </p>
     </section>
   );

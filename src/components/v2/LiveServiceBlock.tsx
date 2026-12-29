@@ -1,4 +1,5 @@
 import type { AirportService } from "../../engine/liveService";
+import { span } from "../../engine/punctual";
 import { absenceSummary, counterText, gapText, hhmm, unrecordedText, vsUsualText } from "../../engine/serviceReadout";
 
 type Props = {
@@ -22,9 +23,9 @@ type Props = {
 export function LiveServiceBlock({ service, status, error }: Props) {
   if (!service) {
     return (
-      <section className="v2-service v2-service--empty" aria-label="Service today">
+      <section className="v2-service v2-service--empty" aria-label="Airport line today">
         <header className="v2-service__head">
-          <span>Service today · airport line</span>
+          <span>Today so far</span>
         </header>
         <p className="v2-service__empty">
           {status === "offline"
@@ -37,10 +38,10 @@ export function LiveServiceBlock({ service, status, error }: Props) {
     );
   }
 
-  const heading = status === "offline" ? "Last tracker record · airport line" : "Service today · airport line";
+  const heading = status === "offline" ? "The last record we have" : "Today so far";
   const rows = [
-    { label: "Airport → Rawai", dir: service.southbound },
-    { label: "Rawai → Airport", dir: service.northbound },
+    { label: "To Rawai", dir: service.southbound },
+    { label: "To the airport", dir: service.northbound },
   ];
   const departed = service.southbound.departed.length + service.northbound.departed.length;
   const arrived = service.southbound.arrived.length + service.northbound.arrived.length;
@@ -52,8 +53,8 @@ export function LiveServiceBlock({ service, status, error }: Props) {
       <header className="v2-service__head">
         <span>{heading}</span>
         <span className="v2-service__head-meta">
-          {status === "offline" && `${service.date} · `}
-          {departed} departed · {arrived} arrived · {status === "live" && `${stillDue} still due · `}plan {planned} a day
+          {status === "offline" && `${service.date}: `}
+          {departed} buses left, {arrived} have arrived{status === "live" && `, ${stillDue} still due`}. The timetable has {planned} a day.
         </span>
       </header>
 
@@ -62,11 +63,11 @@ export function LiveServiceBlock({ service, status, error }: Props) {
           <div className="v2-service__row" role="listitem" key={row.label}>
             <span className="v2-service__dir">{row.label}</span>
             <span className="v2-service__ran">
-              <b>{row.dir.departed.length}</b> departed
+              <b>{row.dir.departed.length}</b> left
             </span>
             <span className="v2-service__trip">
-              {row.dir.recordedTripMin === null ? "—" : `${Math.round(row.dir.recordedTripMin)} min`}
-              {row.dir.publishedTripMin !== null && <em> plan {Math.round(row.dir.publishedTripMin)}</em>}
+              {row.dir.recordedTripMin === null ? "no whole trip yet" : `${span(row.dir.recordedTripMin)} a trip`}
+              {row.dir.publishedTripMin !== null && <em>, timetable {span(row.dir.publishedTripMin)}</em>}
             </span>
             {status === "live" && (() => {
               const gap = gapText(row.dir);
@@ -96,7 +97,7 @@ export function LiveServiceBlock({ service, status, error }: Props) {
       ))}
 
       <details className="v2-service__note">
-        <summary>Record note: departed vs arrived</summary>
+        <summary>Why left and arrived differ</summary>
         <p className="v2-service__foot">{counterText(service.counters)}</p>
         <p className="v2-service__foot">
           A count of what the record holds, not a verdict on what ran. A departure is recorded as the bus
