@@ -75,7 +75,7 @@ start() {
 # The page for an address the site does not have answers 404, which the space
 # check refuses to measure, so it is not here. src/App.test.tsx covers it.
 ROUTES=(
-  "/" "/ops" "/fleet" "/fleet/raw" "/study" "/study/walk" "/study/road" "/research" "/research/day" "/opsim" "/opsim/day" "/opsim/replay" "/opsim/case" "/opsim/drive"
+  "/" "/ops" "/ops/dispatch" "/fleet" "/fleet/raw" "/study" "/study/walk" "/study/road" "/research" "/research/day" "/opsim" "/opsim/day" "/opsim/replay" "/opsim/case" "/opsim/drive"
   "/toolkit" "/toolkit#phuket" "/toolkit#evidence" "/toolkit#build"
   "/toolkit#fieldnotes" "/toolkit#paper"
   "/roi" "/driver" "/v2"

@@ -14,6 +14,8 @@
 import { hasSecret } from "../../../shared/secret";
 import { gpsBatchKey, gpsDayKey, GPS_HISTORY_TTL_S, applyBusesToDay, emptyGpsDay, type GpsBatch, type GpsDay } from "../../../shared/gpsBatch";
 import { withEdgeCache } from "../../../shared/edgeCache";
+import { storeFixes, type D1Like } from "../../../shared/fixStore";
+import { cleanText, plateKey, type LiveBus } from "../../../shared/pksbFeed";
 import { computeRevenueFromBatches } from "./revenue";
 
 interface PagesEventContext {
@@ -24,6 +26,8 @@ interface PagesEventContext {
      * Typed via `any` so this file compiles under both Pages' tsconfig
      * (which doesn't ship @cloudflare/workers-types) and Workers' tsconfig. */
     GPS_HISTORY?: any;
+    /** The research record (D1), which /research and /ops/dispatch read. */
+    FIXES?: any;
   };
 }
 
@@ -83,6 +87,17 @@ function isCollectPayload(value: unknown): value is CollectPayload {
   return true;
 }
 
+
+const LINES = new Set(["rawai-airport", "patong-old-bus-station", "dragon-line"]);
+/** A device's own ping as the record keeps it. `feed` says it did not come from the operator's trackers. */
+function directFix(b: CollectedBusPing): LiveBus {
+  const plate = plateKey(b.licensePlate ?? b.vehicleId);
+  return {
+    id: plate, plate, vehicleId: cleanText(b.vehicleId, 40), lat: b.coordinates[0], lng: b.coordinates[1],
+    heading: b.heading ?? 0, speedKph: b.speedKph, routeId: (LINES.has(b.routeId ?? "") ? b.routeId : null) as LiveBus["routeId"],
+    destination: cleanText(b.destinationHint ?? "", 60), paxOnBoard: b.paxCount ?? null, updatedAt: b.timestamp, feed: "direct",
+  };
+}
 
 /** How far a posted batch's own clock may sit from ours. Stops back-dating into a study day. */
 const MAX_CLOCK_SKEW_MS = 10 * 60_000;
@@ -159,6 +174,12 @@ export async function onRequestPost(context: PagesEventContext): Promise<Respons
     );
   }
 
+  // The same record the operator's trackers are kept in, so every page that reads
+  // it works from our own devices too. Reported, never allowed to lose the KV write.
+  const research = context.env.FIXES
+    ? await storeFixes(context.env.FIXES as D1Like, payload.buses.map(directFix), storedAt).then((stored) => ({ stored })).catch((e: Error) => ({ error: e.message }))
+    : null;
+
   // Track per-source ingest count for the dashboard "DEVICES → telemetry console"
   const counterKey = `counter:${payload.source}`;
   try {
@@ -174,6 +195,7 @@ export async function onRequestPost(context: PagesEventContext): Promise<Respons
       ok: true,
       key,
       buses: payload.buses.length,
+      research,
       storedAt,
     }),
     { status: 200, headers: { "Content-Type": "application/json", ...CORS } }

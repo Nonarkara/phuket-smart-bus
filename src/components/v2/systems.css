@@ -66,10 +66,13 @@
 
 /* On a phone the real day's places stand at the thumb, on every page, as they do on Now. */
 @media (max-width: 719px) {
-  .sea.is-tall:not(.is-sim) .now-nav { position: fixed; inset: auto 0 0; z-index: 40; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 0; background: #0f3340; padding-bottom: env(safe-area-inset-bottom); }
+  .sea.is-tall:not(.is-sim) .now-nav { position: fixed; inset: auto 0 0; z-index: 40; display: grid; grid-template-columns: repeat(5, auto); gap: 0; margin: 0; background: #0f3340; padding-bottom: env(safe-area-inset-bottom); }
   .sea.is-tall:not(.is-sim) .now-nav a { justify-content: center; min-height: 52px; padding: 0; }
   .sea.is-tall:not(.is-sim) .now-nav a.now-nav__door:not([aria-current]) { margin: 0; padding: 0; }
   .sea.is-tall:not(.is-sim) .sea__zoom { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 359px) {
+  .v2.now .is-tall .now-nav--foot a, .v2.now:not(.is-sim) .now-nav--foot a.now-nav__door:not([aria-current]), .sea.is-tall:not(.is-sim) .now-nav a { padding: 0; font-size: var(--t-label); }
 }
 /* Eight places, the door and the clock share one line from 1000px. */
 @media (min-width: 1000px) and (max-width: 1099px) {

@@ -3,13 +3,14 @@ import { appPath } from "../../lib/paths";
 import "./systems.css";
 
 /** /ops, the real day: what the buses did, and an estimate of who was missed. */
-export type OpsPlace = "now" | "buses" | "trips";
+export type OpsPlace = "now" | "dispatch" | "buses" | "trips";
 /** /opsim, the what-if: a modelled day, and what changing it would do and cost. */
 export type SimPlace = "fleet" | "case" | "replay" | "day" | "money" | "roads" | "seat";
 export type Place = OpsPlace | SimPlace;
 
 const OPS: [OpsPlace, string, string][] = [
   ["now", "Now", "/ops"],
+  ["dispatch", "Dispatch", "/ops/dispatch"],
   ["buses", "Buses", "/fleet"],
   ["trips", "Research", "/research"],
 ];

@@ -191,7 +191,7 @@ test("the real day and the simulated day are two systems with one door between t
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/ops");
   const places = page.getByRole("navigation", { name: "Main" }).filter({ visible: true }).getByRole("link");
-  await expect(places).toHaveText(["Now", "Buses", "Research", "Simulator"]);
+  await expect(places).toHaveText(["Now", "Dispatch", "Buses", "Research", "Simulator"]);
   await expect(page.locator(".v2[data-source=live]")).toHaveCount(1);
   await expect(page.locator(".nb-first")).not.toContainText("in fares missed");
   // An hour on /ops is a fact to read. Only the simulator lets a reader act on it.
@@ -204,7 +204,8 @@ test("the real day and the simulated day are two systems with one door between t
   await places.filter({ hasText: "Run a day" }).click();
   await expect(page).toHaveURL(/\/opsim\/replay$/);
   await expect(page.locator(".v2[data-source=sim]")).toHaveCount(1);
-  await expect(page.locator(".nb-end")).toContainText(["in fares missed so far, by estimate", "by estimate"]);
+  // An hour without a flight list says "no estimate", so the words depend on the hour the test runs.
+  await expect(page.locator(".nb-end")).toContainText(["in fares missed so far, by estimate", /(by|no) estimate/]);
   await places.filter({ hasText: "Live buses" }).click();
   await expect(page).toHaveURL(/\/ops$/);
 });

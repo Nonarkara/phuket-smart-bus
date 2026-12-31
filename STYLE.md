@@ -319,7 +319,7 @@ These read as hits but are not. Each is recorded so a reviewer can test the reas
 
 Owner's request, 2026-12-25: a clean cut between `/ops` and `/opsim`, two clear functions, equally strong. Live with the owner's yes.
 
-- **`/ops` answers: what is happening, and what did we miss today?** Its places are Now, Buses and Research. Its buses are real. Its ground is night sea `#0a2630` and its name is Phuket Smart Bus.
+- **`/ops` answers: what is happening, and what did we miss today?** Its places are Now, Dispatch, Buses and Research. Its buses are real. Its ground is night sea `#0a2630` and its name is Phuket Smart Bus.
 - **`/opsim` answers: what if we changed it, and who would pay?** Its places are Add buses, The case, Run a day, Hour by hour, One trip, Road safety and Driver's seat. Its ground is the red of the ฿100 note, `#450f20`, and its name is Smart Bus Simulator.
 - **A fact has one home.** Missed riders so far today: `/ops`. How many buses to add, what they cost and who lends: `/opsim`. `/ops` never recommends a bus; it links to the simulator.
 - **One door each way**, the last link of the menu, painted in the colour of the room it opens on.
@@ -350,6 +350,19 @@ Owner's decision, 2026-12-23, replacing the bento tiles on **Now** (`/ops`). The
 - Both use `SeaFrame.tsx` and `sea.css`. A new console page starts from those two files.
 - **A button says what it does** in plain words, 44px or taller. Words that link go to their own evidence below.
 - **The 60% map rule** is met by the drawing as a whole: it is the full first screen on a wide page.
+
+## Dispatch
+
+Built 2026-12-31 for Non's request to do the operator's own work better. `/ops/dispatch`, a place of `/ops`. Waiting for the owner's yes.
+
+- **The first thing on it is an instruction**: a time, a bus and an end. Yellow is the airport's, white is Rawai's, as on Now.
+- **Every row is one bus**: resting, ready, leaves. The list is the plan, so the drawing of the island is a band above it and the 60% map rule does not apply.
+- **It works with the buses there are.** How many buses to add belongs to the simulator, one link away.
+- **A bus is never sent before a printed time.**
+- **Rest is the reader's to set and a bus can be taken out**, because no tracker knows who is tired or charging.
+- **With old positions it gives no advice.**
+- **The proof is modelled, so it is striped.** It says how many days got worse and that the average wait hardly moves, and it opens on a middling day.
+- **It says what the record shows and gives no reason for it.** Nobody is blamed.
 
 ## The research section
 
