@@ -47,6 +47,7 @@ const ToolkitHub = lazy(() => import("./components/toolkit/ToolkitHub"));
 const FleetDetail = lazy(() => import("./components/v2/FleetDetail").then((m) => ({ default: m.FleetDetail })));
 const FleetConsole = lazy(() => import("./components/v2/FleetConsole").then((m) => ({ default: m.FleetConsole })));
 const Study = lazy(() => import("./components/v2/Study").then((m) => ({ default: m.Study })));
+const Dispatch = lazy(() => import("./components/v2/Dispatch").then((m) => ({ default: m.Dispatch })));
 const RoadTime = lazy(() => import("./components/v2/RoadTime").then((m) => ({ default: m.RoadTime })));
 const Walk = lazy(() => import("./components/v2/Walk").then((m) => ({ default: m.Walk })));
 const Findings = lazy(() => import("./components/v2/Findings").then((m) => ({ default: m.Findings })));
@@ -312,6 +313,11 @@ export default function App() {
   }
   if (pathname.startsWith("/opsim")) {
     return <Suspense fallback={<RouteLoading />}><Opsim /></Suspense>;
+  }
+
+  // /ops/dispatch — which bus to send next from each end. Before /ops, whose prefix it shares.
+  if (pathname.startsWith("/ops/dispatch")) {
+    return <Suspense fallback={<RouteLoading />}><Dispatch /></Suspense>;
   }
 
   // bus.nonarkara.org is the passenger front door. PassengerApp owns both

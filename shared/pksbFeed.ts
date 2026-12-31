@@ -84,7 +84,7 @@ export type LiveBus = {
   paxUp?: number | null;
   paxDown?: number | null;
   /** Which tracker the position came from. */
-  feed?: "keyless" | "token";
+  feed?: "keyless" | "token" | "direct";
 };
 
 export type LiveBusFeedStatus = "live" | "upstream_error";

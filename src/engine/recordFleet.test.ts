@@ -115,6 +115,15 @@ describe("POST /api/collect/gps — the door into the study ledger", () => {
     expect(kv.puts).toHaveLength(0);
     expect((await post(env, { body: body(Date.now()), token: "s3cret" })).status).toBe(200);
   });
+
+  it("keeps a device's own fix in the research record, marked as not the operator's", async () => {
+    const rows: unknown[][] = [];
+    const FIXES = { prepare: () => ({ bind: (...v: unknown[]) => { rows.push(v); return v; } }), batch: async (x: unknown[]) => x };
+    const res = await post({ GPS_HISTORY: memoryKv(), INGEST_TOKEN: "s3cret", FIXES }, { body: body(Date.now()), token: "s3cret" });
+    expect(((await res.json()) as { research: unknown }).research).toEqual({ stored: 1 });
+    expect(rows[0]![0]).toBe("10-9999");
+    expect(rows[0]).toContain("direct");
+  });
 });
 
 describe("GET /api/collect/tick", () => {

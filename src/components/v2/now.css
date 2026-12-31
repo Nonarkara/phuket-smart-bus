@@ -313,7 +313,7 @@
   .nb.is-tall.is-live .nb-figure.is-word { font-size: var(--t-figure); }
   .now-evidence__tile.is-modelled { padding: 16px; margin: -16px; }
   .now-evidence { padding: 24px 16px; gap: 40px; grid-template-columns: minmax(0, 1fr); }
-  .now-nav--foot { position: sticky; bottom: 0; z-index: 1300; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; background: var(--now-tile); padding-bottom: env(safe-area-inset-bottom); }
+  .now-nav--foot { position: sticky; bottom: 0; z-index: 1300; display: grid; grid-template-columns: repeat(5, auto); gap: 0; background: var(--now-tile); padding-bottom: env(safe-area-inset-bottom); }
   .now-nav--foot a { min-height: 52px; }
 
   /* The panel is as wide as the page, not as its button. */
